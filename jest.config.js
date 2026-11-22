@@ -41,6 +41,8 @@ module.exports = {
   moduleFileExtensions: ["ts", "js", "json"],
   modulePathIgnorePatterns: ["dist/", "<rootDir>/.medusa/"],
   setupFiles: ["./integration-tests/setup.js"],
+  // v1.17.0 Story 1.1 (AC2): profil PG czyta znacznik gp_meta.stack_marker przed DDL.
+  globalSetup: "./integration-tests/global-setup.js",
 };
 
 if (process.env.TEST_TYPE === "integration:http") {
@@ -273,6 +275,8 @@ if (process.env.TEST_TYPE === "integration:http") {
     "**/packages/api/src/**/__tests__/**/*.idempotency.spec.[jt]s",
     "**/packages/api/src/**/__tests__/**/*.test.[jt]s",
     "**/packages/wallet/src/**/__tests__/**/*.test.[jt]s",
+    // v1.17.0 Story 1.1: testy straznika bazy testowej.
+    "**/integration-tests/__tests__/**/*.unit.spec.[jt]s",
   ];
   // `*.integration.test.ts` need a live PG_CONNECTION + seeded capability grants
   // (e.g. sellers/[id]/pause), so they must NOT run in the DB-less unit suite where
