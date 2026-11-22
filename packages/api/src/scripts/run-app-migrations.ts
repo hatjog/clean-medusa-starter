@@ -171,6 +171,10 @@ function resolveSurfaceName(): MigrationSurfaceName {
 const migrationSurfaceName = resolveSurfaceName()
 const migrationSurface = MIGRATION_SURFACES[migrationSurfaceName]
 
+export function isSnapshotWriteDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.GP_MIGRATION_SNAPSHOT || "").trim().toLowerCase() === "off"
+}
+
 function buildConfig() {
   const databaseUrl = process.env.DATABASE_URL
   if (!databaseUrl) {
@@ -190,6 +194,11 @@ function buildConfig() {
       glob: "!(*.d).{js,ts}",
       tableName: migrationSurface.tableName,
       snapshotName: migrationSurface.snapshotName,
+      // v1.17.0 Story 1.1: MikroORM `up` rewrites the snapshot file in the
+      // source tree after every applied batch. A bootstrap of a `*_test`
+      // database must leave the tree clean, so `GP_MIGRATION_SNAPSHOT=off`
+      // (set by `gp-ops env migrate|bootstrap`) disables that write.
+      snapshot: !isSnapshotWriteDisabled(),
       silent: true,
     },
     extensions: [Migrator],
