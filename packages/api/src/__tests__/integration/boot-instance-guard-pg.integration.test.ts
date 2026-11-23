@@ -40,7 +40,7 @@ function runRegister(env: Record<string, string | undefined>): { exitCode: numbe
   }) as never);
   const errSpy = jest.spyOn(process.stderr, "write").mockImplementation(((s: string) => (err.push(String(s)), true)) as never);
   try {
-    for (const k of ["DATABASE_URL", "GP_CORE_DATABASE_URL", "GP_INSTANCE_ID"]) delete process.env[k];
+    for (const k of ["DATABASE_URL", "GP_MERCUR_DATABASE_URL", "GP_CORE_DATABASE_URL", "GP_INSTANCE_ID"]) delete process.env[k];
     Object.assign(process.env, env);
     register();
   } finally {
@@ -87,6 +87,16 @@ describe("AD-75 boot guard on instrumentation.register() — real *_test databas
       expect(r.stderr).toContain("backend start REFUSED [BOOT_INSTANCE_IDENTITY_MISMATCH]");
       expect(r.stderr).toContain("instance_id='gp-test'");
       expect(r.stderr).not.toContain(BASE);
+    });
+
+    it("negative (R-21): DATABASE_URL without marker + GP_MERCUR_DATABASE_URL on a gp-test database, gp-dev → refusal", () => {
+      const r = runRegister({
+        DATABASE_URL: urlFor("postgres"),
+        GP_MERCUR_DATABASE_URL: urlFor(PROBE_DB),
+        GP_INSTANCE_ID: "gp-dev",
+      });
+      expect(r.exitCode).toBe(1);
+      expect(r.stderr).toContain("GP_MERCUR_DATABASE_URL: gp_meta.stack_marker.instance_id='gp-test'");
     });
 
     it("negative: GP_INSTANCE_ID unset on a gp-test database → refusal", () => {

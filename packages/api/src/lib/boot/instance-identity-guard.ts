@@ -20,8 +20,27 @@
 import { spawnSync } from "node:child_process";
 
 export const GP_TEST_INSTANCE_ID = "gp-test";
-/** Databases the process uses; unset variables are skipped. */
-export const BOOT_GUARDED_DATABASE_URL_VARIABLES = ["DATABASE_URL", "GP_CORE_DATABASE_URL"] as const;
+/**
+ * Databases the process uses; unset variables are skipped. A variable whose
+ * URL equals DATABASE_URL is read once (as DATABASE_URL). Review R-21:
+ * `GP_MERCUR_DATABASE_URL` is used by medusa-config at runtime, so it is
+ * guarded by the same marker rule.
+ */
+export const BOOT_GUARDED_DATABASE_URL_VARIABLES = [
+  "DATABASE_URL",
+  "GP_MERCUR_DATABASE_URL",
+  "GP_CORE_DATABASE_URL",
+] as const;
+
+/** Guarded (variable, url) pairs of `env`: set, and different from DATABASE_URL. */
+export function bootGuardTargets(env: NodeJS.ProcessEnv): { variable: string; url: string }[] {
+  const primary = (env["DATABASE_URL"] ?? "").trim();
+  return BOOT_GUARDED_DATABASE_URL_VARIABLES.filter((v) => {
+    const url = (env[v] ?? "").trim();
+    if (url === "") return false;
+    return v === "DATABASE_URL" || url !== primary;
+  }).map((variable) => ({ variable, url: env[variable] as string }));
+}
 
 export type BootMarkerRead =
   | { variable: string; ok: true; instance_id: string | null }
@@ -98,10 +117,7 @@ const targets = JSON.parse(process.env.GP_BOOT_GUARD_TARGETS);
 
 /** Synchronous marker read of every guarded URL of `env` (never prints a URL). */
 export function readBootMarkersSync(env: NodeJS.ProcessEnv): BootMarkerRead[] {
-  const targets = BOOT_GUARDED_DATABASE_URL_VARIABLES.filter((v) => (env[v] ?? "").trim() !== "").map((variable) => ({
-    variable,
-    url: env[variable] as string,
-  }));
+  const targets = bootGuardTargets(env);
   if (targets.length === 0) return [];
   const result = spawnSync(process.execPath, ["-e", CHILD_PROGRAM], {
     env: { ...env, GP_BOOT_GUARD_PG: require.resolve("pg"), GP_BOOT_GUARD_TARGETS: JSON.stringify(targets) },

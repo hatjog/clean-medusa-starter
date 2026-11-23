@@ -4,6 +4,7 @@
  * `__tests__/integration/boot-instance-guard-pg.integration.test.ts`.
  */
 import {
+  bootGuardTargets,
   checkBootInstanceIdentity,
   enforceBootInstanceIdentity,
   evaluateBootInstanceIdentity,
@@ -67,5 +68,32 @@ describe("AD-75 boot guard — enforcement", () => {
     expect(reads[0]!.ok).toBe(false);
     expect(JSON.stringify(reads)).not.toContain("s3cret");
     expect(evaluateBootInstanceIdentity("gp-test", reads)).toMatchObject({ code: "BOOT_STACK_MARKER_UNREADABLE" });
+  });
+});
+
+describe("AD-75 boot guard — GP_MERCUR_DATABASE_URL (review R-21)", () => {
+  it("GP_MERCUR_DATABASE_URL set and different from DATABASE_URL is a guarded target", () => {
+    const t = bootGuardTargets({ DATABASE_URL: "postgres://h/a_test", GP_MERCUR_DATABASE_URL: "postgres://h/b_test" });
+    expect(t.map((x) => x.variable)).toEqual(["DATABASE_URL", "GP_MERCUR_DATABASE_URL"]);
+  });
+  it("GP_MERCUR_DATABASE_URL equal to DATABASE_URL is read once", () => {
+    const t = bootGuardTargets({ DATABASE_URL: "postgres://h/a_test", GP_MERCUR_DATABASE_URL: "postgres://h/a_test" });
+    expect(t.map((x) => x.variable)).toEqual(["DATABASE_URL"]);
+  });
+  it("negative: DATABASE_URL without marker + GP_MERCUR_DATABASE_URL on a gp-test database, GP_INSTANCE_ID=gp-dev → refusal", () => {
+    const env = {
+      GP_INSTANCE_ID: "gp-dev",
+      DATABASE_URL: "postgres://h/plain_test",
+      GP_MERCUR_DATABASE_URL: "postgres://h/marked_test",
+    };
+    const reader = (e: NodeJS.ProcessEnv) =>
+      bootGuardTargets(e).map((t) => ({
+        variable: t.variable,
+        ok: true as const,
+        instance_id: t.url.endsWith("/marked_test") ? "gp-test" : null,
+      }));
+    const v = checkBootInstanceIdentity(env, reader);
+    expect(v).toMatchObject({ allowed: false, code: "BOOT_INSTANCE_IDENTITY_MISMATCH" });
+    expect((v as { detail: string }).detail).toContain("GP_MERCUR_DATABASE_URL");
   });
 });
