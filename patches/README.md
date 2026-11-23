@@ -13,6 +13,23 @@ external fixes.
 
 ## Active patches
 
+### `@medusajs__framework@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/framework@2.14.2` (obie fizyczne kopie peer w `node_modules/.pnpm` dostaja ten sam patch_hash) |
+| **Author** | GP v1.17.0 Story 2.2 (FR-1a, ADR-251), 2026-11-23 |
+| **Story** | `2-2-latka-frameworka-store-od-drugiego-zadania` |
+| **Bug surface** | `ApiLoader.load()` registers core `ensurePublishableApiKeyMiddleware` on `/store` before project middlewares; its `query.graph(api_key)` runs without market context, so under the RLS pool hook every `/store/*` from the second request answers 500 (`missing_market_context`, DW-15-385). |
+| **Fix** | `dist/http/router.js`: static marker `ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1"`; `_applyStorePublishableKeyMiddleware` wraps the core middleware with `ApiLoader.__gpStoreKeyContextHook` BEFORE the `traceMiddleware` branching; no registered hook -> `load()` throws `GP_STORE_KEY_HOOK_NOT_REGISTERED`. Hook: `packages/api/src/lib/store-key-market-context-hook.ts`; registration + guard (`GP_FRAMEWORK_PATCH_MISSING`): `packages/api/src/lib/framework-patch-guard.ts`, seat `packages/api/src/modules/voucher/loaders/register-store-key-market-context-hook.ts`. |
+| **GP tracking** | ADR-251, DW-15-385; local pnpm patch, no upstream issue (`specs/constitution/upstream-policy.md`). Declared in `pnpm-workspace.yaml` AND `package.json` `pnpm.patchedDependencies` (pnpm 10.33 reads the package.json copy when present — measured: workspace-only entry left the lockfile without the patch); duplicate removal = FR-1b / Story 2.4. |
+| **Lockfile hash** | `6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf` |
+| **Expiry condition** | Remove when Medusa resolves the publishable key without a market-less ORM read under GP RLS, or on framework bump > 2.14.2 (re-verify with integrity guard, Story 2.4). |
+| **Last verified** | 2026-11-23 (Story 2.2: `pnpm install --frozen-lockfile --offline --ignore-scripts` on a scratch copy of the manifests; `framework-patch-guard.test.ts` applies this file to the installed 2.14.2 `router.js`) |
+| **Regression test** | `packages/api/src/lib/__tests__/framework-patch-guard.test.ts` (KU-52.2..KU-52.6), `packages/api/src/lib/__tests__/store-key-market-context-hook.test.ts` (KU-52.7, KU-52.8, KU-52.13) |
+
+---
+
 ### `@mercurjs__core@2.1.1.patch`
 
 | Field | Value |

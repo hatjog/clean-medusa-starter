@@ -1,0 +1,43 @@
+diff --git a/dist/http/router.js b/dist/http/router.js
+index 1f1fedb473feb058433581a385c612dc90645bf3..8daa0d580ae56a2e0bfdef17d92bb38a6eeb5a1c 100644
+--- a/dist/http/router.js
++++ b/dist/http/router.js
+@@ -133,6 +133,14 @@ class ApiLoader {
+     }
+ }
+ exports.ApiLoader = ApiLoader;
++/**
++ * GP local patch (ADR-251, Story 2.2 v1.17.0): marker of the patched ApiLoader.
++ * The GP registration seat checks it and refuses to start without it
++ * (GP_FRAMEWORK_PATCH_MISSING). The GP hook is registered by GP code into
++ * `ApiLoader.__gpStoreKeyContextHook` before `load()`.
++ */
++ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";
++ApiLoader.__gpStoreKeyContextHook = undefined;
+ _a = ApiLoader, _ApiLoader_app = new WeakMap(), _ApiLoader_sourceDirs = new WeakMap(), _ApiLoader_logger = new WeakMap(), _ApiLoader_instances = new WeakSet(), _ApiLoader_loadHttpResources = 
+ /**
+  * Loads routes, middleware, bodyParserConfig routes, routes that have
+@@ -299,11 +307,21 @@ async function _ApiLoader_loadHttpResources() {
+         : additionalDataValidator);
+ }, _ApiLoader_applyStorePublishableKeyMiddleware = function _ApiLoader_applyStorePublishableKeyMiddleware(namespace) {
+     __classPrivateFieldGet(this, _ApiLoader_logger, "f").debug(`Registering publishable key middleware for namespace ${namespace}`);
++    // GP local patch (ADR-251): the core publishable key middleware is wrapped by
++    // the GP hook BEFORE the traceMiddleware branching, so both branches get it.
++    // A patched loader without a registered GP hook refuses to start.
++    const gpStoreKeyContextHook = _a.__gpStoreKeyContextHook;
++    if (typeof gpStoreKeyContextHook !== "function") {
++        const error = new Error("GP_STORE_KEY_HOOK_NOT_REGISTERED: @medusajs/framework is patched (ADR-251) but no GP store key market context hook is registered before ApiLoader.load()");
++        error.code = "GP_STORE_KEY_HOOK_NOT_REGISTERED";
++        throw error;
++    }
++    const gpWrappedPublishableKeyMiddleware = gpStoreKeyContextHook(ensure_publishable_api_key_1.ensurePublishableApiKeyMiddleware);
+     let middleware = _a.traceMiddleware
+-        ? _a.traceMiddleware(ensure_publishable_api_key_1.ensurePublishableApiKeyMiddleware, {
++        ? _a.traceMiddleware(gpWrappedPublishableKeyMiddleware, {
+             route: namespace,
+         })
+-        : ensure_publishable_api_key_1.ensurePublishableApiKeyMiddleware;
++        : gpWrappedPublishableKeyMiddleware;
+     __classPrivateFieldGet(this, _ApiLoader_app, "f").use(namespace, middleware);
+ }, _ApiLoader_applyLocaleMiddleware = function _ApiLoader_applyLocaleMiddleware(namespace) {
+     __classPrivateFieldGet(this, _ApiLoader_logger, "f").debug(`Registering locale middleware for namespace ${namespace}`);
