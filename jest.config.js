@@ -269,6 +269,13 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-11-6-recipient-retention-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "boot-instance-guard-pg") {
+  // v1.17.0 Story 1.3 (AD-75, R-11/R-12): straznik startu backendu
+  // (instrumentation.register) na realnej bazie `*_test`; suita zaklada i
+  // kasuje wlasna baze.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/boot-instance-guard-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",
