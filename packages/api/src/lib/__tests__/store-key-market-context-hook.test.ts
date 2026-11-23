@@ -140,6 +140,19 @@ describe("Story 2.2 — hak kontekstu rynku /store/* (ADR-251)", () => {
     const c = core(h)
     const { nextArg } = await run(h, request("pk_a"), c.fn)
     expect(nextArg?.gpCode).toBe(STORE_KEY_REFUSAL_CODES.instanceMissing)
+    // fix LOW: treść odmowy nie ujawnia nazw zmiennych środowiskowych
+    expect(String(nextArg?.message)).not.toMatch(/GP_INSTANCE_ID|process\.env/)
+  })
+
+  it("fix LOW — sales_channel_id kontekstu deterministyczny niezależnie od kolejności wierszy SQL", async () => {
+    const forward = harness({ keyChannels: { pk_aa: ["sc_a2", "sc_a"] } })
+    const backward = harness({ keyChannels: { pk_aa: ["sc_a", "sc_a2"] } })
+    const c1 = core(forward, ["sc_a", "sc_a2"])
+    const c2 = core(backward, ["sc_a", "sc_a2"])
+    await run(forward, request("pk_aa"), c1.fn)
+    await run(backward, request("pk_aa"), c2.fn)
+    expect(c1.seen[0]?.sales_channel_id).toBe("sc_a")
+    expect(c2.seen[0]?.sales_channel_id).toBe("sc_a")
   })
 
   it("KU-52.8 — zbiór kanałów po rdzeniu różny od zbioru haka: GP_STORE_KEY_CONTEXT_DIVERGED", async () => {

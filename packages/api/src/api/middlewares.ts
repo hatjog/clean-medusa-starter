@@ -293,6 +293,14 @@ async function resolveRequestMarketContext(req: MedusaRequest): Promise<{
 } | null> {
   const existingContext = marketContextStorage.getStore();
   if (existingContext?.market_id && existingContext.instance_id && existingContext.sales_channel_id) {
+    // Story 2.2 fix R-1: under the patched framework the store-key hook runs the
+    // core middleware and `next()` inside `marketContextStorage`, so this early
+    // return is the normal `/store/*` path. The RLS pool hook must be installed
+    // here too, otherwise it never installs on `/store` traffic.
+    installRlsPoolHook(
+      req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION),
+      resolveLogger(req.scope)
+    );
     return {
       marketId: existingContext.market_id,
       instanceId: existingContext.instance_id,

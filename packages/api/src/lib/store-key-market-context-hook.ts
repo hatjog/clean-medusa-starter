@@ -136,7 +136,7 @@ export function createStoreKeyMarketContextHook(deps: StoreKeyHookDeps = default
               .map((row) => row.sales_channel_id)
               .filter((id): id is string => typeof id === "string" && id !== ""),
           ),
-        ]
+        ].sort() // deterministic `sales_channel_id` (the exception SQL has no ORDER BY; SQL text unchanged)
         if (!channels.length) {
           throw new StoreKeyMarketContextError(
             STORE_KEY_REFUSAL_CODES.keyWithoutChannel,
@@ -168,7 +168,7 @@ export function createStoreKeyMarketContextHook(deps: StoreKeyHookDeps = default
         if (!instance) {
           throw new StoreKeyMarketContextError(
             STORE_KEY_REFUSAL_CODES.instanceMissing,
-            "runtime instance id (GP_INSTANCE_ID) is missing",
+            "runtime instance id is not configured",
           )
         }
         instanceId = instance
