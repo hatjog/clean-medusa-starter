@@ -26,6 +26,7 @@ import {
   checkMoneyPathBrakesBeforeApply,
   compareMoneyPathBrakesRoundTrip,
   loadCanonicalMarketSource,
+  mergeMoneyPathBrakesEngageOnly,
   normalizeMoneyPathBrakes,
 } from "../../scripts/gp-config-sync-market-runtime"
 import gpConfigSyncMarketRuntime from "../../scripts/gp-config-sync-market-runtime"
@@ -612,3 +613,48 @@ describe("Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo
     },
   )
 })
+
+describe("Story 1.2 (v1.17.0) — KU-75.5: sync może hamulec wyłącznie zaciągnąć (AD-75, AD-68)", () => {
+  const fixtures: Fixture[] = []
+  afterAll(() => fixtures.forEach((f) => f.cleanup()))
+  const released = { ...ALL_ENGAGED, fr_9_delivery_idempotency: "released" }
+
+  it("scalanie: `engaged` w bazie zostaje `engaged` przy `released` w źródle", () => {
+    const { merged, heldEngaged } = mergeMoneyPathBrakesEngageOnly(ALL_ENGAGED, released)
+    expect(merged).toEqual(ALL_ENGAGED)
+    expect(heldEngaged).toEqual(["fr_9_delivery_idempotency"])
+  })
+
+  it("scalanie: zaciągnięcie (`released` w bazie -> `engaged` ze źródła) przechodzi", () => {
+    const { merged, heldEngaged } = mergeMoneyPathBrakesEngageOnly(released, ALL_ENGAGED)
+    expect(merged).toEqual(ALL_ENGAGED)
+    expect(heldEngaged).toEqual([])
+  })
+
+  it("scalanie: brak wiersza (pierwszy insert) przyjmuje stan źródła", () => {
+    expect(mergeMoneyPathBrakesEngageOnly(null, released).merged).toEqual(released)
+    expect(mergeMoneyPathBrakesEngageOnly(JSON.stringify(ALL_ENGAGED), released).merged).toEqual(
+      ALL_ENGAGED,
+    )
+  })
+
+  it("KU-75.5: apply ze źródłem `released` NIE zwalnia hamulca zaciągniętego w bazie i kończy się nazwaną odmową", async () => {
+    const f = makeFixture({ source: released, projection: released })
+    fixtures.push(f)
+    const db = fakeRuntimeDb({
+      locales: {},
+      support_email: "x",
+      market_url: "x",
+      money_path_brakes: ALL_ENGAGED,
+    })
+    await expect(runSync(f, db, true)).rejects.toMatchObject({
+      error_code: MONEY_PATH_BRAKES_DRIFT_ERROR_CODE,
+      fatal: true,
+      phase: "post-apply",
+    })
+    expect(
+      (db.current() as { money_path_brakes: Record<string, string> }).money_path_brakes
+        .fr_9_delivery_idempotency,
+    ).toBe("engaged")
+  })
+});

@@ -720,6 +720,35 @@ function sortDeep(value: unknown): unknown {
   return value
 }
 
+/**
+ * v1.17.0 Story 1.2 (AD-75, AD-68, KU-75.5) — sync hamulca jest monotoniczny:
+ * może hamulec wyłącznie ZACIĄGNĄĆ. Przełącznik `engaged` w bazie zostaje
+ * `engaged` nawet przy `released` w źródle; zwolnienie należy do akcji
+ * `brake.release` z aktorem-osobą (Story 7.3), nie do apply/sync. Zwraca
+ * scalony blok i listę przełączników, których sync NIE zwolnił.
+ */
+export function mergeMoneyPathBrakesEngageOnly(
+  existing: unknown,
+  incoming: Record<string, string>,
+): { merged: Record<string, string>; heldEngaged: string[] } {
+  const parsed = typeof existing === "string" ? safeJsonParse(existing) : existing
+  const current =
+    parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {}
+  const merged: Record<string, string> = {}
+  const heldEngaged: string[] = []
+  for (const [name, state] of Object.entries(incoming)) {
+    if (current[name] === MONEY_PATH_BRAKE_SAFE_STATE && state !== MONEY_PATH_BRAKE_SAFE_STATE) {
+      merged[name] = MONEY_PATH_BRAKE_SAFE_STATE
+      heldEngaged.push(name)
+    } else {
+      merged[name] = state
+    }
+  }
+  return { merged, heldEngaged }
+}
+
 export async function planMarketRuntimeSync(
   db: Knex,
   record: MarketRuntimeRecord,
@@ -760,7 +789,22 @@ export async function applyMarketRuntimeSync(
         SET locales           = EXCLUDED.locales,
             support_email     = EXCLUDED.support_email,
             market_url        = EXCLUDED.market_url,
-            money_path_brakes = EXCLUDED.money_path_brakes,
+            -- Story 1.2 (KU-75.5): zaciągnięty w bazie przełącznik zostaje
+            -- zaciągnięty także przy wyścigu z równoległym zapisem.
+            money_path_brakes = (
+              SELECT COALESCE(
+                jsonb_object_agg(
+                  e.key,
+                  CASE
+                    WHEN market_runtime_config.money_path_brakes ->> e.key = 'engaged'
+                      THEN to_jsonb('engaged'::text)
+                    ELSE e.value
+                  END
+                ),
+                '{}'::jsonb
+              )
+              FROM jsonb_each(EXCLUDED.money_path_brakes) AS e
+            ),
             updated_at        = now()`,
     [
       record.market_id,
@@ -824,15 +868,26 @@ export default async function gpConfigSyncMarketRuntime({
   const marketYaml = await loadMarketYaml(parsedArgs)
   normalizeMoneyPathBrakesOrFatal(parsedArgs.marketId, marketYaml.money_path_brakes, "source-projection")
 
-  const record = buildMarketRuntimeRecord(parsedArgs.marketId, marketYaml)
+  const projectedRecord = buildMarketRuntimeRecord(parsedArgs.marketId, marketYaml)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
 
+  const existingRuntimeBlock = await readRuntimeMoneyPathBrakes(db, projectedRecord.market_id)
   const preApply = checkMoneyPathBrakesBeforeApply({
-    marketId: record.market_id,
+    marketId: projectedRecord.market_id,
     canonicalBlock: canonical.doc.money_path_brakes,
     projectionBlock: marketYaml.money_path_brakes,
-    existingRuntimeBlock: await readRuntimeMoneyPathBrakes(db, record.market_id),
+    existingRuntimeBlock,
   })
+
+  // Story 1.2 (AD-75, KU-75.5): sync nie zwalnia hamulca zaciągniętego w bazie.
+  const brakeMerge = mergeMoneyPathBrakesEngageOnly(
+    existingRuntimeBlock,
+    projectedRecord.money_path_brakes,
+  )
+  const record: MarketRuntimeRecord = {
+    ...projectedRecord,
+    money_path_brakes: brakeMerge.merged,
+  }
 
   const plan = await planMarketRuntimeSync(db, record)
 
@@ -875,6 +930,7 @@ export default async function gpConfigSyncMarketRuntime({
     // R-18: zastany rozjazd naprawiony w apply jest NAZWANY w warnings (apply
     // w stronę źródła jest legalną ścieżką aktywacji — R-17 — więc to nie
     // porażka, ale operator musi widzieć, że baza nie odtwarzała źródła).
+    held_engaged: brakeMerge.heldEngaged,
     warnings:
       !parsedArgs.dryRun && !preApply.pre_apply.ok
         ? [
