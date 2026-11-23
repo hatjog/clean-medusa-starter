@@ -91,8 +91,11 @@ runOrSkip("Story 5.4 fix runda 2 — lookup trasą panelu w kontekście rynku sp
   beforeEach(async () => {
     await resetState(h.admin)
     await seedVoucherWithEntitlement(h.admin, SVC)
-    await h.admin.raw(`INSERT INTO seller (id, metadata) VALUES (?, ?::jsonb)`, [
+    await h.admin.raw(`INSERT INTO seller (id, name, handle, email, currency_code, metadata) VALUES (?, ?, ?, ?, 'pln', ?::jsonb)`, [
       SELLER_B,
+      SELLER_B,
+      SELLER_B,
+      `${SELLER_B}@gp.test`,
       JSON.stringify({ gp: { market_id: MARKET_B } }),
     ])
     for (const [code, seller] of [

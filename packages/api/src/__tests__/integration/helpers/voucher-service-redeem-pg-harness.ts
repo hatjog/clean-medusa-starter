@@ -77,8 +77,15 @@ const MODULE_TABLES = [
 ]
 
 const EXTERNAL_FIXTURE_DDL = [
+  // v1.17.0 Story 1.1 (R-1): the stub mirrors the NOT NULL (no default) columns
+  // of Mercur's real `seller` (id, name, handle, email, currency_code), so the
+  // same seed INSERT works on a bootstrapped `*_test` and on a bare database.
   `CREATE TABLE IF NOT EXISTS seller (
      id text PRIMARY KEY,
+     name text NULL,
+     handle text NULL,
+     email text NULL,
+     currency_code text NULL,
      metadata jsonb NULL
    )`,
   `CREATE TABLE IF NOT EXISTS vendor_notification_log (
@@ -219,8 +226,11 @@ export async function resetState(admin: Knex): Promise<void> {
   ]) {
     await admin.raw(`DELETE FROM ${table}`)
   }
-  await admin.raw(`INSERT INTO seller (id, metadata) VALUES (?, ?::jsonb)`, [
+  await admin.raw(`INSERT INTO seller (id, name, handle, email, currency_code, metadata) VALUES (?, ?, ?, ?, 'pln', ?::jsonb)`, [
     SELLER,
+    SELLER,
+    SELLER,
+    `${SELLER}@gp.test`,
     JSON.stringify({ gp: { market_id: MARKET } }),
   ])
 }
