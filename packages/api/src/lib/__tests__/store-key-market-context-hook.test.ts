@@ -169,3 +169,18 @@ describe("Story 2.2 — hak kontekstu rynku /store/* (ADR-251)", () => {
     expect(nextArg).toBe(boom)
   })
 })
+
+describe("Story 2.8 — hak odmawia przy przeterminowanej mapie (AC-2)", () => {
+  it("MarketContextMapStaleError -> odmowa GP_STORE_KEY_MARKET_MAP_STALE, rdzeń nie biegnie", async () => {
+    const { MarketContextMapStaleError } = require("../../loaders/market-context-cache")
+    const h = harness()
+    h.deps.ensureMarketMapLoaded = async () => {
+      throw new MarketContextMapStaleError(200_000, 120_000)
+    }
+    const c = core(h)
+    const { nextArg } = await run(h, request("pk_a"), c.fn)
+    expect(nextArg?.gpCode).toBe(STORE_KEY_REFUSAL_CODES.marketMapStale)
+    expect(c.seen).toHaveLength(0)
+  })
+})
+

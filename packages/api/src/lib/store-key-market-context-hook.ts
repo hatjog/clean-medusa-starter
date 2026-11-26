@@ -26,7 +26,7 @@
 
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
-import { marketContextCache } from "../loaders/market-context-cache"
+import { MarketContextMapStaleError, marketContextCache } from "../loaders/market-context-cache"
 import { marketContextStorage, resolveRuntimeInstanceId, type MarketContext } from "./market-context"
 import { readPublishableKeySalesChannelsWithoutMarketContext } from "./rls-pool-hook"
 
@@ -40,6 +40,8 @@ export const STORE_KEY_REFUSAL_CODES = {
   multiMarket: "GP_STORE_KEY_MULTI_MARKET",
   instanceMissing: "GP_STORE_KEY_INSTANCE_MISSING",
   contextDiverged: "GP_STORE_KEY_CONTEXT_DIVERGED",
+  // v1.17.0 Story 2.8 (AC-2): map older than its max age -> refusal, never stale serve.
+  marketMapStale: "GP_STORE_KEY_MARKET_MAP_STALE",
 } as const
 
 export type StoreKeyRefusalCode =
@@ -144,7 +146,17 @@ export function createStoreKeyMarketContextHook(deps: StoreKeyHookDeps = default
           )
         }
 
-        await deps.ensureMarketMapLoaded(req.scope)
+        try {
+          await deps.ensureMarketMapLoaded(req.scope)
+        } catch (error) {
+          if (error instanceof MarketContextMapStaleError) {
+            throw new StoreKeyMarketContextError(
+              STORE_KEY_REFUSAL_CODES.marketMapStale,
+              "market context map exceeded its max age",
+            )
+          }
+          throw error
+        }
         const markets = new Set<string>()
         for (const channel of channels) {
           const market = deps.marketOfChannel(channel)
