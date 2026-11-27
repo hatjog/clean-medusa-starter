@@ -159,3 +159,101 @@ describe("Story 2.2 — strażnik łatki @medusajs/framework (ADR-251)", () => {
     expect(typeof ApiLoader).toBe("function")
   })
 })
+
+/**
+ * v1.17.0 Story 2.4 (FR-1b, AC5): konsument hasha łatki w `node_modules`.
+ * pnpm zapisuje hash łatki z lockfile w nazwie katalogu `.pnpm`
+ * (`<pkg>@<ver>_patch_hash=<hash>`; nazwa bywa obcięta — porównanie prefiksem).
+ * `node_modules` dowiązany (worktree) = NOT_MEASURED `linked_node_modules`, nie cisza.
+ */
+type ConsumerHashResult =
+  | { status: "NOT_MEASURED"; reason: "linked_node_modules" | "no_node_modules" }
+  | {
+      status: "MATCH" | "MISMATCH"
+      patches: Array<{ key: string; lockfileHash: string; installed: string[]; ok: boolean }>
+    }
+
+function lockfilePatchHashes(lockText: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  const block = lockText.replace(/\r\n/g, "\n").split(/^patchedDependencies:\n/m)[1] ?? ""
+  let key: string | null = null
+  for (const line of block.split("\n")) {
+    if (line && !line.startsWith(" ")) break
+    const k = line.match(/^  '?(@?[^'\s]+@[^'\s:]+)'?:\s*$/)
+    if (k) {
+      key = k[1]
+      continue
+    }
+    const h = line.match(/^    hash:\s*([0-9a-f]{64})\s*$/)
+    if (h && key) out[key] = h[1]
+  }
+  return out
+}
+
+function measureConsumerHash(backendRoot: string): ConsumerHashResult {
+  const nm = path.join(backendRoot, "node_modules")
+  let st: fs.Stats
+  try {
+    st = fs.lstatSync(nm)
+  } catch {
+    return { status: "NOT_MEASURED", reason: "no_node_modules" }
+  }
+  if (st.isSymbolicLink()) return { status: "NOT_MEASURED", reason: "linked_node_modules" }
+  const hashes = lockfilePatchHashes(fs.readFileSync(path.join(backendRoot, "pnpm-lock.yaml"), "utf8"))
+  const dirs = fs.readdirSync(path.join(nm, ".pnpm"))
+  const patches = Object.entries(hashes).map(([key, lockfileHash]) => {
+    const prefix = `${key.replace(/\//g, "+")}_patch_hash=`
+    const installed = dirs.filter((d) => d.startsWith(prefix)).map((d) => d.slice(prefix.length).split("_")[0])
+    const ok = installed.length > 0 && installed.every((h) => h.length >= 16 && lockfileHash.startsWith(h))
+    return { key, lockfileHash, installed, ok }
+  })
+  return { status: patches.every((p) => p.ok) ? "MATCH" : "MISMATCH", patches }
+}
+
+describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
+  const H = "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf"
+  function fakeBackend(installedHash: string | null, linked = false) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gp-consumer-hash-"))
+    fs.writeFileSync(
+      path.join(dir, "pnpm-lock.yaml"),
+      `lockfileVersion: '9.0'\r\n\r\npatchedDependencies:\r\n  '@medusajs/framework@2.14.2':\r\n    hash: ${H}\r\n    path: patches/x.patch\r\n\r\nimporters:\r\n`,
+    )
+    const real = path.join(dir, linked ? "real_nm" : "node_modules")
+    fs.mkdirSync(path.join(real, ".pnpm"), { recursive: true })
+    if (installedHash) {
+      fs.mkdirSync(path.join(real, ".pnpm", `@medusajs+framework@2.14.2_patch_hash=${installedHash}_63ae2a42`))
+    }
+    if (linked) fs.symlinkSync(real, path.join(dir, "node_modules"))
+    return dir
+  }
+
+  it("hash w nazwie katalogu .pnpm zgodny z lockfile (prefiks obciętej nazwy) = MATCH", () => {
+    expect(measureConsumerHash(fakeBackend(H.slice(0, 55))).status).toBe("MATCH")
+  })
+
+  it("inny hash zainstalowanej łatki = MISMATCH", () => {
+    expect(measureConsumerHash(fakeBackend("0".repeat(55))).status).toBe("MISMATCH")
+  })
+
+  it("brak załatanego katalogu (łatka nie nałożona) = MISMATCH", () => {
+    expect(measureConsumerHash(fakeBackend(null)).status).toBe("MISMATCH")
+  })
+
+  it("dowiązany node_modules = NOT_MEASURED linked_node_modules, nie cisza", () => {
+    expect(measureConsumerHash(fakeBackend(H, true))).toEqual({
+      status: "NOT_MEASURED",
+      reason: "linked_node_modules",
+    })
+  })
+
+  it("realny GP/backend: NOT_MEASURED tylko z nazwaną przyczyną, inaczej MATCH", () => {
+    const r = measureConsumerHash(BACKEND_ROOT)
+    // eslint-disable-next-line no-console
+    console.log(`[consumer-hash] ${JSON.stringify(r)}`)
+    if (r.status === "NOT_MEASURED") {
+      expect(r.reason).toBe("linked_node_modules")
+    } else {
+      expect(r.status).toBe("MATCH")
+    }
+  })
+})
