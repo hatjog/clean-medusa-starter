@@ -343,4 +343,31 @@ describe("Story 2.8 — MarketContextCache: jeden odczyt, limit wieku, unieważn
     probe.invalidate_local = { version_before: before, version_after: after, scope: "process" };
     marketContextCache.destroy();
   });
+
+  it("AC-3 R-2/R-4: invalidate w trakcie odczytu (t0 start, t1 commit, t2 invalidate) -> ponowny odczyt, nowa mapa", async () => {
+    const { marketContextCache } = require("../../loaders/market-context-cache");
+    const container = createMockContainer();
+    // t0: the read starts and sees the map BEFORE the channel change commits
+    const firstRead = deferred<{ rows: unknown[] }>();
+    mockRaw.mockReturnValueOnce(firstRead.promise);
+    const t0 = marketContextCache.ensureLoaded(container);
+    // t1: the channel change commits (the next read sees the new binding)
+    mockRaw.mockResolvedValueOnce({ rows: [{ id: "sc_001", market_id: "bonevent" }] });
+    // t2: invalidation arrives while the t0 read is still in flight
+    marketContextCache.invalidate();
+    const t2 = marketContextCache.ensureLoaded(container);
+    firstRead.resolve({ rows: [{ id: "sc_001", market_id: "bonbeauty" }] });
+    await t0;
+    await t2;
+    const s = marketContextCache.stats();
+    probe.invalidate_during_flight = {
+      map_reads: s.mapReads,
+      served_after: marketContextCache.get("sc_001"),
+      invalidated_after: s.invalidated,
+    };
+    expect(s.mapReads).toBe(2);
+    expect(s.invalidated).toBe(false);
+    expect(marketContextCache.get("sc_001")).toBe("bonevent");
+    marketContextCache.destroy();
+  });
 });

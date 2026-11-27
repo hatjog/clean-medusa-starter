@@ -76,6 +76,11 @@ class MarketContextCache {
   private container: MedusaContainer | null = null;
   // Single-flight: every concurrent caller awaits the SAME read (AC-1, KU-52.10).
   private inflight: Promise<void> | null = null;
+  // Invalidation generation (fix R-2/R-4): a load serves the generation it was
+  // started for; an invalidate() during a flight bumps the generation, so the
+  // running read cannot clear the flag and a follow-up read is chained after it.
+  private generation = 0;
+  private inflightGeneration = -1;
   private mapReads = 0;
   private versionSeq = 0;
   private lastRefreshError: unknown = null;
@@ -113,15 +118,25 @@ class MarketContextCache {
 
   /** Shared load: one read per flight, the snapshot swapped in one assignment. */
   load(): Promise<void> {
-    if (!this.inflight) {
-      this.inflight = this.loadFromDb().finally(() => {
-        this.inflight = null;
-      });
+    const generation = this.generation;
+    if (this.inflight && this.inflightGeneration === generation) {
+      return this.inflight;
     }
-    return this.inflight;
+    // A flight started before the latest invalidate() may have read the map
+    // before the channel change committed: chain a fresh read after it.
+    const previous = this.inflight;
+    const run = (previous ? previous.catch(() => undefined) : Promise.resolve()).then(
+      () => this.loadFromDb(generation)
+    );
+    const flight: Promise<void> = run.finally(() => {
+      if (this.inflight === flight) this.inflight = null;
+    });
+    this.inflight = flight;
+    this.inflightGeneration = generation;
+    return flight;
   }
 
-  async loadFromDb(): Promise<void> {
+  async loadFromDb(generation: number = this.generation): Promise<void> {
     if (!this.container) return;
 
     const pgConnection = this.container.resolve(
@@ -148,7 +163,9 @@ class MarketContextCache {
       version: this.versionSeq,
       loadedAt: this.now(),
     };
-    this.invalidated = false;
+    // Only a read started at the current generation clears the invalidation;
+    // an older read keeps the snapshot flagged (it may predate the change).
+    if (generation === this.generation) this.invalidated = false;
     this.lastRefreshError = null;
   }
 
@@ -173,6 +190,7 @@ class MarketContextCache {
    * the new snapshot replaces it in one assignment.
    */
   invalidate(): void {
+    this.generation += 1;
     this.invalidated = true;
     if (this.container) {
       this.load()
@@ -267,6 +285,8 @@ class MarketContextCache {
     this.snapshot = null;
     this.invalidated = false;
     this.inflight = null;
+    this.inflightGeneration = -1;
+    this.generation = 0;
     this.mapReads = 0;
     this.lastRefreshError = null;
     this.maxAgeMs = resolveMaxAgeMs();
