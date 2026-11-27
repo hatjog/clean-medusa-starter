@@ -161,14 +161,21 @@ async function destroyConnection(
 
 export function installRlsPoolHook(
   pgConnection: PgConnectionLike,
-  logger?: HookLogger
+  logger?: HookLogger,
+  options?: { observation?: RlsObservationModeGrant }
 ): void {
+  const observation = options?.observation;
+  if (observation !== undefined && !isGenuineObservationGrant(observation)) {
+    // A hand-made grant is not a guard verdict: refuse, never observe (KU-53.9).
+    throw new RlsObservationModeRefusedError("grant_not_from_guard");
+  }
   const client = pgConnection?.client;
   if (!client || installedClients.has(client)) {
     return;
   }
 
   installedClients.add(client);
+  if (observation) observationModeActive = true;
   const origAcquire = client.acquireConnection.bind(client);
   const origRelease = client.releaseConnection.bind(client);
 
@@ -205,6 +212,17 @@ export function installRlsPoolHook(
       logger?.info?.("RLS pool hook named exception", {
         exception: grant.exception ?? SELLER_MARKET_LOOKUP_EXCEPTION,
       });
+      return connection;
+    }
+
+    if (!ctx?.market_id && observation) {
+      // v1.17.0 Story 3.1 (AD-53 rule 2): observation mode RECORDS the
+      // context-less acquisition instead of refusing it. The connection runs
+      // without SET ROLE / market variable, exactly as without the hook — this
+      // is only reachable through a grant from `assertRlsObservationModeAllowed`
+      // (a *_test database with a positive `live` stack marker AND the explicit
+      // env flag), so it is not a fourth "works without RLS" path (NFR-3).
+      observation.recorder.record(describeObservedAcquisition());
       return connection;
     }
 
@@ -391,6 +409,7 @@ export function isRlsPoolHookInstalled(pgConnection: PgConnectionLike | null | u
 /** Reset installed flag — for testing only */
 export function _resetRlsPoolHook(): void {
   installedClients = new WeakSet<object>();
+  observationModeActive = false;
 }
 
 /**
@@ -546,4 +565,207 @@ export async function readPublishableKeySalesChannelsWithoutMarketContext(
     | undefined;
   grant.remaining = 0;
   return result?.rows ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// v1.17.0 Story 3.1 (FR-2, AD-53 rule 2, ADR-251, DW-15-382): observation mode.
+// ---------------------------------------------------------------------------
+
+/** Explicit env flag of observation mode; only the exact value `1` requests it. */
+export const RLS_OBSERVATION_MODE_ENV = "GP_RLS_HOOK_OBSERVATION_MODE";
+/** Output fragment (`sm-1-powierzchnie.d/<fragment>.json`) of the observation run. */
+export const RLS_OBSERVATION_OUT_ENV = "GP_RLS_HOOK_OBSERVATION_OUT";
+/** Refusal code of KU-53.9 (observation mode outside a marked `*_test` database). */
+export const RLS_OBSERVATION_MODE_REFUSED = "GP_RLS_OBSERVATION_MODE_REFUSED";
+/** The only `gp_meta.stack_marker.stack_role` value observation mode accepts (AD-76). */
+export const OBSERVATION_STACK_ROLE = "live";
+export const OBSERVATION_FRAGMENT_SCHEMA = "gp.sm1.population-fragment/1";
+
+export type RlsObservationRefusalReason =
+  | "flag_missing"
+  | "database_not_test"
+  | "stack_marker_missing"
+  | "stack_role_not_live"
+  | "stack_marker_unreadable"
+  | "observation_out_missing"
+  | "grant_not_from_guard";
+
+export class RlsObservationModeRefusedError extends Error {
+  readonly error_code = RLS_OBSERVATION_MODE_REFUSED;
+  readonly control = "KU-53.9";
+
+  constructor(readonly reason: RlsObservationRefusalReason) {
+    super(`RLS observation mode start REFUSED [${RLS_OBSERVATION_MODE_REFUSED}] (KU-53.9): ${reason}`);
+    this.name = "RlsObservationModeRefusedError";
+  }
+}
+
+export type ObservationGuardInput = {
+  env: Record<string, string | undefined>;
+  /** `current_database()` of the pool; null = unreadable. */
+  databaseName: string | null;
+  /** `gp_meta.stack_marker.stack_role`; null = no marker row/schema. */
+  stackRole: string | null;
+  /** The marker read itself failed (not "absent"). */
+  markerUnreadable?: boolean;
+};
+
+/** Pure verdict of the KU-53.9 guard. Every condition is required. */
+export function evaluateRlsObservationModeGuard(
+  input: ObservationGuardInput
+): { allowed: true } | { allowed: false; reason: RlsObservationRefusalReason } {
+  if (input.env[RLS_OBSERVATION_MODE_ENV] !== "1") return { allowed: false, reason: "flag_missing" };
+  if (!input.databaseName || !/_test$/.test(input.databaseName)) {
+    return { allowed: false, reason: "database_not_test" };
+  }
+  if (input.markerUnreadable) return { allowed: false, reason: "stack_marker_unreadable" };
+  if (input.stackRole === null || input.stackRole === undefined) {
+    return { allowed: false, reason: "stack_marker_missing" };
+  }
+  if (input.stackRole !== OBSERVATION_STACK_ROLE) return { allowed: false, reason: "stack_role_not_live" };
+  if (!input.env[RLS_OBSERVATION_OUT_ENV]) return { allowed: false, reason: "observation_out_missing" };
+  return { allowed: true };
+}
+
+export function isRlsObservationModeRequested(env: Record<string, string | undefined>): boolean {
+  return env[RLS_OBSERVATION_MODE_ENV] !== undefined && env[RLS_OBSERVATION_MODE_ENV] !== "";
+}
+
+export type ObservedAcquisition = {
+  surface: string;
+  caller: string;
+  process_mode: string;
+};
+
+/** Name of the route / job / subscriber currently running (set by its carrier). */
+const observedSurfaceStorage = new AsyncLocalStorage<string>();
+
+export function runWithObservedSurface<T>(surface: string, fn: () => T): T {
+  return observedSurfaceStorage.run(surface, fn);
+}
+
+function describeObservedAcquisition(): ObservedAcquisition {
+  const frames = (new Error().stack ?? "").split("\n").slice(1).map((l) => l.trim());
+  const caller =
+    frames.find(
+      (f) => f.startsWith("at ") && !/lib[\\/]rls-pool-hook\.[cm]?[tj]s/.test(f) && !f.includes("node:internal")
+    ) ?? frames[0] ?? "unknown";
+  return {
+    surface: observedSurfaceStorage.getStore() ?? "unknown",
+    caller: caller.replace(/^at /, ""),
+    process_mode: process.env.MEDUSA_WORKER_MODE || "shared",
+  };
+}
+
+export type ObservationSurfaceEntry = {
+  name: string;
+  class: "observation";
+  disposition: { kind: "pending"; assigned_to: string };
+  source: "observation";
+  detail: { callers: string[]; process_modes: string[]; count: number };
+};
+
+export type ObservationFragment = {
+  schema: typeof OBSERVATION_FRAGMENT_SCHEMA;
+  fragment: string;
+  owner_story: string;
+  class: "observation";
+  surfaces: ObservationSurfaceEntry[];
+  meta: { producer: "rls-pool-hook observation mode"; database: string | null };
+};
+
+/** Collects context-less acquisitions; deterministic fragment (sorted, deduplicated). */
+export class RlsObservationRecorder {
+  private readonly entries = new Map<string, { callers: Set<string>; modes: Set<string>; count: number }>();
+
+  constructor(
+    private readonly sink?: (fragment: ObservationFragment) => void,
+    private readonly database: string | null = null,
+    private readonly fragmentName = "observation"
+  ) {}
+
+  record(acq: ObservedAcquisition): void {
+    const e = this.entries.get(acq.surface) ?? { callers: new Set(), modes: new Set(), count: 0 };
+    e.callers.add(acq.caller);
+    e.modes.add(acq.process_mode);
+    e.count += 1;
+    this.entries.set(acq.surface, e);
+    this.sink?.(this.toFragment());
+  }
+
+  toFragment(): ObservationFragment {
+    const surfaces = [...this.entries.keys()].sort().map((name) => {
+      const e = this.entries.get(name)!;
+      return {
+        name,
+        class: "observation" as const,
+        disposition: { kind: "pending" as const, assigned_to: "3.3" },
+        source: "observation" as const,
+        detail: { callers: [...e.callers].sort(), process_modes: [...e.modes].sort(), count: e.count },
+      };
+    });
+    return {
+      schema: OBSERVATION_FRAGMENT_SCHEMA,
+      fragment: this.fragmentName,
+      owner_story: "3.1",
+      class: "observation",
+      surfaces,
+      meta: { producer: "rls-pool-hook observation mode", database: this.database },
+    };
+  }
+}
+
+let observationModeActive = false;
+
+/** True only after a hook was installed with a genuine observation grant. */
+export function isRlsObservationModeActive(): boolean {
+  return observationModeActive;
+}
+
+const OBSERVATION_GRANT_BRAND = new WeakSet<object>();
+
+export type RlsObservationModeGrant = {
+  readonly recorder: RlsObservationRecorder;
+  readonly database: string;
+};
+
+function isGenuineObservationGrant(grant: unknown): grant is RlsObservationModeGrant {
+  return typeof grant === "object" && grant !== null && OBSERVATION_GRANT_BRAND.has(grant);
+}
+
+type MarkerQueryable = (sql: string) => Promise<{ rows?: Array<Record<string, unknown>> } | undefined>;
+
+/**
+ * KU-53.9: reads `current_database()` and `gp_meta.stack_marker.stack_role`
+ * BEFORE the hook is installed and returns the only object that unlocks
+ * observation mode. Any missing condition throws `RlsObservationModeRefusedError`.
+ */
+export async function assertRlsObservationModeAllowed(
+  query: MarkerQueryable,
+  env: Record<string, string | undefined>,
+  recorder: RlsObservationRecorder
+): Promise<RlsObservationModeGrant> {
+  if (env[RLS_OBSERVATION_MODE_ENV] !== "1") throw new RlsObservationModeRefusedError("flag_missing");
+  let databaseName: string | null = null;
+  let stackRole: string | null = null;
+  let markerUnreadable = false;
+  try {
+    const db = await query("SELECT current_database() AS name");
+    databaseName = (db?.rows?.[0]?.name as string | undefined) ?? null;
+  } catch {
+    databaseName = null;
+  }
+  try {
+    const r = await query("SELECT stack_role FROM gp_meta.stack_marker WHERE singleton");
+    stackRole = (r?.rows?.[0]?.stack_role as string | undefined) ?? null;
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "42P01" || code === "3F000") stackRole = null;
+    else markerUnreadable = true;
+  }
+  const verdict = evaluateRlsObservationModeGuard({ env, databaseName, stackRole, markerUnreadable });
+  if (!verdict.allowed) throw new RlsObservationModeRefusedError(verdict.reason);
+  const grant: RlsObservationModeGrant = Object.freeze({ recorder, database: databaseName as string });
+  OBSERVATION_GRANT_BRAND.add(grant);
+  return grant;
 }

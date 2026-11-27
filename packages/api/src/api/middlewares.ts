@@ -54,6 +54,8 @@ import {
 } from "../lib/rls-pool-hook";
 import { marketContextCache } from "../loaders/market-context-cache";
 import { listProductIdsForSalesChannel } from "../lib/product-market-scope";
+import { composeClassRoutes } from "./middlewares/compose-class-routes";
+import { CLASS_ROUTE_MODULES } from "./middlewares/classes";
 
 type PublishableKeyContext = {
   key: string;
@@ -1296,5 +1298,8 @@ export default defineMiddlewares({
       // podpieciem i ochrona zniknelaby razem z flaga.
       middlewares: [productListMarketScopeMiddleware, vendorMetaMiddleware],
     },
+    // v1.17.0 Story 3.1 (AD-53): per-class modules `api/middlewares/<klasa>.ts`,
+    // glued here; the inline routes above migrate under DW-15-475.
+    ...composeClassRoutes(CLASS_ROUTE_MODULES),
   ],
 });

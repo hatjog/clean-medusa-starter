@@ -276,6 +276,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/boot-instance-guard-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "rls-observation-mode-guard-pg") {
+  // v1.17.0 Story 3.1 (AD-53 pkt 2, KU-53.9): straznik trybu obserwacji hooka
+  // RLS na realnej bazie `*_test`; suita zaklada i kasuje wlasna baze.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/rls-observation-mode-guard-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",

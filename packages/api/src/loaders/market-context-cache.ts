@@ -5,6 +5,8 @@ import {
   readSalesChannelMarketMapWithoutMarketContext,
   type HookLogger,
 } from "../lib/rls-pool-hook";
+import { isRlsObservationModeRequested } from "../lib/rls-pool-hook";
+import { startRlsObservationMode } from "../lib/rls-observation-mode";
 import { emitStructuredAlert } from "../lib/alert-emit";
 
 export const TTL_MS = 60_000;
@@ -303,6 +305,11 @@ export default async function marketContextCacheLoader({
   container: MedusaContainer;
 }): Promise<void> {
   const pgConnection = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-  installRlsPoolHook(pgConnection, resolveLogger(container));
+  if (isRlsObservationModeRequested(process.env)) {
+    // v1.17.0 Story 3.1 (KU-53.9): refused outside a marked *_test database.
+    await startRlsObservationMode(pgConnection, resolveLogger(container), process.env);
+  } else {
+    installRlsPoolHook(pgConnection, resolveLogger(container));
+  }
   await marketContextCache.ensureLoaded(container);
 }
