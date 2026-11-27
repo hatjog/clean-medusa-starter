@@ -69,3 +69,17 @@ external fixes.
 - version pin is read from the lockfile (patch key vs **Target** vs every resolved version); drift without re-verification = FAIL; `PATCH_REVIEWED=true` is a reported event, never a downgrade to WARN
 - `package.json` must not carry `pnpm.patchedDependencies`; `packageManager` pins pnpm
 - **Last verified** age (<= 22 days PASS, 23..30 WARN, > 30 FAIL) only with `--profile full` (gate `platform-boot-guards-patch-age`) and at close-out — never in `pre-push`
+
+## Runtime markers of installed patches (Story 2.4, checkpoint round 2)
+
+The consumer-hash check (`packages/api/src/lib/__tests__/framework-patch-guard.test.ts`, table `PATCH_MARKERS`) declares explicit runtime markers per patch and target file. A marker is matched against the installed file after comments are stripped and whitespace is normalized, must appear in the new side of the patch hunks and must NOT appear in the old side. A comment carrying the marker text is not a match.
+
+| Patch | Target file | Markers | Runtime check |
+|---|---|---|---|
+| `@medusajs/framework@2.14.2` | `dist/http/router.js` | `ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";`, `const gpWrappedPublishableKeyMiddleware = gpStoreKeyContextHook(...)` | `require(router.js).ApiLoader.__gpStoreKeyContextPatch === "gp-store-key-context@1"` |
+| `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/products/middlewares.js` | `const query = req.scope.resolve(utils_1.ContainerRegistrationKeys.QUERY);`, `filterableFields.id = { $in: Array.from(visibleProductIds) };` | none (markers only) |
+| `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/sellers/[id]/route.js` | `...req.filterableFields, }, }, { locale: req.locale, });` | none |
+| `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/sellers/route.js` | `pagination: req.queryConfig.pagination, }, { locale: req.locale, });` | none |
+| `@mercurjs/core@2.1.1` | `.medusa/server/src/modules/seller/models/seller.js` | `name: utils_1.model.text().searchable().translatable(),`, `description: utils_1.model.text().translatable().nullable(),` | none |
+
+A new patch or a new target file without a row in `PATCH_MARKERS` fails the check (`MARKER_UNDECLARED`).

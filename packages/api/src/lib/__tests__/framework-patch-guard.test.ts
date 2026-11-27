@@ -166,7 +166,11 @@ describe("Story 2.2 — strażnik łatki @medusajs/framework (ADR-251)", () => {
  * (`<pkg>@<ver>_patch_hash=<hash>`; nazwa bywa obcięta — porównanie prefiksem).
  * `node_modules` dowiązany (worktree) = NOT_MEASURED `linked_node_modules`, nie cisza.
  */
-type TargetCheck = { file: string; marker: string; verdict: "OK" | "TARGET_MISSING" | "MARKER_MISSING" }
+type TargetCheck = {
+  file: string
+  markers: string[]
+  verdict: "OK" | "TARGET_MISSING" | "MARKER_UNDECLARED" | "MARKER_MISSING" | "RUNTIME_SYMBOL_MISSING"
+}
 type ConsumerHashResult =
   | { status: "NOT_MEASURED"; reason: "linked_node_modules" | "no_node_modules" }
   | {
@@ -200,22 +204,107 @@ function lockfilePatches(lockText: string): Record<string, { hash: string; path?
 }
 
 /**
- * R-2 (review 2.4): każdy plik docelowy łatki (`+++ b/<plik>`) z pierwszą dodaną linią
- * (>= 12 znaków) jako znacznikiem — konsument hasha sprawdza, że zainstalowany plik
- * istnieje i niesie ten znacznik. Sama nazwa katalogu `.pnpm` nie wystarcza do MATCH.
+ * R-2 (review 2.4) + checkpoint 2.4 runda 2: każdy plik docelowy łatki (`+++ b/<plik>`)
+ * ma JAWNIE zadeklarowane znaczniki runtime (tabela PATCH_MARKERS poniżej, opis w
+ * patches/README.md). Znacznik musi być kodem (porównanie po usunięciu komentarzy
+ * i znormalizowaniu białych znaków), jednoznaczny (obecny w nowej stronie hunków,
+ * nieobecny w starej) i — gdzie zadeklarowano — sprawdzony w runtime przez require
+ * zainstalowanego modułu. Komentarz z treścią znacznika nie daje MATCH.
  */
-function patchTargets(patchText: string): Array<{ file: string; marker: string }> {
-  const out: Array<{ file: string; marker: string }> = []
-  let cur: { file: string; marker: string } | null = null
+type MarkerSpec = { markers: string[]; runtime?: { symbol: string; check: (mod: any) => boolean } }
+const PATCH_MARKERS: Record<string, Record<string, MarkerSpec>> = {
+  "@medusajs/framework@2.14.2": {
+    "dist/http/router.js": {
+      markers: [
+        'ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";',
+        "const gpWrappedPublishableKeyMiddleware = gpStoreKeyContextHook(ensure_publishable_api_key_1.ensurePublishableApiKeyMiddleware);",
+      ],
+      runtime: {
+        symbol: "ApiLoader.__gpStoreKeyContextPatch",
+        check: (mod) => mod?.ApiLoader?.[GP_FRAMEWORK_PATCH_MARKER_FIELD] === GP_FRAMEWORK_PATCH_VERSION,
+      },
+    },
+  },
+  "@mercurjs/core@2.1.1": {
+    ".medusa/server/src/api/store/products/middlewares.js": {
+      markers: [
+        "const query = req.scope.resolve(utils_1.ContainerRegistrationKeys.QUERY);",
+        "filterableFields.id = { $in: Array.from(visibleProductIds) };",
+      ],
+    },
+    ".medusa/server/src/api/store/sellers/[id]/route.js": {
+      markers: ["...req.filterableFields, }, }, { locale: req.locale, });"],
+    },
+    ".medusa/server/src/api/store/sellers/route.js": {
+      markers: ["pagination: req.queryConfig.pagination, }, { locale: req.locale, });"],
+    },
+    ".medusa/server/src/modules/seller/models/seller.js": {
+      markers: [
+        "name: utils_1.model.text().searchable().translatable(),",
+        "description: utils_1.model.text().translatable().nullable(),",
+      ],
+    },
+  },
+}
+
+/** Removes JS comments (string/template aware) and collapses whitespace. */
+function codeOnly(src: string): string {
+  let out = ""
+  let i = 0
+  while (i < src.length) {
+    const c = src[i]
+    const n = src[i + 1]
+    if (c === "/" && n === "/") {
+      while (i < src.length && src[i] !== "\n") i++
+      continue
+    }
+    if (c === "/" && n === "*") {
+      const end = src.indexOf("*/", i + 2)
+      i = end < 0 ? src.length : end + 2
+      out += " "
+      continue
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1
+      while (j < src.length && src[j] !== c) j += src[j] === "\\" ? 2 : 1
+      out += src.slice(i, j + 1)
+      i = j + 1
+      continue
+    }
+    out += c
+    i++
+  }
+  return out.replace(/\s+/g, " ")
+}
+
+const norm = (s: string) => s.replace(/\s+/g, " ").trim()
+
+// Sides are kept per hunk: a hunk may start or end inside a comment, so the
+// comment stripper must not run across hunk boundaries.
+type PatchTarget = { file: string; oldHunks: string[]; newHunks: string[] }
+function patchTargets(patchText: string): PatchTarget[] {
+  const out: PatchTarget[] = []
+  let cur: PatchTarget | null = null
   for (const line of patchText.replace(/\r\n/g, "\n").split("\n")) {
     const t = line.match(/^\+\+\+ b\/(.+)$/)
     if (t) {
-      cur = { file: t[1], marker: "" }
+      cur = { file: t[1], oldHunks: [], newHunks: [] }
       out.push(cur)
       continue
     }
-    if (cur && !cur.marker && line.startsWith("+") && line.slice(1).trim().length >= 12) {
-      cur.marker = line.slice(1).trim()
+    if (!cur || line.startsWith("--- ") || line.startsWith("diff ") || line.startsWith("index ")) continue
+    if (line.startsWith("@@")) {
+      cur.oldHunks.push("")
+      cur.newHunks.push("")
+      continue
+    }
+    const k = cur.newHunks.length - 1
+    if (k < 0) continue
+    if (line.startsWith("+")) cur.newHunks[k] += line.slice(1) + "\n"
+    else if (line.startsWith("-")) cur.oldHunks[k] += line.slice(1) + "\n"
+    else if (line.startsWith(" ")) {
+      cur.oldHunks[k] += line.slice(1) + "\n"
+      cur.newHunks[k] += line.slice(1) + "\n"
     }
   }
   return out
@@ -244,10 +333,29 @@ function measureConsumerHash(backendRoot: string): ConsumerHashResult {
     for (const d of matched) {
       for (const w of wanted) {
         const f = path.join(nm, ".pnpm", d, "node_modules", pkgName, w.file)
+        const spec = PATCH_MARKERS[key]?.[w.file]
         let verdict: TargetCheck["verdict"] = "OK"
         if (!fs.existsSync(f)) verdict = "TARGET_MISSING"
-        else if (!w.marker || !fs.readFileSync(f, "utf8").includes(w.marker)) verdict = "MARKER_MISSING"
-        targets.push({ file: path.relative(nm, f), marker: w.marker, verdict })
+        else if (!spec || spec.markers.length === 0) verdict = "MARKER_UNDECLARED"
+        else {
+          const code = codeOnly(fs.readFileSync(f, "utf8"))
+          if (!spec.markers.every((m) => code.includes(norm(m)))) verdict = "MARKER_MISSING"
+          else if (spec.runtime) {
+            let ok = false
+            try {
+              // Native Node loader (not the jest registry): the real installed module.
+              const m = new Module(f) as any
+              m.filename = f
+              m.paths = (Module as any)._nodeModulePaths(path.dirname(f))
+              m._compile(fs.readFileSync(f, "utf8"), f)
+              ok = spec.runtime.check(m.exports)
+            } catch {
+              ok = false
+            }
+            if (!ok) verdict = "RUNTIME_SYMBOL_MISSING"
+          }
+        }
+        targets.push({ file: path.relative(nm, f), markers: spec?.markers ?? [], verdict })
       }
     }
     const ok =
@@ -264,10 +372,19 @@ function measureConsumerHash(backendRoot: string): ConsumerHashResult {
 describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
   const H = "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf"
   const MARKER = 'ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";'
+  const [M1, M2] = PATCH_MARKERS["@medusajs/framework@2.14.2"]["dist/http/router.js"].markers
+  const FAKE_TARGETS: Record<string, string> = {
+    patched: `class ApiLoader {}\n${M1}\nconst gpStoreKeyContextHook = (m) => m;\nconst ensure_publishable_api_key_1 = { ensurePublishableApiKeyMiddleware: () => {} };\n${M2}\nmodule.exports = { ApiLoader };\n`,
+    unpatched: "class ApiLoader {}\nmodule.exports = { ApiLoader };\n",
+    // Mutant (checkpoint 2.4 MEDIUM): comment kept, implementation removed.
+    "comment-only": `/**\n * GP local patch (ADR-251): marker of the patched ApiLoader.\n * ${M1}\n */\n// ${M2}\nmodule.exports = {};\n`,
+    // Mutant: marker text present as code, but the runtime symbol is never set.
+    "dead-code": `class ApiLoader {}\nif (false) {\n${M1}\nconst gpStoreKeyContextHook = (m) => m;\nconst ensure_publishable_api_key_1 = {};\n${M2}\n}\nmodule.exports = { ApiLoader };\n`,
+  }
   function fakeBackend(
     installedHash: string | null,
     linked = false,
-    target: "patched" | "missing" | "unpatched" = "patched",
+    target: "patched" | "missing" | "unpatched" | "comment-only" | "dead-code" = "patched",
   ) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gp-consumer-hash-"))
     fs.writeFileSync(
@@ -292,7 +409,7 @@ describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
       if (target !== "missing") {
         fs.writeFileSync(
           path.join(pkgDir, "dist/http/router.js"),
-          target === "patched" ? `${MARKER}\nx\n` : "x\n",
+          FAKE_TARGETS[target],
         )
       }
     }
@@ -315,6 +432,55 @@ describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
     if (r.status !== "NOT_MEASURED") {
       expect(r.patches[0].targets.map((t) => t.verdict)).toEqual(["MARKER_MISSING"])
     }
+  })
+
+  it("checkpoint 2.4 MEDIUM: mutant — komentarz ze znacznikiem zachowany, implementacja usunięta = MISMATCH MARKER_MISSING", () => {
+    const r = measureConsumerHash(fakeBackend(H.slice(0, 55), false, "comment-only"))
+    expect(r.status).toBe("MISMATCH")
+    if (r.status !== "NOT_MEASURED") {
+      expect(r.patches[0].targets.map((t) => t.verdict)).toEqual(["MARKER_MISSING"])
+    }
+  })
+
+  it("checkpoint 2.4 MEDIUM: znacznik jako martwy kod bez symbolu runtime = MISMATCH RUNTIME_SYMBOL_MISSING", () => {
+    const r = measureConsumerHash(fakeBackend(H.slice(0, 55), false, "dead-code"))
+    expect(r.status).toBe("MISMATCH")
+    if (r.status !== "NOT_MEASURED") {
+      expect(r.patches[0].targets.map((t) => t.verdict)).toEqual(["RUNTIME_SYMBOL_MISSING"])
+    }
+  })
+
+  it("checkpoint 2.4: każdy plik docelowy realnych łatek ma jawne znaczniki, jednoznaczne wobec starej strony hunków", () => {
+    const locked = lockfilePatches(fs.readFileSync(path.join(BACKEND_ROOT, "pnpm-lock.yaml"), "utf8"))
+    expect(Object.keys(locked).sort()).toEqual(Object.keys(PATCH_MARKERS).sort())
+    for (const [key, meta] of Object.entries(locked)) {
+      const targets = patchTargets(fs.readFileSync(path.join(BACKEND_ROOT, meta.path!), "utf8"))
+      expect(targets.map((t) => t.file).sort()).toEqual(Object.keys(PATCH_MARKERS[key]).sort())
+      for (const t of targets) {
+        for (const m of PATCH_MARKERS[key][t.file].markers) {
+          const inNew = t.newHunks.some((h) => codeOnly(h).includes(norm(m)))
+          const inOld = t.oldHunks.some((h) => codeOnly(h).includes(norm(m)))
+          expect([key, t.file, m, inNew, inOld]).toEqual([key, t.file, m, true, false])
+        }
+      }
+    }
+  })
+
+  it("checkpoint 2.4: kontrola runtime — zainstalowany router.js frameworka niesie ApiLoader.__gpStoreKeyContextPatch", () => {
+    const httpPath = require.resolve("@medusajs/framework/http", {
+      paths: [require.resolve("@medusajs/medusa")],
+    })
+    const routerPath = path.join(path.dirname(httpPath), "router.js")
+    const code = codeOnly(fs.readFileSync(routerPath, "utf8"))
+    const spec = PATCH_MARKERS["@medusajs/framework@2.14.2"]["dist/http/router.js"]
+    const m = new Module(routerPath) as any
+    m.filename = routerPath
+    m.paths = (Module as any)._nodeModulePaths(path.dirname(routerPath))
+    m._compile(fs.readFileSync(routerPath, "utf8"), routerPath)
+    // Both must agree: code markers present <=> runtime symbol set.
+    expect(spec.markers.every((x) => code.includes(norm(x)))).toBe(spec.runtime!.check(m.exports))
+    // eslint-disable-next-line no-console
+    console.log(`[runtime-symbol] ${spec.runtime!.symbol}=${String(m.exports.ApiLoader?.[GP_FRAMEWORK_PATCH_MARKER_FIELD])}`)
   })
 
   it("hash w nazwie katalogu .pnpm zgodny z lockfile i plik docelowy ze znacznikiem = MATCH", () => {
