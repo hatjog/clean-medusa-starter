@@ -70,6 +70,7 @@ import {
   type VoucherCodeInvalidationResult,
 } from "../voucher-code-state"
 import type { VoucherStatus } from "../models/types"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany redeemowalne (źródło tranzycji) — voucher kwotowy z saldem
@@ -3040,7 +3041,7 @@ export function createRedeemPartialOperationFromTransaction(
 export function createRedeemPartialOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): RedeemPartialEntitlementOperation {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRedeemPartialOperationFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

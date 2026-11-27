@@ -93,7 +93,7 @@ async function post(evt: unknown, pg: ReturnType<typeof makePg>) {
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") return { connect: async () => pg }
+        if (key === "__pg_connection__") return { connect: async () => pg }
         if (key === Modules.EVENT_BUS) return { emit: async () => undefined }
         throw new Error(`unresolved ${key}`)
       },

@@ -20,6 +20,7 @@ import {
   createRedeemEntitlementWorkflowFromScope,
   EntitlementNotFoundError,
 } from "../modules/voucher/workflows/redeem-entitlement"
+import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
 
 type LoggerLike = {
   info?: (message: string) => void
@@ -109,12 +110,13 @@ async function onBookingConfirmed({
     // Resolve entitlement to read policy_snapshot for the auto_redeem gate.
     // In production, the entitlement row would be fetched from the DB here;
     // for the authored stub we rely on the workflow to surface EntitlementNotFoundError.
-    const pool = scope.resolve("__pg_pool__") as {
+    // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+    const pool = resolveMoneyPathPgPool<{
       connect: () => Promise<{
         query: (sql: string, vals: unknown[]) => Promise<{ rows: unknown[] }>
         release: () => void
       }>
-    }
+    }>(scope, "entitlement-auto-redeem")
     const client = await pool.connect()
     try {
       const result = await client.query(

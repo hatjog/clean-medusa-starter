@@ -68,7 +68,7 @@ function makeReq(opts: {
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return logger
-        if (key === "__pg_pool__") return { connect: async () => client }
+        if (key === "__pg_connection__") return { connect: async () => client }
         if (key === "__redis_publisher__") throw new Error("no redis")
         throw new Error(`unknown key: ${key}`)
       },

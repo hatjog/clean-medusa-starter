@@ -82,6 +82,7 @@ import {
   type DsarCarryForward,
   type RefundPostingDeferral,
 } from "../entitlement-refund"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla ścieżki refund (z grafu, NIE hardcode)
@@ -1084,7 +1085,7 @@ export const REFUND_POSTING_DEFERRED_EVENT_TYPE =
 export function createRefundEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): RefundEntitlementOperation {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRefundEntitlementOperationFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

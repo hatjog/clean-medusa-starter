@@ -67,7 +67,7 @@ function makeHarness(options: {
       if (key === "logger") {
         return { info() {}, error: (m: string) => errors.push(m) }
       }
-      if (key === "__pg_pool__") {
+      if (key === "__pg_connection__") {
         if (options.noPg) {
           throw new Error("unresolved __pg_pool__")
         }

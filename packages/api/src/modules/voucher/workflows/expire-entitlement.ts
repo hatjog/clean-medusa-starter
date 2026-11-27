@@ -79,6 +79,7 @@ import {
   buildPreExpiryNotification,
   type PreExpiryNotification,
 } from "../entitlement-expiry"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla tranzycji → EXPIRED (z grafu, NIE hardcode)
@@ -975,7 +976,7 @@ type EventBusLike = {
 export function createExpireEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): ExpireEntitlementOperation {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createExpireEntitlementOperationFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
@@ -1003,7 +1004,7 @@ export function createExpireEntitlementOperationFromScope(scope: {
 export function createPreExpiryNotifierFromScope(scope: {
   resolve: (key: string) => unknown
 }): PreExpiryNotifier {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createPreExpiryNotifierFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

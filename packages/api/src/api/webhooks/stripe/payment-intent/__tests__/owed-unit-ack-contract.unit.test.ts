@@ -256,7 +256,7 @@ function makeWorld(
       scope: {
         resolve: (key: string) => {
           if (key === "logger") return { info() {}, warn() {}, error() {} }
-          if (key === "__pg_pool__") {
+          if (key === "__pg_connection__") {
             return { connect: async () => (rlsHook ? withAcquiredRlsContext(client) : client) }
           }
           if (key === Modules.EVENT_BUS) {

@@ -8,6 +8,7 @@ import {
   createExpireEntitlementOperationFromScope,
   EXPIRY_SOURCE_STATES,
 } from "../modules/voucher/workflows/expire-entitlement"
+import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
 
 /**
  * entitlement-expiry-sweeper — v1.9.0 Wave F6 / Epic-2 HIGH-07.
@@ -144,16 +145,19 @@ export default async function entitlementExpirySweeper(
     )
   }
 
-  let pool: PgPoolLike | KnexLike | null = resolveOptional<PgPoolLike>(
-    container,
-    "__pg_pool__"
-  )
-  if (!pool) {
-    pool = resolveOptional<KnexLike>(container, "pg")
-  }
-  if (!pool) {
-    logger.warn("no postgres pool resolved — skipping expiry sweep")
-    return
+  // v1.17.0 Story 4.1 (AD-81): uchwyt bazy WYŁĄCZNIE przez PG_CONNECTION (pula
+  // łatana hookiem RLS). Brak rejestracji = nazwany błąd (NFR-4), a nie cichy
+  // pominięty tick — dawny fallback `__pg_pool__` → `"pg"` → warn+return ukrywał,
+  // że fabryka wygaśnięcia nie miała czym pisać.
+  let pool: PgPoolLike
+  try {
+    pool = resolveMoneyPathPgPool<PgPoolLike>(
+      container as unknown as { resolve: (key: string) => unknown },
+      SCHEDULE_NAME
+    )
+  } catch (err) {
+    logger.error("PG_CONNECTION unresolvable — expiry sweep aborted", err)
+    throw err
   }
 
   const exec = await pgExecFromUnion(pool)

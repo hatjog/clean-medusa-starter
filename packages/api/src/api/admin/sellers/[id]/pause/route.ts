@@ -38,6 +38,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { randomUUID } from "node:crypto"
+import { resolveMoneyPathPgPool } from "../../../../../lib/rls-connection-source"
 
 import { emitFlagPropagationT1, emitFlagPropagationT2 } from "../../../../../lib/instrumentation/flag-propagation"
 import { extractActorIdOrThrow, requireCapability } from "../../../../../lib/capability-check"
@@ -197,7 +198,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   let pool: PgPool
   let redis: RedisPublisher | undefined
   try {
-    pool = req.scope.resolve("__pg_pool__") as PgPool
+    // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+    pool = resolveMoneyPathPgPool<PgPool>(req.scope, "POST /admin/sellers/:id/pause")
   } catch {
     res.status(500).json({ code: "PG_POOL_UNAVAILABLE", message: "pg pool not registered" })
     return

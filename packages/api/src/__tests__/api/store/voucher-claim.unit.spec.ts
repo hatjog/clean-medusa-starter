@@ -570,7 +570,7 @@ describe("POST /store/vouchers/:code/claim", () => {
     const service = makePgVoucherService(pg)
     const scope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return pg
+        if (key === "__pg_connection__") return pg
         throw new Error(`unexpected resolve: ${key}`)
       },
     }
@@ -606,7 +606,7 @@ describe("POST /store/vouchers/:code/claim", () => {
     const service = makePgVoucherService(pg)
     const scope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return pg
+        if (key === "__pg_connection__") return pg
         throw new Error(`unexpected resolve: ${key}`)
       },
     }
@@ -633,7 +633,7 @@ describe("POST /store/vouchers/:code/claim", () => {
     const service = makePgVoucherService(pg)
     const scope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return pg
+        if (key === "__pg_connection__") return pg
         throw new Error(`unexpected resolve: ${key}`)
       },
     }
@@ -750,7 +750,7 @@ describe("POST /store/vouchers/:code/claim", () => {
     const service = makePgVoucherService(pg)
     const scope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return pg
+        if (key === "__pg_connection__") return pg
         throw new Error(`unexpected resolve: ${key}`)
       },
     }
@@ -794,7 +794,7 @@ describe("POST /store/vouchers/:code/claim", () => {
     const service = makePgVoucherService(pg)
     const scope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return pg
+        if (key === "__pg_connection__") return pg
         throw new Error(`unexpected resolve: ${key}`)
       },
     }

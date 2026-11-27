@@ -117,8 +117,8 @@ function makeReq(opts: {
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return logger
-        if (key === "__pg_pool__" && hasPool) return pool
-        if (key === "__pg_pool__" && !hasPool) throw new Error("pg pool not registered")
+        if (key === "__pg_connection__" && hasPool) return pool
+        if (key === "__pg_connection__" && !hasPool) throw new Error("pg pool not registered")
         if (key === "__redis_publisher__" && hasRedis)
           return { publish: jest.fn().mockResolvedValue(1) }
         if (key === "__redis_publisher__" && !hasRedis) throw new Error("no redis")
@@ -412,7 +412,7 @@ describe("POST /admin/sellers/:id/pause — override capability gate (AC1-AC5)",
     ;(req as Record<string, unknown>).scope = {
       resolve: (key: string) => {
         if (key === "logger") return { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-        if (key === "__pg_pool__") return { connect: async () => customClient }
+        if (key === "__pg_connection__") return { connect: async () => customClient }
         throw new Error(`no redis`)
       },
     }

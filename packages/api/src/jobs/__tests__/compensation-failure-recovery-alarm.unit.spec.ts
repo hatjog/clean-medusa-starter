@@ -280,7 +280,7 @@ describe("Story 4.3 fix R1 — domyślny eksport joba zapisuje porażkę próby 
             error: (m: string) => logs.push(["error", m]),
           }
         }
-        if (key === "__pg_pool__") return { connect: async () => pgClient }
+        if (key === "__pg_connection__") return { connect: async () => pgClient }
         throw new Error(`unresolved ${key}`)
       },
     }

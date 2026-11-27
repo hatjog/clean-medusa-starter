@@ -16,10 +16,6 @@ type PgClient = {
   release?: () => void
 }
 
-type PgPool = {
-  connect: () => Promise<PgClient>
-}
-
 type KnexLike = {
   client?: {
     acquireConnection: () => Promise<{
@@ -58,26 +54,18 @@ async function refetchPaymentCollection(
 async function resolvePgClient(
   scope: MedusaRequest["scope"]
 ): Promise<{ client: PgClient; release: () => Promise<void> }> {
-  try {
-    const pool = scope.resolve("__pg_pool__") as PgPool
-    const client = await pool.connect()
-    return {
-      client,
-      release: async () => client.release?.(),
-    }
-  } catch {
-    const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexLike
-    if (!db.client?.acquireConnection || !db.client.releaseConnection) {
-      throw new Error("PG_CONNECTION cannot provide a raw PostgreSQL connection")
-    }
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+  const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexLike
+  if (!db.client?.acquireConnection || !db.client.releaseConnection) {
+    throw new Error("PG_CONNECTION cannot provide a raw PostgreSQL connection")
+  }
 
-    const connection = await db.client.acquireConnection()
-    return {
-      client: connection,
-      release: async () => {
-        await db.client?.releaseConnection(connection)
-      },
-    }
+  const connection = await db.client.acquireConnection()
+  return {
+    client: connection,
+    release: async () => {
+      await db.client?.releaseConnection(connection)
+    },
   }
 }
 

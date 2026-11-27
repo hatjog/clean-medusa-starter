@@ -127,11 +127,8 @@ function resolveLogger(container: Record<string, unknown> | undefined): LoggerLi
 }
 
 function resolveDb(scope: { resolve: (key: string) => unknown }): PgPool | KnexLike {
-  try {
-    return scope.resolve("__pg_pool__") as PgPool
-  } catch {
-    return scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexLike
-  }
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+  return scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as PgPool | KnexLike
 }
 
 function isPgPool(value: PgPool | KnexLike): value is PgPool {

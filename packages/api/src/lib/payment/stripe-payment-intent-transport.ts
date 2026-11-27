@@ -400,13 +400,18 @@ export type WebhookPgHandle = {
 export async function resolveWebhookPgHandle(scope: {
   resolve: (key: string) => unknown
 }): Promise<WebhookPgHandle | null> {
-  const pool = tryResolve<PgPoolLike>(scope, "__pg_pool__")
-  if (pool && typeof pool.connect === "function") {
-    const client = await pool.connect()
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+  // Wartość o kształcie puli pod TYM kluczem (dubler testowy) jest brana wprost.
+  const handle = tryResolve<KnexLike & Partial<PgPoolLike>>(
+    scope,
+    ContainerRegistrationKeys.PG_CONNECTION
+  )
+  if (handle && typeof handle.connect === "function") {
+    const client = await handle.connect()
     return { client, release: () => client.release?.() }
   }
 
-  const knex = tryResolve<KnexLike>(scope, ContainerRegistrationKeys.PG_CONNECTION)
+  const knex = handle
   if (knex && typeof knex.raw === "function") {
     return { client: createKnexQueryClient(knex), release: () => {} }
   }
@@ -440,13 +445,17 @@ export async function resolveWebhookPgHandle(scope: {
 export async function acquireFreshPgConnection(scope: {
   resolve: (key: string) => unknown
 }): Promise<WebhookPgHandle | null> {
-  const pool = tryResolve<PgPoolLike>(scope, "__pg_pool__")
-  if (pool && typeof pool.connect === "function") {
-    const client = await pool.connect()
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+  const handle = tryResolve<KnexLike & Partial<PgPoolLike>>(
+    scope,
+    ContainerRegistrationKeys.PG_CONNECTION
+  )
+  if (handle && typeof handle.connect === "function") {
+    const client = await handle.connect()
     return { client, release: () => client.release?.() }
   }
 
-  const knex = tryResolve<KnexLike>(scope, ContainerRegistrationKeys.PG_CONNECTION)
+  const knex = handle
   const driver = knex?.client
   if (
     driver &&

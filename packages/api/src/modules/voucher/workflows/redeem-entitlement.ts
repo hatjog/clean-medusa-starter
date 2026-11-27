@@ -35,6 +35,7 @@ import {
   type TransitionEventEnvelope,
   type TransitionScope,
 } from "../entitlement-transition-wiring"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 export const ENTITLEMENT_REDEEMED_EVENT_TYPE =
   "gp.entitlements.entitlement_redeemed.v1" as const
@@ -567,7 +568,7 @@ type EventBusLike = {
 export function createRedeemEntitlementWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): RedeemEntitlementWorkflow {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRedeemEntitlementWorkflowFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

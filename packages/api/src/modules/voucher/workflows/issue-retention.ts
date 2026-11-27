@@ -29,6 +29,7 @@ import {
   GP_PLATFORM_SCOPE_SENTINEL,
   SuccessorVoucherCodeBridgeError,
 } from "./reissue-lost-code"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 export { GP_PLATFORM_SCOPE_SENTINEL } from "./reissue-lost-code"
 export { SuccessorVoucherCodeBridgeError } from "./reissue-lost-code"
 
@@ -971,7 +972,7 @@ type EventBusLike = {
 export function createIssueRetentionWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): IssueRetentionWorkflow {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createIssueRetentionWorkflowFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

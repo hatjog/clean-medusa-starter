@@ -1415,11 +1415,8 @@ async function withResolvedTransaction<T>(
 }
 
 function resolvePgDatabase(container: { resolve: (key: string) => unknown }): PgPool | KnexLike {
-  try {
-    return container.resolve("__pg_pool__") as PgPool
-  } catch {
-    return container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexLike
-  }
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+  return container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as PgPool | KnexLike
 }
 
 function isPgPool(value: PgPool | KnexLike): value is PgPool {
