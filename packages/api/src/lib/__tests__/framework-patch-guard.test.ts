@@ -477,8 +477,10 @@ describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
     m.filename = routerPath
     m.paths = (Module as any)._nodeModulePaths(path.dirname(routerPath))
     m._compile(fs.readFileSync(routerPath, "utf8"), routerPath)
-    // Both must agree: code markers present <=> runtime symbol set.
-    expect(spec.markers.every((x) => code.includes(norm(x)))).toBe(spec.runtime!.check(m.exports))
+    // Both must be TRUE (checkpoint 2.4, codex r2): an unpatched install gives false/false,
+    // which an agreement-only assertion would pass.
+    expect(spec.markers.every((x) => code.includes(norm(x)))).toBe(true)
+    expect(spec.runtime!.check(m.exports)).toBe(true)
     // eslint-disable-next-line no-console
     console.log(`[runtime-symbol] ${spec.runtime!.symbol}=${String(m.exports.ApiLoader?.[GP_FRAMEWORK_PATCH_MARKER_FIELD])}`)
   })
