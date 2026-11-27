@@ -166,15 +166,22 @@ describe("Story 2.2 — strażnik łatki @medusajs/framework (ADR-251)", () => {
  * (`<pkg>@<ver>_patch_hash=<hash>`; nazwa bywa obcięta — porównanie prefiksem).
  * `node_modules` dowiązany (worktree) = NOT_MEASURED `linked_node_modules`, nie cisza.
  */
+type TargetCheck = { file: string; marker: string; verdict: "OK" | "TARGET_MISSING" | "MARKER_MISSING" }
 type ConsumerHashResult =
   | { status: "NOT_MEASURED"; reason: "linked_node_modules" | "no_node_modules" }
   | {
       status: "MATCH" | "MISMATCH"
-      patches: Array<{ key: string; lockfileHash: string; installed: string[]; ok: boolean }>
+      patches: Array<{
+        key: string
+        lockfileHash: string
+        installed: string[]
+        targets: TargetCheck[]
+        ok: boolean
+      }>
     }
 
-function lockfilePatchHashes(lockText: string): Record<string, string> {
-  const out: Record<string, string> = {}
+function lockfilePatches(lockText: string): Record<string, { hash: string; path?: string }> {
+  const out: Record<string, { hash: string; path?: string }> = {}
   const block = lockText.replace(/\r\n/g, "\n").split(/^patchedDependencies:\n/m)[1] ?? ""
   let key: string | null = null
   for (const line of block.split("\n")) {
@@ -185,7 +192,31 @@ function lockfilePatchHashes(lockText: string): Record<string, string> {
       continue
     }
     const h = line.match(/^    hash:\s*([0-9a-f]{64})\s*$/)
-    if (h && key) out[key] = h[1]
+    if (h && key) out[key] = { ...out[key], hash: h[1] }
+    const p = line.match(/^    path:\s*(\S+)\s*$/)
+    if (p && key) out[key] = { ...out[key], path: p[1] }
+  }
+  return out
+}
+
+/**
+ * R-2 (review 2.4): każdy plik docelowy łatki (`+++ b/<plik>`) z pierwszą dodaną linią
+ * (>= 12 znaków) jako znacznikiem — konsument hasha sprawdza, że zainstalowany plik
+ * istnieje i niesie ten znacznik. Sama nazwa katalogu `.pnpm` nie wystarcza do MATCH.
+ */
+function patchTargets(patchText: string): Array<{ file: string; marker: string }> {
+  const out: Array<{ file: string; marker: string }> = []
+  let cur: { file: string; marker: string } | null = null
+  for (const line of patchText.replace(/\r\n/g, "\n").split("\n")) {
+    const t = line.match(/^\+\+\+ b\/(.+)$/)
+    if (t) {
+      cur = { file: t[1], marker: "" }
+      out.push(cur)
+      continue
+    }
+    if (cur && !cur.marker && line.startsWith("+") && line.slice(1).trim().length >= 12) {
+      cur.marker = line.slice(1).trim()
+    }
   }
   return out
 }
@@ -199,35 +230,94 @@ function measureConsumerHash(backendRoot: string): ConsumerHashResult {
     return { status: "NOT_MEASURED", reason: "no_node_modules" }
   }
   if (st.isSymbolicLink()) return { status: "NOT_MEASURED", reason: "linked_node_modules" }
-  const hashes = lockfilePatchHashes(fs.readFileSync(path.join(backendRoot, "pnpm-lock.yaml"), "utf8"))
+  const locked = lockfilePatches(fs.readFileSync(path.join(backendRoot, "pnpm-lock.yaml"), "utf8"))
   const dirs = fs.readdirSync(path.join(nm, ".pnpm"))
-  const patches = Object.entries(hashes).map(([key, lockfileHash]) => {
+  const patches = Object.entries(locked).map(([key, meta]) => {
+    const lockfileHash = meta.hash
+    const pkgName = key.slice(0, key.lastIndexOf("@"))
     const prefix = `${key.replace(/\//g, "+")}_patch_hash=`
-    const installed = dirs.filter((d) => d.startsWith(prefix)).map((d) => d.slice(prefix.length).split("_")[0])
-    const ok = installed.length > 0 && installed.every((h) => h.length >= 16 && lockfileHash.startsWith(h))
-    return { key, lockfileHash, installed, ok }
+    const matched = dirs.filter((d) => d.startsWith(prefix))
+    const installed = matched.map((d) => d.slice(prefix.length).split("_")[0])
+    const patchFile = path.join(backendRoot, meta.path ?? `patches/${key.replace(/\//g, "__")}.patch`)
+    const wanted = fs.existsSync(patchFile) ? patchTargets(fs.readFileSync(patchFile, "utf8")) : []
+    const targets: TargetCheck[] = []
+    for (const d of matched) {
+      for (const w of wanted) {
+        const f = path.join(nm, ".pnpm", d, "node_modules", pkgName, w.file)
+        let verdict: TargetCheck["verdict"] = "OK"
+        if (!fs.existsSync(f)) verdict = "TARGET_MISSING"
+        else if (!w.marker || !fs.readFileSync(f, "utf8").includes(w.marker)) verdict = "MARKER_MISSING"
+        targets.push({ file: path.relative(nm, f), marker: w.marker, verdict })
+      }
+    }
+    const ok =
+      installed.length > 0 &&
+      installed.every((h) => h.length >= 16 && lockfileHash.startsWith(h)) &&
+      wanted.length > 0 &&
+      targets.length > 0 &&
+      targets.every((t) => t.verdict === "OK")
+    return { key, lockfileHash, installed, targets, ok }
   })
   return { status: patches.every((p) => p.ok) ? "MATCH" : "MISMATCH", patches }
 }
 
 describe("Story 2.4 — konsument hasha łatki w node_modules (AC5)", () => {
   const H = "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf"
-  function fakeBackend(installedHash: string | null, linked = false) {
+  const MARKER = 'ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";'
+  function fakeBackend(
+    installedHash: string | null,
+    linked = false,
+    target: "patched" | "missing" | "unpatched" = "patched",
+  ) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gp-consumer-hash-"))
     fs.writeFileSync(
       path.join(dir, "pnpm-lock.yaml"),
       `lockfileVersion: '9.0'\r\n\r\npatchedDependencies:\r\n  '@medusajs/framework@2.14.2':\r\n    hash: ${H}\r\n    path: patches/x.patch\r\n\r\nimporters:\r\n`,
     )
+    fs.mkdirSync(path.join(dir, "patches"))
+    fs.writeFileSync(
+      path.join(dir, "patches/x.patch"),
+      `diff --git a/dist/http/router.js b/dist/http/router.js\n--- a/dist/http/router.js\n+++ b/dist/http/router.js\n@@ -1,1 +1,2 @@\n+${MARKER}\n x\n`,
+    )
     const real = path.join(dir, linked ? "real_nm" : "node_modules")
     fs.mkdirSync(path.join(real, ".pnpm"), { recursive: true })
     if (installedHash) {
-      fs.mkdirSync(path.join(real, ".pnpm", `@medusajs+framework@2.14.2_patch_hash=${installedHash}_63ae2a42`))
+      const pkgDir = path.join(
+        real,
+        ".pnpm",
+        `@medusajs+framework@2.14.2_patch_hash=${installedHash}_63ae2a42`,
+        "node_modules/@medusajs/framework",
+      )
+      fs.mkdirSync(path.join(pkgDir, "dist/http"), { recursive: true })
+      if (target !== "missing") {
+        fs.writeFileSync(
+          path.join(pkgDir, "dist/http/router.js"),
+          target === "patched" ? `${MARKER}\nx\n` : "x\n",
+        )
+      }
     }
     if (linked) fs.symlinkSync(real, path.join(dir, "node_modules"))
     return dir
   }
 
-  it("hash w nazwie katalogu .pnpm zgodny z lockfile (prefiks obciętej nazwy) = MATCH", () => {
+  it("R-2: katalog .pnpm z dobrym hashem, ale bez pliku docelowego = MISMATCH TARGET_MISSING", () => {
+    const r = measureConsumerHash(fakeBackend(H.slice(0, 55), false, "missing"))
+    expect(r.status).toBe("MISMATCH")
+    if (r.status !== "NOT_MEASURED") {
+      expect(r.patches[0].targets.map((t) => t.verdict)).toEqual(["TARGET_MISSING"])
+      expect(r.patches[0].targets[0].file).toContain("dist/http/router.js")
+    }
+  })
+
+  it("R-2: plik docelowy bez znacznika łatki = MISMATCH MARKER_MISSING", () => {
+    const r = measureConsumerHash(fakeBackend(H.slice(0, 55), false, "unpatched"))
+    expect(r.status).toBe("MISMATCH")
+    if (r.status !== "NOT_MEASURED") {
+      expect(r.patches[0].targets.map((t) => t.verdict)).toEqual(["MARKER_MISSING"])
+    }
+  })
+
+  it("hash w nazwie katalogu .pnpm zgodny z lockfile i plik docelowy ze znacznikiem = MATCH", () => {
     expect(measureConsumerHash(fakeBackend(H.slice(0, 55))).status).toBe("MATCH")
   })
 
