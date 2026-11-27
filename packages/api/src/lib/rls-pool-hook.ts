@@ -18,11 +18,33 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { marketContextStorage } from "./market-context";
+import {
+  isVerifiedOperatorAuthContext,
+  type OperatorAuthContext,
+} from "../middlewares/with-operator-auth";
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]+$/;
 const RLS_MARKER = Symbol("__gp_rls_active");
 export const GP_MARKET_SESSION_VAR = "app.gp_market_id";
 export const GP_INSTANCE_SESSION_VAR = "app.gp_instance_id";
+export const GP_OPERATOR_SCOPE_SESSION_VAR = "app.gp_operator_scope";
+export const GP_ACTOR_SESSION_VAR = "app.gp_actor_id";
+/** Role of the operator context (ADR-268): NOLOGIN, without BYPASSRLS. */
+export const OPERATOR_CONTEXT_ROLE = "medusa_market_ops";
+export const OPERATOR_SCOPE_GLOBAL = "global";
+
+/**
+ * v1.17.0 Story 3.2 (AD-78, ADR-268): the hook has EXACTLY three states.
+ * A fourth ("admin mode", "no context") is forbidden — the gate
+ * `platform-boot-guards/operator-context-carrier` compares this list.
+ */
+export const RLS_HOOK_STATES = Object.freeze([
+  "market_context",
+  "operator_context",
+  "named_exception",
+] as const);
+export type RlsHookState = (typeof RLS_HOOK_STATES)[number];
+const OPERATOR_MARKER = Symbol("__gp_rls_operator_active");
 
 export type HookLogger = {
   warn?: (...args: unknown[]) => void;
@@ -40,6 +62,7 @@ export class RlsMarketContextRequiredError extends Error {
       | "missing_instance_id"
       | "invalid_instance_id"
       | "seller_lookup_query_not_allowed"
+      | "invalid_operator_context"
   ) {
     super(`RLS connection acquisition denied: ${reason}`);
     this.name = "RlsMarketContextRequiredError";
@@ -50,6 +73,7 @@ type QueryableConnection = {
   query: (sql: string, params?: unknown[]) => Promise<unknown>;
   end?: () => Promise<unknown> | unknown;
   [RLS_MARKER]?: boolean;
+  [OPERATOR_MARKER]?: boolean;
   [LOOKUP_GUARD_MARKER]?: LookupGuardState;
 };
 
@@ -175,6 +199,57 @@ export function installRlsPoolHook(
   client.acquireConnection = async function (): Promise<QueryableConnection> {
     const connection = await origAcquire();
     const ctx = marketContextStorage.getStore();
+
+    const operator = ctx?.market_id ? null : operatorContextStorage.getStore();
+    if (operator) {
+      // State 2 of 3 — operator context (ADR-268): rows WITHOUT a market of the
+      // own instance, read by a person under `medusa_market_ops` (no BYPASSRLS).
+      // Values were validated on entry (`runInOperatorContext`); re-checked here
+      // so a forged ALS store cannot reach `set_config`.
+      if (
+        operator.kind !== "operator" ||
+        !SAFE_ID_RE.test(operator.instance_id) ||
+        !SAFE_ID_RE.test(operator.actor_id)
+      ) {
+        await destroyConnection(
+          client,
+          connection,
+          logger,
+          "RLS pool hook invalid operator context destroy failed",
+          origRelease
+        );
+        throw new RlsMarketContextRequiredError("invalid_operator_context");
+      }
+      try {
+        await connection.query(`SET ROLE ${OPERATOR_CONTEXT_ROLE}`);
+        await connection.query(
+          `SELECT set_config('${GP_INSTANCE_SESSION_VAR}', $1, false)`,
+          [operator.instance_id]
+        );
+        await connection.query(
+          `SELECT set_config('${GP_OPERATOR_SCOPE_SESSION_VAR}', $1, false)`,
+          [OPERATOR_SCOPE_GLOBAL]
+        );
+        await connection.query(
+          `SELECT set_config('${GP_ACTOR_SESSION_VAR}', $1, false)`,
+          [operator.actor_id]
+        );
+        connection[OPERATOR_MARKER] = true;
+      } catch (error) {
+        logger?.error?.("RLS pool hook operator context acquire failed", {
+          error: describeError(error),
+        });
+        await destroyConnection(
+          client,
+          connection,
+          logger,
+          "RLS pool hook operator context destroy failed",
+          origRelease
+        );
+        throw error;
+      }
+      return connection;
+    }
 
     const grant = ctx?.market_id ? null : consumeSellerMarketLookupGrant();
     if (grant) {
@@ -352,6 +427,28 @@ export function installRlsPoolHook(
       }
       return origRelease(connection);
     }
+    if (connection[OPERATOR_MARKER]) {
+      delete connection[OPERATOR_MARKER];
+      try {
+        await connection.query(`RESET ${GP_ACTOR_SESSION_VAR}`);
+        await connection.query(`RESET ${GP_OPERATOR_SCOPE_SESSION_VAR}`);
+        await connection.query(`RESET ${GP_INSTANCE_SESSION_VAR}`);
+        await connection.query("RESET ROLE");
+      } catch (error) {
+        logger?.error?.("RLS pool hook operator context release cleanup failed", {
+          error: describeError(error),
+        });
+        await destroyConnection(
+          client,
+          connection,
+          logger,
+          "RLS pool hook operator context release destroy failed",
+          origRelease
+        );
+        return;
+      }
+      return origRelease(connection);
+    }
     if (connection[RLS_MARKER]) {
       try {
         await connection.query(`RESET ${GP_MARKET_SESSION_VAR}`);
@@ -386,6 +483,124 @@ export function installRlsPoolHook(
 export function isRlsPoolHookInstalled(pgConnection: PgConnectionLike | null | undefined): boolean {
   const client = pgConnection?.client;
   return !!client && installedClients.has(client);
+}
+
+/**
+ * v1.17.0 Story 3.2 (AD-78, ADR-268) — the operator context, state 2 of 3.
+ *
+ * Closed entry: the ONLY caller in production code is
+ * `api/middlewares/operator.ts` (`runOperatorRoute`), i.e. a route of class
+ * `operator` mounted after `operatorAuthMiddleware`. The actor is a PERSON: the
+ * context requires the frozen `operatorAuth` emitted by that middleware
+ * (`isVerifiedOperatorAuthContext`) — a job/subscriber has none and is denied.
+ * Every entry writes an audit record (actor, route, time, instance) BEFORE the
+ * work runs; a failing audit denies the entry (KU-78.6).
+ * Narrow scope (AA-3): rows of a market go through the market context
+ * (`runInSingleMarketContext`), which takes precedence when nested.
+ */
+export type OperatorContextAuditEntry = {
+  event: "operator_context_entry";
+  actor_id: string;
+  route: string;
+  at: string;
+  instance_id: string;
+};
+
+export type OperatorContextAuditSink = (
+  entry: OperatorContextAuditEntry
+) => Promise<void> | void;
+
+type OperatorContextState = {
+  kind: "operator";
+  instance_id: string;
+  actor_id: string;
+  route: string;
+};
+
+const operatorContextStorage = new AsyncLocalStorage<OperatorContextState>();
+
+export class OperatorContextDeniedError extends Error {
+  readonly error_code = "GP_OPERATOR_CONTEXT_DENIED";
+
+  constructor(
+    readonly reason:
+      | "operator_auth_not_verified"
+      | "actor_not_a_person"
+      | "invalid_actor_id"
+      | "invalid_instance_id"
+      | "missing_route"
+      | "missing_audit_sink"
+      | "audit_write_failed"
+      | "nested_in_market_context"
+  ) {
+    super(`Operator context denied: ${reason}`);
+    this.name = "OperatorContextDeniedError";
+  }
+}
+
+export type OperatorContextEntry = {
+  operatorAuth: OperatorAuthContext | undefined | null;
+  route: string;
+  instanceId: string | null | undefined;
+  audit: OperatorContextAuditSink;
+  now?: () => Date;
+};
+
+export async function runInOperatorContext<T>(
+  entry: OperatorContextEntry,
+  fn: () => Promise<T>
+): Promise<T> {
+  const auth = entry?.operatorAuth;
+  if (!isVerifiedOperatorAuthContext(auth)) {
+    throw new OperatorContextDeniedError("operator_auth_not_verified");
+  }
+  if (auth.actor_type !== "user") {
+    throw new OperatorContextDeniedError("actor_not_a_person");
+  }
+  if (!SAFE_ID_RE.test(auth.actor_id ?? "")) {
+    throw new OperatorContextDeniedError("invalid_actor_id");
+  }
+  const instanceId = entry.instanceId ?? "";
+  if (!SAFE_ID_RE.test(instanceId)) {
+    throw new OperatorContextDeniedError("invalid_instance_id");
+  }
+  if (!entry.route) {
+    throw new OperatorContextDeniedError("missing_route");
+  }
+  if (typeof entry.audit !== "function") {
+    throw new OperatorContextDeniedError("missing_audit_sink");
+  }
+  if (marketContextStorage.getStore()?.market_id) {
+    throw new OperatorContextDeniedError("nested_in_market_context");
+  }
+  const auditEntry: OperatorContextAuditEntry = {
+    event: "operator_context_entry",
+    actor_id: auth.actor_id,
+    route: entry.route,
+    at: (entry.now ?? (() => new Date()))().toISOString(),
+    instance_id: instanceId,
+  };
+  try {
+    await entry.audit(auditEntry);
+  } catch {
+    throw new OperatorContextDeniedError("audit_write_failed");
+  }
+  const state: OperatorContextState = {
+    kind: "operator",
+    instance_id: instanceId,
+    actor_id: auth.actor_id,
+    route: entry.route,
+  };
+  return operatorContextStorage.run(state, async () => await fn());
+}
+
+/** Current hook state for the async scope (diagnostics and tests). */
+export function currentRlsHookState(): RlsHookState | null {
+  if (marketContextStorage.getStore()?.market_id) return "market_context";
+  if (operatorContextStorage.getStore()) return "operator_context";
+  const grant = sellerMarketLookupStorage.getStore();
+  if (grant && grant.remaining > 0) return "named_exception";
+  return null;
 }
 
 /** Reset installed flag — for testing only */

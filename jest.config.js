@@ -250,6 +250,13 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-7-rls-hook-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "operator-context-rls-pg") {
+  // v1.17.0 Story 3.2 (AD-78, ADR-268) — kontekst operatorski (trzeci stan hooka RLS)
+  // pod FORCE RLS na realnym PG + skan pg_policies (KU-78.5). DATABASE_URL musi
+  // wskazywac baze `*_test`; suita pracuje we WLASNYM schemacie i go kasuje.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/rls/operator-context-rls.integration.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-5-7-redemption-trail-pg") {
   // v1.16.0 Story 5.7 (FR-19a, AD-34, D-36) — slad realizacji i korekta na
   // realnym PG; DATABASE_URL musi wskazywac baze `*_test` (suita kasuje wlasne dane).

@@ -6,6 +6,7 @@ import {
   type MedusaResponse,
 } from "@medusajs/framework/http";
 import { operatorAuthMiddleware } from "../middlewares/with-operator-auth";
+import { buildOperatorRouteMiddlewares } from "./middlewares/operator";
 import type { Knex } from "knex";
 import {
   ContainerRegistrationKeys,
@@ -1152,18 +1153,9 @@ export default defineMiddlewares({
       matcher: "/auth/user/emailpass",
       middlewares: [requestLogMetricsMiddleware],
     },
-    // cc-4 F-01: /admin/operator/* GP operator surface MUST mount
-    // authenticate("user") + operatorAuthMiddleware so audit `actor_id` is
-    // always a real Medusa admin user, never the literal "admin" fallback,
-    // and customer/vendor JWTs cannot reach the handlers via cookie collisions.
-    {
-      matcher: "/admin/operator/*",
-      middlewares: [
-        authenticate("user", ["session", "bearer"]),
-        operatorAuthMiddleware,
-        requestLogMetricsMiddleware,
-      ],
-    },
+    // v1.17.0 Story 3.2 (ADR-268): class `operator` entries (`/admin/operator/*`,
+    // `/admin/recovery`) live in `api/middlewares/operator.ts`.
+    ...buildOperatorRouteMiddlewares({ requestLogMetricsMiddleware }),
     {
       matcher: "/v1/admin/*",
       middlewares: [
@@ -1197,15 +1189,6 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/admin/magic-links/*",
-      middlewares: [
-        authenticate("user", ["session", "bearer"]),
-        operatorAuthMiddleware,
-      ],
-    },
-    // v1.16.0 Story 4.7: jedno wejście odczytu trzech populacji recovery pod RLS.
-    {
-      method: ["GET"],
-      matcher: "/admin/recovery",
       middlewares: [
         authenticate("user", ["session", "bearer"]),
         operatorAuthMiddleware,
