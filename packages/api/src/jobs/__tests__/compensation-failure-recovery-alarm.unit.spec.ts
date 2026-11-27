@@ -206,7 +206,13 @@ describe("Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm", () => 
     expect(result.evaluated).toBe(false)
     expect(result.failure?.reason).toBe("market_context_denied:markets_not_declared")
     // fix R3: RUN_FAILED idzie też kanałem; bez kanału w env ⇒ nazwany ERROR ALERT_CHANNEL_NOT_CONFIGURED
-    expect(alerts.map((a) => a.code)).toEqual([ALERT_CODE_RUN_FAILED, "ALERT_CHANNEL_NOT_CONFIGURED"])
+    // Story 8.1 (AD-72): kontener bez PG ⇒ brak trwałego wiersza jest NAZWANY
+    // (ALERT_DURABLE_STORE_UNAVAILABLE) przed wysyłką bezpośrednią.
+    expect(alerts.map((a) => a.code)).toEqual([
+      ALERT_CODE_RUN_FAILED,
+      "ALERT_DURABLE_STORE_UNAVAILABLE",
+      "ALERT_CHANNEL_NOT_CONFIGURED",
+    ])
   })
 
   it("fix R3: brak deklaracji rynków ⇒ RUN_FAILED dostarczany kanałem z nazwanym kodem", async () => {

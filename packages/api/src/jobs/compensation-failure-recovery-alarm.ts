@@ -31,8 +31,10 @@
  */
 import type { MedusaContainer } from "@medusajs/framework/types"
 
-import { deliverAlert, sanitizeAttemptError, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
+import { sanitizeAttemptError, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
 import { emitStructuredAlert, type StructuredAlertPayload } from "../lib/alert-emit"
+import { alertKeyFromPayload, makeDurableDeliver } from "../lib/alert-delivery-durable"
+import { acquireFreshPgConnection } from "../lib/payment/stripe-payment-intent-transport"
 import { marketContextStorage } from "../lib/market-context"
 import { queryUnderMarketContext } from "../lib/payment/stripe-payment-intent-transport"
 import type { TraceQueryClient } from "../lib/recovery/deferred-issuance-trace"
@@ -160,7 +162,13 @@ export async function runCompensationFailureRecoveryAlarm(
 
   const logger = resolveLogger(container)
   const emit = deps.emit ?? emitStructuredAlert
-  const deliver = deps.deliver ?? deliverAlert
+  // Story 8.1 (AD-72): domyślnie alarm jest zapisany trwale (`alert_delivery`) PRZED wysłaniem.
+  const deliver =
+    deps.deliver ??
+    makeDurableDeliver(
+      () => acquireFreshPgConnection(container as unknown as { resolve: (key: string) => unknown }),
+      (payload) => alertKeyFromPayload(SCHEDULE_NAME, payload)
+    )
   const clientForMarket = deps.clientForMarket ?? defaultClientForMarket
   const env = deps.env ?? process.env
   const declared = readDeclaredMarkets(env)
