@@ -31,7 +31,7 @@ function hookedPg(raw: Raw = async () => ({ rows: [] })) {
     raw,
     client: {
       acquireConnection: async () => ({ query: async () => ({ rows: [] }) }),
-      releaseConnection: async () => undefined,
+      releaseConnection: async (_connection?: unknown) => undefined,
     },
   }
   installRlsPoolHook(pg as never)
@@ -77,8 +77,8 @@ describe("Story 3.5 fix — resolveEventMarketId", () => {
 })
 
 describe("Story 3.5 fix (HIGH) — voucher-claimed-buyer-notification pod hookiem RLS", () => {
-  // Payload dokładnie taki, jaki wysyłał emitent przed fixem
-  // (api/store/vouchers/[code]/claim/route.ts): bez market_id.
+  // Redis/BullMQ nie przenosi ALS żądania. Payload sprzed fixu nie ma rynku;
+  // aktualny emitent claim dopisuje market_id (test obu emisji w voucher-claim).
   const emitterPayloadWithoutMarket = {
     voucher_id: "BB-2026",
     voucher_code: "BB-2026",
@@ -87,8 +87,16 @@ describe("Story 3.5 fix (HIGH) — voucher-claimed-buyer-notification pod hookie
 
   function build() {
     const seenMarkets: Array<string | undefined> = []
+    const pg = hookedPg()
     const findBuyerClaimSource = jest.fn(async () => {
-      seenMarkets.push(marketContextStorage.getStore()?.market_id)
+      // Model I/O modułu: acquire przechodzi przez zainstalowany hook,
+      // więc usunięcie nośnika oznacza rzeczywistą odmowę dostępu.
+      const connection = await pg.client.acquireConnection()
+      try {
+        seenMarkets.push(marketContextStorage.getStore()?.market_id)
+      } finally {
+        await pg.client.releaseConnection(connection)
+      }
       return {
         buyer_email: "buyer@example.com",
         buyer_locale: "pl",
@@ -103,7 +111,7 @@ describe("Story 3.5 fix (HIGH) — voucher-claimed-buyer-notification pod hookie
     const createNotifications = jest.fn(async () => ({ id: "noti_1" }))
     const log = logger()
     const c = container({
-      __pg_connection__: hookedPg(),
+      __pg_connection__: pg,
       logger: log,
       [VOUCHER_MODULE]: { findBuyerClaimSource },
       [Modules.NOTIFICATION]: { createNotifications },
@@ -115,22 +123,12 @@ describe("Story 3.5 fix (HIGH) — voucher-claimed-buyer-notification pod hookie
     expect(isContainerRlsHookScoped(build().c as never)).toBe(true)
   })
 
-  it("payload emitenta bez market_id w kontekście żądania /store ⇒ odczyt w rynku nośnika i mail wychodzi", async () => {
-    const { c, createNotifications, seenMarkets } = build()
-    await marketContextStorage.run({ market_id: "bonbeauty" }, () =>
-      voucherClaimedBuyerNotification({
-        event: { name: "voucher.claimed", data: emitterPayloadWithoutMarket, metadata: {} },
-        container: c,
-      } as never)
-    )
-    expect(seenMarkets).toEqual(["bonbeauty"])
-    expect(createNotifications).toHaveBeenCalledTimes(1)
-  })
-
   it("payload z market_id (emitent po fixie) bez dziedziczonego kontekstu ⇒ mail wychodzi", async () => {
     const { c, createNotifications, seenMarkets } = build()
+    expect(marketContextStorage.getStore()).toBeUndefined()
+    const data = JSON.parse(JSON.stringify({ ...emitterPayloadWithoutMarket, market_id: "bonbeauty" }))
     await voucherClaimedBuyerNotification({
-      event: { name: "voucher.claimed", data: { ...emitterPayloadWithoutMarket, market_id: "bonbeauty" }, metadata: {} },
+      event: { name: "voucher.claimed", data, metadata: {} },
       container: c,
     } as never)
     expect(seenMarkets).toEqual(["bonbeauty"])

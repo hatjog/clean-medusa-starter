@@ -235,9 +235,11 @@ export function isContainerRlsHookScoped(container: ContainerLike | undefined | 
 /**
  * v1.17.0 Story 3.5 fix (F-HIGH voucher.claimed): rynek zdarzenia dla
  * subscribera pod hookiem RLS. Pierwszeństwo ma rynek z danych zdarzenia;
- * gdy emitent go nie niesie, obowiązuje rynek ODZIEDZICZONY z nośnika (ALS
- * żądania `/store/*`, propagowany przez łańcuch promise event-bus-local).
- * Brak obu = `null` → `runInSingleMarketContext` odmawia nazwanie
+ * `medusa-config.ts` używa @medusajs/event-bus-redis: worker BullMQ NIE
+ * dziedziczy ALS żądania `/store/*`, więc emitent musi wysłać market_id.
+ * ALS jest tylko fallbackiem przy wywołaniu w tym samym procesie (np. bus
+ * lokalny), a nie mechanizmem przenoszenia rynku przez Redis.
+ * Brak obu = `null` → `runInSingleMarketContext` odmawia nazwaniem
  * (`markets_empty`), nigdy nie wykonuje bez kontekstu. Rozjazd rynku zdarzenia
  * z odziedziczonym jest odmową — zdarzenie nie przeskakuje między rynkami.
  */
