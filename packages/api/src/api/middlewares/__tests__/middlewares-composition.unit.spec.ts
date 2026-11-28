@@ -25,6 +25,7 @@ jest.mock("../../../lib/product-market-scope", () => ({
 
 import middlewaresConfig from "../../middlewares";
 import { CLASS_ROUTE_MODULES } from "../classes";
+import { OPERATOR_ENTRY_MATCHERS } from "../operator";
 import { ClassRouteCompositionError, composeClassRoutes } from "../compose-class-routes";
 import { OBSERVED_SURFACE_PREFIXES, observedSurfaceMiddleware, observedSurfaceName } from "../observation";
 import { RLS_RUNTIME_REGISTRY_OUT_ENV, _resetObservationStarts } from "../../../lib/rls-observation-mode";
@@ -124,7 +125,12 @@ describe("middleware class composition (AC4)", () => {
     expect(src).not.toContain("observedSurfaceMiddleware");
     const routes = (middlewaresConfig as unknown as Cfg).routes;
     const classCount = CLASS_ROUTE_MODULES.flatMap((m) => m.routes).length;
-    expect(routes.length - classCount).toBe(inline.length);
+    // Integracja 3.1 ⊕ 3.2 (sesja główna 2026-11-28): klasa `operator` (Story 3.2, ADR-268) jest
+    // modułem klasy wklejanym własnym builderem `...buildOperatorRouteMiddlewares(...)` (zależność
+    // `requestLogMetricsMiddleware` z middlewares.ts) — jej trasy nie są inline i nie należą do zapadki.
+    expect(src).toContain("...buildOperatorRouteMiddlewares(");
+    const operatorCount = OPERATOR_ENTRY_MATCHERS.length;
+    expect(routes.length - classCount - operatorCount).toBe(inline.length);
   });
 
   it.each([
