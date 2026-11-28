@@ -68,7 +68,22 @@ export type AlertDeliveryResult =
   | { status: "delivered"; delivered_via: AlertChannelKind; attempts: AlertChannelAttempt[]; trace_emit_failed?: true }
   | {
       status: "failed"
-      code: typeof ALERT_CODE_CHANNEL_ALL_FAILED | typeof ALERT_CODE_CHANNEL_NOT_CONFIGURED
+      code:
+        | typeof ALERT_CODE_CHANNEL_ALL_FAILED
+        | typeof ALERT_CODE_CHANNEL_NOT_CONFIGURED
+        // Story 8.1 (fix r1): trwały wrapper fail-closed — brak trwałego wiersza = brak wysyłki.
+        | "ALERT_DURABLE_STORE_UNAVAILABLE"
+      attempts: AlertChannelAttempt[]
+    }
+  | {
+      /**
+       * Story 8.1 (fix r1): klucz alarmu jest już zapisany (inny proces/przebieg).
+       * To NIE jest porażka kanału: dostarczenie należy do zapisanego wiersza
+       * (`row_status`), a job ponowień je dokończy albo nazwie wyczerpanie.
+       */
+      status: "deduplicated"
+      alert_id: string
+      row_status: "pending" | "delivered" | "exhausted"
       attempts: AlertChannelAttempt[]
     }
 
@@ -184,7 +199,15 @@ export function resolveAlertChannels(
     .filter((c) => c.length > 0)
   const channels: AlertChannel[] = []
   const config_errors: Array<{ channel: string; error: string }> = []
+  const seen = new Set<string>()
   for (const name of declared) {
+    // Fix r3 (codex F3): kanał zadeklarowany wielokrotnie liczy się raz — inaczej
+    // pierwsza próba trwałaby dłużej niż dzierżawa liczona z liczby rodzajów kanałów.
+    if (seen.has(name)) {
+      config_errors.push({ channel: name, error: "duplicate_channel" })
+      continue
+    }
+    seen.add(name)
     if (!(ALERT_CHANNEL_KINDS as readonly string[]).includes(name)) {
       config_errors.push({ channel: name, error: "unknown_channel_kind" })
       continue

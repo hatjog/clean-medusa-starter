@@ -1,0 +1,154 @@
+/**
+ * v1.17.0 Story 1.3 (AD-75, review R-11/R-12, DW-15-436): instance-identity
+ * guard at the EARLIEST start point of GP/backend. Wired from the root
+ * `instrumentation.ts` `register()`, which `medusa start` calls before any
+ * loader and `medusa develop` reaches through its forked `start` child.
+ * `medusa build`, `medusa exec` and jest never call `register()`.
+ *
+ * Semantics (AD-75):
+ *  - a database of the process carries `gp_meta.stack_marker` whose
+ *    `instance_id` differs from `GP_INSTANCE_ID` → refuse
+ *    (`BOOT_INSTANCE_IDENTITY_MISMATCH`);
+ *  - `GP_INSTANCE_ID=gp-test` and a database WITHOUT the marker → refuse
+ *    (`BOOT_STACK_MARKER_MISSING`);
+ *  - no marker and an instance other than gp-test → start (developer stack).
+ *
+ * `register()` is not awaited by Medusa, so the marker is read SYNCHRONOUSLY
+ * in a child node process (`spawnSync`) — the refusal happens before the
+ * server is created, never in a race with it.
+ */
+import { spawnSync } from "node:child_process";
+
+export const GP_TEST_INSTANCE_ID = "gp-test";
+/**
+ * Databases the process uses; unset variables are skipped. A variable whose
+ * URL equals DATABASE_URL is read once (as DATABASE_URL). Review R-21:
+ * `GP_MERCUR_DATABASE_URL` is used by medusa-config at runtime, so it is
+ * guarded by the same marker rule.
+ */
+export const BOOT_GUARDED_DATABASE_URL_VARIABLES = [
+  "DATABASE_URL",
+  "GP_MERCUR_DATABASE_URL",
+  "GP_CORE_DATABASE_URL",
+] as const;
+
+/** Guarded (variable, url) pairs of `env`: set, and different from DATABASE_URL. */
+export function bootGuardTargets(env: NodeJS.ProcessEnv): { variable: string; url: string }[] {
+  const primary = (env["DATABASE_URL"] ?? "").trim();
+  return BOOT_GUARDED_DATABASE_URL_VARIABLES.filter((v) => {
+    const url = (env[v] ?? "").trim();
+    if (url === "") return false;
+    return v === "DATABASE_URL" || url !== primary;
+  }).map((variable) => ({ variable, url: env[variable] as string }));
+}
+
+export type BootMarkerRead =
+  | { variable: string; ok: true; instance_id: string | null }
+  | { variable: string; ok: false; error: string };
+
+export type BootIdentityVerdict =
+  | { allowed: true; reason: string }
+  | { allowed: false; code: BootRefusalCode; detail: string };
+
+export type BootRefusalCode =
+  | "BOOT_INSTANCE_IDENTITY_MISMATCH"
+  | "BOOT_STACK_MARKER_MISSING"
+  | "BOOT_STACK_MARKER_UNREADABLE";
+
+/** Pure decision over the process identity and the markers read. */
+export function evaluateBootInstanceIdentity(
+  processInstanceId: string | undefined,
+  reads: BootMarkerRead[],
+): BootIdentityVerdict {
+  const instance = processInstanceId?.trim() || undefined;
+  for (const read of reads) {
+    if (!read.ok) {
+      if (instance === GP_TEST_INSTANCE_ID) {
+        return {
+          allowed: false,
+          code: "BOOT_STACK_MARKER_UNREADABLE",
+          detail: `${read.variable}: gp_meta.stack_marker could not be read (${read.error}); gp-test never starts unverified`,
+        };
+      }
+      continue; // a developer stack: the driver will report its own connection error
+    }
+    if (read.instance_id !== null && read.instance_id !== instance) {
+      return {
+        allowed: false,
+        code: "BOOT_INSTANCE_IDENTITY_MISMATCH",
+        detail:
+          `${read.variable}: gp_meta.stack_marker.instance_id='${read.instance_id}' ≠ ` +
+          `GP_INSTANCE_ID='${instance ?? "<unset>"}'; the backend refuses to start`,
+      };
+    }
+    if (read.instance_id === null && instance === GP_TEST_INSTANCE_ID) {
+      return {
+        allowed: false,
+        code: "BOOT_STACK_MARKER_MISSING",
+        detail: `${read.variable}: GP_INSTANCE_ID=gp-test but the database carries no gp_meta.stack_marker; the backend refuses to start`,
+      };
+    }
+  }
+  return { allowed: true, reason: reads.length === 0 ? "no database URL" : "identity consistent" };
+}
+
+// Child program: reads the marker of every URL; "no schema/table" = no marker.
+const CHILD_PROGRAM = `
+const { Client } = require(process.env.GP_BOOT_GUARD_PG);
+const targets = JSON.parse(process.env.GP_BOOT_GUARD_TARGETS);
+(async () => {
+  const out = [];
+  for (const t of targets) {
+    const c = new Client({ connectionString: t.url, connectionTimeoutMillis: 5000 });
+    try {
+      await c.connect();
+      const r = await c.query("SELECT instance_id FROM gp_meta.stack_marker WHERE singleton");
+      out.push({ variable: t.variable, ok: true, instance_id: r.rows[0] ? r.rows[0].instance_id : null });
+    } catch (e) {
+      if (e && (e.code === "42P01" || e.code === "3F000")) out.push({ variable: t.variable, ok: true, instance_id: null });
+      else out.push({ variable: t.variable, ok: false, error: String((e && e.code) || "connect_failed") });
+    } finally {
+      try { await c.end(); } catch {}
+    }
+  }
+  process.stdout.write(JSON.stringify(out));
+})();
+`;
+
+/** Synchronous marker read of every guarded URL of `env` (never prints a URL). */
+export function readBootMarkersSync(env: NodeJS.ProcessEnv): BootMarkerRead[] {
+  const targets = bootGuardTargets(env);
+  if (targets.length === 0) return [];
+  const result = spawnSync(process.execPath, ["-e", CHILD_PROGRAM], {
+    env: { ...env, GP_BOOT_GUARD_PG: require.resolve("pg"), GP_BOOT_GUARD_TARGETS: JSON.stringify(targets) },
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  try {
+    return JSON.parse(result.stdout) as BootMarkerRead[];
+  } catch {
+    return targets.map((t) => ({ variable: t.variable, ok: false as const, error: "guard_child_failed" }));
+  }
+}
+
+/** Boot entry: reads markers and decides. Injected reader for tests. */
+export function checkBootInstanceIdentity(
+  env: NodeJS.ProcessEnv = process.env,
+  read: (env: NodeJS.ProcessEnv) => BootMarkerRead[] = readBootMarkersSync,
+): BootIdentityVerdict {
+  return evaluateBootInstanceIdentity(env["GP_INSTANCE_ID"], read(env));
+}
+
+/** Called from `instrumentation.ts`: a refusal ends the process with rc=1. */
+export function enforceBootInstanceIdentity(
+  env: NodeJS.ProcessEnv = process.env,
+  exit: (code: number) => never = process.exit as (code: number) => never,
+  stderr: { write(chunk: string): unknown } = process.stderr,
+): BootIdentityVerdict {
+  const verdict = checkBootInstanceIdentity(env);
+  if (!verdict.allowed) {
+    stderr.write(`[gp-boot] backend start REFUSED [${verdict.code}]: ${verdict.detail}\n`);
+    exit(1);
+  }
+  return verdict;
+}

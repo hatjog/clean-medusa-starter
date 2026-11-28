@@ -93,15 +93,12 @@ function isPgPool(value: unknown): value is PgPoolLike {
 }
 
 function resolveDb(req: MedusaRequest): unknown | null {
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
   try {
-    return req.scope.resolve("__pg_pool__")
-  } catch {
-    try {
-      return req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-    } catch (error) {
-      if (error instanceof ClaimMarketContextRequiredError) throw error
-      return null
-    }
+    return req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  } catch (error) {
+    if (error instanceof ClaimMarketContextRequiredError) throw error
+    return null
   }
 }
 

@@ -178,8 +178,15 @@ const MODULE_TABLES = [
  * kolumny czytane przez `resolveSellerMarketId` i `appendNotificationLog`.
  */
 const EXTERNAL_FIXTURE_DDL = [
+  // v1.17.0 Story 1.1 (R-1): the stub mirrors the NOT NULL (no default) columns
+  // of Mercur's real `seller` (id, name, handle, email, currency_code), so the
+  // same seed INSERT works on a bootstrapped `*_test` and on a bare database.
   `CREATE TABLE IF NOT EXISTS seller (
      id text PRIMARY KEY,
+     name text NULL,
+     handle text NULL,
+     email text NULL,
+     currency_code text NULL,
      metadata jsonb NULL
    )`,
   // Kolumny WYWIEDZIONE Z `appendNotificationLog` (`lib/vendor-notification-log.ts`),
@@ -470,8 +477,8 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
     await admin.raw(`DELETE FROM vendor_notification_log`)
     await admin.raw(`DELETE FROM seller`)
     await admin.raw(
-      `INSERT INTO seller (id, metadata) VALUES (?, ?::jsonb)`,
-      [SELLER_A, JSON.stringify({ gp: { market_id: MARKET_A } })],
+      `INSERT INTO seller (id, name, handle, email, currency_code, metadata) VALUES (?, ?, ?, ?, 'pln', ?::jsonb)`,
+      [SELLER_A, SELLER_A, SELLER_A, `${SELLER_A}@gp.test`, JSON.stringify({ gp: { market_id: MARKET_A } })],
     )
     await seedVoucherAndEntitlement()
   })

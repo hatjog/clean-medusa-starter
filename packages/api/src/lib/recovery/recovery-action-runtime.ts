@@ -51,6 +51,12 @@ import {
 } from "./recovery-domain-adapters"
 import type { OperatorAuthContext } from "../../middlewares/with-operator-auth"
 import type { AdminMarketContextResult } from "../admin-market-context"
+import {
+  referenceKind,
+  verifyStripeReference,
+  type StripeVerificationPurpose,
+  type StripeVerifierResult,
+} from "./recovery-stripe-verifier"
 
 export type RecoveryActionClient = {
   query: <T = Record<string, unknown>>(
@@ -448,13 +454,40 @@ export type RecoveryStepResult = {
    * stanem kolumny wiersza (np. `dlq_pending_retry`), nie `partial_effect`.
    */
   pending_partial_effect?: true
+  /**
+   * Story 8.1 AC3 (fix r1, DW-15-348): wynik odpytania Stripe TEST dla evidence
+   * `refund_confirmed`/`funds_recovered` z referencją `re_…`/`pi_…` (tylko `propose`).
+   * `FAIL` odmawia propozycji; `NEEDS-LIVE-RUN` (brak klucza TEST — sonda Z-1)
+   * jest jawnie w odpowiedzi, nie cichym PASS.
+   */
+  stripe_verification?: StripeVerifierResult | StripeVerificationNotApplicable
 }
+
+/**
+ * Fix r2: evidence PSP z referencją spoza `re_…`/`pi_…` — weryfikacja nie jest
+ * wykonywana, ale jest to JAWNE w odpowiedzi i audycie (nie cisza).
+ */
+export type StripeVerificationNotApplicable = { verdict: "NOT-APPLICABLE"; reference: string; reason: "reference_not_stripe" }
 
 export type RecoveryStepDeps = {
   now: () => string
   newAuditId: () => string
   /** Domyślnie rejestr aktywny modułu (`recovery-domain-adapters.ts`). */
   domainAdapters?: RecoveryDomainAdapterRegistry
+  /** Story 8.1 AC3: weryfikator PSP (domyślnie `verifyStripeReference`, Stripe TEST). */
+  stripeVerifier?: (reference: string, purpose: StripeVerificationPurpose) => Promise<StripeVerifierResult>
+}
+
+/** Rodzaje evidence, których referencja jest faktem PSP (Stripe) — weryfikowane odpytaniem. */
+export const STRIPE_VERIFIED_EVIDENCE_KINDS: readonly ResolutionEvidence["kind"][] = ["refund_confirmed", "funds_recovered"]
+
+export function needsStripeVerification(evidence: { kind: ResolutionEvidence["kind"]; reference: string }): boolean {
+  return STRIPE_VERIFIED_EVIDENCE_KINDS.includes(evidence.kind) && referenceKind(evidence.reference) !== null
+}
+
+/** Fix r2: porażka przejściowa PSP — odmowa 503 do ponowienia, nie 422 „nieprawidłowe przejście”. */
+export function isTransientStripeFailure(result: StripeVerifierResult): boolean {
+  return result.verdict === "FAIL" && result.transient === true
 }
 
 function deriveActor(session: RecoveryStepSession): SessionActor {
@@ -598,8 +631,10 @@ export async function proposeRecoveryAction(
           await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
           return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
         }
-        await insertStepAudit(client, stepRow(auditId, "replayed", false, { approved_audit_id: approved.audit_id }))
-        return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0 }
+        // Fix r3 (codex F5): replay po approve oddaje wynik Stripe ZAPISANY przy propozycji.
+        const priorSv = storedStripeVerification(prior)
+        await insertStepAudit(client, stepRow(auditId, "replayed", false, { approved_audit_id: approved.audit_id, ...priorSv }))
+        return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...priorSv }
       }
     }
   }
@@ -626,6 +661,8 @@ export async function proposeRecoveryAction(
     }
   }
 
+  // Fix r4 (codex F5): przyjęta propozycja (zajęty claim) jest odczytywana POD blokadą klucza
+  // PRZED odpytaniem Stripe — powtórka oddaje zapisany wynik i nie zależy od bieżącej dostępności PSP.
   if (outcome === "proposed") {
     await lockStepKey(client, scope, key)
     const prior = await readClaimed(client, scope, key)
@@ -635,13 +672,36 @@ export async function proposeRecoveryAction(
         await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
         return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
       }
-      await insertStepAudit(client, stepRow(auditId, "replayed", false))
-      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0 }
+      const replaySv = storedStripeVerification(prior)
+      await insertStepAudit(client, stepRow(auditId, "replayed", false, { ...replaySv }))
+      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...replaySv }
     }
   }
+
+  // Story 8.1 AC3 (fix r1): call-site produkcyjny weryfikatora Stripe TEST — po powiązaniu
+  // z wierszem, przed claimem propozycji. Wynik idzie do odpowiedzi i audytu kroku.
+  let stripeVerification: StripeVerifierResult | StripeVerificationNotApplicable | undefined
+  if (outcome === "proposed" && evidence && needsStripeVerification(evidence)) {
+    const purpose = evidence.kind as StripeVerificationPurpose
+    const verified = await (deps.stripeVerifier ?? ((ref: string, p: StripeVerificationPurpose) => verifyStripeReference(ref, { purpose: p })))(
+      evidence.reference,
+      purpose
+    )
+    stripeVerification = verified
+    // Fix r2: przejściowa awaria PSP = 503 (refused_domain_adapter_unavailable), nie 422.
+    if (isTransientStripeFailure(verified)) outcome = "refused_domain_adapter_unavailable"
+    else if (verified.verdict === "FAIL") outcome = "refused_invalid_transition"
+  } else if (outcome === "proposed" && evidence && STRIPE_VERIFIED_EVIDENCE_KINDS.includes(evidence.kind)) {
+    stripeVerification = { verdict: "NOT-APPLICABLE", reference: evidence.reference, reason: "reference_not_stripe" }
+  }
+  const sv = stripeVerification ? { stripe_verification: stripeVerification } : {}
+
   const auditId = deps.newAuditId()
-  await insertStepAudit(client, stepRow(auditId, outcome, outcome === "proposed", pending ? { partial_effect_audit_id: pending.audit_id } : {}))
-  return { ...base, outcome, audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
+  await insertStepAudit(
+    client,
+    stepRow(auditId, outcome, outcome === "proposed", { ...(pending ? { partial_effect_audit_id: pending.audit_id } : {}), ...sv })
+  )
+  return { ...base, outcome, audit_id: auditId, record: snapshotOf(record), domain_effects: 0, ...sv }
 
   function stepRow(auditId: string, stepOutcome: string, claimed: boolean, extra: Record<string, unknown> = {}): StepAuditInput {
     return {
@@ -669,6 +729,12 @@ export async function proposeRecoveryAction(
       recorded_at: now,
     }
   }
+}
+
+/** Wynik weryfikacji Stripe zapisany w audycie przyjętego kroku (fix r3, codex F5). */
+function storedStripeVerification(prior: RecoveryStepRow): { stripe_verification?: StripeVerifierResult | StripeVerificationNotApplicable } {
+  const stored = prior.audit && typeof prior.audit === "object" ? (prior.audit as Record<string, unknown>).stripe_verification : undefined
+  return stored === undefined ? {} : { stripe_verification: stored as StripeVerifierResult | StripeVerificationNotApplicable }
 }
 
 function snapshotOf(record: RecoveryRecordView) {

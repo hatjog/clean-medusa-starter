@@ -89,7 +89,10 @@ runOrSkip("Story 5.3 — replay-guard na REALNYM Postgresie (knex.raw)", () => {
     // już jest i NIE jest ruszana strukturalnie.
     const { rows: reg } = await db.raw(`SELECT to_regclass('public.seller') AS reg`)
     if (!reg[0].reg) {
-      await db.raw(`CREATE TABLE seller (id TEXT PRIMARY KEY, metadata JSONB)`)
+      // v1.17.0 Story 1.1 (R-1): stub carries Mercur's NOT NULL seller columns.
+      await db.raw(
+        `CREATE TABLE seller (id TEXT PRIMARY KEY, name TEXT, handle TEXT, email TEXT, currency_code TEXT, metadata JSONB)`
+      )
       sellerFixtureCreated = true
     }
     for (const [id, metadata] of [
@@ -98,9 +101,10 @@ runOrSkip("Story 5.3 — replay-guard na REALNYM Postgresie (knex.raw)", () => {
       [SELLER_UNTAGGED, JSON.stringify({})],
     ] as const) {
       await db.raw(
-        `INSERT INTO seller (id, metadata) VALUES (?, ?::jsonb)
+        `INSERT INTO seller (id, name, handle, email, currency_code, metadata)
+         VALUES (?, ?, ?, ?, 'pln', ?::jsonb)
          ON CONFLICT (id) DO UPDATE SET metadata = EXCLUDED.metadata`,
-        [id, metadata]
+        [id, id, id, `${id}@gp.test`, metadata]
       )
     }
   })

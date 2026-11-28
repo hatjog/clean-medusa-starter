@@ -154,7 +154,7 @@ describeOrNotRun("Story 4.4 — rekord deferred_issuance_trace na rzeczywistym P
     // rynku dostaje rolę runtime i GUC (to samo robi `lib/rls-pool-hook.ts`).
     const scope = {
       resolve: (key: string) => {
-        if (key !== "__pg_pool__") throw new Error(`brak ${key}`)
+        if (key !== "__pg_connection__") throw new Error(`brak ${key}`)
         return {
           connect: async () => {
             const conn = await pool.connect()

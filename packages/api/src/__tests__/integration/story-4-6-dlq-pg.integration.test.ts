@@ -101,7 +101,7 @@ describe("Story 4.6 — DLQ na rzeczywistym PostgreSQL", () => {
       container: {
         logger,
         resolve: (key: string) => {
-          if (key === "__pg_pool__") return consumerPool
+          if (key === "__pg_connection__") return consumerPool
           throw new Error(`unexpected resolve(${key})`)
         },
       },

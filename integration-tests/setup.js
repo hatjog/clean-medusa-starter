@@ -140,6 +140,16 @@ function resolveDatabaseTarget() {
 
 const resolvedDatabaseTarget = resolveDatabaseTarget();
 
+// ── WARSTWA 0 (v1.17.0 Story 1.1, DW-15-391, DW-15-138) ─────────────────────
+// WARTOŚĆ każdej z trzech zmiennych bazy musi wskazywać bazę `*_test` — także
+// w `test:unit`. Brak wartości którejkolwiek = odmowa z nazwaną przyczyną.
+// Wcześniej sprawdzana była wyłącznie `DATABASE_URL`, więc proces z
+// `GP_CORE_DATABASE_URL` / `GP_MERCUR_DATABASE_URL` na bazie deweloperskiej startował.
+require("./test-db-guard").assertAllDatabaseUrlsAreTest(
+  process.env,
+  `TEST_TYPE=${TEST_TYPE || "<pusty>"}`,
+);
+
 if (resolvedDatabaseTarget !== null) {
   if (DEVELOPMENT_DATABASES.has(resolvedDatabaseTarget.dbName)) {
     throw new Error(

@@ -124,15 +124,12 @@ async function withTransaction<T>(
   req: MedusaRequest,
   handler: (client: PgClientLike) => Promise<T>
 ): Promise<T | null> {
+  // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
   let db: unknown = null
   try {
-    db = req.scope.resolve("__pg_pool__")
+    db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   } catch {
-    try {
-      db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-    } catch {
-      db = null
-    }
+    db = null
   }
   if (!db) return null
 

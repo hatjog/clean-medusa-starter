@@ -79,6 +79,7 @@ import {
   buildPreExpiryNotification,
   type PreExpiryNotification,
 } from "../entitlement-expiry"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla tranzycji → EXPIRED (z grafu, NIE hardcode)
@@ -684,10 +685,12 @@ class PostgresExpireEntitlementTx implements ExpireEntitlementTx {
   async getEntitlementForUpdate(
     id: string
   ): Promise<ExpirableEntitlement | null> {
+    // v1.17.0 Story 4.1 (fix r2): `entitlement_instance` NIE MA kolumn
+    // `vendor_id`/`location_id` (zmierzone information_schema na *_test) —
+    // scope postingu bierze je z inputu wołającego, jak redeem-partial (5.7).
     const res = await this.client.query<Record<string, unknown>>(
       `SELECT id, entitlement_type, state, remaining_amount, policy_snapshot,
-              vat_classification, expires_at, market_id, sales_channel_id,
-              vendor_id, location_id
+              vat_classification, expires_at, market_id, sales_channel_id
          FROM entitlement_instance
         WHERE id = $1
         FOR UPDATE`,
@@ -975,7 +978,7 @@ type EventBusLike = {
 export function createExpireEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): ExpireEntitlementOperation {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createExpireEntitlementOperationFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
@@ -1003,7 +1006,7 @@ export function createExpireEntitlementOperationFromScope(scope: {
 export function createPreExpiryNotifierFromScope(scope: {
   resolve: (key: string) => unknown
 }): PreExpiryNotifier {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createPreExpiryNotifierFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

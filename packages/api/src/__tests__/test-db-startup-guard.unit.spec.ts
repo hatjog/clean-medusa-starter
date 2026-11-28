@@ -215,16 +215,20 @@ describe("test database startup guard", () => {
     expect(result.output).toContain(FIXTURE_EXECUTED);
   });
 
-  it("permits an explicitly named test database for a destructive profile", () => {
+  // v1.17.0 Story 1.1 (AC1, DW-15-391): warstwa 0 sprawdza WARTOŚĆ każdego z
+  // trzech URL-i — nazwa bazy musi kończyć się członem `_test`. Lista
+  // `GP_TEST_DATABASE_NAMES` nie może już dopuścić nazwy spoza `*_test`
+  // (wcześniej ten przypadek kończył się startem suity — kontrakt sprzed 1.1).
+  it("refuses an allowlisted non-*_test database for a destructive profile (layer 0 checks the value)", () => {
     const result = runBootstrap({
       databaseUrl: "postgres://127.0.0.1:55432/gp_mercur-smoke-test",
       allowedDatabaseNames: "gp_mercur-smoke-test",
       testType: "destructive-pg",
     });
 
-    expect(result.status).toBe(0);
-    expect(result.signal).toBeNull();
-    expect(result.output).toContain(FIXTURE_EXECUTED);
+    expectBootstrapRefusal(result);
+    expect(result.output).toContain("TEST_DB_URL_NOT_TEST");
+    expect(result.output).toContain("gp_mercur-smoke-test");
   });
 
   it("refuses a non-suffix test database for a destructive profile without the explicit safe allowlist", () => {

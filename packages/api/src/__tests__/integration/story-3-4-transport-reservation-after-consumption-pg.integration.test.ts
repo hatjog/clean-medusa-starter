@@ -146,7 +146,7 @@ async function deliverPathY(client: PoolClient, queue: QueuedEnvelope[], eventId
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") {
+        if (key === "__pg_connection__") {
           return {
             // Lustro hooka RLS: GUC ustawiany przy acquire z kontekstu ALS.
             connect: async () => {
@@ -233,7 +233,7 @@ async function consumeViaSubscriber(
     const container = {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") return { connect: async () => wrapped }
+        if (key === "__pg_connection__") return { connect: async () => wrapped }
         if (key === Modules.EVENT_BUS) return { emit: async () => undefined }
         throw new Error(`unresolved ${key}`)
       },

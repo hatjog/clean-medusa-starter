@@ -13,6 +13,7 @@ import { Module } from "@medusajs/framework/utils"
 import VoucherService from "./service"
 import voucherSeedFixturesLoader from "./loaders/seed-fixtures"
 import assertRlsConnectionSourceLoader from "./loaders/assert-rls-connection-source"
+import registerStoreKeyMarketContextHookLoader from "./loaders/register-store-key-market-context-hook"
 
 export const VOUCHER_MODULE = "voucher"
 
@@ -659,5 +660,10 @@ export default Module(VOUCHER_MODULE, {
   service: VoucherService,
   // Kolejność jest ZNACZĄCA: najpierw werdykt o nośniku połączeń (fail-loud na
   // boocie, v1.15.0 Story 2.6), potem seed, który i tak by się bez niego wywrócił.
-  loaders: [assertRlsConnectionSourceLoader, voucherSeedFixturesLoader],
+  // v1.17.0 Story 2.2 (ADR-251): rejestracja haka /store/* przed ApiLoader.load().
+  loaders: [
+    assertRlsConnectionSourceLoader,
+    registerStoreKeyMarketContextHookLoader,
+    voucherSeedFixturesLoader,
+  ],
 })

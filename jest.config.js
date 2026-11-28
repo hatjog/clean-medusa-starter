@@ -41,6 +41,8 @@ module.exports = {
   moduleFileExtensions: ["ts", "js", "json"],
   modulePathIgnorePatterns: ["dist/", "<rootDir>/.medusa/"],
   setupFiles: ["./integration-tests/setup.js"],
+  // v1.17.0 Story 1.1 (AC2): profil PG czyta znacznik gp_meta.stack_marker przed DDL.
+  globalSetup: "./integration-tests/global-setup.js",
 };
 
 if (process.env.TEST_TYPE === "integration:http") {
@@ -205,6 +207,11 @@ if (process.env.TEST_TYPE === "integration:http") {
     "**/packages/api/src/__tests__/integration/voucher-service-redeem-atomicity.integration.spec.[jt]s",
     "**/packages/api/src/__tests__/integration/voucher-redeem-branch-disjointness.integration.spec.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-8-1-alert-delivery-pg") {
+  // v1.17.0 Story 8.1 — trwały wiersz alarmu i deduplikacja w bazie (KU-72.4); DB *_test.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/alert-delivery-durable-row.pg.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-4-7-recovery-read-pg") {
   // v1.16.0 Story 4.7 — jedno wejście odczytu trzech populacji pod RLS (DB *_test).
   module.exports.testMatch = [
@@ -241,12 +248,26 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-4-partial-line-failure-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-4-1-pg-connection-factories-pg") {
+  // v1.17.0 Story 4.1 (AD-81, AC3/AC4) — fabryki toru pieniądza, sweeper wygaśnięcia
+  // i entitlement-auto-redeem przez PG_CONNECTION z ZAINSTALOWANYM hookiem RLS na
+  // realnym PG. DATABASE_URL musi wskazywac baze `*_test`.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-4-1-pg-connection-factories-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-8-7-rls-hook-pg") {
   // v1.16.0 Story 8.7 (DW-15-370, DW-15-374) — hook RLS na realnym PG: wyczerpanie
   // puli przy odmowach acquire i powierzchnie asynchroniczne z ZAINSTALOWANYM hookiem.
   // DATABASE_URL musi wskazywac baze `*_test`; suita pracuje we WLASNYM schemacie.
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-7-rls-hook-pg.integration.test.[jt]s",
+  ];
+} else if (process.env.TEST_TYPE === "operator-context-rls-pg") {
+  // v1.17.0 Story 3.2 (AD-78, ADR-268) — kontekst operatorski (trzeci stan hooka RLS)
+  // pod FORCE RLS na realnym PG + skan pg_policies (KU-78.5). DATABASE_URL musi
+  // wskazywac baze `*_test`; suita pracuje we WLASNYM schemacie i go kasuje.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/rls/operator-context-rls.integration.spec.[jt]s",
   ];
 } else if (process.env.TEST_TYPE === "story-5-7-redemption-trail-pg") {
   // v1.16.0 Story 5.7 (FR-19a, AD-34, D-36) — slad realizacji i korekta na
@@ -267,12 +288,27 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-11-6-recipient-retention-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "boot-instance-guard-pg") {
+  // v1.17.0 Story 1.3 (AD-75, R-11/R-12): straznik startu backendu
+  // (instrumentation.register) na realnej bazie `*_test`; suita zaklada i
+  // kasuje wlasna baze.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/boot-instance-guard-pg.integration.test.[jt]s",
+  ];
+} else if (process.env.TEST_TYPE === "rls-observation-mode-guard-pg") {
+  // v1.17.0 Story 3.1 (AD-53 pkt 2, KU-53.9): straznik trybu obserwacji hooka
+  // RLS na realnej bazie `*_test`; suita zaklada i kasuje wlasna baze.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/rls-observation-mode-guard-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",
     "**/packages/api/src/**/__tests__/**/*.idempotency.spec.[jt]s",
     "**/packages/api/src/**/__tests__/**/*.test.[jt]s",
     "**/packages/wallet/src/**/__tests__/**/*.test.[jt]s",
+    // v1.17.0 Story 1.1: testy straznika bazy testowej.
+    "**/integration-tests/__tests__/**/*.unit.spec.[jt]s",
   ];
   // `*.integration.test.ts` need a live PG_CONNECTION + seeded capability grants
   // (e.g. sellers/[id]/pause), so they must NOT run in the DB-less unit suite where

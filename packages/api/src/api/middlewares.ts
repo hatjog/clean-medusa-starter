@@ -6,6 +6,7 @@ import {
   type MedusaResponse,
 } from "@medusajs/framework/http";
 import { operatorAuthMiddleware } from "../middlewares/with-operator-auth";
+import { buildOperatorRouteMiddlewares } from "./middlewares/operator";
 import type { Knex } from "knex";
 import {
   ContainerRegistrationKeys,
@@ -47,13 +48,15 @@ import {
   recordRequest,
 } from "../lib/request-log-aggregator";
 import {
-  installRlsPoolHook,
   isRlsPoolHookInstalled,
   readPublishableKeySalesChannelsWithoutMarketContext,
   type HookLogger,
 } from "../lib/rls-pool-hook";
 import { marketContextCache } from "../loaders/market-context-cache";
 import { listProductIdsForSalesChannel } from "../lib/product-market-scope";
+import { ensureRlsPoolHook } from "../lib/rls-observation-mode";
+import { composeClassRoutes } from "./middlewares/compose-class-routes";
+import { CLASS_ROUTE_MODULES } from "./middlewares/classes";
 
 type PublishableKeyContext = {
   key: string;
@@ -293,6 +296,16 @@ async function resolveRequestMarketContext(req: MedusaRequest): Promise<{
 } | null> {
   const existingContext = marketContextStorage.getStore();
   if (existingContext?.market_id && existingContext.instance_id && existingContext.sales_channel_id) {
+    // Story 2.2 fix R-1: under the patched framework the store-key hook runs the
+    // core middleware and `next()` inside `marketContextStorage`, so this early
+    // return is the normal `/store/*` path. The RLS pool hook must be installed
+    // here too, otherwise it never installs on `/store` traffic.
+    // Story 3.1 fix R-1: the live seat of the hook install — also starts the
+    // observation mode (KU-53.9 guard first) when it is requested.
+    await ensureRlsPoolHook(
+      req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION),
+      resolveLogger(req.scope)
+    );
     return {
       marketId: existingContext.market_id,
       instanceId: existingContext.instance_id,
@@ -310,7 +323,7 @@ async function resolveRequestMarketContext(req: MedusaRequest): Promise<{
   const pgConnection = req.scope.resolve(
     ContainerRegistrationKeys.PG_CONNECTION
   );
-  installRlsPoolHook(pgConnection, resolveLogger(req.scope));
+  await ensureRlsPoolHook(pgConnection, resolveLogger(req.scope));
   await marketContextCache.ensureLoaded(req.scope);
 
   const marketId = marketContextCache.get(salesChannelId);
@@ -1008,6 +1021,11 @@ export async function productListMarketScopeMiddleware(
 
 export default defineMiddlewares({
   routes: [
+    // v1.17.0 Story 3.1 (AD-53; fix round 2): per-class modules
+    // `api/middlewares/<klasa>.ts`, glued FIRST so the observation carrier
+    // precedes every GP inline middleware on the same matcher; the inline
+    // routes below migrate under DW-15-475.
+    ...composeClassRoutes(CLASS_ROUTE_MODULES),
     // Story 1.3: retired GP custom Stripe webhook. Real Stripe webhook
     // processing lives on Medusa native /hooks/payment/stripe.
     // Keep this route outside /store/* so callers receive the explicit 410
@@ -1144,18 +1162,9 @@ export default defineMiddlewares({
       matcher: "/auth/user/emailpass",
       middlewares: [requestLogMetricsMiddleware],
     },
-    // cc-4 F-01: /admin/operator/* GP operator surface MUST mount
-    // authenticate("user") + operatorAuthMiddleware so audit `actor_id` is
-    // always a real Medusa admin user, never the literal "admin" fallback,
-    // and customer/vendor JWTs cannot reach the handlers via cookie collisions.
-    {
-      matcher: "/admin/operator/*",
-      middlewares: [
-        authenticate("user", ["session", "bearer"]),
-        operatorAuthMiddleware,
-        requestLogMetricsMiddleware,
-      ],
-    },
+    // v1.17.0 Story 3.2 (ADR-268): class `operator` entries (`/admin/operator/*`,
+    // `/admin/recovery`) live in `api/middlewares/operator.ts`.
+    ...buildOperatorRouteMiddlewares({ requestLogMetricsMiddleware }),
     {
       matcher: "/v1/admin/*",
       middlewares: [
@@ -1189,15 +1198,6 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/admin/magic-links/*",
-      middlewares: [
-        authenticate("user", ["session", "bearer"]),
-        operatorAuthMiddleware,
-      ],
-    },
-    // v1.16.0 Story 4.7: jedno wejście odczytu trzech populacji recovery pod RLS.
-    {
-      method: ["GET"],
-      matcher: "/admin/recovery",
       middlewares: [
         authenticate("user", ["session", "bearer"]),
         operatorAuthMiddleware,

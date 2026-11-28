@@ -211,3 +211,65 @@ export function resolveRlsConnectionSource(
       "połączenia, na którym hook RLS ustawi kontekst rynku (AD-21 §4)",
   )
 }
+
+/** Klucz kontenera uchwytu bazy toru pieniądza (AD-81) — wartość `ContainerRegistrationKeys.PG_CONNECTION`. */
+export const MONEY_PATH_PG_CONNECTION_KEY = "__pg_connection__" as const
+
+/** Kod nazwanego błędu fabryki bez rejestracji `PG_CONNECTION` (v1.17.0 Story 4.1, NFR-4). */
+export const MONEY_PATH_PG_CONNECTION_UNREGISTERED =
+  "GP_MONEY_PATH_PG_CONNECTION_UNREGISTERED" as const
+
+export class MoneyPathPgConnectionError extends Error {
+  readonly error_code = MONEY_PATH_PG_CONNECTION_UNREGISTERED
+  readonly consumer: string
+
+  constructor(consumer: string, message: string) {
+    super(`[${consumer}] ${message}`)
+    this.name = "MoneyPathPgConnectionError"
+    this.consumer = consumer
+  }
+}
+
+/**
+ * Uchwyt bazy toru pieniądza o kształcie `pg.Pool`, rozwiązany WYŁĄCZNIE przez
+ * `ContainerRegistrationKeys.PG_CONNECTION` (v1.17.0 Story 4.1, AD-81, DW-15-405).
+ *
+ * Do 4.1 producenci rozwiązywali `"__pg_pool__"` — klucz, którego w tym repo nic
+ * nie rejestruje, więc fabryki rzucały przy pierwszym realnym wywołaniu, a pula
+ * nie była pulą widzianą przez hook RLS. Tu:
+ *  - instancja Knexa (produkcja) → `createRlsConnectionSource` (połączenia z puli
+ *    łatanej przez `installRlsPoolHook`, dialekt `$N` surowego połączenia `pg`);
+ *  - wartość już o kształcie puli (`connect`) pod TYM SAMYM kluczem → zwracana
+ *    bez zmian (dublery testowe; żaden inny klucz ani własny `pg.Pool`);
+ *  - brak rejestracji / wartość bez sterownika → nazwany błąd
+ *    `MoneyPathPgConnectionError` z nazwą konsumenta, nie cichy `undefined`.
+ */
+export function resolveMoneyPathPgPool<P = RlsConnectionSource>(
+  scope: { resolve: (key: string) => unknown },
+  consumer: string,
+): P {
+  let resolved: unknown
+  try {
+    resolved = scope.resolve(MONEY_PATH_PG_CONNECTION_KEY)
+  } catch (error) {
+    throw new MoneyPathPgConnectionError(
+      consumer,
+      `scope nie rozwiązuje '${MONEY_PATH_PG_CONNECTION_KEY}' (PG_CONNECTION): ` +
+        describeError(error),
+    )
+  }
+  if (resolved === null || resolved === undefined) {
+    throw new MoneyPathPgConnectionError(
+      consumer,
+      `scope nie niesie '${MONEY_PATH_PG_CONNECTION_KEY}' (PG_CONNECTION)`,
+    )
+  }
+  if (typeof (resolved as { connect?: unknown }).connect === "function") {
+    return resolved as P
+  }
+  try {
+    return createRlsConnectionSource(resolved as PgConnectionLike) as unknown as P
+  } catch (error) {
+    throw new MoneyPathPgConnectionError(consumer, describeError(error))
+  }
+}

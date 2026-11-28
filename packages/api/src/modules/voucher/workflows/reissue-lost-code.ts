@@ -19,6 +19,7 @@ import type {
   SuccessorVoucherCodeOutcome,
   VoucherStatus,
 } from "../models/types"
+import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 
 export const ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE =
   "gp.entitlements.entitlement_lost_code_reissued.v1" as const
@@ -916,7 +917,7 @@ type EventBusLike = {
 export function createReissueLostCodeWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): ReissueLostCodeWorkflow {
-  const pool = scope.resolve("__pg_pool__") as PgPool
+  const pool = resolveMoneyPathPgPool<PgPool>(scope, "createReissueLostCodeWorkflowFromScope")
   let eventBus: EventBusLike | undefined
   try {
     eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike

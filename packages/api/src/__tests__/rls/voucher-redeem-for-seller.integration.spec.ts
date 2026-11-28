@@ -127,8 +127,15 @@ const MODULE_TABLES = [
 ]
 
 const EXTERNAL_FIXTURE_DDL = [
+  // v1.17.0 Story 1.1 (R-1): the stub mirrors the NOT NULL (no default) columns
+  // of Mercur's real `seller` (id, name, handle, email, currency_code), so the
+  // same seed INSERT works on a bootstrapped `*_test` and on a bare database.
   `CREATE TABLE IF NOT EXISTS seller (
      id text PRIMARY KEY,
+     name text NULL,
+     handle text NULL,
+     email text NULL,
+     currency_code text NULL,
      metadata jsonb NULL
    )`,
   `CREATE TABLE IF NOT EXISTS vendor_notification_log (
@@ -390,8 +397,8 @@ runOrSkip("Story 5.8 — redeemForSeller na realnym Postgresie", () => {
 
     for (const sellerId of [SELLER_MINE, SELLER_OTHER]) {
       await admin.raw(
-        `INSERT INTO seller (id, metadata) VALUES (?, ?::jsonb)`,
-        [sellerId, JSON.stringify({ gp: { market_id: MARKET } })],
+        `INSERT INTO seller (id, name, handle, email, currency_code, metadata) VALUES (?, ?, ?, ?, 'pln', ?::jsonb)`,
+        [sellerId, sellerId, sellerId, `${sellerId}@gp.test`, JSON.stringify({ gp: { market_id: MARKET } })],
       )
     }
 

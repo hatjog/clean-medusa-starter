@@ -165,7 +165,7 @@ function makeWorld(orderIds: string[]) {
       scope: {
         resolve: (key: string) => {
           if (key === "logger") return { info() {}, warn() {}, error() {} }
-          if (key === "__pg_pool__") return { connect: async () => withAcquiredRlsContext(client) }
+          if (key === "__pg_connection__") return { connect: async () => withAcquiredRlsContext(client) }
           if (key === Modules.EVENT_BUS) {
             return { emit: async (e: { name: string; data: unknown }) => emitted.push(e) }
           }

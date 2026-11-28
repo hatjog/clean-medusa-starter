@@ -206,7 +206,20 @@ describe("Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm", () => 
     expect(result.evaluated).toBe(false)
     expect(result.failure?.reason).toBe("market_context_denied:markets_not_declared")
     // fix R3: RUN_FAILED idzie też kanałem; bez kanału w env ⇒ nazwany ERROR ALERT_CHANNEL_NOT_CONFIGURED
-    expect(alerts.map((a) => a.code)).toEqual([ALERT_CODE_RUN_FAILED, "ALERT_CHANNEL_NOT_CONFIGURED"])
+    // Story 8.1 (AD-72, fix r2): brak rynku-kotwicy ⇒ brak trwałego wiersza jest NAZWANY
+    // (ALERT_DURABLE_STORE_UNAVAILABLE), ale alarm PRZEBIEGU i tak idzie kanałem (regresja 4.3 R3):
+    // próba wysyłki widoczna jako ALERT_CHANNEL_NOT_CONFIGURED, wynik oznaczony durable:false.
+    expect(alerts.map((a) => a.code)).toEqual([
+      ALERT_CODE_RUN_FAILED,
+      "ALERT_DURABLE_STORE_UNAVAILABLE",
+      "ALERT_CHANNEL_NOT_CONFIGURED",
+    ])
+    expect(result.run_failed_alarms[0]?.delivery).toMatchObject({
+      status: "failed",
+      code: "ALERT_CHANNEL_NOT_CONFIGURED",
+      durable: false,
+      direct_send_reason: "store_unavailable_run_alarm",
+    })
   })
 
   it("fix R3: brak deklaracji rynków ⇒ RUN_FAILED dostarczany kanałem z nazwanym kodem", async () => {
@@ -280,7 +293,7 @@ describe("Story 4.3 fix R1 — domyślny eksport joba zapisuje porażkę próby 
             error: (m: string) => logs.push(["error", m]),
           }
         }
-        if (key === "__pg_pool__") return { connect: async () => pgClient }
+        if (key === "__pg_connection__") return { connect: async () => pgClient }
         throw new Error(`unresolved ${key}`)
       },
     }

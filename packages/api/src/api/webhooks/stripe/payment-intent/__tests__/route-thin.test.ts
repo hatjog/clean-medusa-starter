@@ -191,7 +191,7 @@ function makeReq(
             ? options.logger
             : { info() {}, warn() {}, error() {} }
         }
-        if (key === "__pg_pool__") return { connect: async () => client }
+        if (key === "__pg_connection__") return { connect: async () => client }
         if (key === Modules.EVENT_BUS) {
           return { emit: async (e: { name: string; data: unknown }) => emitted.push(e) }
         }
@@ -222,7 +222,7 @@ describe("Story 3.3 AC1 — POST route cienki (verify + emit, ZERO biznes-logiki
     // ZERO biznes-logiki: żadnego service'u domenowego ani modułu entitlementów.
     expect(resolved.some((k) => /entitlement|voucher|gp[-_]core/i.test(k))).toBe(false)
     // Dozwolone zależności route'u — dokładnie trzy, nic ponadto.
-    expect(new Set(resolved)).toEqual(new Set(["logger", "__pg_pool__", Modules.EVENT_BUS]))
+    expect(new Set(resolved)).toEqual(new Set(["logger", "__pg_connection__", Modules.EVENT_BUS]))
 
     // KOREKTA (2026-07-30): poprzednia wersja tego bloku asertowała
     // `sqlSeen.toHaveLength(1)` i brak dotknięcia `payment_session` — czyli

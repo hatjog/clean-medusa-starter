@@ -20,6 +20,28 @@ import {
   createRedeemEntitlementWorkflowFromScope,
   EntitlementNotFoundError,
 } from "../modules/voucher/workflows/redeem-entitlement"
+import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
+import { runInSystemMarketContext, type SystemExecutionOrigin } from "../lib/system-market-context"
+import { resolveSystemMarketRoster } from "../lib/system-market-roster"
+
+/**
+ * v1.17.0 Story 4.1 fix (S1-R5 HIGH): subscriber działa poza żądaniem HTTP, a pula
+ * PG_CONNECTION jest łatana hookiem RLS (odmowa bez `market_id` w ALS). Odczyt
+ * `policy_snapshot` i realizacja biegną więc pod nośnikiem `runInSystemMarketContext`
+ * (AD-21): rynek z payloadu (`market_id`), a bez niego — per rynek rosteru instancji
+ * (RLS `market_isolation` pokazuje wiersz wyłącznie w jego rynku).
+ */
+export const AUTO_REDEEM_ORIGIN: SystemExecutionOrigin = {
+  surface: "subscriber",
+  name: "entitlement-auto-redeem",
+}
+
+/**
+ * Znacznik logu emitowany WYŁĄCZNIE po wykonaniu ścieżki bazodanowej (odczyt
+ * `policy_snapshot` pod kontekstem rynku). Uprząż `job-tick-sweeper-nonempty`
+ * liczy ten znacznik — wczesne powroty (brak `entitlement_id`, błąd puli) go nie niosą.
+ */
+export const AUTO_REDEEM_DB_PATH_MARKER = "[entitlement-auto-redeem] db_path" as const
 
 type LoggerLike = {
   info?: (message: string) => void
@@ -36,6 +58,8 @@ type BookingConfirmedPayload = {
   order_id?: string
   booking_id?: string
   booking_ref?: string
+  /** Rynek uprawnienia, gdy zdarzenie go niesie; bez niego — roster instancji. */
+  market_id?: string
 }
 
 function resolveLogger(
@@ -105,25 +129,50 @@ async function onBookingConfirmed({
   // connection churn (apply-path: extend RedeemEntitlementTx.getEntitlementForUpdate
   // to return the snapshot so the caller can evaluate the gate without a second query).
   let entitlement: { policy_snapshot: Record<string, unknown> } | null = null
+  let entitlementMarket: string | null = null
   try {
-    // Resolve entitlement to read policy_snapshot for the auto_redeem gate.
-    // In production, the entitlement row would be fetched from the DB here;
-    // for the authored stub we rely on the workflow to surface EntitlementNotFoundError.
-    const pool = scope.resolve("__pg_pool__") as {
+    // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+    const pool = resolveMoneyPathPgPool<{
       connect: () => Promise<{
         query: (sql: string, vals: unknown[]) => Promise<{ rows: unknown[] }>
         release: () => void
       }>
-    }
-    const client = await pool.connect()
-    try {
-      const result = await client.query(
-        "SELECT policy_snapshot FROM entitlement_instance WHERE id = $1",
-        [entitlementId]
+    }>(scope, "entitlement-auto-redeem")
+    const payloadMarket = event.data?.market_id
+    const markets = payloadMarket
+      ? [payloadMarket]
+      : await resolveSystemMarketRoster(scope, AUTO_REDEEM_ORIGIN, {
+          error: (m, meta) => logger.error?.(m, meta),
+        })
+    for (const marketId of markets) {
+      const [row] = await runInSystemMarketContext(
+        {
+          markets: [marketId],
+          instanceId: process.env.GP_INSTANCE_ID,
+          origin: AUTO_REDEEM_ORIGIN,
+          logger: { error: (m, meta) => logger.error?.(m, meta) },
+        },
+        async () => {
+          const client = await pool.connect()
+          try {
+            const result = await client.query(
+              "SELECT policy_snapshot FROM entitlement_instance WHERE id = $1",
+              [entitlementId]
+            )
+            return (result.rows[0] as { policy_snapshot: Record<string, unknown> } | undefined) ?? null
+          } finally {
+            client.release()
+          }
+        }
       )
-      entitlement = (result.rows[0] as { policy_snapshot: Record<string, unknown> } | undefined) ?? null
-    } finally {
-      client.release()
+      logger.info?.(
+        `${AUTO_REDEEM_DB_PATH_MARKER} market_id=${marketId} entitlement_id=${entitlementId} found=${row ? "true" : "false"}`
+      )
+      if (row) {
+        entitlement = row
+        entitlementMarket = marketId
+        break
+      }
     }
   } catch (err) {
     logger.warn?.(
@@ -149,10 +198,19 @@ async function onBookingConfirmed({
   }
 
   try {
-    const result = await workflow.redeem({
-      entitlement_id: entitlementId,
-      booking_ref: bookingRef,
-    })
+    const [result] = await runInSystemMarketContext(
+      {
+        markets: [entitlementMarket as string],
+        instanceId: process.env.GP_INSTANCE_ID,
+        origin: AUTO_REDEEM_ORIGIN,
+        logger: { error: (m, meta) => logger.error?.(m, meta) },
+      },
+      () =>
+        workflow.redeem({
+          entitlement_id: entitlementId,
+          booking_ref: bookingRef,
+        })
+    )
 
     if (result.idempotent) {
       logger.info?.(

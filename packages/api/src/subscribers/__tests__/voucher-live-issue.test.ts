@@ -141,7 +141,7 @@ function makeFakeContainer() {
   const pool = { connect: async () => client }
   const container = {
     resolve: (key: string) => {
-      if (key === "__pg_pool__") return pool
+      if (key === "__pg_connection__") return pool
       if (key === "logger") {
         return {
           info: (m: string) => log.push(`info:${m}`),
@@ -371,7 +371,7 @@ function makePartialFailureContainer() {
   }
   const container = {
     resolve: (key: string) => {
-      if (key === "__pg_pool__") return { connect: async () => client }
+      if (key === "__pg_connection__") return { connect: async () => client }
       if (key === "event_bus") {
         return {
           emit: async (e: { name: string; data: unknown }) => {
