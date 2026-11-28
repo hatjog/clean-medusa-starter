@@ -14,6 +14,8 @@ import {
   ALERT_CODE_DURABLE_RECORD_FAILED,
   ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
   ALERT_OUTCOME_DELIVERED,
+  claimLeaseMs,
+  minClaimLeaseMs,
   enqueueAlert,
   alertKeyFromPayload,
   deliverAlertDurably,
@@ -184,6 +186,72 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
     const job = await runAlertDeliveryRetryJob({} as never, { resolveStore: async () => null, emit: (p) => jobEmitted.push(p) })
     expect(job).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "store_unresolved" })
     expect(jobEmitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE])
+  })
+
+  it("fix r2: alarm przebiegu (RUN_FAILED) przy braku magazynu idzie kanałem bez wiersza, jawnie oznaczony; zwykły alarm fail-closed", async () => {
+    accept = true
+    hits = 0
+    const emitted: StructuredAlertPayload[] = []
+    const deliver = makeDurableDeliver(async () => null, (p) => alertKeyFromPayload("src", p), { emit: (p) => emitted.push(p) })
+    const runAlarm: StructuredAlertPayload = { severity: "ERROR", code: "RECOVERY_COMPENSATION_ALARM_RUN_FAILED", message: "przebieg padl", context: { reason: "read_failed" } }
+    const res = await deliver(runAlarm, { env: envFor(3), emit: (p) => emitted.push(p) })
+    expect(hits).toBe(1)
+    expect(res).toMatchObject({ status: "delivered", delivered_via: "webhook", durable: false, direct_send_reason: "store_unavailable_run_alarm" })
+    expect(emitted.find((e) => e.code === ALERT_CODE_DURABLE_STORE_UNAVAILABLE)?.context).toMatchObject({ direct_send: true })
+    // ten sam brak magazynu dla alarmu wiersza: brak wysyłki
+    const rowAlarm = await deliver(ALERT, { env: envFor(3), emit: () => {} })
+    expect(rowAlarm).toEqual({ status: "failed", code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, attempts: [] })
+    expect(hits).toBe(1)
+  })
+
+  it("fix r2: dzierżawa nie może być krótsza niż timeout kanałów + margines (brak równoległej wysyłki)", async () => {
+    const env = { ...envFor(3), GP_ALERT_CLAIM_LEASE_MS: "1", GP_ALERT_CHANNEL_TIMEOUT_MS: "5000" }
+    expect(minClaimLeaseMs(env)).toBe(5000 * 2 + 30_000)
+    expect(claimLeaseMs(env)).toBe(minClaimLeaseMs(env))
+    expect(claimLeaseMs({ GP_ALERT_CLAIM_LEASE_MS: "600000" })).toBe(600_000)
+    const store = fakeStore()
+    const t0 = new Date("2026-11-28T17:00:00.000Z")
+    let sends = 0
+    let picked = -1
+    await deliverAlertDurably(store, KEY, ALERT, {
+      env,
+      now: () => t0,
+      emit: () => {},
+      deliver: async () => {
+        sends += 1
+        // job ponowień w trakcie pierwszej próby, po upływie timeoutu kanału
+        const r = await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 5_001), emit: () => {}, deliver: async () => { sends += 1; return { status: "delivered", delivered_via: "webhook", attempts: [] } } })
+        picked = r.picked
+        return { status: "delivered", delivered_via: "webhook", attempts: [{ channel: "webhook", ok: true }] }
+      },
+    })
+    expect(picked).toBe(0)
+    expect(sends).toBe(1)
+  })
+
+  it("fix r2: nieudany zapis wyniku w jobie przerywa przebieg — dalsze wiersze NIE są wysyłane bez zapisu", async () => {
+    const store = fakeStore()
+    const env = envFor(5)
+    const t0 = new Date("2026-11-28T18:00:00.000Z")
+    for (const id of ["mpcf_a", "mpcf_b", "mpcf_c"]) {
+      const a = { ...ALERT, context: { failure_id: id, market_id: "mkt_a" } }
+      await enqueueAlert(store, alertKeyFromPayload("src", a), a, { env, now: () => t0 })
+    }
+    const realQuery = store.query.bind(store)
+    store.query = (async (text: string, v?: ReadonlyArray<unknown>) => {
+      if (text.trim().startsWith("UPDATE alert_delivery")) throw new Error("current transaction is aborted")
+      return realQuery(text, v)
+    }) as AlertStoreClient["query"]
+    let sends = 0
+    const r = await runAlertDeliveryRetry(store, {
+      env,
+      now: () => new Date(t0.getTime() + 400_000),
+      emit: () => {},
+      deliver: async () => { sends += 1; return { status: "delivered", delivered_via: "webhook", attempts: [] } },
+    })
+    expect(sends).toBe(1)
+    expect(r.picked).toBe(3)
+    expect(r.aborted).toMatchObject({ code: ALERT_CODE_DURABLE_RECORD_FAILED, not_attempted: 2 })
   })
 
   it("fix r1: zdeduplikowany alarm (wiersz delivered) wraca jako `deduplicated`, nie failed/ALERT_CHANNEL_ALL_FAILED", async () => {

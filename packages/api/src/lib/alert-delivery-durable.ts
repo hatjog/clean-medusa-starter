@@ -21,7 +21,8 @@
  * zapisać wiersza — wołający (`makeDurableDeliver`) zamienia to na nazwany
  * ERROR `ALERT_DURABLE_STORE_UNAVAILABLE` i NIE wysyła (fail-closed, fix r1):
  * alarm bez trwałego wiersza nie ma kto ponowić, więc wysyłka „na ślepo” udaje
- * spełnienie AD-72.
+ * spełnienie AD-72. Wyjątek (fix r2): alarm o awarii przebiegu/magazynu jest
+ * wysyłany kanałem bez wiersza, jawnie oznaczony (`durable: false`).
  *
  * Fix r1 (wyścig producent–job): wiersz jest zapisany z `next_attempt_at =
  * now + lease` (`GP_ALERT_CLAIM_LEASE_MS`, domyślnie 5 min > suma timeoutów
@@ -33,6 +34,8 @@
 import { createHash } from "crypto"
 
 import {
+  ALERT_CHANNEL_KINDS,
+  ALERT_CHANNEL_TIMEOUT_ENV_VAR,
   deliverAlert,
   sanitizeAttemptError,
   type AlertDeliveryResult,
@@ -120,9 +123,26 @@ export function backoffMs(attemptCount: number, env: NodeJS.ProcessEnv = process
   return Math.min(base * 2 ** Math.max(0, attemptCount - 1), 3_600_000)
 }
 
-/** Dzierżawa pierwszej próby: do jej końca wiersz nie jest należny dla joba ponowień. */
+/** Margines dzierżawy ponad najgorszy czas pierwszej próby (wszystkie kanały po timeoucie). */
+export const CLAIM_LEASE_MARGIN_MS = 30_000
+
+/**
+ * Dolna granica dzierżawy (fix r2): pierwsza próba producenta trwa najwyżej
+ * `timeout kanału × liczba kanałów`; krótsza dzierżawa pozwoliłaby jobowi ponowień
+ * wziąć wiersz W TRAKCIE tej próby (równoległa, podwójna wysyłka).
+ */
+export function minClaimLeaseMs(env: NodeJS.ProcessEnv = process.env): number {
+  const timeout = positiveInt(env[ALERT_CHANNEL_TIMEOUT_ENV_VAR], 5000)
+  return timeout * ALERT_CHANNEL_KINDS.length + CLAIM_LEASE_MARGIN_MS
+}
+
+/**
+ * Dzierżawa pierwszej próby: do jej końca wiersz nie jest należny dla joba ponowień.
+ * Fix r2: wartość z env mniejsza niż `minClaimLeaseMs` jest podnoszona do tej granicy
+ * (konfiguracja nie może otworzyć okna równoległej wysyłki).
+ */
 export function claimLeaseMs(env: NodeJS.ProcessEnv = process.env): number {
-  return positiveInt(env[ALERT_CLAIM_LEASE_MS_ENV_VAR], DEFAULT_CLAIM_LEASE_MS)
+  return Math.max(positiveInt(env[ALERT_CLAIM_LEASE_MS_ENV_VAR], DEFAULT_CLAIM_LEASE_MS), minClaimLeaseMs(env))
 }
 
 export function alertDay(now: Date): string {
@@ -293,6 +313,11 @@ export type AlertRetryRunResult = {
   exhausted: number
   still_pending: number
   rows: Array<{ alert_id: string; status: AlertDeliveryRow["status"]; outcome_code: string | null }>
+  /**
+   * Fix r2: zapis wyniku próby nie powiódł się — przebieg PRZERWANY przed kolejnymi
+   * wierszami (w PG transakcja jest już przerwana, więc dalsze wysyłki byłyby bez zapisu).
+   */
+  aborted?: { code: typeof ALERT_CODE_DURABLE_RECORD_FAILED; alert_id: string; not_attempted: number }
 }
 
 /** Job ponowień (KU-72.3): wiersze `pending` po terminie → kolejna próba. */
@@ -338,6 +363,14 @@ async function retryDueRows(
     else if (res.status === "exhausted") out.exhausted += 1
     else out.still_pending += 1
     out.rows.push({ alert_id: r.alert_id, status: res.status, outcome_code: res.outcome_code })
+    if (res.record_failed) {
+      out.aborted = {
+        code: ALERT_CODE_DURABLE_RECORD_FAILED,
+        alert_id: r.alert_id,
+        not_attempted: due.rows.length - out.rows.length,
+      }
+      break
+    }
   }
   return out
 }
@@ -351,14 +384,27 @@ export type DurableStoreResolver = () => Promise<DurableStoreHandle | null>
  *  - brak magazynu / nieudany INSERT = nazwany ERROR `ALERT_DURABLE_STORE_UNAVAILABLE`
  *    (z treścią alarmu w kontekście) i wynik `failed` z tym kodem — BEZ wysyłki
  *    bezpośredniej (fail-closed: alarm bez wiersza nie ma ponowień);
+ *  - fix r2: WYJĄTEK — alarm przebiegu/magazynu (`isRunOrStoreAlarm`) idzie kanałem
+ *    bez wiersza, z oznaczeniem `durable: false` + `direct_send_reason`;
  *  - klucz już zapisany (przegrany wyścig / kolejny przebieg dnia) = wynik
  *    `deduplicated` z `row_status` — nie `failed`/`ALERT_CHANNEL_ALL_FAILED`,
  *    bo kanał nie zawiódł; dostarczenie należy do zapisanego wiersza.
  */
+/** Oznaczenie wysyłki bez trwałego wiersza (wyłącznie alarm przebiegu/magazynu). */
+export const DIRECT_SEND_REASON = "store_unavailable_run_alarm" as const
+
+/**
+ * Alarm o awarii samego przebiegu (`*_RUN_FAILED`) albo magazynu alarmów
+ * (`ALERT_DURABLE_STORE_UNAVAILABLE`). Tylko on może być wysłany bez trwałego wiersza.
+ */
+export function isRunOrStoreAlarm(alert: StructuredAlertPayload): boolean {
+  return alert.code.endsWith("_RUN_FAILED") || alert.code === ALERT_CODE_DURABLE_STORE_UNAVAILABLE
+}
+
 export function makeDurableDeliver(
   resolveStore: DurableStoreResolver,
   keyOf: (alert: StructuredAlertPayload) => AlertKey,
-  deps: DurableDeps = {}
+  deps: DurableDeps & { isRunAlarm?: (alert: StructuredAlertPayload) => boolean } = {}
 ): (alert: StructuredAlertPayload, deliverDeps?: DeliverAlertDeps) => Promise<AlertDeliveryResult> {
   return async (alert, deliverDeps) => {
     const emit = deps.emit ?? deliverDeps?.emit ?? emitStructuredAlert
@@ -371,13 +417,28 @@ export function makeDurableDeliver(
         if (!handle) throw new Error("store_unresolved")
         enq = await enqueueAlert(handle.client, keyOf(alert), alert, durableDeps)
       } catch (err) {
+        const runAlarm = (deps.isRunAlarm ?? isRunOrStoreAlarm)(alert)
         emit({
           severity: "ERROR",
           code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
-          message: `Alarm ${alert.code} bez trwalego wiersza (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))}); NIE wyslany (fail-closed)`,
-          context: { alert_code: alert.code, alert_severity: alert.severity, alert_message: alert.message, alert_context: alert.context ?? null },
+          message: runAlarm
+            ? `Alarm przebiegu ${alert.code} bez trwalego wiersza (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))}); wysylka kanalem BEZ wiersza (alarm o awarii przebiegu/magazynu)`
+            : `Alarm ${alert.code} bez trwalego wiersza (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))}); NIE wyslany (fail-closed)`,
+          context: {
+            alert_code: alert.code,
+            alert_severity: alert.severity,
+            alert_message: alert.message,
+            alert_context: alert.context ?? null,
+            direct_send: runAlarm,
+          },
         })
-        return { status: "failed", code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, attempts: [] }
+        if (!runAlarm) return { status: "failed", code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, attempts: [] }
+        // Fix r2 (regresja 4.3 R3): alarm o awarii SAMEGO przebiegu albo magazynu musi
+        // dotrzeć do kanału — magazyn jest właśnie tym, co zawiodło, więc jego brak nie
+        // może uciszyć alarmu. Wysyłka jest jawnie oznaczona `durable: false`.
+        const deliver = deps.deliver ?? deliverAlert
+        const direct = await deliver(alert, durableDeps.deliverDeps ?? { env: deps.env ?? process.env, emit })
+        return { ...direct, durable: false, direct_send_reason: DIRECT_SEND_REASON } as unknown as AlertDeliveryResult
       }
       if (!enq.enqueued) {
         const existing = await handle.client

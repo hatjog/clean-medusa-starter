@@ -75,4 +75,35 @@ describe("Story 8.1 AC3 — weryfikator Stripe TEST", () => {
     ).toMatchObject({ verdict: "FAIL", reason: "stripe_no_response" })
     expect(await verifyStripeReference("ch_1", { env, fetch: fetchReturning(200, {}) })).toMatchObject({ verdict: "FAIL", reason: "unrecognized_reference" })
   })
+
+  it("fix r2 refund_confirmed + pi_: PASS tylko przy realnym zwrocie PI; bez zwrotu FAIL; 5xx = transient", async () => {
+    const pi = { id: "pi_7", object: "payment_intent", status: "succeeded", amount: 500, currency: "pln", livemode: false }
+    const fetchWith = (refunds: unknown, status = 200, seen: string[] = []): StripeVerifierFetch => async (url) => {
+      seen.push(url)
+      if (url.includes("/refunds?payment_intent=")) return { status, json: async () => ({ object: "list", data: refunds }) }
+      return { status: 200, json: async () => pi }
+    }
+    const seen: string[] = []
+    const ok = await verifyStripeReference("pi_7", {
+      env,
+      purpose: "refund_confirmed",
+      fetch: fetchWith([{ id: "re_7", status: "succeeded", amount: 500, payment_intent: "pi_7", livemode: false }], 200, seen),
+    })
+    expect(seen).toEqual(["https://api.stripe.com/v1/payment_intents/pi_7", "https://api.stripe.com/v1/refunds?payment_intent=pi_7&limit=100"])
+    expect(ok).toMatchObject({ verdict: "PASS", refunds: [{ id: "re_7", status: "succeeded", amount: 500 }] })
+    expect(await verifyStripeReference("pi_7", { env, purpose: "refund_confirmed", fetch: fetchWith([]) })).toMatchObject({
+      verdict: "FAIL",
+      reason: "stripe_no_refund_for_payment_intent",
+    })
+    // zwrot nieudany nie jest dowodem zwrotu
+    expect(
+      await verifyStripeReference("pi_7", { env, purpose: "refund_confirmed", fetch: fetchWith([{ id: "re_x", status: "failed", amount: 500, payment_intent: "pi_7" }]) })
+    ).toMatchObject({ verdict: "FAIL", reason: "stripe_no_refund_for_payment_intent" })
+    expect(await verifyStripeReference("pi_7", { env, purpose: "refund_confirmed", fetch: fetchWith([], 503) })).toMatchObject({
+      verdict: "FAIL",
+      transient: true,
+    })
+    // funds_recovered nie wymaga zwrotu
+    expect((await verifyStripeReference("pi_7", { env, purpose: "funds_recovered", fetch: fetchWith([]) })).verdict).toBe("PASS")
+  })
 })
