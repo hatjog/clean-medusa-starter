@@ -32,18 +32,31 @@ describe("Story 3.6 — voucher-ledger-reconciliation na PG_CONNECTION", () => {
 
   it("każde zapytanie idzie przez PG_CONNECTION w kontekście rynku rosteru", async () => {
     const seen: Array<{ sql: string; market: string | undefined }> = []
-    const pgConnection = {
+    let active = false
+    let acquires = 0
+    const releases: string[] = []
+    const pgConnection = Object.assign(() => undefined, {
       client: {
-        acquireConnection: async () => ({
-          query: async (sql: string) => {
-            seen.push({ sql, market: marketContextStorage.getStore()?.market_id })
-            return { rows: [], rowCount: 0 }
-          },
-        }),
-        releaseConnection: async () => undefined,
+        acquireConnection: async () => {
+          expect(active).toBe(false)
+          active = true
+          acquires += 1
+          return {
+            query: async (sql: string) => {
+              if (!active) throw new Error("query after release")
+              seen.push({ sql, market: marketContextStorage.getStore()?.market_id })
+              return { rows: [], rowCount: 0 }
+            },
+          }
+        },
+        releaseConnection: async () => {
+          expect(active).toBe(true)
+          releases.push(seen[seen.length - 1].sql)
+          active = false
+        },
       },
-    }
-    const snapshots = { listLedgerEvents: async () => [], getLedgerSnapshot: async () => [] }
+    })
+    const snapshots = { loadSnapshot: async () => null }
     await voucherLedgerReconciliationJob(
       container({
         logger,
@@ -55,9 +68,21 @@ describe("Story 3.6 — voucher-ledger-reconciliation na PG_CONNECTION", () => {
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.every((s) => s.market === "bonbeauty" || s.market === "mercur")).toBe(true)
     expect(new Set(seen.map((s) => s.market))).toEqual(new Set(["bonbeauty", "mercur"]))
-    // Fix S1-R6: hook zainstalowany przez job (proces bez HTTP) — rola i GUC na połączeniu.
-    expect(isRlsPoolHookInstalled(pgConnection as never)).toBe(true)
-    expect(seen.some((s) => /SET ROLE medusa_store/.test(s.sql))).toBe(true)
+    expect(typeof pgConnection).toBe("function")
+    expect(isRlsPoolHookInstalled(pgConnection as never)).toBe(false)
+    for (const market of ["bonbeauty", "mercur"]) {
+      const queries = seen.filter((s) => s.market === market).map((s) => s.sql)
+      const firstSelect = queries.findIndex((sql) => sql.includes("SELECT pe."))
+      expect(firstSelect).toBeGreaterThan(0)
+      expect(queries.indexOf("SET ROLE medusa_store")).toBeLessThan(firstSelect)
+      expect(queries.findIndex((sql) => sql.includes("set_config('app.gp_market_id'"))).toBeGreaterThan(-1)
+      expect(queries.slice(-3)).toEqual(["RESET app.gp_market_id", "RESET app.gp_instance_id", "RESET ROLE"])
+    }
+    expect(acquires).toBe(2)
+    expect(releases).toEqual(["RESET ROLE", "RESET ROLE"])
+    const raw = await pgConnection.client.acquireConnection()
+    await raw.query("SELECT 1")
+    await pgConnection.client.releaseConnection()
   })
 
   it("brak PG_CONNECTION = nazwany błąd (NFR-4), nie fallback na DATABASE_URL", async () => {

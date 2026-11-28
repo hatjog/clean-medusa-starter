@@ -6,6 +6,9 @@ import { describe, it, expect, beforeEach, afterEach, jest } from "@jest/globals
 
 import voucherSeedFixturesLoader from "../seed-fixtures"
 import { marketContextStorage } from "../../../../lib/market-context"
+import { mkdtempSync, rmSync } from "node:fs"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
 import { isRlsPoolHookInstalled } from "../../../../lib/rls-pool-hook"
 
 type Seen = { sql: string; market: string | undefined; instance: string | undefined }
@@ -42,7 +45,7 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     jest.restoreAllMocks()
   })
 
-  it("instaluje hook RLS na PG_CONNECTION przed seedem: SET ROLE + GUC rynku przed pierwszym INSERT-em", async () => {
+  it("ustawia rolę i GUC na jednym połączeniu seeda bez instalacji hooka", async () => {
     const seen: Seen[] = []
     const acquires: Array<string | undefined> = []
     jest.spyOn(console, "log").mockImplementation(() => undefined)
@@ -50,7 +53,7 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     expect(isRlsPoolHookInstalled(knex as never)).toBe(false)
     await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
 
-    expect(isRlsPoolHookInstalled(knex as never)).toBe(true)
+    expect(isRlsPoolHookInstalled(knex as never)).toBe(false)
     expect(acquires).toEqual(["bonbeauty"])
     const firstInsert = seen.findIndex((s) => /INSERT INTO voucher /.test(s.sql))
     const setRole = seen.findIndex((s) => /SET ROLE medusa_store/.test(s.sql))
@@ -63,22 +66,51 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     expect(seen.every((s) => s.market === "bonbeauty" && s.instance === "gp-test")).toBe(true)
   })
 
-  it("hook nie zainstalował się (ensureRlsPoolHook no-op) w trybie strict = nazwany błąd, zero zapytań", async () => {
-    process.env.GP_VOUCHER_SEED_STRICT = "1"
-    jest.spyOn(console, "error").mockImplementation(() => undefined)
-    const seen: Seen[] = []
-    let loader: typeof voucherSeedFixturesLoader | undefined
-    jest.isolateModules(() => {
-      jest.doMock("../../../../lib/rls-observation-mode", () => ({
-        ensureRlsPoolHook: async () => undefined,
-      }))
-      loader = require("../seed-fixtures").default
-    })
-    await expect(
-      loader!({ container: { __pg_connection__: fakeKnex(seen, []) } }),
-    ).rejects.toMatchObject({ name: "RlsPoolHookNotInstalledError" })
-    expect(seen).toEqual([])
-    jest.dontMock("../../../../lib/rls-observation-mode")
+  it("po loaderze acquire bez kontekstu nadal działa dla bootu i db:migrate:scripts", async () => {
+    jest.spyOn(console, "log").mockImplementation(() => undefined)
+    const knex = fakeKnex([], [])
+    const acquire = knex.client.acquireConnection
+    await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
+    await expect(knex.client.acquireConnection()).resolves.toBeDefined()
+    expect(knex.client.acquireConnection).toBe(acquire)
+    expect(marketContextStorage.getStore()).toBeUndefined()
+  })
+
+  it("seed nie konsumuje startu obserwacji przed middleware z routerem i event busem", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "gp-3-6-r2-"))
+    try {
+      process.env.GP_RLS_HOOK_OBSERVATION_MODE = "1"
+      process.env.GP_RLS_HOOK_OBSERVATION_OUT = join(dir, "observation.json")
+      process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_OUT = join(dir, "registry.json")
+      const collect = jest.fn(() => ({ schema: "gp.runtime-surface-registry/1", surfaces: [] }))
+      const templates = jest.fn()
+      let localLoader: typeof voucherSeedFixturesLoader
+      let observation: typeof import("../../../../lib/rls-observation-mode")
+      jest.isolateModules(() => {
+        jest.doMock("../../../../lib/runtime-surface-registry", () => ({
+          ...jest.requireActual<object>("../../../../lib/runtime-surface-registry"),
+          collectRuntimeSurfaceRegistry: collect,
+          setRouteTemplates: templates,
+        }))
+        localLoader = require("../seed-fixtures").default
+        observation = require("../../../../lib/rls-observation-mode")
+      })
+      jest.spyOn(console, "log").mockImplementation(() => undefined)
+      const knex = Object.assign(() => undefined, fakeKnex([], []), {
+        raw: async (sql: string) => ({ rows: sql.includes("current_database")
+          ? [{ name: "gp_mercur_test" }] : [{ stack_role: "live" }] }),
+      })
+      await localLoader!({ container: { __pg_connection__: knex } })
+      expect(collect).not.toHaveBeenCalled()
+      const runtime = { router: { stack: [] }, eventBus: {} }
+      await observation!.ensureRlsPoolHook(knex, undefined, process.env, runtime)
+      expect(collect).toHaveBeenCalledTimes(1)
+      expect(collect).toHaveBeenCalledWith(runtime)
+      expect(templates).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.dontMock("../../../../lib/runtime-surface-registry")
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it("brak PG_CONNECTION w kontenerze w trybie strict = nazwany błąd, nie własna pula", async () => {

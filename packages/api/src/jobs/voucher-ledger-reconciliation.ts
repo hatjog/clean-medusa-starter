@@ -61,9 +61,9 @@ import {
   type LedgerPgPool,
   type VoucherLedgerWriteResult,
 } from "../modules/voucher/ledger-writer"
-import { requireRlsPoolHook } from "../lib/rls-boot-hook"
+import { withScopedRlsConnection } from "../lib/rls-scoped-connection"
 import {
-  MONEY_PATH_PG_CONNECTION_KEY,
+  type RlsConnectionSource,
   resolveMoneyPathPgPool,
 } from "../lib/rls-connection-source"
 import { runPerRosterMarket } from "../lib/system-market-roster"
@@ -608,13 +608,12 @@ export default async function voucherLedgerReconciliationJob(
   }
 
   // v1.17.0 Story 3.6 (AD-53 pkt 6, AD-81, ADR-252): uchwyt bazy WYŁĄCZNIE przez
-  // PG_CONNECTION — pulę łataną hookiem RLS. Dawna własna `pg.Pool` z
-  // `DATABASE_URL` była poza zasięgiem hooka (wpis allowlisty z terminem v1.18.0);
-  // owinięcie jej nośnikiem kontekstu nic by nie dało, bo hook jej nie widzi.
+  // PG_CONNECTION. Rola i GUC dotyczą wyłącznie połączenia cyklu danego rynku;
+  // globalna instalacja hooka przy boocie należy do Story 3.7 (ADR-251 pkt 7).
   // Brak rejestracji = nazwany błąd (NFR-4), nie cichy pominięty cykl.
-  let pool: LedgerPgPool
+  let pool: RlsConnectionSource
   try {
-    pool = resolveMoneyPathPgPool<LedgerPgPool>(
+    pool = resolveMoneyPathPgPool<RlsConnectionSource>(
       container as unknown as { resolve: (key: string) => unknown },
       SCHEDULE_NAME
     )
@@ -627,24 +626,6 @@ export default async function voucherLedgerReconciliationJob(
     throw err
   }
 
-  // Fix S1-R6 (LOW 10/12): w procesie worker (bez ruchu HTTP) leniwa instalacja
-  // hooka w middleware nigdy nie nastąpi — hook instalowany TU na surowym
-  // PG_CONNECTION (knex); brak hooka = nazwany błąd, nie N cykli bez RLS.
-  // Dubel źródła z `connect()` (testy) nie ma `.client` i nie jest knexem.
-  const rawPg = (() => {
-    try {
-      return resolve?.(MONEY_PATH_PG_CONNECTION_KEY) as { client?: unknown } | undefined
-    } catch {
-      return undefined
-    }
-  })()
-  if (rawPg && typeof rawPg === "object" && "client" in rawPg) {
-    await requireRlsPoolHook(rawPg, SCHEDULE_NAME)
-  }
-
-  const writer = new VoucherLedgerWriter(pool)
-  const expected = createPgExpectedEventScanner(pool)
-  const refunded = createPgRefundedScanner(pool)
   const metrics = (() => {
     try {
       return resolve?.("voucherLedgerMetrics") as ReconciliationMetrics | undefined
@@ -664,24 +645,29 @@ export default async function voucherLedgerReconciliationJob(
     }
   })()
 
-  // Nośnik kontekstu: `runInSystemMarketContext` per rynek rosteru instancji
-  // (przez `runPerRosterMarket`). Każde pozyskanie połączenia z PG_CONNECTION
-  // dzieje się wewnątrz kontekstu rynku, więc hook RLS ustawia `SET ROLE
-  // medusa_store` + GUC rynku; pusty roster = nazwana odmowa, nie cykl bez kontekstu.
+  // Każdy rynek trzyma jedno połączenie z jawną rolą i GUC aż do końca cyklu.
+  // Scannery i writer współdzielą je bez zwalniania między zapytaniami.
   await runPerRosterMarket(
     container as unknown as { resolve: (key: string) => unknown },
     RECONCILIATION_ORIGIN,
     { error: (m: string, meta?: unknown) => logger.error(m, meta) },
-    async () =>
-      runVoucherLedgerReconciliation({
-        expected,
-        refunded,
+    async () => withScopedRlsConnection(pool, async (client) => {
+      const scopedPool: LedgerPgPool = {
+        connect: async () => ({
+          query: (sql, params) => client.query(sql, params ? [...params] : undefined),
+          release: () => undefined,
+        }),
+      }
+      await runVoucherLedgerReconciliation({
+        expected: createPgExpectedEventScanner(scopedPool),
+        refunded: createPgRefundedScanner(scopedPool),
         snapshots,
-        writer,
+        writer: new VoucherLedgerWriter(scopedPool),
         logger,
         metrics,
         runtimeEnabled,
       })
+    })
   )
 }
 
