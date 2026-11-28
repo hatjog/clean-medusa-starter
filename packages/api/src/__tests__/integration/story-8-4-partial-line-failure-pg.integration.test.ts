@@ -53,7 +53,7 @@ runOrSkip("Story 8.4 — częściowa porażka pozycji prezentowych na realnym PG
 
   const container = {
     resolve: (key: string) => {
-      if (key === "__pg_pool__") {
+      if (key === "__pg_connection__") {
         return {
           connect: async () => ({
             query: async (sql: string, values?: ReadonlyArray<unknown>) => {

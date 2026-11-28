@@ -837,7 +837,7 @@ runWithIsolatedDatabase("Story 3.6 AC1 — produkcyjne call-site'y na realnym Po
       const capturedEvents: unknown[] = []
       const capturedWorkflow = createStripePaymentAuditWorkflowFromScope({
         resolve: (key: string): unknown => {
-          if (key === "__pg_pool__") return workflowPool(capturedFixture.client)
+          if (key === "__pg_connection__") return workflowPool(capturedFixture.client)
           if (key === Modules.EVENT_BUS) return { emit: async (event: { data: unknown }) => capturedEvents.push(event.data) }
           if (key === "logger") return { info() {}, warn() {}, error() {} }
           throw new Error(`unresolved ${key}`)
@@ -901,7 +901,7 @@ runWithIsolatedDatabase("Story 3.6 AC1 — produkcyjne call-site'y na realnym Po
       }
       const subscriberContainer = {
         resolve: (key: string): unknown => {
-          if (key === "__pg_pool__") return workflowPool(pathYFixture.client)
+          if (key === "__pg_connection__") return workflowPool(pathYFixture.client)
           if (key === "logger") return pathYLogger
           if (key === Modules.EVENT_BUS) return { emit: async (event: unknown) => pathYEvents.push(event) }
           throw new Error(`unresolved ${key}`)
@@ -909,7 +909,7 @@ runWithIsolatedDatabase("Story 3.6 AC1 — produkcyjne call-site'y na realnym Po
       }
       const routeScope = {
         resolve: (key: string): unknown => {
-          if (key === "__pg_pool__") return workflowPool(pathYFixture.client)
+          if (key === "__pg_connection__") return workflowPool(pathYFixture.client)
           if (key === "logger") return pathYLogger
           if (key === Modules.EVENT_BUS) {
             return {

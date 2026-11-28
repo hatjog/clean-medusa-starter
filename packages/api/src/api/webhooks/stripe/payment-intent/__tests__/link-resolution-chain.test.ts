@@ -272,7 +272,7 @@ function makeReq(
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") {
+        if (key === "__pg_connection__") {
           return { connect: async () => ({ ...pg.client, release: () => {} }) }
         }
         if (key === Modules.EVENT_BUS) {

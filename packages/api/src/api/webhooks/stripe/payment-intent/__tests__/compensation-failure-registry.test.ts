@@ -293,10 +293,9 @@ function makeHarness(options: {
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") {
-          if (transport !== "pool") {
-            throw new Error("unresolved __pg_pool__")
-          }
+        // v1.17.0 Story 4.1 (AD-81): dubler o kształcie puli jest rejestrowany
+        // pod PG_CONNECTION — `__pg_pool__` nie jest już rozwiązywany przez kod.
+        if (key === ContainerRegistrationKeys.PG_CONNECTION && transport === "pool") {
           return {
             connect: async () => {
               connects.push("__pg_pool__")
@@ -307,9 +306,6 @@ function makeHarness(options: {
           }
         }
         if (key === ContainerRegistrationKeys.PG_CONNECTION) {
-          if (transport === "pool") {
-            throw new Error("unresolved PG_CONNECTION")
-          }
           return knex
         }
         if (key === Modules.EVENT_BUS) {

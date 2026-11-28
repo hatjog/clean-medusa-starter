@@ -38,6 +38,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { randomUUID } from "node:crypto"
+import { resolveMoneyPathPgPool } from "../../../../../lib/rls-connection-source"
 
 import { emitFlagPropagationT1, emitFlagPropagationT2 } from "../../../../../lib/instrumentation/flag-propagation"
 import { extractActorIdOrThrow, requireCapability } from "../../../../../lib/capability-check"
@@ -197,7 +198,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   let pool: PgPool
   let redis: RedisPublisher | undefined
   try {
-    pool = req.scope.resolve("__pg_pool__") as PgPool
+    // v1.17.0 Story 4.1 (AD-81): WYŁĄCZNIE PG_CONNECTION — bez `__pg_pool__`.
+    pool = resolveMoneyPathPgPool<PgPool>(req.scope, "POST /admin/sellers/:id/pause")
   } catch {
     res.status(500).json({ code: "PG_POOL_UNAVAILABLE", message: "pg pool not registered" })
     return
@@ -208,7 +210,31 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     redis = undefined // pub/sub fan-out will degrade gracefully (logged + Sentry breadcrumb).
   }
 
-  const client = await pool.connect()
+  // v1.17.0 Story 4.1 fix (S1-R5 MEDIUM): pula PG_CONNECTION jest łatana hookiem
+  // RLS, a matcher `/admin/sellers/*` nie niesie kontekstu rynku — `connect()`
+  // dostaje wtedy odmowę hooka (`RlsMarketContextRequiredError`). Odmowa wychodzi
+  // jako NAZWANY błąd (kod + przyczyna), a nie nieobsłużony wyjątek handlera.
+  // Brak kontekstu operatorskiego dla tej trasy: DW (story 4.1, File List).
+  let client: PgClient
+  try {
+    client = await pool.connect()
+  } catch (err) {
+    const reason =
+      (err as { error_code?: unknown })?.error_code ??
+      (err as Error)?.name ??
+      "unknown"
+    logger.error?.("seller.pause PG_CONNECTION acquire failed", {
+      sellerId,
+      route: "POST /admin/sellers/:id/pause",
+      reason,
+    })
+    res.status(500).json({
+      code: "PG_POOL_UNAVAILABLE",
+      reason,
+      message: "pg connection unavailable for admin seller pause (market context required)",
+    })
+    return
+  }
   const auditId = randomUUID()
   let prevStatus: string | undefined
   let t1DbCommit: Date | undefined

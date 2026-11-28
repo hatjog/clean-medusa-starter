@@ -185,7 +185,7 @@ async function deliver(client: PoolClient, queue: QueuedEnvelope[], event = stri
     scope: {
       resolve: (key: string) => {
         if (key === "logger") return { info() {}, warn() {}, error() {} }
-        if (key === "__pg_pool__") {
+        if (key === "__pg_connection__") {
           return {
             // Lustro hooka RLS: GUC rynku/instancji ustawiany W CHWILI acquire
             // z kontekstu ALS (jak `installRlsPoolHook`); bez kontekstu — RESET.
@@ -669,7 +669,7 @@ runWithIsolatedDatabase("Story 3.1 fix C3-SEC-001 — odczyt jednostek pod konte
   it("ścieżka BEZ hooka (surowa pula) ⇒ odmowa fail-closed rls_context_not_applied", async () => {
     const rawScope = {
       resolve: (key: string) => {
-        if (key === "__pg_pool__") return { connect: () => pool.connect() }
+        if (key === "__pg_connection__") return { connect: () => pool.connect() }
         throw new Error(`unresolved ${key}`)
       },
     }

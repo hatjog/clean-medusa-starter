@@ -120,7 +120,7 @@ async function postThroughRealPath(client: PoolClient, event: unknown) {
             error() {},
           }
         }
-        if (key === "__pg_pool__") {
+        if (key === "__pg_connection__") {
           return {
             // Lustro hooka RLS (Story 3.1 fix C3-SEC-001): GUC ustawiany przy acquire
             // z kontekstu ALS; bez kontekstu — RESET.

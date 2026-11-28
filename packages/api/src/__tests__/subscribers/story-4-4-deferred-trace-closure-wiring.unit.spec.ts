@@ -78,7 +78,7 @@ function makeHarness(options: { rows?: unknown[]; closeFails?: boolean } = {}) {
   const container = {
     logger,
     resolve: (key: string) => {
-      if (key === "__pg_pool__") return { connect: async () => client }
+      if (key === "__pg_connection__") return { connect: async () => client }
       if (key === "logger") return logger
       if (key === Modules.EVENT_BUS) return eventBus
       throw new Error(`unexpected resolve(${key})`)

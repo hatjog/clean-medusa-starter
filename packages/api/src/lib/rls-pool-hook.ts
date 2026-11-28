@@ -183,6 +183,9 @@ async function destroyConnection(
   }
 }
 
+/** Prefiks znacznika instalacji hooka w logu (`<marker> pid=<pid>`). */
+export const RLS_POOL_HOOK_INSTALLED_MARKER = "RLS pool hook installed";
+
 export function installRlsPoolHook(
   pgConnection: PgConnectionLike,
   logger?: HookLogger
@@ -193,6 +196,10 @@ export function installRlsPoolHook(
   }
 
   installedClients.add(client);
+  // v1.17.0 Story 4.1 (fix r2): sygnał INSTALACJI hooka związany z procesem
+  // (pid) — uprząż smoke odróżnia go od znacznika wyjątku odczytu rynku
+  // sprzedawcy i od znacznika starego procesu w tym samym logu.
+  logger?.info?.(`${RLS_POOL_HOOK_INSTALLED_MARKER} pid=${process.pid}`);
   const origAcquire = client.acquireConnection.bind(client);
   const origRelease = client.releaseConnection.bind(client);
 
