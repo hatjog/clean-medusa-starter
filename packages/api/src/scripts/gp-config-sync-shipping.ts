@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
@@ -737,7 +738,7 @@ async function resolveShippingOptionTypeId(db: Knex, fulfillmentService: any, dr
   return { id: created.id as string, created: true }
 }
 
-export default async function gpConfigSyncShipping({ container, args }: ExecArgs) {
+async function gpConfigSyncShipping({ container, args }: ExecArgs) {
   const parsedArgs = parseArgs(args)
   const marketConfig = await loadMarketRuntimeConfig(parsedArgs)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
@@ -1023,3 +1024,5 @@ export default async function gpConfigSyncShipping({ container, args }: ExecArgs
     )
   )
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-shipping", gpConfigSyncShipping, "config")

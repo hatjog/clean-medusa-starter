@@ -54,6 +54,7 @@ import {
   runInHttpMarketContext,
 } from "../../lib/http-market-context"
 import { marketContextStorage } from "../../lib/market-context"
+import { runPerRosterMarket } from "../../lib/system-market-roster"
 import { ensureRlsPoolHook } from "../../lib/rls-observation-mode"
 import type { HookLogger } from "../../lib/rls-pool-hook"
 import type { EventBusLike, RouterLike } from "../../lib/runtime-surface-registry"
@@ -74,12 +75,10 @@ export const VENDOR_GUARD_MATCHER = "/vendor/*"
 /**
  * Mercur's unauthenticated `/vendor/*` routes (`unauthenticatedRoutes` in
  * `@mercurjs/core/.../api/vendor/middlewares.js`): member onboarding before a
- * seller exists. No seller = no market source; they pass without a context and
+ * seller exists (seller listing and selection have their own scoped paths). No seller = no market source; they pass without a context and
  * are named in the `vendor.json` fragment (DW).
  */
 export const VENDOR_NO_SELLER_ROUTES: readonly RegExp[] = Object.freeze([
-  /^\/vendor\/sellers$/,
-  /^\/vendor\/sellers\/select$/,
   /^\/vendor\/feature-flags$/,
   /^\/vendor\/stores$/,
   /^\/vendor\/members\/invites\/accept$/,
@@ -97,7 +96,10 @@ type VendorRequest = MedusaRequest & {
 /** Seller id with Mercur's precedence: header, then session. */
 export function requestedSellerId(req: VendorRequest): string | null {
   const header = typeof req.get === "function" ? req.get(SELLER_ID_HEADER) : undefined
-  const raw = header || req.session?.seller_id
+  // Selection uses the target in the body, even when the old seller is in session/header.
+  const selection = vendorRequestPath(req) === "/vendor/sellers/select"
+    ? (req.body as { seller_id?: unknown } | undefined)?.seller_id : undefined
+  const raw = selection || header || req.session?.seller_id
   return typeof raw === "string" && raw.trim() ? raw.trim() : null
 }
 
@@ -115,7 +117,11 @@ function refuse(res: MedusaResponse, message: string): void {
 
 function bypassesCarrier(req: MedusaRequest): boolean {
   const method = (req.method ?? "GET").toUpperCase()
-  return method === "OPTIONS" || isVendorNoSellerRoute(vendorRequestPath(req))
+  // Seller creation is the existing Mercur onboarding contract: allowUnregistered
+  // authentication must run upstream, before a member/seller exists. This does
+  // not exempt GET membership listing or POST seller selection.
+  const onboarding = method === "POST" && vendorRequestPath(req) === "/vendor/sellers"
+  return method === "OPTIONS" || onboarding || isVendorNoSellerRoute(vendorRequestPath(req))
 }
 
 // Member verification uses JWT signatures or the session, without DB acquire.
@@ -140,12 +146,14 @@ export async function vendorMarketContextMiddleware(
   res: MedusaResponse,
   next: MedusaNextFunction
 ): Promise<void> {
-  if (marketContextStorage.getStore()?.market_id || bypassesCarrier(req)) {
+  if (bypassesCarrier(req)) {
     return next()
   }
   const actor = (req as VendorRequest).auth_context
   if (!actor?.actor_id || actor.actor_type !== "member") return next()
   const sellerId = requestedSellerId(req as VendorRequest)
+  const listing = vendorRequestPath(req) === "/vendor/sellers" && req.method === "GET"
+  if (listing) return listMemberSellers(req, res)
   if (!sellerId) {
     // Upstream refuses without a seller (401 without credentials, 400
     // `x-seller-id header is required`) before any query; should anything get
@@ -176,6 +184,49 @@ export async function vendorMarketContextMiddleware(
     }
     throw error
   }
+}
+
+/** Authenticated bootstrap: enumerate an explicit instance roster, query inside each
+ * market, retain only that market's memberships and paginate AFTER aggregation.
+ * seller is not RLS-protected on every deployment, hence the explicit metadata
+ * filter is required as well as the carrier. No member-selected market is guessed.
+ */
+async function listMemberSellers(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  const offset = req.query?.offset === undefined ? 0 : Number(req.query.offset)
+  const limit = req.query?.limit === undefined ? 50 : Number(req.query.limit)
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    res.status(400).json({ message: "offset and limit must be valid pagination integers (limit 1..1000)" })
+    return
+  }
+  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
+  const logger = resolveLogger(req)
+  await ensureRlsPoolHook(db as never, logger, process.env, {
+    router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router ?? null,
+    eventBus: resolveEventBus(req),
+  })
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const read = async (marketId: string) => {
+    const { data } = await query.graph({
+      entity: "seller_member",
+      fields: ["*", "seller.*"],
+      filters: { member_id: (req as VendorRequest).auth_context!.actor_id,
+        seller: { status: { $ne: "terminated" } } },
+    })
+    return data.filter((row: any) => row.seller?.metadata?.gp?.market_id === marketId)
+  }
+  let groups: any[][]
+  try {
+    groups = await runPerRosterMarket(req.scope, { surface: "workflow", name: "vendor-member-bootstrap" },
+      { error: (m, meta) => logger?.error?.(m, meta) }, read)
+  } catch (error) {
+    if (error instanceof HttpMarketContextError || ["GP_SYSTEM_MARKET_ROSTER_EMPTY", "GP_SYSTEM_MARKET_CONTEXT_DENIED"].includes((error as { error_code?: string }).error_code ?? "")) {
+      return refuse(res, "member bootstrap requires configured markets and declared seller markets")
+    }
+    throw error
+  }
+  const rows = [...new Map(groups.flat().map((row: any) => [row.id, row])).values()]
+    .sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)))
+  res.json({ seller_members: rows.slice(offset, offset + limit), count: rows.length, offset, limit })
 }
 
 /**

@@ -1,3 +1,5 @@
+import { requireMarketContext } from "../lib/system-market-context"
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { SellerRole } from "@mercurjs/types"
@@ -65,6 +67,7 @@ type OpCounts = { created: number; skipped: number }
 type SyncSummary = {
   ok: boolean
   instance_id: string
+  market_id: string
   config_root: string
   accounts_path: string
   instance_accounts: OpCounts
@@ -765,8 +768,9 @@ async function syncCustomerAccounts(
 
 // ---- Main Orchestrator ----
 
-export default async function gpConfigSyncAccounts({ container, args }: ExecArgs) {
+async function gpConfigSyncAccounts({ container, args }: ExecArgs) {
   const { instanceId, configRoot, dryRun } = parseArgs(args)
+  const marketId = requireMarketContext("gp-config-sync-accounts").market_id
   const accountsPath = path.resolve(configRoot, instanceId, "accounts.yaml")
 
   // Check file exists
@@ -787,12 +791,23 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
     )
   }
 
+  // accounts.yaml is instance-wide. A market invocation must never provision
+  // another market merely because both groups share this source file.
+  const marketAccounts = (accounts.market_accounts ?? []).filter((group) => group.market_id === marketId)
+  const vendorAccounts = (accounts.vendor_accounts ?? []).filter((group) => group.market_id === marketId)
+  const customerAccounts = (accounts.customer_accounts ?? [])
+    .filter((customer) => customer.markets?.includes(marketId))
+    .map((customer) => ({ ...customer, markets: [marketId] }))
+  // Instance accounts keep their global identity; ensureAdminUser reuses it
+  // rather than minting one global account per market.
+
   if (dryRun) {
     console.log(`INFO: dry-run enabled for accounts sync at ${accountsPath} — skipping account mutations.`)
 
     const summary: SyncSummary = {
       ok: true,
       instance_id: instanceId,
+      market_id: marketId,
       config_root: configRoot,
       accounts_path: accountsPath,
       instance_accounts: {
@@ -801,15 +816,15 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
       },
       market_accounts: {
         created: 0,
-        skipped: countGroupedAccounts(accounts.market_accounts ?? []),
+        skipped: countGroupedAccounts(marketAccounts),
       },
       vendor_accounts: {
         created: 0,
-        skipped: countGroupedAccounts(accounts.vendor_accounts ?? []),
+        skipped: countGroupedAccounts(vendorAccounts),
       },
       customer_accounts: {
         created: 0,
-        skipped: accounts.customer_accounts?.length ?? 0,
+        skipped: customerAccounts.length,
       },
       warnings: [],
       timestamp: new Date().toISOString(),
@@ -874,7 +889,7 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
   // L2: Market accounts
   console.log("\n--- L2: Market accounts ---")
   const marketCounts = await syncMarketAccounts(
-    accounts.market_accounts ?? [],
+    marketAccounts,
     instanceId,
     gpCoreService,
     userService,
@@ -886,7 +901,7 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
   // L3: Vendor accounts
   console.log("\n--- L3: Vendor accounts ---")
   const vendorCounts = await syncVendorAccounts(
-    accounts.vendor_accounts ?? [],
+    vendorAccounts,
     instanceId,
     gpCoreService,
     userService,
@@ -899,7 +914,7 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
   // L4: Customer accounts
   console.log("\n--- L4: Customer accounts ---")
   const customerCounts = await syncCustomerAccounts(
-    accounts.customer_accounts ?? [],
+    customerAccounts,
     customerService,
     authService,
     warnings
@@ -916,6 +931,7 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
   const summary: SyncSummary = {
     ok: warnings.length === 0,
     instance_id: instanceId,
+    market_id: marketId,
     config_root: configRoot,
     accounts_path: accountsPath,
     instance_accounts: instanceCounts,
@@ -936,3 +952,5 @@ export default async function gpConfigSyncAccounts({ container, args }: ExecArgs
   // Reset auth identity cache for next run
   _authIdentityCache = null
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-accounts", gpConfigSyncAccounts, "config")

@@ -1,3 +1,4 @@
+import { runInSystemMarketContext } from "../lib/system-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 
 import fs from "node:fs/promises"
@@ -160,8 +161,14 @@ export async function seedGpCoreFromFixtures(
     assignments: { created: 0, updated: 0 },
   }
 
-  await service.withTransaction(async (client) => {
-    for (const loadedMarket of context.markets) {
+  await runInSystemMarketContext({
+    markets: context.markets.map((market) => market.config.market_id),
+    instanceId: input.instanceId,
+    origin: { surface: "workflow", name: "medusa-exec:seed-gp-core" },
+    logger: console,
+  }, async (marketId) => {
+    const loadedMarket = context.markets.find((market) => market.config.market_id === marketId)!
+    await service.withTransaction(async (client) => {
       const existingMarket = await service.getMarketBySlug(input.instanceId, loadedMarket.ref.slug, client)
       const salesChannelId = await service.findSalesChannelId(loadedMarket.config.market_id)
       if (!salesChannelId) {
@@ -237,7 +244,7 @@ export async function seedGpCoreFromFixtures(
         )
         summary.assignments[existingAssignment ? "updated" : "created"] += 1
       }
-    }
+    })
   })
 
   return summary

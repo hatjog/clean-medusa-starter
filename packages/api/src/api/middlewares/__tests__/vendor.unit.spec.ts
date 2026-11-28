@@ -113,7 +113,7 @@ describe("Story 3.4 AC1 — vendorMarketContextMiddleware", () => {
     expect(resolveSellerMarketId).not.toHaveBeenCalled()
   })
 
-  it.each(["/vendor/sellers", "/vendor/sellers/select", "/vendor/feature-flags", "/vendor/stores", "/vendor/members/invites/accept"])(
+  it.each(["/vendor/feature-flags", "/vendor/stores", "/vendor/members/invites/accept"])(
     "Mercur no-seller route %s and OPTIONS bypass the carrier",
     async (path) => {
       const next = jest.fn()

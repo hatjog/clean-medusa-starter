@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * STORY-D66 — MoR snapshot backfill (3-instance extension).
  *
@@ -445,7 +446,7 @@ export function makeKnexAdapters(db: any): {
  * Wires the live Knex connection + real readline prompt and exits with the
  * outcome's exit code so CI / operator scripts can branch on it.
  */
-export default async function backfillMorSnapshot({
+async function backfillMorSnapshot({
   container,
   args,
 }: ExecArgs): Promise<void> {
@@ -464,3 +465,5 @@ export default async function backfillMorSnapshot({
     process.exitCode = outcome.exitCode
   }
 }
+
+export default withMedusaExecMarketContext("backfill-mor-snapshot", backfillMorSnapshot, "env")

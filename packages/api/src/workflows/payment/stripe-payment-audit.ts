@@ -1,3 +1,4 @@
+import { runInWorkflowMarketContext, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
   createStep,
@@ -180,6 +181,7 @@ export type StripeRefundReconcileResult = {
 }
 
 export type StripePaymentAuditResult = {
+  market_context?: WorkflowMarketScope
   event_id: string
   envelope: PaymentAuditEnvelope
   deduplicated: boolean
@@ -262,6 +264,17 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
+      const result = await this.processMutationInContext(eventType, payload, now)
+      return { ...result, market_context: scope }
+    })
+  }
+
+  private async processMutationInContext(
+    eventType: StripePaymentEventName,
+    payload: StripePaymentAuditPayload,
+    now: Date
+  ): Promise<StripePaymentAuditResult> {
     const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
     const eventId = payload.event_id as string
     // Story 11.2 (ADR-240, review R-5): tożsamość instancji runtime ustalana
@@ -574,6 +587,16 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<void> {
     if (result.deduplicated) return
+    return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-emit", () =>
+      this.emitInContext(result, payload, now), result.market_context)
+  }
+
+  private async emitInContext(
+    result: StripePaymentAuditResult,
+    payload: StripePaymentAuditPayload,
+    now: Date
+  ): Promise<void> {
+    if (result.deduplicated) return
     emitAuditLog(this.logger, result.envelope)
     await this.eventBus?.emit?.({
       name: `payment_audit.${result.envelope.outcome}`,
@@ -670,13 +693,13 @@ export class StripePaymentAuditWorkflow {
 
   async compensate(result: StripePaymentAuditResult | undefined): Promise<void> {
     if (!result || result.deduplicated) return
-    await this.withTransaction(async (client) => {
+    await runInWorkflowMarketContext(result.market_context?.market_id, "gp-stripe-payment-audit-compensate", () => this.withTransaction(async (client) => {
       await compensateIssuedEntitlement(client, result.entitlement)
       await client.query(
         `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'`,
         [result.event_id]
       )
-    })
+    }), result.market_context)
   }
 
   private async withTransaction<T>(handler: (client: PgClient) => Promise<T>): Promise<T> {

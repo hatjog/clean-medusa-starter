@@ -1,6 +1,17 @@
+/**
+ * Run through Medusa exec so the proof uses the hooked PG_CONNECTION pool:
+ * GP_INSTANCE_ID=gp-test GP_MARKET_ID=bonbeauty GP_STORY_1_10_PROOF_OUT=<output.json>
+ * pnpm exec medusa exec ./packages/api/src/scripts/story-1-10-voucher-delivery-proof.ts
+ * Existing GP_STORY_1_10_DELIVERY_PROOF_PATH remains an explicit output alias.
+ * There is no default output under a closed release and no standalone DB pool.
+ */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import knexFactory from "knex";
+import { dirname } from "node:path";
+import type { ExecArgs } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import type { Knex } from "knex";
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context";
+import { requireMarketContext } from "../lib/system-market-context";
 
 import { PgAuditAdapter } from "../modules/voucher-pii/adapters/pg-audit";
 import { PgDeliveryAdapter } from "../modules/voucher-pii/adapters/pg-delivery";
@@ -15,22 +26,12 @@ const ORDER_ID =
   process.env.GP_STORY_1_10_ORDER_ID ?? "order_01KRRYF2KNNG0V6AYZWRN0H6T4";
 const ENTITLEMENT_ID =
   process.env.GP_STORY_1_10_ENTITLEMENT_ID ?? "ent_616d23617a72daec76c10aa6";
-const MARKET_ID = process.env.GP_STORY_1_10_MARKET_ID ?? "bonbeauty";
 const LOCALE = process.env.GP_STORY_1_10_LOCALE ?? "pl";
 const REQUEST_ID =
   process.env.GP_STORY_1_10_REQUEST_ID ??
   `story-1-10-voucher-delivery-proof:${ORDER_ID}`;
 const OUT_PATH =
-  process.env.GP_STORY_1_10_DELIVERY_PROOF_PATH ??
-  resolve(
-    process.cwd(),
-    "../../_bmad-output/releases/v1.8.0/implementation-artifacts/evidence/1-10-voucher-delivery-proof.json"
-  );
-
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required");
-}
+  process.env.GP_STORY_1_10_PROOF_OUT ?? process.env.GP_STORY_1_10_DELIVERY_PROOF_PATH;
 
 /**
  * Scope „bez kontenera Medusy" — skrypt biegnie przez `ts-node`, nie przez
@@ -79,13 +80,10 @@ function safeEvent(event: {
   };
 }
 
-async function main() {
-  const db = knexFactory({
-    client: "pg",
-    connection: databaseUrl,
-  });
-
-  try {
+async function voucherDeliveryProof({ container }: ExecArgs) {
+  if (!OUT_PATH) throw new Error("GP_STORY_1_10_PROOF_OUT is required; proof must not write a closed release");
+  const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex;
+  const marketId = requireMarketContext("story-1-10-voucher-delivery-proof").market_id;
     const existing = await db("voucher_delivery_decision as d")
       .join("voucher_pii_consent_audit as a", "a.id", "d.consent_audit_id")
       .select<ExistingProofRow[]>([
@@ -99,7 +97,7 @@ async function main() {
         "d.latency_ms as latency_ms",
         "d.created_at as delivery_created_at",
       ])
-      .where("d.market_id", MARKET_ID)
+      .where("d.market_id", marketId)
       .whereRaw("a.payload->>'order_id' = ?", [ORDER_ID])
       .orderBy("d.created_at", "desc")
       .first();
@@ -136,7 +134,7 @@ async function main() {
 
     if (!existing) {
       const consent = await service.recordConsentTransaction({
-        market_id: MARKET_ID,
+        market_id: marketId,
         order_id: ORDER_ID,
         entitlement_id: ENTITLEMENT_ID,
         recipient_email: null,
@@ -162,7 +160,7 @@ async function main() {
     if (current?.outcome !== "dispatched") {
       await service.executeDeliveryStep({
         consent_audit_id: consentAuditId,
-        market_id: MARKET_ID,
+        market_id: marketId,
         recipient_id: recipientPiiId,
         request_id: REQUEST_ID,
         delivery_decision_id: deliveryDecisionId,
@@ -189,7 +187,7 @@ async function main() {
 
     const auditRows = await db("voucher_pii_consent_audit")
       .select(["id", "market_id", "payload", "created_at"])
-      .where("market_id", MARKET_ID)
+      .where("market_id", marketId)
       .where(function () {
         this.where({ id: consentAuditId }).orWhereRaw(
           "payload->>'delivery_decision_id' = ?",
@@ -220,12 +218,6 @@ async function main() {
     mkdirSync(dirname(OUT_PATH), { recursive: true });
     writeFileSync(OUT_PATH, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
-  } finally {
-    await db.destroy();
-  }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+export default withMedusaExecMarketContext("story-1-10-voucher-delivery-proof", voucherDeliveryProof);
