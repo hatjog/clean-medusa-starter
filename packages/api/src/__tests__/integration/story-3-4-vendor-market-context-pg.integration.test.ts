@@ -14,7 +14,7 @@
  *
  * Without `DATABASE_URL` on a `*_test` database the suite is SKIPPED — never a false PASS.
  */
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
 
 import { installRlsPoolHook, RlsMarketContextRequiredError } from "../../lib/rls-pool-hook"
@@ -42,6 +42,7 @@ function makeRes(): Res {
 maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)", () => {
   const RUN = `s34_${Date.now().toString(36)}`
   const SELLER_WITH_MARKET = `${RUN}_sel_bb`
+  const SELLER_OTHER_MARKET = `${RUN}_sel_tmb`
   const SELLER_WITHOUT_MARKET = `${RUN}_sel_none`
   const MARKET = "bonbeauty"
   let knex: Knex
@@ -59,6 +60,7 @@ maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)
   function makeReq(sellerId: string | null) {
     const headers: Record<string, string> = sellerId ? { "x-seller-id": sellerId } : {}
     return {
+      auth_context: { actor_id: `${RUN}_member`, actor_type: "member" },
       method: "GET",
       originalUrl: "/vendor/products",
       get: (h: string) => headers[h.toLowerCase()],
@@ -78,8 +80,9 @@ maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)
     process.env.GP_INSTANCE_ID = "gp-test"
     admin = knexFactory({ client: "pg", connection: DATABASE_URL, pool: { min: 0, max: 1 } })
     await admin.raw(
-      `INSERT INTO seller (id, name, metadata) VALUES (?, ?, ?::jsonb), (?, ?, NULL)`,
-      [SELLER_WITH_MARKET, RUN, JSON.stringify({ gp: { market_id: MARKET } }), SELLER_WITHOUT_MARKET, RUN]
+      `INSERT INTO seller (id, name, metadata) VALUES (?, ?, ?::jsonb), (?, ?, ?::jsonb), (?, ?, NULL)`,
+      [SELLER_WITH_MARKET, RUN, JSON.stringify({ gp: { market_id: MARKET } }),
+        SELLER_OTHER_MARKET, RUN, JSON.stringify({ gp: { market_id: "testmarketb" } }), SELLER_WITHOUT_MARKET, RUN]
     )
     knex = knexFactory({ client: "pg", connection: DATABASE_URL, pool: { min: 0, max: 3 }, acquireConnectionTimeout: 5_000 })
     installRlsPoolHook(knex as never, logger)
@@ -92,6 +95,8 @@ maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)
     }
   })
 
+  beforeEach(() => { logs.length = 0 })
+
   afterAll(async () => {
     process.env.GP_INSTANCE_ID = ORIGINAL_INSTANCE
     await admin?.raw("DELETE FROM seller WHERE id LIKE ?", [`${RUN}%`])
@@ -99,15 +104,15 @@ maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)
     await admin?.destroy()
   })
 
-  it("AC1: seller z rynkiem — połączenie trasy ma current_user=medusa_store i app.gp_market_id rynku sprzedawcy", async () => {
+  it.each([[SELLER_WITH_MARKET, MARKET], [SELLER_OTHER_MARKET, "testmarketb"]])("AC1: seller %s — połączenie trasy ma current_user=medusa_store i app.gp_market_id=%s", async (seller, market) => {
     let seen: { who: string; market: string | null } | null = null
     const res = makeRes()
     await new Promise<void>((resolve, reject) => {
-      void vendorMarketContextMiddleware(makeReq(SELLER_WITH_MARKET), res as never, (() => {
+      void vendorMarketContextMiddleware(makeReq(seller), res as never, (() => {
         upstreamRead().then((row) => { seen = row; resolve() }, reject)
       }) as never).catch(reject)
     })
-    expect(seen).toEqual({ who: "medusa_store", market: MARKET })
+    expect(seen).toEqual({ who: "medusa_store", market })
     expect(denials()).toEqual([])
   })
 
@@ -123,7 +128,14 @@ maybe("Story 3.4 — /vendor/* kontekst rynku przed acquire pod hookiem RLS (PG)
     expect(denials()).toEqual([])
   })
 
-  it("AC4 mutant: nośnik usunięty z łańcucha — odczyt upstream odmówiony przy acquire, strażnik GP odmawia handlerowi", async () => {
+  it("AC4: rzeczywisty nośnik pozwala na acquire; po jego pominięciu hook odmawia niezależnie od innych testów", async () => {
+    const scoped = await new Promise<{ who: string; market: string | null }>((resolve, reject) => {
+      void vendorMarketContextMiddleware(makeReq(SELLER_WITH_MARKET), makeRes() as never, (() => {
+        upstreamRead().then(resolve, reject)
+      }) as never).catch(reject)
+    })
+    expect(scoped).toEqual({ who: "medusa_store", market: MARKET })
+    expect(denials()).toEqual([])
     await expect(upstreamRead()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
     expect(denials().length).toBe(1)
     const res = makeRes()

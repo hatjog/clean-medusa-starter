@@ -28,7 +28,7 @@
  * a header.
  *
  * Fail-closed:
- *  - seller id present, no market (or no seller)  -> 409
+ *  - authenticated member, seller id present, no market (or no seller) -> 409
  *    `GP_VENDOR_MARKET_CONTEXT_REQUIRED`, before any other query;
  *  - any authenticated `/vendor/*` request that reaches the GP guard
  *    (`/vendor/*`, after upstream auth) without a market context -> the same
@@ -43,7 +43,9 @@ import type {
   MedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { authenticate } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { vendorCorsMiddleware } from "@mercurjs/core/api/utils/vendor-cors-middleware"
 import type { Knex } from "knex"
 
 import {
@@ -54,6 +56,7 @@ import {
 import { marketContextStorage } from "../../lib/market-context"
 import { ensureRlsPoolHook } from "../../lib/rls-observation-mode"
 import type { HookLogger } from "../../lib/rls-pool-hook"
+import type { EventBusLike, RouterLike } from "../../lib/runtime-surface-registry"
 import { vendorRequestPath } from "../../lib/vendor-auth-matcher"
 import type { ClassRouteModule } from "./compose-class-routes"
 
@@ -88,6 +91,7 @@ export function isVendorNoSellerRoute(path: string): boolean {
 
 type VendorRequest = MedusaRequest & {
   session?: { seller_id?: unknown }
+  auth_context?: { actor_id?: string; actor_type?: string }
 }
 
 /** Seller id with Mercur's precedence: header, then session. */
@@ -114,9 +118,22 @@ function bypassesCarrier(req: MedusaRequest): boolean {
   return method === "OPTIONS" || isVendorNoSellerRoute(vendorRequestPath(req))
 }
 
+// Member verification uses JWT signatures or the session, without DB acquire.
+const authenticateMember = authenticate("member", ["session", "bearer"])
+export function vendorEarlyAuthMiddleware(
+  req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction
+) {
+  if (bypassesCarrier(req)) return next()
+  return authenticateMember(req, res, next)
+}
+
+function resolveEventBus(req: MedusaRequest): EventBusLike | null {
+  try { return req.scope.resolve(Modules.EVENT_BUS) as EventBusLike } catch { return null }
+}
+
 /**
- * Carrier: resolve the seller's market and run the rest of the chain (upstream
- * auth, `ensureSellerMiddleware`, GP middlewares, handler) inside it.
+ * Carrier after early CORS and member verification: resolve the seller market
+ * and run upstream membership verification and the handler inside it.
  */
 export async function vendorMarketContextMiddleware(
   req: MedusaRequest,
@@ -126,6 +143,8 @@ export async function vendorMarketContextMiddleware(
   if (marketContextStorage.getStore()?.market_id || bypassesCarrier(req)) {
     return next()
   }
+  const actor = (req as VendorRequest).auth_context
+  if (!actor?.actor_id || actor.actor_type !== "member") return next()
   const sellerId = requestedSellerId(req as VendorRequest)
   if (!sellerId) {
     // Upstream refuses without a seller (401 without credentials, 400
@@ -134,7 +153,10 @@ export async function vendorMarketContextMiddleware(
     return next()
   }
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
-  await ensureRlsPoolHook(db as never, resolveLogger(req))
+  await ensureRlsPoolHook(db as never, resolveLogger(req), process.env, {
+    router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router ?? null,
+    eventBus: resolveEventBus(req),
+  })
   let marketId: string
   try {
     marketId = await resolveSellerMarketId(db, sellerId)
@@ -173,7 +195,7 @@ export function vendorMarketGuardMiddleware(
 export const vendorRoutes: ClassRouteModule = {
   className: "vendor",
   routes: [
-    { matcher: VENDOR_CARRIER_MATCHER, middlewares: [vendorMarketContextMiddleware] },
+    { matcher: VENDOR_CARRIER_MATCHER, middlewares: [vendorCorsMiddleware, vendorEarlyAuthMiddleware, vendorMarketContextMiddleware] },
     { matcher: VENDOR_GUARD_MATCHER, middlewares: [vendorMarketGuardMiddleware] },
   ],
 }
