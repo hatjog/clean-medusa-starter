@@ -61,17 +61,26 @@ type RawWithBindings = Parameters<typeof readAdminMarketAssignmentWithoutMarketC
 
 export type AdminCoreDeps = {
   resolveDb?: (req: MedusaRequest) => RawWithBindings | undefined
+  isEnabled?: () => boolean
 }
 
+// Włączenie dopiero po migracji grantów, zmianie panelu i obsłudze auth (DW-15-491).
+// Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
+export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
+const MARKET_EXISTS_SQL = "SELECT 1 AS present FROM market_runtime_config WHERE market_id = ? LIMIT 1"
+
 function requestPath(req: MedusaRequest): string {
-  const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string }
-  const raw = r.path ?? r.originalUrl ?? r.url ?? ""
+  const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string; baseUrl?: string }
+  const raw = r.originalUrl ?? `${r.baseUrl ?? ""}${r.path ?? r.url ?? ""}`
   const q = raw.indexOf("?")
   return q >= 0 ? raw.slice(0, q) : raw
 }
 
 /** True for class `operator` entries (ADR-268), which this class does not own. */
 export function isOperatorEntryPath(path: string): boolean {
+  // Express domyślnie dopasowuje trasy bez rozróżniania wielkości liter
+  // i dopuszcza końcowy ukośnik; klasyfikacja musi mieć te same reguły.
+  path = path.toLowerCase().replace(/\/$/, "")
   return OPERATOR_ENTRY_MATCHERS.some((m) =>
     m.endsWith("/*") ? path.startsWith(m.slice(0, -1)) || path === m.slice(0, -2) : path === m
   )
@@ -96,7 +105,9 @@ function defaultResolveDb(req: MedusaRequest): RawWithBindings | undefined {
 
 export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middleware {
   const resolveDb = deps.resolveDb ?? defaultResolveDb
+  const isEnabled = deps.isEnabled ?? (() => process.env[ADMIN_CORE_ROLLOUT_ENV] === "1")
   return async function adminCoreMarketMiddleware(req, res, next) {
+    if (!isEnabled()) return next()
     if (isOperatorEntryPath(requestPath(req))) return next()
     const actor = (req as MedusaRequest & {
       auth_context?: { actor_id?: string; actor_type?: string }
@@ -130,7 +141,19 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
     const instanceId = resolveRuntimeInstanceId()
     return marketContextStorage.run(
       { market_id: marketId, ...(instanceId ? { instance_id: instanceId } : {}) },
-      () => next()
+      async () => {
+        // Zwykły odczyt pod kontekstem wybranego rynku, także dla super-admina.
+        // Nie rozszerza nazwanego wyjątku odczytu grantów.
+        try {
+          const result = await db!.raw(MARKET_EXISTS_SQL, [marketId]) as { rows?: unknown[] }
+          if (!Array.isArray(result?.rows) || result.rows.length === 0) {
+            return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market does not exist" })
+          }
+        } catch {
+          return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market could not be verified" })
+        }
+        return next()
+      }
     )
   }
 }
