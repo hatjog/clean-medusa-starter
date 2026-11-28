@@ -42,6 +42,7 @@ export type OutboxErrorCode =
   | "GP_OUTBOX_BUS_UNRESOLVED"
   | "GP_OUTBOX_INSTANCE_UNCONFIGURED"
   | "GP_OUTBOX_RELAY_FAILED"
+  | "GP_OUTBOX_IDEMPOTENCY_CONFLICT"
 
 export class DomainEventOutboxError extends Error {
   constructor(
@@ -117,6 +118,12 @@ export function validateOutboxEnvelope(envelope: unknown): EnvelopeV1 {
   const sExtra = Object.keys(scope as object).filter((k) => !SCOPE_KEYS.has(k))
   if (sExtra.length) fail(`nieznane klucze scope ${sExtra.sort().join(",")}`)
   if (!nonEmpty(scope!.instance_id) || !nonEmpty(scope!.market_id)) fail("scope bez instance_id/market_id")
+  // envelope.v1: vendor_id/location_id = {"type":["string","null"],"minLength":1} (fix 4.2 #9).
+  for (const k of ["vendor_id", "location_id"]) {
+    const v = (scope as Record<string, unknown>)[k]
+    if (v === undefined || v === null) continue
+    if (typeof v !== "string" || v.length < 1) fail(`scope.${k} musi być null albo niepustym tekstem`)
+  }
   if (!nonEmpty(e.idempotency_key)) fail("brak idempotency_key")
   for (const k of ["correlation_id", "causation_id", "trace_id"]) {
     if (k in e && typeof e[k] !== "string") fail(`${k} nie jest tekstem`)
@@ -150,6 +157,16 @@ export const INSERT_OUTBOX_SQL = `
   RETURNING outbox_id`
 
 /**
+ * Przy konflikcie klucza idempotencji: istniejący wiersz MUSI nieść tę samą kopertę (powtórka),
+ * inaczej to inne zdarzenie pod tym samym kluczem — nazwany błąd cofający transakcję mutatora
+ * (fix 4.2 #5: inaczej zmiana stanu zatwierdza się bez swojego zdarzenia).
+ */
+export const SELECT_EXISTING_OUTBOX_SQL = `
+  SELECT event_type, (envelope = $2::jsonb) AS same_envelope
+    FROM ${DOMAIN_EVENT_OUTBOX_TABLE}
+   WHERE outbox_id = $1`
+
+/**
  * Zapis koperty w transakcji mutatora. `trx` MUSI być transakcją Knexa (`isTransaction`)
  * z `PG_CONNECTION` — wiersz i zmiana stanu zatwierdzają się albo cofają razem
  * (KU-80.1/KU-80.2). Powtórka tej samej koperty (ten sam `idempotency_key`) nie mnoży wierszy.
@@ -179,7 +196,20 @@ export async function appendOutboxEvent(
     JSON.stringify(env),
     env.occurred_at,
   ])
-  return { outbox_id: id, inserted: rows.length > 0 }
+  if (rows.length > 0) return { outbox_id: id, inserted: true }
+  const existing = await q<{ event_type: string; same_envelope: boolean }>(trx, SELECT_EXISTING_OUTBOX_SQL, [
+    id,
+    JSON.stringify(env),
+  ])
+  const prior = existing[0]
+  if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    throw new DomainEventOutboxError(
+      "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+        `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+    )
+  }
+  return { outbox_id: id, inserted: false }
 }
 
 // ── przekaźnik ────────────────────────────────────────────────────────────
@@ -196,11 +226,23 @@ export type OutboxRow = {
   next_attempt_at: Date | string
 }
 
+/**
+ * Wsad: wyłącznie uprawnienia, których GŁOWA (najstarszy wiersz `pending`) jest należna
+ * (`next_attempt_at <= $4`). Głowa w odstępie nie zajmuje okna wsadu, więc uprawnienie z
+ * długą kolejką w backoffie nie głodzi pozostałych uprawnień rynku (fix 4.2 #18).
+ */
 export const SELECT_PENDING_OUTBOX_SQL = `
   SELECT outbox_id, instance_id, market_id, entitlement_id, event_type, envelope, occurred_at,
          attempt_count, next_attempt_at
-    FROM ${DOMAIN_EVENT_OUTBOX_TABLE}
-   WHERE instance_id = $1 AND market_id = $2 AND delivery_state = 'pending'
+    FROM (
+      SELECT o.*,
+             first_value(o.next_attempt_at) OVER (
+               PARTITION BY o.entitlement_id ORDER BY o.occurred_at, o.outbox_id
+             ) AS head_next_attempt_at
+        FROM ${DOMAIN_EVENT_OUTBOX_TABLE} o
+       WHERE o.instance_id = $1 AND o.market_id = $2 AND o.delivery_state = 'pending'
+    ) p
+   WHERE p.head_next_attempt_at <= $4::timestamptz
    ORDER BY entitlement_id, occurred_at, outbox_id
    LIMIT $3`
 
@@ -284,6 +326,11 @@ export function retryExhaustedClassification(err: unknown, attempts: number): Ev
  * wstrzymuje JEGO kolejne wiersze w tym przebiegu (kolejność nie jest łamana).
  * Publikacja i oznaczenie `delivered` są w jednej transakcji: crash między nimi =
  * ponowna publikacja (at-least-once), którą wchłania konsument idempotentny (KU-80.5).
+ *
+ * Nazwane ograniczenie (fix 4.2 #16, DW): wiersz `dead_lettered` wypada z `pending`, więc
+ * następne wiersze TEGO uprawnienia publikują się bez poprzednika — kolejność `occurred_at`
+ * per uprawnienie jest gwarantowana wyłącznie do pierwszego wpisu DLQ. Wstrzymanie kolejki
+ * uprawnienia po DLQ (z ręcznym zwolnieniem przez ops) należy do Story 4.3/4.4 (DW).
  */
 export async function relayOutboxForMarket(db: OutboxKnexLike, opts: RelayOptions): Promise<RelayResult> {
   if (typeof db?.transaction !== "function") {
@@ -307,7 +354,7 @@ export async function relayOutboxForMarket(db: OutboxKnexLike, opts: RelayOption
       return
     }
     const rows = await q<OutboxRow>(trx, SELECT_PENDING_OUTBOX_SQL, [
-      opts.instanceId, opts.marketId, opts.batchSize ?? DEFAULT_OUTBOX_BATCH_SIZE,
+      opts.instanceId, opts.marketId, opts.batchSize ?? DEFAULT_OUTBOX_BATCH_SIZE, now().toISOString(),
     ])
     const blocked = new Set<string>()
     for (const row of rows) {
@@ -384,12 +431,15 @@ export async function relayOutboxForMarket(db: OutboxKnexLike, opts: RelayOption
 export const INSERT_CONSUMPTION_SQL = `
   INSERT INTO ${DOMAIN_EVENT_OUTBOX_CONSUMPTION_TABLE} (consumer, outbox_id, instance_id, market_id)
   VALUES ($1, $2, $3, $4)
-  ON CONFLICT (consumer, outbox_id) DO NOTHING
+  ON CONFLICT (consumer, instance_id, market_id, outbox_id) DO NOTHING
   RETURNING outbox_id`
 
 /**
- * Dedup-first: znacznik `(consumer, outbox_id)` i skutek w tej samej transakcji. Drugie
- * dostarczenie tego samego wiersza nie daje drugiego skutku (KU-80.5).
+ * Dedup-first: znacznik `(consumer, instance_id, market_id, outbox_id)` i skutek w tej samej
+ * transakcji. Drugie dostarczenie tego samego wiersza nie daje drugiego skutku (KU-80.5).
+ * Znacznik jest kluczowany ZAKRESEM i związany kluczem obcym z wierszem outboxu tego samego
+ * zakresu: rynek A nie zapisze znacznika dla wiersza rynku B (FK odrzuca), więc nie zablokuje
+ * jego konsumpcji (fix 4.2 #8).
  */
 export async function consumeOutboxEventOnce(
   trx: OutboxKnexLike | null | undefined,

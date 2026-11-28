@@ -24,6 +24,8 @@ import {
   type OutboxKnexLike,
 } from "../../modules/voucher/domain-event-outbox"
 import { toKnexPositionalSql } from "../../lib/knex-positional-sql"
+import { installRlsPoolHook } from "../../lib/rls-pool-hook"
+import { runDomainEventOutboxRelay } from "../../jobs/domain-event-outbox-relay"
 
 const enabled = process.env.GP_RUN_MIGRATION_INTEGRATION === "1" && !!process.env.DATABASE_URL
 const MUTANT = process.env.GP_OUTBOX_MUTANT ?? ""
@@ -275,5 +277,118 @@ describeOrSkip("Story 4.2 — outbox transakcyjny toru pieniądza na PostgreSQL"
     await deliverOnce()
     const n = await admin.raw("SELECT count(*)::int AS n FROM story_4_2_effect_probe WHERE run_id = ? AND outbox_id = ?", [RUN, id])
     expect(n.rows[0].n).toBe(1)
+  })
+
+  describe("fix 4.2 po checkpoincie", () => {
+    /** Transakcja w kontekście dowolnego rynku tej samej instancji. */
+    function inMarket<T>(k: Knex, market: string, work: (trx: Knex.Transaction) => Promise<T>): Promise<T> {
+      return k.transaction(async (trx) => {
+        await trx.raw("SET LOCAL ROLE medusa_store")
+        await trx.raw("SELECT set_config('app.gp_instance_id', ?, true), set_config('app.gp_market_id', ?, true)", [INSTANCE, market])
+        return work(trx)
+      })
+    }
+
+    it("#8 znacznik konsumpcji rynku B dla wiersza rynku A odrzucony (FK zakresu); konsumpcja A stosuje skutek", async () => {
+      const k = connect()
+      const id = await mutate(k, "ent-xmarket", `${RUN}:xmarket`)
+      const effect = (t: OutboxKnexLike) =>
+        t.raw("INSERT INTO story_4_2_effect_probe (run_id, outbox_id) VALUES (?, ?)", [RUN, `x:${id}`]).then(() => undefined)
+      await expect(
+        inMarket(k, "market-b", (trx) =>
+          consumeOutboxEventOnce(trx as unknown as OutboxKnexLike, { consumer: "story-4-2-x", outbox_id: id, instance_id: INSTANCE, market_id: "market-b" }, effect)
+        )
+      ).rejects.toThrow(/domain_event_outbox_consumption_outbox_scope_fk|foreign key/)
+      const r = await scoped(k, (trx) =>
+        consumeOutboxEventOnce(trx as unknown as OutboxKnexLike, { consumer: "story-4-2-x", outbox_id: id, instance_id: INSTANCE, market_id: MARKET }, effect)
+      )
+      expect(r).toEqual({ applied: true })
+      const n = await admin.raw("SELECT count(*)::int AS n FROM story_4_2_effect_probe WHERE run_id = ? AND outbox_id = ?", [RUN, `x:${id}`])
+      expect(n.rows[0].n).toBe(1)
+    })
+
+    it("#5 inna koperta pod tym samym idempotency_key = GP_OUTBOX_IDEMPOTENCY_CONFLICT i cofnięcie zmiany stanu", async () => {
+      const k = connect()
+      const key = `${RUN}:conflict`
+      await mutate(k, "ent-conflict", key)
+      const other = { ...envelope("ent-conflict", key, new Date().toISOString()), event_type: "gp.entitlements.entitlement_voided.v1" }
+      await expect(
+        scoped(k, async (trx) => {
+          await trx.raw("INSERT INTO story_4_2_state_probe (run_id, entitlement_id, state) VALUES (?, ?, 'VOIDED')", [RUN, `conflict:${key}`])
+          await appendOutboxEvent(trx as unknown as OutboxKnexLike, other)
+        })
+      ).rejects.toThrow(/GP_OUTBOX_IDEMPOTENCY_CONFLICT/)
+      const st = await admin.raw("SELECT count(*)::int AS n FROM story_4_2_state_probe WHERE run_id = ? AND entitlement_id = ?", [RUN, `conflict:${key}`])
+      expect(st.rows[0].n).toBe(0)
+    })
+
+    it("#19 WITH CHECK: INSERT koperty z market_id innym niż kontekst odrzucony przez RLS", async () => {
+      const env = { ...envelope("ent-wc", `${RUN}:wc`, new Date().toISOString()), scope: { instance_id: INSTANCE, market_id: "market-b" } }
+      await expect(scoped(connect(), (trx) => appendOutboxEvent(trx as unknown as OutboxKnexLike, env))).rejects.toThrow(/row-level security/)
+    })
+
+    it("#16/#6 wiersz terminalny: liczniki zamrożone; DELETE tylko właściciel i tylko terminalny", async () => {
+      const k = connect()
+      const done = await mutate(k, "ent-term", `${RUN}:term`)
+      const pending = await mutate(k, "ent-term-p", `${RUN}:term-p`)
+      await relayOutboxForMarket(hooked(k), {
+        instanceId: INSTANCE, marketId: MARKET, alarm: async () => undefined,
+        publish: async (env) => { if (env.payload.entitlement_id === "ent-term-p") throw new Error("bus_down") },
+      })
+      expect(await outboxRows("outbox_id = ?", [done])).toEqual([expect.objectContaining({ delivery_state: "delivered" })])
+      await expect(admin.raw("UPDATE domain_event_outbox SET attempt_count = 99 WHERE outbox_id = ?", [done])).rejects.toThrow(/GP_OUTBOX_TERMINAL_STATE/)
+      await expect(admin.raw("UPDATE domain_event_outbox SET last_error_code = 'x' WHERE outbox_id = ?", [done])).rejects.toThrow(/GP_OUTBOX_TERMINAL_STATE/)
+      const asOwner = (sql: string, b: Knex.RawBinding[]) =>
+        admin.transaction(async (trx) => {
+          await trx.raw("SET LOCAL ROLE gp_runtime_recovery_migrator")
+          return (await trx.raw(sql, b)).rowCount as number
+        })
+      // Wiersz pending: niewidoczny dla polityki retencji (0 usuniętych), a trigger odrzuca bez polityki.
+      expect(await asOwner("DELETE FROM domain_event_outbox WHERE outbox_id = ?", [pending])).toBe(0)
+      await expect(admin.raw("DELETE FROM domain_event_outbox WHERE outbox_id = ?", [done])).rejects.toThrow(/GP_OUTBOX_APPEND_ONLY/)
+      expect(await asOwner("DELETE FROM domain_event_outbox WHERE outbox_id = ?", [done])).toBe(1)
+      expect(await outboxRows("outbox_id = ?", [done])).toEqual([])
+      expect(await outboxRows("outbox_id = ?", [pending])).toHaveLength(1)
+    })
+
+    it("#3/#19 job runDomainEventOutboxRelay pod ZAINSTALOWANYM hookiem RLS (runPerRosterMarket → ALS → acquire) publikuje na szynę", async () => {
+      const prevInstance = process.env.GP_INSTANCE_ID
+      process.env.GP_INSTANCE_ID = INSTANCE
+      const hookedKnex = knexFactory({ client: "pg", connection: process.env.DATABASE_URL as string, pool: { min: 0, max: 2 } })
+      opened.push(hookedKnex)
+      const logs: string[] = []
+      const logger = { info: (m: string) => logs.push(m), warn: (m: string) => logs.push(m), error: (m: string) => logs.push(m), debug: () => undefined }
+      installRlsPoolHook(hookedKnex as never, logger)
+      const emitted: Array<{ name: string; data: EnvelopeV1 }> = []
+      const container = {
+        resolve: (key: string) => {
+          if (key === "__pg_connection__") return hookedKnex
+          if (key === "event_bus") return { emit: async (e: { name: string; data: EnvelopeV1 }) => void emitted.push(e) }
+          if (key === "logger") return logger
+          if (key === "gp_market_loader") return { listActive: async () => [MARKET] }
+          throw new Error(`unexpected resolve(${key})`)
+        },
+      }
+      try {
+        const id = await mutate(connect(), "ent-job", `${RUN}:job`)
+        const results = await runDomainEventOutboxRelay(container as never, {
+          env: { GP_INSTANCE_ID: INSTANCE } as NodeJS.ProcessEnv,
+          alarm: async () => undefined,
+        })
+        expect(results.map((r) => r.market_id)).toEqual([MARKET])
+        expect(results[0].delivered).toContain(id)
+        expect(emitted.filter((e) => e.data.idempotency_key === `${RUN}:job`)).toEqual([
+          { name: "gp.entitlements.entitlement_state_changed.v1", data: expect.objectContaining({ idempotency_key: `${RUN}:job` }) },
+        ])
+        expect(await outboxRows("outbox_id = ?", [id])).toEqual([expect.objectContaining({ delivery_state: "delivered" })])
+        // Kontrola ujemna: ten sam uchwyt BEZ kontekstu rynku = odmowa hooka, nie przebieg bez RLS.
+        await expect(relayOutboxForMarket(hookedKnex as unknown as OutboxKnexLike, {
+          instanceId: INSTANCE, marketId: MARKET, alarm: async () => undefined, publish: async () => undefined,
+        })).rejects.toThrow(/market context|RlsMarketContextRequired|missing_market_context/i)
+      } finally {
+        if (prevInstance === undefined) delete process.env.GP_INSTANCE_ID
+        else process.env.GP_INSTANCE_ID = prevInstance
+      }
+    })
   })
 })

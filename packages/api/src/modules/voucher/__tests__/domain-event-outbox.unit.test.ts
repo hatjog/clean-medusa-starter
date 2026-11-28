@@ -57,6 +57,10 @@ describe("Story 4.2 — API outboxu toru pieniądza (unit)", () => {
     ["scope bez rynku", { scope: { instance_id: "gp-test" } }],
     ["brak entitlement_id", { payload: {} }],
     ["brak idempotency_key", { idempotency_key: "" }],
+    // fix 4.2 #9: envelope.v1 scope.vendor_id/location_id = null albo niepusty string.
+    ["scope.vendor_id liczbą", { scope: { instance_id: "gp-test", market_id: "bonbeauty", vendor_id: 42 } }],
+    ["scope.location_id obiektem", { scope: { instance_id: "gp-test", market_id: "bonbeauty", location_id: {} } }],
+    ["scope.vendor_id pusty", { scope: { instance_id: "gp-test", market_id: "bonbeauty", vendor_id: "" } }],
   ])("koperta niezgodna (%s) = GP_OUTBOX_ENVELOPE_INVALID", async (_n, over) => {
     expect(await codeOf(() => validateOutboxEnvelope(envelope(over)))).toBe("GP_OUTBOX_ENVELOPE_INVALID")
   })
@@ -80,6 +84,59 @@ describe("Story 4.2 — API outboxu toru pieniądza (unit)", () => {
     expect(calls[0].s).toContain("INSERT INTO domain_event_outbox")
     expect(calls[0].s).not.toMatch(/\$\d/)
     expect(calls[0].b[0]).toBe(r.outbox_id)
+  })
+
+  it("scope.vendor_id/location_id null albo niepusty string przechodzi walidację (fix 4.2 #9)", () => {
+    const ok = validateOutboxEnvelope(
+      envelope({ scope: { instance_id: "gp-test", market_id: "bonbeauty", vendor_id: "sel_1", location_id: null } })
+    )
+    expect(ok.scope.vendor_id).toBe("sel_1")
+  })
+
+  describe("konflikt klucza idempotencji (fix 4.2 #5)", () => {
+    function trxWith(existing: Array<Record<string, unknown>>) {
+      const calls: string[] = []
+      const trx = {
+        isTransaction: true,
+        raw: async (s: string) => {
+          calls.push(s)
+          return { rows: s.includes("INSERT INTO domain_event_outbox") ? [] : existing }
+        },
+      }
+      return { trx, calls }
+    }
+    it("powtórka tej samej koperty = inserted:false bez błędu", async () => {
+      const { trx, calls } = trxWith([{ event_type: "gp.entitlements.entitlement_state_changed.v1", same_envelope: true }])
+      expect(await appendOutboxEvent(trx, envelope())).toMatchObject({ inserted: false })
+      expect(calls[1]).toContain("envelope =")
+    })
+    it("inny event_type pod tym samym kluczem = GP_OUTBOX_IDEMPOTENCY_CONFLICT", async () => {
+      const { trx } = trxWith([{ event_type: "gp.entitlements.entitlement_voided.v1", same_envelope: false }])
+      expect(await codeOf(appendOutboxEvent(trx, envelope()))).toBe("GP_OUTBOX_IDEMPOTENCY_CONFLICT")
+    })
+    it("ten sam event_type, inna koperta = GP_OUTBOX_IDEMPOTENCY_CONFLICT", async () => {
+      const { trx } = trxWith([{ event_type: "gp.entitlements.entitlement_state_changed.v1", same_envelope: false }])
+      expect(await codeOf(appendOutboxEvent(trx, envelope()))).toBe("GP_OUTBOX_IDEMPOTENCY_CONFLICT")
+    })
+  })
+
+  it("wsad przekaźnika filtruje uprawnienia po należności GŁOWY w SQL (fix 4.2 #18)", async () => {
+    const calls: Array<{ s: string; b: readonly unknown[] }> = []
+    const trx = {
+      isTransaction: true,
+      raw: async (s: string, b: readonly unknown[] = []) => {
+        calls.push({ s, b })
+        return { rows: s.includes("pg_try_advisory_xact_lock") ? [{ locked: true }] : [] }
+      },
+    }
+    const db = { raw: trx.raw, transaction: async <T,>(w: (t: typeof trx) => Promise<T>) => w(trx) }
+    const at = new Date("2026-11-28T12:00:00.000Z")
+    await relayOutboxForMarket(db as never, { instanceId: "i", marketId: "m", now: () => at, publish: async () => undefined, alarm: async () => undefined })
+    const select = calls.find((c) => c.s.includes("FROM domain_event_outbox o"))!
+    expect(select.s).toMatch(/first_value\(o\.next_attempt_at\)/)
+    expect(select.s).toMatch(/head_next_attempt_at <= \?::timestamptz/)
+    // toKnexPositionalSql układa wiązania w kolejności wystąpienia w SQL ($4 przed $3).
+    expect(select.b).toEqual(["i", "m", at.toISOString(), 200])
   })
 
   it("konsument bez transakcji = GP_OUTBOX_TRANSACTION_REQUIRED", async () => {

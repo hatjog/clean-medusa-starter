@@ -10,9 +10,13 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
  *    Append-only: treść wiersza jest niezmienna (trigger `domain_event_outbox_guard`), zmieniać
  *    wolno WYŁĄCZNIE kolumny stanu dostarczenia (klasa (b) AD-55: `delivery_state`,
  *    `attempt_count`, `next_attempt_at`, `last_error_code`, `delivered_at`), a stan terminalny
- *    (`delivered`, `dead_lettered`) nie wraca do `pending`. DELETE odrzucony zawsze.
- *  - `domain_event_outbox_consumption` — znacznik konsumpcji (konsument, id wiersza outboxu):
- *    konsument idempotentny po id wiersza (KU-80.5), INSERT-only.
+ *    (`delivered`, `dead_lettered`) jest zamrożony — żadna kolumna stanu dostarczenia już się nie
+ *    zmienia. DELETE odrzucony, z JEDNYM wyjątkiem: wiersz terminalny usuwany przez rolę
+ *    właściciela `gp_runtime_recovery_migrator` (ścieżka retencji klasy (b); okres i job — DW,
+ *    nośnik klasy 3.8). Runtime `medusa_store` nie ma prawa DELETE.
+ *  - `domain_event_outbox_consumption` — znacznik konsumpcji (konsument, zakres, id wiersza
+ *    outboxu): konsument idempotentny po id wiersza w SWOIM zakresie (KU-80.5), INSERT-only;
+ *    klucz obcy (outbox_id, instance_id, market_id) wiąże znacznik z wierszem tego samego zakresu.
  *
  * Granica RLS jak w Story 4.6 (`1779018600000`): właściciel `gp_runtime_recovery_migrator`,
  * polityka `market_isolation` TO `medusa_store` na OBU osiach (`app.gp_instance_id`,
@@ -69,7 +73,8 @@ export class Migration1779022000000 extends Migration {
         delivered_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         CONSTRAINT ${OUTBOX}_delivered_at CHECK ((delivery_state = 'delivered') = (delivered_at IS NOT NULL)),
-        CONSTRAINT ${OUTBOX}_idempotency_unique UNIQUE (instance_id, market_id, idempotency_key)
+        CONSTRAINT ${OUTBOX}_idempotency_unique UNIQUE (instance_id, market_id, idempotency_key),
+        CONSTRAINT ${OUTBOX}_scope_unique UNIQUE (outbox_id, instance_id, market_id)
       )
     `)
     this.addSql(
@@ -83,16 +88,22 @@ export class Migration1779022000000 extends Migration {
         instance_id TEXT NOT NULL CHECK (btrim(instance_id) <> ''),
         market_id TEXT NOT NULL CHECK (btrim(market_id) <> ''),
         consumed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-        PRIMARY KEY (consumer, outbox_id)
+        PRIMARY KEY (consumer, instance_id, market_id, outbox_id),
+        CONSTRAINT ${CONSUMPTION}_outbox_scope_fk FOREIGN KEY (outbox_id, instance_id, market_id)
+          REFERENCES ${OUTBOX} (outbox_id, instance_id, market_id) ON DELETE CASCADE
       )
     `)
 
-    // Append-only: treść niezmienna, stan terminalny bez powrotu, DELETE zawsze odrzucony.
+    // Append-only: treść niezmienna, stan terminalny zamrożony, DELETE wyłącznie wiersza
+    // terminalnego przez właściciela (retencja).
     this.addSql(`
       CREATE OR REPLACE FUNCTION ${OUTBOX}_guard() RETURNS trigger
       LANGUAGE plpgsql AS $fn$
       BEGIN
         IF TG_OP = 'DELETE' THEN
+          IF OLD.delivery_state IN ('delivered','dead_lettered') AND current_user = '${MIGRATION_ROLE}' THEN
+            RETURN OLD;
+          END IF;
           RAISE EXCEPTION 'GP_OUTBOX_APPEND_ONLY: DELETE z ${OUTBOX} odrzucony (outbox_id=%)', OLD.outbox_id
             USING ERRCODE = 'P0001';
         END IF;
@@ -109,7 +120,12 @@ export class Migration1779022000000 extends Migration {
           RAISE EXCEPTION 'GP_OUTBOX_APPEND_ONLY: zmiana treści wiersza ${OUTBOX} odrzucona (outbox_id=%)', OLD.outbox_id
             USING ERRCODE = 'P0001';
         END IF;
-        IF OLD.delivery_state IN ('delivered','dead_lettered') AND NEW.delivery_state IS DISTINCT FROM OLD.delivery_state THEN
+        IF OLD.delivery_state IN ('delivered','dead_lettered') AND (
+             NEW.delivery_state IS DISTINCT FROM OLD.delivery_state
+          OR NEW.attempt_count IS DISTINCT FROM OLD.attempt_count
+          OR NEW.next_attempt_at IS DISTINCT FROM OLD.next_attempt_at
+          OR NEW.last_error_code IS DISTINCT FROM OLD.last_error_code
+          OR NEW.delivered_at IS DISTINCT FROM OLD.delivered_at) THEN
           RAISE EXCEPTION 'GP_OUTBOX_TERMINAL_STATE: stan % wiersza % jest terminalny', OLD.delivery_state, OLD.outbox_id
             USING ERRCODE = 'P0001';
         END IF;
@@ -141,6 +157,19 @@ export class Migration1779022000000 extends Migration {
       `)
     }
     this.addSql(`GRANT UPDATE (${DOMAIN_EVENT_OUTBOX_DELIVERY_COLUMNS.join(", ")}) ON ${OUTBOX} TO ${RUNTIME_ROLE}`)
+    // Ścieżka retencji (fix 4.2 #6): FORCE RLS obowiązuje też właściciela, więc usunięcie wiersza
+    // terminalnego wymaga jawnej polityki — wyłącznie dla roli właściciela i wyłącznie stanów
+    // terminalnych (trigger pilnuje tego samego warunku niezależnie od polityki).
+    this.addSql(`DROP POLICY IF EXISTS retention_terminal_read ON ${OUTBOX}`)
+    this.addSql(`DROP POLICY IF EXISTS retention_terminal_delete ON ${OUTBOX}`)
+    this.addSql(
+      `CREATE POLICY retention_terminal_read ON ${OUTBOX} FOR SELECT TO ${MIGRATION_ROLE} ` +
+        `USING (delivery_state IN ('delivered','dead_lettered'))`
+    )
+    this.addSql(
+      `CREATE POLICY retention_terminal_delete ON ${OUTBOX} FOR DELETE TO ${MIGRATION_ROLE} ` +
+        `USING (delivery_state IN ('delivered','dead_lettered'))`
+    )
     this.addSql(
       `COMMENT ON TABLE ${OUTBOX} IS 'Story 4.2 / ADR-269 T3-A: koperta toru pieniądza w transakcji mutatora; ` +
         `append-only, zmienne wyłącznie kolumny stanu dostarczenia (klasa (b) AD-55)'`
