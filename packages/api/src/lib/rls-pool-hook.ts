@@ -802,6 +802,68 @@ export async function readPublishableKeySalesChannelsWithoutMarketContext(
   return result?.rows ?? [];
 }
 
+/**
+ * v1.17.0 Story 3.3 (AD-79, ADR-253 pkt 1 (b)) — named one-shot exception:
+ * the market assignments of an admin actor, read by the `/admin/*` core
+ * middleware (`api/middlewares/admin-core.ts`) BEFORE a market context exists
+ * (the market of the request is what this read verifies). Same shape as the
+ * exceptions above: one connection per read, `SET ROLE medusa_store`, ONE
+ * query whose driver text equals the fixed SQL, any other text denied.
+ * Two fixed reads, each its own one-shot grant: super-admin capability and
+ * the per-market grant. A failed read is `false` (fail-closed).
+ */
+export const ADMIN_MARKET_ASSIGNMENT_EXCEPTION = "admin_market_assignment";
+
+export const ADMIN_SUPER_ADMIN_GRANT_SQL =
+  "SELECT 1 AS granted FROM admin_capability_grants WHERE actor_id = ? AND capability = '__super_admin__' AND revoked_at IS NULL LIMIT 1";
+
+export const ADMIN_MARKET_GRANT_SQL =
+  "SELECT 1 AS granted FROM admin_market_grants WHERE admin_user_id = ? AND market_id = ? AND revoked_at IS NULL LIMIT 1";
+
+export type AdminMarketAssignment = { is_super_admin: boolean; has_market_grant: boolean };
+
+async function runFixedReadWithoutMarketContext(
+  db: RawWithBindings,
+  sql: string,
+  bindings: unknown[],
+  exception: string
+): Promise<Array<Record<string, unknown>> | null> {
+  const builder = db.raw(sql, bindings) as {
+    toSQL?: () => { toNative: () => { sql: string } };
+  } & PromiseLike<unknown>;
+  const allowedSql =
+    typeof builder.toSQL === "function" ? builder.toSQL().toNative().sql : null;
+  const grant: SellerMarketLookupGrant = { remaining: 1, allowedSql, exception };
+  try {
+    const result = (await sellerMarketLookupStorage.run(grant, async () => await builder)) as
+      | { rows?: Array<Record<string, unknown>> }
+      | Array<Record<string, unknown>>
+      | undefined;
+    if (Array.isArray(result)) return result;
+    return result?.rows ?? [];
+  } catch {
+    return null;
+  } finally {
+    grant.remaining = 0;
+  }
+}
+
+export async function readAdminMarketAssignmentWithoutMarketContext(
+  db: RawWithBindings,
+  actorId: string,
+  marketId: string
+): Promise<AdminMarketAssignment> {
+  const sup = await runFixedReadWithoutMarketContext(
+    db, ADMIN_SUPER_ADMIN_GRANT_SQL, [actorId], ADMIN_MARKET_ASSIGNMENT_EXCEPTION
+  );
+  const isSuperAdmin = Array.isArray(sup) && sup.length > 0;
+  if (isSuperAdmin) return { is_super_admin: true, has_market_grant: false };
+  const grant = await runFixedReadWithoutMarketContext(
+    db, ADMIN_MARKET_GRANT_SQL, [actorId, marketId], ADMIN_MARKET_ASSIGNMENT_EXCEPTION
+  );
+  return { is_super_admin: false, has_market_grant: Array.isArray(grant) && grant.length > 0 };
+}
+
 // ---------------------------------------------------------------------------
 // v1.17.0 Story 3.1 (FR-2, AD-53 rule 2, ADR-251, DW-15-382): observation mode.
 // ---------------------------------------------------------------------------

@@ -1,0 +1,169 @@
+/**
+ * v1.17.0 Story 3.3 (AD-79, ADR-253 pkt 1 (a)/(b)) — class `admin-core`.
+ *
+ * ONE project middleware on `/admin/*`, running after the core router has
+ * authenticated the request (`@medusajs/framework` router: bearer / session /
+ * api-key on `/admin`). Core admin routes carry no market source, so after the
+ * RLS pool hook is installed on boot (ADR-251, Story 3.7) every one of them
+ * would be an acquire denial (500). This middleware makes the market explicit:
+ *
+ *   - no `x-gp-market-id` header            -> 400 `ADMIN_MARKET_HEADER_REQUIRED` (KU-79.1)
+ *   - malformed header                      -> 400 `ADMIN_MARKET_HEADER_INVALID`
+ *   - market not assigned to the actor      -> 403 `ADMIN_MARKET_FORBIDDEN`       (KU-79.2)
+ *   - market assigned                       -> the rest of the chain runs inside
+ *                                              the market context of that market
+ *
+ * The assignment read goes through the named exception
+ * `ADMIN_MARKET_ASSIGNMENT_EXCEPTION` (fixed SQL, `lib/rls-pool-hook.ts`).
+ * Class `operator` routes (`OPERATOR_ENTRY_MATCHERS`, ADR-268) are not this
+ * class: they enter the operator context and are passed through untouched.
+ * Requests without an authenticated actor are left to the core router (it
+ * either rejected them already or the route is a core unauthenticated one).
+ *
+ * The class is data in
+ * `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json`;
+ * the gate `platform-boot-guards/core-surface-dispositions` compares both.
+ */
+import type {
+  MedusaNextFunction,
+  MedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import { marketContextStorage, resolveRuntimeInstanceId } from "../../lib/market-context"
+import { readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { OPERATOR_ENTRY_MATCHERS } from "./operator"
+
+type Middleware = (
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+) => unknown
+
+export type AdminCoreRouteMiddleware = {
+  matcher: string
+  middlewares: Middleware[]
+}
+
+export const ADMIN_CORE_MATCHER = "/admin/*"
+export const ADMIN_MARKET_HEADER = "x-gp-market-id"
+
+export const ADMIN_CORE_ERROR_CODES = Object.freeze({
+  headerRequired: "ADMIN_MARKET_HEADER_REQUIRED",
+  headerInvalid: "ADMIN_MARKET_HEADER_INVALID",
+  forbidden: "ADMIN_MARKET_FORBIDDEN",
+} as const)
+
+const MARKET_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
+
+type RawWithBindings = Parameters<typeof readAdminMarketAssignmentWithoutMarketContext>[0]
+
+export type AdminCoreDeps = {
+  resolveDb?: (req: MedusaRequest) => RawWithBindings | undefined
+  isEnabled?: () => boolean
+}
+
+// Włączenie dopiero po migracji grantów, zmianie panelu i obsłudze auth (DW-15-491).
+// Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
+export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
+const MARKET_EXISTS_SQL = "SELECT 1 AS present FROM market_runtime_config WHERE market_id = ? LIMIT 1"
+
+function requestPath(req: MedusaRequest): string {
+  const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string; baseUrl?: string }
+  const raw = r.originalUrl ?? `${r.baseUrl ?? ""}${r.path ?? r.url ?? ""}`
+  const q = raw.indexOf("?")
+  return q >= 0 ? raw.slice(0, q) : raw
+}
+
+/** True for class `operator` entries (ADR-268), which this class does not own. */
+export function isOperatorEntryPath(path: string): boolean {
+  // Express domyślnie dopasowuje trasy bez rozróżniania wielkości liter
+  // i dopuszcza końcowy ukośnik; klasyfikacja musi mieć te same reguły.
+  path = path.toLowerCase().replace(/\/$/, "")
+  return OPERATOR_ENTRY_MATCHERS.some((m) =>
+    m.endsWith("/*") ? path.startsWith(m.slice(0, -1)) || path === m.slice(0, -2) : path === m
+  )
+}
+
+function readHeader(req: MedusaRequest): { present: boolean; value: string | null } {
+  const raw = req.headers?.[ADMIN_MARKET_HEADER]
+  const v = Array.isArray(raw) ? raw[0] : raw
+  if (typeof v !== "string" || !v.trim()) return { present: false, value: null }
+  return { present: true, value: v.trim() }
+}
+
+function defaultResolveDb(req: MedusaRequest): RawWithBindings | undefined {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const scope = (req as any).scope
+    return scope?.resolve?.(ContainerRegistrationKeys.PG_CONNECTION) as RawWithBindings | undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middleware {
+  const resolveDb = deps.resolveDb ?? defaultResolveDb
+  const isEnabled = deps.isEnabled ?? (() => process.env[ADMIN_CORE_ROLLOUT_ENV] === "1")
+  return async function adminCoreMarketMiddleware(req, res, next) {
+    if (!isEnabled()) return next()
+    if (isOperatorEntryPath(requestPath(req))) return next()
+    const actor = (req as MedusaRequest & {
+      auth_context?: { actor_id?: string; actor_type?: string }
+    }).auth_context
+    if (!actor?.actor_id) return next()
+
+    const header = readHeader(req)
+    if (!header.present) {
+      return res.status(400).json({
+        code: ADMIN_CORE_ERROR_CODES.headerRequired,
+        message: `${ADMIN_MARKET_HEADER} header is required on /admin/* core routes`,
+      })
+    }
+    const marketId = header.value as string
+    if (!MARKET_ID_RE.test(marketId)) {
+      return res.status(400).json({
+        code: ADMIN_CORE_ERROR_CODES.headerInvalid,
+        message: `${ADMIN_MARKET_HEADER} header is not a market id`,
+      })
+    }
+    const db = resolveDb(req)
+    const assignment = db
+      ? await readAdminMarketAssignmentWithoutMarketContext(db, actor.actor_id, marketId)
+      : { is_super_admin: false, has_market_grant: false }
+    if (!assignment.is_super_admin && !assignment.has_market_grant) {
+      return res.status(403).json({
+        code: ADMIN_CORE_ERROR_CODES.forbidden,
+        message: `market ${marketId} is not assigned to the actor`,
+      })
+    }
+    const instanceId = resolveRuntimeInstanceId()
+    return marketContextStorage.run(
+      { market_id: marketId, ...(instanceId ? { instance_id: instanceId } : {}) },
+      async () => {
+        // Zwykły odczyt pod kontekstem wybranego rynku, także dla super-admina.
+        // Nie rozszerza nazwanego wyjątku odczytu grantów.
+        try {
+          const result = await db!.raw(MARKET_EXISTS_SQL, [marketId]) as { rows?: unknown[] }
+          if (!Array.isArray(result?.rows) || result.rows.length === 0) {
+            return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market does not exist" })
+          }
+        } catch {
+          return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market could not be verified" })
+        }
+        return next()
+      }
+    )
+  }
+}
+
+export function buildAdminCoreRouteMiddlewares(deps: AdminCoreDeps = {}): AdminCoreRouteMiddleware[] {
+  return [{ matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] }]
+}
+
+/** Class module `admin-core` (Story 3.1 layout: composed by `composeClassRoutes`). */
+export const adminCoreRoutes = {
+  className: "admin-core",
+  routes: buildAdminCoreRouteMiddlewares(),
+} as const
