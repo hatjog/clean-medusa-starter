@@ -192,4 +192,71 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
     expect(r.statusCode).toBe(403)
     expect(r.body.code).toBe(RECOVERY_ACTION_CODES.marketForbidden)
   })
+
+  describe("Story 8.1 AC3 (fix r1) — weryfikator Stripe TEST na ścieżce resolve", () => {
+    function resolveTx(inserted: unknown[][]): RecoveryTransaction {
+      return async (_req, _scope, fn) =>
+        fn({
+          query: async (sql: string, values?: ReadonlyArray<unknown>) => {
+            if (/^\s*SELECT failure_id AS population_id/.test(sql)) {
+              return {
+                rows: [
+                  {
+                    population_id: "mpcf_1", instance_id: "gp_test", market_id: "mkt_a", state: "open",
+                    owner_type: "operator_role", owner_id: "ops-recovery", version: 1, retry_count: 0,
+                    resolution_evidence: null, payment_intent_id: "pi_1",
+                  },
+                ] as never[],
+              }
+            }
+            if (/INSERT INTO recovery_action_step/.test(sql)) inserted.push([...(values ?? [])])
+            return { rows: [] }
+          },
+        })
+    }
+    const body = { action: "resolve", target_state: "resolved_recovered", expected_version: 1, evidence: { kind: "refund_confirmed", reference: "pi_1" } }
+
+    async function propose(verdict: "PASS" | "FAIL" | "NEEDS-LIVE-RUN") {
+      __setKnexForAdminMarketTests(knexWithGrants([["user_a", "mkt_a"]]))
+      const inserted: unknown[][] = []
+      const asked: string[] = []
+      const r = res()
+      const route = withOperatorAuth((rq, rs) =>
+        handleRecoveryStep("propose", rq, rs, {
+          transaction: resolveTx(inserted),
+          instanceId: () => "gp_test",
+          newAuditId: () => "aud_s",
+          now: () => "2026-11-28T00:00:00.000Z",
+          stripeVerifier: async (reference) => {
+            asked.push(reference)
+            if (verdict === "PASS") return { verdict, reference, kind: "payment_intent", stripe: { id: reference, object: "payment_intent", status: "canceled", amount: 100, currency: "pln", livemode: false } }
+            if (verdict === "FAIL") return { verdict, reference, kind: "payment_intent", reason: "stripe_reference_not_found", http_status: 404 }
+            return { verdict, reference, probe: "z1_key_missing" }
+          },
+        })
+      )
+      await route(req({ body }), r as never, (() => undefined) as never)
+      return { r, inserted, asked }
+    }
+
+    it("PASS: odpytanie wykonane na call-sicie, wynik w odpowiedzi i audycie kroku", async () => {
+      const { r, inserted, asked } = await propose("PASS")
+      expect(asked).toEqual(["pi_1"])
+      expect(r.statusCode).toBe(201)
+      expect(r.body.stripe_verification).toMatchObject({ verdict: "PASS", stripe: { id: "pi_1" } })
+      expect(JSON.parse(String(inserted[0][15]))).toMatchObject({ stripe_verification: { verdict: "PASS" } })
+    })
+
+    it("FAIL Stripe ⇒ propozycja odrzucona (422), nie przechodzi samym powiązaniem z wierszem", async () => {
+      const { r } = await propose("FAIL")
+      expect(r.statusCode).toBe(422)
+      expect(r.body.outcome).toBe("refused_invalid_transition")
+      expect(r.body.stripe_verification).toMatchObject({ verdict: "FAIL", reason: "stripe_reference_not_found" })
+    })
+
+    it("brak klucza TEST ⇒ NEEDS-LIVE-RUN jawnie w odpowiedzi (sonda Z-1), nie cichy PASS", async () => {
+      const { r } = await propose("NEEDS-LIVE-RUN")
+      expect(r.body.stripe_verification).toEqual({ verdict: "NEEDS-LIVE-RUN", reference: "pi_1", probe: "z1_key_missing" })
+    })
+  })
 })

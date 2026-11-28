@@ -19,12 +19,20 @@
  *
  * Funkcje nie rzucają z powodu kanału; rzucają wyłącznie, gdy NIE DA SIĘ
  * zapisać wiersza — wołający (`makeDurableDeliver`) zamienia to na nazwany
- * alarm `ALERT_DURABLE_STORE_UNAVAILABLE` i wysyłkę bezpośrednią (nie ciszę).
+ * ERROR `ALERT_DURABLE_STORE_UNAVAILABLE` i NIE wysyła (fail-closed, fix r1):
+ * alarm bez trwałego wiersza nie ma kto ponowić, więc wysyłka „na ślepo” udaje
+ * spełnienie AD-72.
+ *
+ * Fix r1 (wyścig producent–job): wiersz jest zapisany z `next_attempt_at =
+ * now + lease` (`GP_ALERT_CLAIM_LEASE_MS`, domyślnie 5 min > suma timeoutów
+ * kanałów), więc job ponowień NIE bierze wiersza w trakcie pierwszej próby
+ * producenta; zapis wyniku jest warunkowy na `attempt_count` (kto przegrał,
+ * nie nadpisuje licznika). Proces, który padł po INSERT, zostawia wiersz
+ * należny po upływie dzierżawy — job go podejmie.
  */
 import { createHash } from "crypto"
 
 import {
-  ALERT_CODE_CHANNEL_ALL_FAILED,
   deliverAlert,
   sanitizeAttemptError,
   type AlertDeliveryResult,
@@ -35,6 +43,10 @@ import { emitStructuredAlert, type StructuredAlertPayload } from "./alert-emit"
 export const ALERT_DELIVERY_TABLE = "alert_delivery" as const
 export const ALERT_CODE_DELIVERY_EXHAUSTED = "ALERT_DELIVERY_EXHAUSTED" as const
 export const ALERT_CODE_DURABLE_STORE_UNAVAILABLE = "ALERT_DURABLE_STORE_UNAVAILABLE" as const
+/** Wysyłka wykonana, ale zapis jej wyniku na wierszu się nie udał (bez ponownej wysyłki). */
+export const ALERT_CODE_DURABLE_RECORD_FAILED = "ALERT_DURABLE_RECORD_FAILED" as const
+export const ALERT_CLAIM_LEASE_MS_ENV_VAR = "GP_ALERT_CLAIM_LEASE_MS" as const
+export const DEFAULT_CLAIM_LEASE_MS = 300_000
 export const ALERT_OUTCOME_DELIVERED = "DELIVERED" as const
 export const ALERT_OUTCOME_EXHAUSTED = "EXHAUSTED" as const
 export const ALERT_MAX_ATTEMPTS_ENV_VAR = "GP_ALERT_MAX_ATTEMPTS" as const
@@ -108,6 +120,11 @@ export function backoffMs(attemptCount: number, env: NodeJS.ProcessEnv = process
   return Math.min(base * 2 ** Math.max(0, attemptCount - 1), 3_600_000)
 }
 
+/** Dzierżawa pierwszej próby: do jej końca wiersz nie jest należny dla joba ponowień. */
+export function claimLeaseMs(env: NodeJS.ProcessEnv = process.env): number {
+  return positiveInt(env[ALERT_CLAIM_LEASE_MS_ENV_VAR], DEFAULT_CLAIM_LEASE_MS)
+}
+
 export function alertDay(now: Date): string {
   return now.toISOString().slice(0, 10)
 }
@@ -151,7 +168,8 @@ export async function enqueueAlert(
     alert.severity,
     JSON.stringify(alert),
     maxAttempts(deps.env ?? process.env),
-    now.toISOString(),
+    // fix r1: wiersz należny dla joba dopiero po dzierżawie pierwszej próby producenta.
+    new Date(now.getTime() + claimLeaseMs(deps.env ?? process.env)).toISOString(),
   ])
   return { alert_id, enqueued: res.rows.length > 0 }
 }
@@ -160,14 +178,22 @@ const UPDATE_ATTEMPT_SQL = `
   UPDATE ${ALERT_DELIVERY_TABLE}
      SET status = $2, attempt_count = $3, next_attempt_at = $4::timestamptz, outcome_code = $5,
          delivered_via = $6, last_error = $7, attempts = attempts || $8::jsonb, updated_at = now()
-   WHERE alert_id = $1 AND status = 'pending'`
+   WHERE alert_id = $1 AND status = 'pending' AND attempt_count = $9`
 
 /** Jedna próba wysyłki zapisanego wiersza; wynik ZAPISANY na wierszu. */
 export async function attemptAlertRow(
   client: AlertStoreClient,
   row: Pick<AlertDeliveryRow, "alert_id" | "payload" | "attempt_count" | "max_attempts">,
   deps: DurableDeps = {}
-): Promise<{ status: AlertDeliveryRow["status"]; outcome_code: string | null; delivery: AlertDeliveryResult }> {
+): Promise<{
+  status: AlertDeliveryRow["status"]
+  outcome_code: string | null
+  delivery: AlertDeliveryResult
+  /** fix r1: zapis wyniku nieudany (wysyłka już się odbyła — bez ponownej wysyłki). */
+  record_failed?: true
+  /** fix r1: wiersz zmienił się w międzyczasie (inna próba zapisała wynik pierwsza). */
+  superseded?: true
+}> {
   const env = deps.env ?? process.env
   const emit = deps.emit ?? emitStructuredAlert
   const deliver = deps.deliver ?? deliverAlert
@@ -182,27 +208,43 @@ export async function attemptAlertRow(
     status = "delivered"
     outcome = ALERT_OUTCOME_DELIVERED
   } else {
+    const failCode = delivery.status === "failed" ? delivery.code : "ALERT_UNEXPECTED_DEDUPLICATED"
     lastError = sanitizeAttemptError(
-      `${delivery.code}: ${delivery.attempts.map((a) => (a.ok ? a.channel : `${a.channel}=${a.error}`)).join(",")}`
+      `${failCode}: ${delivery.attempts.map((a) => (a.ok ? a.channel : `${a.channel}=${a.error}`)).join(",")}`
     )
     if (attemptCount >= row.max_attempts) {
       status = "exhausted"
-      outcome = `${ALERT_OUTCOME_EXHAUSTED}:${delivery.code}`
+      outcome = `${ALERT_OUTCOME_EXHAUSTED}:${failCode}`
     } else {
       status = "pending"
       next = new Date(now.getTime() + backoffMs(attemptCount, env))
     }
   }
-  await client.query(UPDATE_ATTEMPT_SQL, [
-    row.alert_id,
-    status,
-    attemptCount,
-    next.toISOString(),
-    outcome,
-    delivery.status === "delivered" ? delivery.delivered_via : null,
-    lastError,
-    JSON.stringify([{ at: now.toISOString(), attempt: attemptCount, status: delivery.status, attempts: delivery.attempts }]),
-  ])
+  let written: { rowCount?: number | null }
+  try {
+    written = await client.query(UPDATE_ATTEMPT_SQL, [
+      row.alert_id,
+      status,
+      attemptCount,
+      next.toISOString(),
+      outcome,
+      delivery.status === "delivered" ? delivery.delivered_via : null,
+      lastError,
+      JSON.stringify([{ at: now.toISOString(), attempt: attemptCount, status: delivery.status, attempts: delivery.attempts }]),
+      row.attempt_count,
+    ])
+  } catch (err) {
+    // fix r1: wysyłka JUŻ się odbyła — nie wysyłamy drugi raz; nazwany ERROR zamiast
+    // mylącego STORE_UNAVAILABLE. Wiersz zostaje `pending` i job podejmie go po dzierżawie.
+    emit({
+      severity: "ERROR",
+      code: ALERT_CODE_DURABLE_RECORD_FAILED,
+      message: `Alarm ${row.payload.code}: wynik proby ${attemptCount} niezapisany (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))})`,
+      context: { alert_id: row.alert_id, alert_code: row.payload.code, attempt_count: attemptCount, delivery_status: delivery.status },
+    })
+    return { status: "pending", outcome_code: null, delivery, record_failed: true }
+  }
+  if (written.rowCount === 0) return { status, outcome_code: outcome, delivery, superseded: true }
   if (status === "exhausted") {
     emit({
       severity: "ERROR",
@@ -260,7 +302,8 @@ export async function runAlertDeliveryRetry(
 ): Promise<AlertRetryRunResult> {
   const now = (deps.now ?? (() => new Date()))()
   // Blokada wierszy (`FOR UPDATE SKIP LOCKED`) trzyma się do COMMIT: dwa równoległe
-  // przebiegi joba nie biorą tego samego wiersza.
+  // przebiegi joba nie biorą tego samego wiersza; zapis producenta (warunkowy na
+  // `attempt_count`) czeka na blokadę i po niej nie nadpisuje wyniku joba.
   await client.query("BEGIN")
   try {
     const out = await retryDueRows(client, now, deps)
@@ -304,10 +347,13 @@ export type DurableStoreResolver = () => Promise<DurableStoreHandle | null>
 
 /**
  * Funkcja `deliver` dla producentów (podpis zgodny z `deliverAlert`): zapis
- * trwały przed wysłaniem, gdy magazyn jest dostępny; inaczej NAZWANY alarm
- * `ALERT_DURABLE_STORE_UNAVAILABLE` i wysyłka bezpośrednia (nigdy cisza).
- * Wiersz przegranego wyścigu klucza zwraca wynik `delivered` z `deduplicated`
- * bez ponownej wysyłki — dostarczenie należy do wiersza już zapisanego.
+ * trwały PRZED wysłaniem. Fix r1:
+ *  - brak magazynu / nieudany INSERT = nazwany ERROR `ALERT_DURABLE_STORE_UNAVAILABLE`
+ *    (z treścią alarmu w kontekście) i wynik `failed` z tym kodem — BEZ wysyłki
+ *    bezpośredniej (fail-closed: alarm bez wiersza nie ma ponowień);
+ *  - klucz już zapisany (przegrany wyścig / kolejny przebieg dnia) = wynik
+ *    `deduplicated` z `row_status` — nie `failed`/`ALERT_CHANNEL_ALL_FAILED`,
+ *    bo kanał nie zawiódł; dostarczenie należy do zapisanego wiersza.
  */
 export function makeDurableDeliver(
   resolveStore: DurableStoreResolver,
@@ -316,33 +362,35 @@ export function makeDurableDeliver(
 ): (alert: StructuredAlertPayload, deliverDeps?: DeliverAlertDeps) => Promise<AlertDeliveryResult> {
   return async (alert, deliverDeps) => {
     const emit = deps.emit ?? deliverDeps?.emit ?? emitStructuredAlert
-    const direct = deps.deliver ?? deliverAlert
+    const durableDeps: DurableDeps = { ...deps, deliverDeps: deliverDeps ?? deps.deliverDeps, emit }
     let handle: DurableStoreHandle | null = null
     try {
-      handle = await resolveStore()
-      if (!handle) throw new Error("store_unresolved")
-      const outcome = await deliverAlertDurably(handle.client, keyOf(alert), alert, {
-        ...deps,
-        deliverDeps: deliverDeps ?? deps.deliverDeps,
-        emit,
-      })
-      if (!outcome.enqueued) {
-        return {
-          status: "failed",
-          code: ALERT_CODE_CHANNEL_ALL_FAILED,
-          attempts: [],
-          deduplicated: { alert_id: outcome.alert_id, row_status: outcome.status },
-        } as unknown as AlertDeliveryResult
+      let enq: { alert_id: string; enqueued: boolean }
+      try {
+        handle = await resolveStore()
+        if (!handle) throw new Error("store_unresolved")
+        enq = await enqueueAlert(handle.client, keyOf(alert), alert, durableDeps)
+      } catch (err) {
+        emit({
+          severity: "ERROR",
+          code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
+          message: `Alarm ${alert.code} bez trwalego wiersza (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))}); NIE wyslany (fail-closed)`,
+          context: { alert_code: alert.code, alert_severity: alert.severity, alert_message: alert.message, alert_context: alert.context ?? null },
+        })
+        return { status: "failed", code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, attempts: [] }
       }
-      return { ...outcome.delivery, durable: { alert_id: outcome.alert_id, row_status: outcome.status } } as unknown as AlertDeliveryResult
-    } catch (err) {
-      emit({
-        severity: "ERROR",
-        code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
-        message: `Alarm ${alert.code} bez trwalego wiersza (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))}); wysylka bezposrednia`,
-        context: { alert_code: alert.code },
-      })
-      return direct(alert, deliverDeps)
+      if (!enq.enqueued) {
+        const existing = await handle.client
+          .query<{ status: AlertDeliveryRow["status"] }>(`SELECT status FROM ${ALERT_DELIVERY_TABLE} WHERE alert_id = $1`, [enq.alert_id])
+          .catch(() => ({ rows: [] as Array<{ status: AlertDeliveryRow["status"] }> }))
+        return { status: "deduplicated", alert_id: enq.alert_id, row_status: existing.rows[0]?.status ?? "pending", attempts: [] }
+      }
+      const r = await attemptAlertRow(
+        handle.client,
+        { alert_id: enq.alert_id, payload: alert, attempt_count: 0, max_attempts: maxAttempts(deps.env ?? process.env) },
+        durableDeps
+      )
+      return { ...r.delivery, durable: { alert_id: enq.alert_id, row_status: r.status } } as unknown as AlertDeliveryResult
     } finally {
       handle?.release()
     }

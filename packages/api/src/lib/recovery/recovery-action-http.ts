@@ -25,6 +25,7 @@ import {
   EXPOSED_RECOVERY_ACTIONS,
   httpStatusForStepOutcome,
   proposeRecoveryAction,
+  type RecoveryStepDeps,
   type ExposedRecoveryAction,
   type RecoveryActionClient,
   type RecoveryStep,
@@ -58,6 +59,8 @@ export type RecoveryActionHttpDeps = {
   transaction?: RecoveryTransaction
   now?: () => string
   newAuditId?: () => string
+  /** Story 8.1 AC3: weryfikator PSP kroku propose (domyślnie Stripe TEST). */
+  stripeVerifier?: RecoveryStepDeps["stripeVerifier"]
 }
 
 /** Transakcja pod kontekstem RLS rynku: BEGIN … COMMIT na połączeniu z GUC tego rynku. */
@@ -196,7 +199,7 @@ export async function handleRecoveryStep(
     return
   }
   const scope = { instance_id: instanceId, market_id: market }
-  const stepDeps = { now: deps.now ?? (() => new Date().toISOString()), newAuditId: deps.newAuditId ?? (() => `rcv_${randomUUID()}`) }
+  const stepDeps = { now: deps.now ?? (() => new Date().toISOString()), newAuditId: deps.newAuditId ?? (() => `rcv_${randomUUID()}`), stripeVerifier: deps.stripeVerifier }
   const session = { operatorAuth: req.operatorAuth, marketContext: ctx, instanceId }
   try {
     const result: RecoveryStepResult = await (deps.transaction ?? defaultRecoveryTransaction)(req, scope, (client) =>

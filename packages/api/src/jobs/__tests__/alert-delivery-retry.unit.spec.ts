@@ -11,8 +11,10 @@ import type { AddressInfo } from "node:net"
 
 import {
   ALERT_CODE_DELIVERY_EXHAUSTED,
+  ALERT_CODE_DURABLE_RECORD_FAILED,
   ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
   ALERT_OUTCOME_DELIVERED,
+  enqueueAlert,
   alertKeyFromPayload,
   deliverAlertDurably,
   makeDurableDeliver,
@@ -20,11 +22,13 @@ import {
   type AlertStoreClient,
 } from "../../lib/alert-delivery-durable"
 import type { StructuredAlertPayload } from "../../lib/alert-emit"
+import { hookedAlertStoreResolver } from "../../lib/alert-delivery-store"
+import { marketContextStorage } from "../../lib/market-context"
 import { runAlertDeliveryRetryJob } from "../alert-delivery-retry"
 
 type Row = Record<string, any>
 
-function fakeStore(): AlertStoreClient & { rows: Map<string, Row>; log: string[] } {
+function fakeStore(failUpdate = false): AlertStoreClient & { rows: Map<string, Row>; log: string[] } {
   const rows = new Map<string, Row>()
   const log: string[] = []
   return {
@@ -47,7 +51,8 @@ function fakeStore(): AlertStoreClient & { rows: Map<string, Row>; log: string[]
       }
       if (sql.startsWith("UPDATE alert_delivery")) {
         const r = rows.get(String(v[0]))
-        if (!r || r.status !== "pending") return { rows: [] as T[], rowCount: 0 }
+        if (failUpdate) throw new Error("update_failed")
+        if (!r || r.status !== "pending" || r.attempt_count !== v[8]) return { rows: [] as T[], rowCount: 0 }
         Object.assign(r, { status: v[1], attempt_count: v[2], next_attempt_at: v[3], outcome_code: v[4], delivered_via: v[5], last_error: v[6] })
         r.attempts.push(...JSON.parse(String(v[7])))
         return { rows: [] as T[], rowCount: 1 }
@@ -155,17 +160,137 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
     expect(hits).toBe(1)
   })
 
-  it("brak magazynu = nazwany ALERT_DURABLE_STORE_UNAVAILABLE i wysyłka bezpośrednia; job bez magazynu = ERROR", async () => {
+  it("fix r1 fail-closed: brak magazynu = nazwany ALERT_DURABLE_STORE_UNAVAILABLE i BRAK wysyłki; job bez magazynu = ERROR", async () => {
     accept = true
+    hits = 0
     const emitted: StructuredAlertPayload[] = []
     const deliver = makeDurableDeliver(async () => null, (p) => alertKeyFromPayload("src", p), { emit: (p) => emitted.push(p) })
     const res = await deliver(ALERT, { env: envFor(3), emit: (p) => emitted.push(p) })
-    expect(res.status).toBe("delivered")
-    expect(emitted.map((e) => e.code)).toContain(ALERT_CODE_DURABLE_STORE_UNAVAILABLE)
+    expect(res).toEqual({ status: "failed", code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, attempts: [] })
+    expect(hits).toBe(0)
+    const named = emitted.find((e) => e.code === ALERT_CODE_DURABLE_STORE_UNAVAILABLE)
+    expect(named?.context).toMatchObject({ alert_code: ALERT.code, alert_context: ALERT.context })
+
+    // nieudany INSERT (np. odmowa hooka) też nie wysyła
+    const insertFails = makeDurableDeliver(
+      async () => ({ client: { query: async () => { throw new Error("GP_RLS_MARKET_CONTEXT_REQUIRED") } }, release: () => {} }),
+      (p) => alertKeyFromPayload("src", p),
+      { emit: () => {} }
+    )
+    expect((await insertFails(ALERT, { env: envFor(3), emit: () => {} })).status).toBe("failed")
+    expect(hits).toBe(0)
 
     const jobEmitted: StructuredAlertPayload[] = []
     const job = await runAlertDeliveryRetryJob({} as never, { resolveStore: async () => null, emit: (p) => jobEmitted.push(p) })
-    expect(job).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE })
+    expect(job).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "store_unresolved" })
     expect(jobEmitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE])
+  })
+
+  it("fix r1: zdeduplikowany alarm (wiersz delivered) wraca jako `deduplicated`, nie failed/ALERT_CHANNEL_ALL_FAILED", async () => {
+    accept = true
+    hits = 0
+    const store = fakeStore()
+    const env = envFor(3)
+    const now = () => new Date("2026-11-28T13:00:00.000Z")
+    const deliver = makeDurableDeliver(async () => ({ client: store, release: () => {} }), (p) => alertKeyFromPayload("src", p), { env, now, emit: () => {} })
+    const first = await deliver(ALERT, { env, emit: () => {} })
+    const second = await deliver(ALERT, { env, emit: () => {} })
+    expect(first.status).toBe("delivered")
+    expect(second).toMatchObject({ status: "deduplicated", row_status: "delivered", attempts: [] })
+    expect((second as { code?: string }).code).toBeUndefined()
+    expect(hits).toBe(1)
+  })
+
+  it("fix r1 wyścig producent–job: wiersz w trakcie pierwszej próby nie jest należny dla joba (dzierżawa)", async () => {
+    const store = fakeStore()
+    const env = { ...envFor(3), GP_ALERT_CLAIM_LEASE_MS: "300000" }
+    const t0 = new Date("2026-11-28T14:00:00.000Z")
+    let jobPickedDuringSend = -1
+    let sends = 0
+    const out = await deliverAlertDurably(store, KEY, ALERT, {
+      env,
+      now: () => t0,
+      emit: () => {},
+      deliver: async () => {
+        sends += 1
+        // job ponowień biegnie DOKŁADNIE w trakcie pierwszej próby (nawet 10 s później)
+        const r = await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 10_000), deliver: async () => { sends += 1; return { status: "delivered", delivered_via: "webhook", attempts: [] } } })
+        jobPickedDuringSend = r.picked
+        return { status: "delivered", delivered_via: "webhook", attempts: [{ channel: "webhook", ok: true }] }
+      },
+    })
+    expect(jobPickedDuringSend).toBe(0)
+    expect(sends).toBe(1)
+    expect(out).toMatchObject({ enqueued: true, status: "delivered" })
+    expect([...store.rows.values()][0].attempt_count).toBe(1)
+  })
+
+  it("fix r1: proces padł po INSERT — wiersz należny dla joba po upływie dzierżawy (nie zgubiony)", async () => {
+    const store = fakeStore()
+    const env = { ...envFor(3), GP_ALERT_CLAIM_LEASE_MS: "300000" }
+    const t0 = new Date("2026-11-28T15:00:00.000Z")
+    await enqueueAlert(store, KEY, ALERT, { env, now: () => t0 })
+    expect((await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 299_000), deliver: async () => ({ status: "delivered", delivered_via: "webhook", attempts: [] }) })).picked).toBe(0)
+    const r = await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 301_000), deliver: async () => ({ status: "delivered", delivered_via: "webhook", attempts: [] }) })
+    expect(r).toMatchObject({ picked: 1, delivered: 1 })
+  })
+
+  it("fix r1: błąd zapisu wyniku po udanej wysyłce = ALERT_DURABLE_RECORD_FAILED, bez drugiej wysyłki", async () => {
+    const store = fakeStore(true)
+    const emitted: StructuredAlertPayload[] = []
+    let sends = 0
+    const deliver = makeDurableDeliver(async () => ({ client: store, release: () => {} }), (p) => alertKeyFromPayload("src", p), {
+      now: () => new Date("2026-11-28T16:00:00.000Z"),
+      deliver: async () => {
+        sends += 1
+        return { status: "delivered", delivered_via: "webhook", attempts: [{ channel: "webhook", ok: true }] }
+      },
+    })
+    const res = await deliver(ALERT, { env: envFor(3), emit: (p) => emitted.push(p) })
+    expect(sends).toBe(1)
+    expect(res.status).toBe("delivered")
+    expect(emitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_RECORD_FAILED])
+  })
+
+  it("fix r1 AD-21: job pod hookiem — połączenie brane w kontekście rynku-kotwicy; bez deklaracji = nazwana odmowa", async () => {
+    const prev = process.env.GP_INSTANCE_ID
+    process.env.GP_INSTANCE_ID = "gp-test"
+    try {
+      const store = fakeStore()
+      const acquiredUnder: Array<string | undefined> = []
+      // atrapa hookowanego Knexa: acquire bez market_id = odmowa (jak rls-pool-hook.ts)
+      const container = {
+        resolve: (key: string) => {
+          if (key !== "__pg_connection__") throw new Error("not registered")
+          return {
+            client: {
+              acquireConnection: async () => {
+                const m = marketContextStorage.getStore()?.market_id
+                acquiredUnder.push(m)
+                if (!m) throw new Error("GP_RLS_MARKET_CONTEXT_REQUIRED")
+                return store
+              },
+              releaseConnection: async () => undefined,
+            },
+          }
+        },
+      }
+      const ok = await runAlertDeliveryRetryJob(container as never, { env: { GP_ALERT_DELIVERY_MARKETS: "bonbeauty,bongarden" }, emit: () => {} })
+      expect(ok).toMatchObject({ picked: 0 })
+      expect(acquiredUnder).toEqual(["bonbeauty"])
+
+      const emitted: StructuredAlertPayload[] = []
+      const denied = await runAlertDeliveryRetryJob(container as never, { env: {}, emit: (p) => emitted.push(p) })
+      expect(denied).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "market_context_denied:markets_not_declared" })
+      expect(emitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE])
+
+      // producent w kontekście rynku: resolver używa BIEŻĄCEGO rynku
+      const resolve = hookedAlertStoreResolver(container as never, { origin: { surface: "job", name: "t" }, env: {} })
+      await marketContextStorage.run({ market_id: "bongarden", instance_id: "gp-test" }, () => resolve())
+      expect(acquiredUnder.at(-1)).toBe("bongarden")
+    } finally {
+      if (prev === undefined) delete process.env.GP_INSTANCE_ID
+      else process.env.GP_INSTANCE_ID = prev
+    }
   })
 })

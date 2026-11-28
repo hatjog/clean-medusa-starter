@@ -6,6 +6,12 @@
  * próby jest zapisany na wierszu; wyczerpanie = `exhausted` z kodem
  * `EXHAUSTED:<kod kanału>` i ERROR `ALERT_DELIVERY_EXHAUSTED`. Brak magazynu =
  * nazwany ERROR, nie cisza.
+ *
+ * Fix r1: połączenie jest brane pod hookiem RLS w JAWNYM kontekście systemowym
+ * rynku-kotwicy (`GP_ALERT_DELIVERY_MARKETS`, a bez niej
+ * `COMPENSATION_FAILURE_RECOVERY_ALARM_MARKETS`) — wcześniej job wołał
+ * `acquireFreshPgConnection` bez rynku, hook odrzucał acquire i wiersze `pending`
+ * zostawały bez ponowień. Brak deklaracji = nazwany ERROR z powodem odmowy.
  */
 import type { MedusaContainer } from "@medusajs/framework/types"
 
@@ -17,27 +23,41 @@ import {
   type DurableDeps,
   type DurableStoreResolver,
 } from "../lib/alert-delivery-durable"
-import { acquireFreshPgConnection } from "../lib/payment/stripe-payment-intent-transport"
+import { hookedAlertStoreResolver, parseMarkets } from "../lib/alert-delivery-store"
+import { SystemMarketContextError } from "../lib/system-market-context"
 
 export const SCHEDULE_NAME = "alert-delivery-retry" as const
 export const SCHEDULE_CRON = "* * * * *" as const
+export const FALLBACK_MARKETS_ENV_VAR = "COMPENSATION_FAILURE_RECOVERY_ALARM_MARKETS" as const
 
 export async function runAlertDeliveryRetryJob(
   container: MedusaContainer,
   deps: DurableDeps & { resolveStore?: DurableStoreResolver } = {}
-): Promise<AlertRetryRunResult | { failed: true; code: typeof ALERT_CODE_DURABLE_STORE_UNAVAILABLE }> {
+): Promise<
+  AlertRetryRunResult | { failed: true; code: typeof ALERT_CODE_DURABLE_STORE_UNAVAILABLE; reason?: string }
+> {
   const emit = deps.emit ?? emitStructuredAlert
+  const env = deps.env ?? process.env
   const resolve =
-    deps.resolveStore ?? (() => acquireFreshPgConnection(container as unknown as { resolve: (key: string) => unknown }))
-  const handle = await resolve().catch(() => null)
+    deps.resolveStore ??
+    hookedAlertStoreResolver(container, {
+      origin: { surface: "job", name: SCHEDULE_NAME },
+      env,
+      fallbackMarkets: parseMarkets(env[FALLBACK_MARKETS_ENV_VAR]),
+    })
+  let reason = "store_unresolved"
+  const handle = await resolve().catch((err: unknown) => {
+    reason = err instanceof SystemMarketContextError ? `market_context_denied:${err.reason}` : "store_acquire_failed"
+    return null
+  })
   if (!handle) {
     emit({
       severity: "ERROR",
       code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
-      message: "Job ponowien alarmow bez magazynu alert_delivery — wiersze pending nieobsluzone",
-      context: { job: SCHEDULE_NAME },
+      message: `Job ponowien alarmow bez magazynu alert_delivery (${reason}) — wiersze pending nieobsluzone`,
+      context: { job: SCHEDULE_NAME, reason },
     })
-    return { failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE }
+    return { failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason }
   }
   try {
     return await runAlertDeliveryRetry(handle.client, { ...deps, emit })

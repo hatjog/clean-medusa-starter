@@ -76,8 +76,11 @@ describeOrNotRun("Story 8.1 — trwały wiersz alarmu (PG)", () => {
     procA = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 })
     procB = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 })
     const db = await procA.query<{ name: string }>("SELECT current_database() AS name")
-    if (!/_test$/.test(db.rows[0]?.name ?? "")) {
-      throw new Error(`Story 8.1 PG: odmowa startu na bazie ${db.rows[0]?.name} (wymagana *_test)`)
+    // fix r1 (LOW): suita robi DROP/CREATE `alert_delivery` — wyłącznie na bazie profilu PG
+    // (`*_pg_test`) albo bazie story (`gp_story_*_test`), nigdy na bazie żywego stacka
+    // (`gp_mercur_test`), gdzie tabela należy do działającego backendu.
+    if (!/(_pg_test|^gp_story_[a-z0-9_]+_test)$/.test(db.rows[0]?.name ?? "")) {
+      throw new Error(`Story 8.1 PG: odmowa startu na bazie ${db.rows[0]?.name} (wymagana *_pg_test albo gp_story_*_test)`)
     }
     for (const sql of await collectSql("down")) await procA.query(sql)
     for (const sql of await collectSql("up")) await procA.query(sql)
@@ -165,5 +168,41 @@ describeOrNotRun("Story 8.1 — trwały wiersz alarmu (PG)", () => {
     await expect(
       procB.query(`UPDATE ${ALERT_DELIVERY_TABLE} SET status = 'exhausted', outcome_code = NULL`)
     ).rejects.toMatchObject({ code: "23514" })
+  })
+
+  it("fix r1 wyścig producent–job na PG: wiersz w trakcie pierwszej próby nie jest należny (dzierżawa), jedna wysyłka", async () => {
+    await procA.query(`TRUNCATE ${ALERT_DELIVERY_TABLE}`)
+    let sends = 0
+    let pickedDuringSend = -1
+    const outcome = await deliverAlertDurably(a, KEY, ALERT, {
+      now: NOW,
+      deliver: async () => {
+        sends += 1
+        const pool = await procB.connect()
+        try {
+          const r = await runAlertDeliveryRetry(
+            { query: (t, v) => pool.query(t, v as unknown[]) as never },
+            { now: () => new Date(NOW().getTime() + 10_000), deliver: async () => { sends += 1; return delivered }, emit: () => {} }
+          )
+          pickedDuringSend = r.picked
+        } finally {
+          pool.release()
+        }
+        return delivered
+      },
+    })
+    expect(pickedDuringSend).toBe(0)
+    expect(sends).toBe(1)
+    expect(outcome).toMatchObject({ enqueued: true, status: "delivered" })
+    const row = (await procB.query(`SELECT status, attempt_count FROM ${ALERT_DELIVERY_TABLE}`)).rows[0]
+    expect(row).toEqual({ status: "delivered", attempt_count: 1 })
+  })
+
+  it("fix r1 na PG: zdeduplikowany alarm z wierszem delivered wraca jako `deduplicated`, nie failed", async () => {
+    await procA.query(`TRUNCATE ${ALERT_DELIVERY_TABLE}`)
+    const keyOf = (p: StructuredAlertPayload) => alertKeyFromPayload(SOURCE, p)
+    const d = makeDurableDeliver(async () => ({ client: a, release: () => {} }), keyOf, { now: NOW, deliver: async () => delivered, emit: () => {} })
+    expect((await d(ALERT)).status).toBe("delivered")
+    expect(await d(ALERT)).toMatchObject({ status: "deduplicated", row_status: "delivered" })
   })
 })

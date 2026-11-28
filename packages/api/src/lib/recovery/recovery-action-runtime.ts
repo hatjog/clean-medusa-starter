@@ -51,6 +51,7 @@ import {
 } from "./recovery-domain-adapters"
 import type { OperatorAuthContext } from "../../middlewares/with-operator-auth"
 import type { AdminMarketContextResult } from "../admin-market-context"
+import { referenceKind, verifyStripeReference, type StripeVerifierResult } from "./recovery-stripe-verifier"
 
 export type RecoveryActionClient = {
   query: <T = Record<string, unknown>>(
@@ -448,6 +449,13 @@ export type RecoveryStepResult = {
    * stanem kolumny wiersza (np. `dlq_pending_retry`), nie `partial_effect`.
    */
   pending_partial_effect?: true
+  /**
+   * Story 8.1 AC3 (fix r1, DW-15-348): wynik odpytania Stripe TEST dla evidence
+   * `refund_confirmed`/`funds_recovered` z referencją `re_…`/`pi_…` (tylko `propose`).
+   * `FAIL` odmawia propozycji; `NEEDS-LIVE-RUN` (brak klucza TEST — sonda Z-1)
+   * jest jawnie w odpowiedzi, nie cichym PASS.
+   */
+  stripe_verification?: StripeVerifierResult
 }
 
 export type RecoveryStepDeps = {
@@ -455,6 +463,15 @@ export type RecoveryStepDeps = {
   newAuditId: () => string
   /** Domyślnie rejestr aktywny modułu (`recovery-domain-adapters.ts`). */
   domainAdapters?: RecoveryDomainAdapterRegistry
+  /** Story 8.1 AC3: weryfikator PSP (domyślnie `verifyStripeReference`, Stripe TEST). */
+  stripeVerifier?: (reference: string) => Promise<StripeVerifierResult>
+}
+
+/** Rodzaje evidence, których referencja jest faktem PSP (Stripe) — weryfikowane odpytaniem. */
+export const STRIPE_VERIFIED_EVIDENCE_KINDS: readonly ResolutionEvidence["kind"][] = ["refund_confirmed", "funds_recovered"]
+
+export function needsStripeVerification(evidence: { kind: ResolutionEvidence["kind"]; reference: string }): boolean {
+  return STRIPE_VERIFIED_EVIDENCE_KINDS.includes(evidence.kind) && referenceKind(evidence.reference) !== null
 }
 
 function deriveActor(session: RecoveryStepSession): SessionActor {
@@ -626,6 +643,15 @@ export async function proposeRecoveryAction(
     }
   }
 
+  // Story 8.1 AC3 (fix r1): call-site produkcyjny weryfikatora Stripe TEST — po powiązaniu
+  // z wierszem, przed claimem propozycji. Wynik idzie do odpowiedzi i audytu kroku.
+  let stripeVerification: StripeVerifierResult | undefined
+  if (outcome === "proposed" && evidence && needsStripeVerification(evidence)) {
+    stripeVerification = await (deps.stripeVerifier ?? ((ref: string) => verifyStripeReference(ref)))(evidence.reference)
+    if (stripeVerification.verdict === "FAIL") outcome = "refused_invalid_transition"
+  }
+  const sv = stripeVerification ? { stripe_verification: stripeVerification } : {}
+
   if (outcome === "proposed") {
     await lockStepKey(client, scope, key)
     const prior = await readClaimed(client, scope, key)
@@ -640,8 +666,11 @@ export async function proposeRecoveryAction(
     }
   }
   const auditId = deps.newAuditId()
-  await insertStepAudit(client, stepRow(auditId, outcome, outcome === "proposed", pending ? { partial_effect_audit_id: pending.audit_id } : {}))
-  return { ...base, outcome, audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
+  await insertStepAudit(
+    client,
+    stepRow(auditId, outcome, outcome === "proposed", { ...(pending ? { partial_effect_audit_id: pending.audit_id } : {}), ...sv })
+  )
+  return { ...base, outcome, audit_id: auditId, record: snapshotOf(record), domain_effects: 0, ...sv }
 
   function stepRow(auditId: string, stepOutcome: string, claimed: boolean, extra: Record<string, unknown> = {}): StepAuditInput {
     return {

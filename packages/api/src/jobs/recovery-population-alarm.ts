@@ -26,7 +26,7 @@ import {
 } from "../lib/alert-channel"
 import { emitStructuredAlert, type StructuredAlertPayload } from "../lib/alert-emit"
 import { alertKeyFromPayload, makeDurableDeliver } from "../lib/alert-delivery-durable"
-import { acquireFreshPgConnection } from "../lib/payment/stripe-payment-intent-transport"
+import { hookedAlertStoreResolver } from "../lib/alert-delivery-store"
 import { marketContextStorage } from "../lib/market-context"
 import { queryUnderMarketContext } from "../lib/payment/stripe-payment-intent-transport"
 import type { TraceQueryClient } from "../lib/recovery/deferred-issuance-trace"
@@ -108,7 +108,8 @@ export async function runRecoveryPopulationAlarm(
   const deliver =
     deps.deliver ??
     makeDurableDeliver(
-      () => acquireFreshPgConnection(container as unknown as { resolve: (key: string) => unknown }),
+      // fix r1: połączenie pod hookiem RLS — w kontekście rynku albo rynku-kotwicy (alarm przebiegu).
+      hookedAlertStoreResolver(container, { origin: ALARM_ORIGIN, env: deps.env, fallbackMarkets: readDeclaredMarkets(deps.env ?? process.env) }),
       (payload) => alertKeyFromPayload(SCHEDULE_NAME, payload)
     )
   const env = deps.env ?? process.env
