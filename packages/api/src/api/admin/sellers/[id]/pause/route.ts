@@ -210,7 +210,31 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     redis = undefined // pub/sub fan-out will degrade gracefully (logged + Sentry breadcrumb).
   }
 
-  const client = await pool.connect()
+  // v1.17.0 Story 4.1 fix (S1-R5 MEDIUM): pula PG_CONNECTION jest łatana hookiem
+  // RLS, a matcher `/admin/sellers/*` nie niesie kontekstu rynku — `connect()`
+  // dostaje wtedy odmowę hooka (`RlsMarketContextRequiredError`). Odmowa wychodzi
+  // jako NAZWANY błąd (kod + przyczyna), a nie nieobsłużony wyjątek handlera.
+  // Brak kontekstu operatorskiego dla tej trasy: DW (story 4.1, File List).
+  let client: PgClient
+  try {
+    client = await pool.connect()
+  } catch (err) {
+    const reason =
+      (err as { error_code?: unknown })?.error_code ??
+      (err as Error)?.name ??
+      "unknown"
+    logger.error?.("seller.pause PG_CONNECTION acquire failed", {
+      sellerId,
+      route: "POST /admin/sellers/:id/pause",
+      reason,
+    })
+    res.status(500).json({
+      code: "PG_POOL_UNAVAILABLE",
+      reason,
+      message: "pg connection unavailable for admin seller pause (market context required)",
+    })
+    return
+  }
   const auditId = randomUUID()
   let prevStatus: string | undefined
   let t1DbCommit: Date | undefined

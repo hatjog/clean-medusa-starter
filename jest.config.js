@@ -243,6 +243,13 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-4-partial-line-failure-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-4-1-pg-connection-factories-pg") {
+  // v1.17.0 Story 4.1 (AD-81, AC3/AC4) — fabryki toru pieniądza, sweeper wygaśnięcia
+  // i entitlement-auto-redeem przez PG_CONNECTION z ZAINSTALOWANYM hookiem RLS na
+  // realnym PG. DATABASE_URL musi wskazywac baze `*_test`.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-4-1-pg-connection-factories-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-8-7-rls-hook-pg") {
   // v1.16.0 Story 8.7 (DW-15-370, DW-15-374) — hook RLS na realnym PG: wyczerpanie
   // puli przy odmowach acquire i powierzchnie asynchroniczne z ZAINSTALOWANYM hookiem.

@@ -388,6 +388,27 @@ describe("POST /admin/sellers/:id/pause — override capability gate (AC1-AC5)",
     expect(runtimeContext.override_reason).toBeUndefined()
   })
 
+  it("v1.17.0 4.1 fix: odmowa hooka RLS przy connect() = nazwany 500 PG_POOL_UNAVAILABLE z przyczyną, nie nieobsłużony wyjątek", async () => {
+    const { POST } = await import("../route.js")
+    const req = makeReq({ body: { reason: "routine suspension for policy breach" } })
+    const denial = Object.assign(new Error("RLS market context required: missing_market_context"), {
+      name: "RlsMarketContextRequiredError",
+      error_code: "GP_RLS_MARKET_CONTEXT_REQUIRED",
+    })
+    const scope = req.scope as { resolve: (k: string) => unknown }
+    const orig = scope.resolve
+    scope.resolve = (key: string) =>
+      key === "__pg_connection__" ? { connect: async () => { throw denial } } : orig(key)
+    const res = makeRes()
+
+    await expect(POST(req as never, res as never)).resolves.toBeUndefined()
+
+    expect(res.statusCode).toBe(500)
+    expect(res.body).toEqual(
+      expect.objectContaining({ code: "PG_POOL_UNAVAILABLE", reason: "GP_RLS_MARKET_CONTEXT_REQUIRED" })
+    )
+  })
+
   it("AC5 regression: override=true with exactly 10-char reason passes validation gate", async () => {
     const { POST } = await import("../route.js")
     // Exactly 10 chars (boundary — must pass).
