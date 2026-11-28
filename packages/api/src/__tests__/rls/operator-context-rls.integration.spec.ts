@@ -40,24 +40,68 @@ const TABLE = `${SCHEMA}.operator_carrier`
 const INSTANCE = "gp_test"
 
 /**
- * Named, pre-existing exceptions of KU-78.5 (global promotions, Story 10-5 /
- * 007 `gp_create_market_isolation_policy(..., allow_global => true)`); tracked
- * in deferred-work (DW of Story 3.2). Anything else with IS NULL = FAIL.
+ * Named, pre-existing exception of KU-78.5 (global promotions, Story 10-5 /
+ * 007 `gp_create_market_isolation_policy(..., allow_global => true)`), tracked
+ * as DW-15-477 pending the PO decision. Fix S1-R5: the exception is NOT the
+ * whole table — it is exactly ONE policy (`public.promotion.market_isolation`)
+ * and exactly ONE `metadata->'gp'->>'market_id' IS NULL` term in each of
+ * USING / WITH CHECK. Any other IS NULL on promotion (another policy, a second
+ * term, a different column) is a violation.
  */
-export const KU_78_5_NAMED_EXCEPTIONS = Object.freeze(["public.promotion"])
+export const KU_78_5_NAMED_EXCEPTIONS = Object.freeze(["public.promotion.market_isolation"])
+const GLOBAL_PROMOTION_FALLBACK =
+  /\(*\s*metadata\s*->\s*'gp'(?:::text)?\s*\)*\s*->>\s*'market_id'(?:::text)?\s*\)*\s+IS\s+NULL\b/i
 
 type PolicyRow = { schemaname: string; tablename: string; policyname: string; qual: string | null; with_check: string | null }
+
+const IS_NULL = /\bIS\s+NULL\b/i
+
+function exprViolates(expr: string | null, excepted: boolean): boolean {
+  if (!expr) return false
+  if (!excepted) return IS_NULL.test(expr)
+  const hits = expr.match(new RegExp(GLOBAL_PROMOTION_FALLBACK.source, "gi")) ?? []
+  if (hits.length > 1) return true
+  return IS_NULL.test(expr.replace(GLOBAL_PROMOTION_FALLBACK, ""))
+}
+
+export function classifyIsNullFallback(rows: PolicyRow[]): string[] {
+  return rows
+    .filter((r) => {
+      const excepted = KU_78_5_NAMED_EXCEPTIONS.includes(`${r.schemaname}.${r.tablename}.${r.policyname}`)
+      return exprViolates(r.qual, excepted) || exprViolates(r.with_check, excepted)
+    })
+    .map((r) => `${r.schemaname}.${r.tablename}`)
+    .sort()
+}
 
 export async function scanMarketIsolationIsNullFallback(db: Knex): Promise<string[]> {
   const res = await db.raw<{ rows: PolicyRow[] }>(
     "SELECT schemaname, tablename, policyname, qual, with_check FROM pg_policies WHERE policyname ILIKE '%market_isolation%'"
   )
-  return res.rows
-    .filter((r) => /\bIS\s+NULL\b/i.test(`${r.qual ?? ""} ${r.with_check ?? ""}`))
-    .map((r) => `${r.schemaname}.${r.tablename}`)
-    .filter((t) => !KU_78_5_NAMED_EXCEPTIONS.includes(t))
-    .sort()
+  return classifyIsNullFallback(res.rows)
 }
+
+const PROMO_QUAL =
+  "((((metadata -> 'gp'::text) ->> 'market_id'::text) = current_setting('app.gp_market_id'::text, true)) OR (((metadata -> 'gp'::text) ->> 'market_id'::text) IS NULL))"
+const promo = (o: Partial<PolicyRow>): PolicyRow => ({
+  schemaname: "public", tablename: "promotion", policyname: "market_isolation", qual: PROMO_QUAL, with_check: PROMO_QUAL, ...o,
+})
+
+describe("Story 3.2 AC4 KU-78.5 — wyjątek public.promotion jest wąski (bez bazy)", () => {
+  it("dokładnie znana polityka globalnych promocji = brak naruszenia", () => {
+    expect(classifyIsNullFallback([promo({})])).toEqual([])
+  })
+  it("inna polityka na promotion z IS NULL = naruszenie", () => {
+    expect(classifyIsNullFallback([promo({ policyname: "market_isolation_extra" })])).toEqual(["public.promotion"])
+  })
+  it("drugi człon IS NULL w znanej polityce = naruszenie", () => {
+    expect(classifyIsNullFallback([promo({ qual: `${PROMO_QUAL} OR (market_id IS NULL)` })])).toEqual(["public.promotion"])
+    expect(classifyIsNullFallback([promo({ with_check: `${PROMO_QUAL} OR ${PROMO_QUAL}` })])).toEqual(["public.promotion"])
+  })
+  it("IS NULL na innej kolumnie w znanej polityce = naruszenie", () => {
+    expect(classifyIsNullFallback([promo({ with_check: "(instance_id IS NULL)" })])).toEqual(["public.promotion"])
+  })
+})
 
 async function verifiedOperatorAuth(actorId: string): Promise<OperatorAuthContext> {
   const req: Record<string, unknown> = { auth_context: { actor_id: actorId, actor_type: "user" }, scope: { resolve: () => ({}) } }
@@ -68,7 +112,12 @@ async function verifiedOperatorAuth(actorId: string): Promise<OperatorAuthContex
 maybe("Story 3.2 — kontekst operatorski pod FORCE RLS (PG *_test)", () => {
   let admin: Knex
   let hooked: Knex
-  const probe: Record<string, unknown> = { story: "3.2", database: DATABASE_URL.replace(/^.*\//, "") }
+  const probe: Record<string, unknown> = {
+    story: "3.2",
+    database: DATABASE_URL.replace(/^.*\//, "").replace(/\?.*$/, ""),
+    // fix S1-R5: nonce set by the harness member operator-read-live — pins the probe to its live run
+    run_nonce: process.env.GP_OPERATOR_READ_PROBE_NONCE ?? null,
+  }
 
   beforeAll(async () => {
     admin = knexFactory({ client: "pg", connection: DATABASE_URL, pool: { min: 0, max: 2 } })
