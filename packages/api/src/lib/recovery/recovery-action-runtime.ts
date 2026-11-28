@@ -661,6 +661,23 @@ export async function proposeRecoveryAction(
     }
   }
 
+  // Fix r4 (codex F5): przyjęta propozycja (zajęty claim) jest odczytywana POD blokadą klucza
+  // PRZED odpytaniem Stripe — powtórka oddaje zapisany wynik i nie zależy od bieżącej dostępności PSP.
+  if (outcome === "proposed") {
+    await lockStepKey(client, scope, key)
+    const prior = await readClaimed(client, scope, key)
+    if (prior) {
+      const auditId = deps.newAuditId()
+      if (!sameEvidence(prior.resolution_evidence, evidence)) {
+        await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
+        return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
+      }
+      const replaySv = storedStripeVerification(prior)
+      await insertStepAudit(client, stepRow(auditId, "replayed", false, { ...replaySv }))
+      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...replaySv }
+    }
+  }
+
   // Story 8.1 AC3 (fix r1): call-site produkcyjny weryfikatora Stripe TEST — po powiązaniu
   // z wierszem, przed claimem propozycji. Wynik idzie do odpowiedzi i audytu kroku.
   let stripeVerification: StripeVerifierResult | StripeVerificationNotApplicable | undefined
@@ -679,22 +696,6 @@ export async function proposeRecoveryAction(
   }
   const sv = stripeVerification ? { stripe_verification: stripeVerification } : {}
 
-  if (outcome === "proposed") {
-    await lockStepKey(client, scope, key)
-    const prior = await readClaimed(client, scope, key)
-    if (prior) {
-      const auditId = deps.newAuditId()
-      if (!sameEvidence(prior.resolution_evidence, evidence)) {
-        await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
-        return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
-      }
-      // Fix r2/r3: replay oddaje wynik Stripe zapisany przy propozycji (powtórka nie może
-      // zmienić werdyktu przyjętej propozycji); bieżący wynik tylko, gdy zapisu brak.
-      const replaySv = { ...sv, ...storedStripeVerification(prior) }
-      await insertStepAudit(client, stepRow(auditId, "replayed", false, { ...replaySv }))
-      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...replaySv }
-    }
-  }
   const auditId = deps.newAuditId()
   await insertStepAudit(
     client,

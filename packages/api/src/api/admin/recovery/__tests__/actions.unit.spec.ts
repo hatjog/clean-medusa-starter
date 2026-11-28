@@ -309,7 +309,9 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
     })
 
     it("fix r2: powtórka propozycji (replayed, 200) zachowuje stripe_verification w odpowiedzi i audycie", async () => {
-      const { r, inserted } = await propose("refunded", { priorPropose: true })
+      // fix r4: propozycja zapisuje wynik w audycie kroku — replay oddaje TEN zapis
+      const stored = { verdict: "PASS", reference: "pi_1", kind: "payment_intent", refunds: [{ id: "re_1" }] }
+      const { r, inserted } = await propose("refunded", { priorPropose: true, priorAudit: { stripe_verification: stored } })
       expect(r.statusCode).toBe(200)
       expect(r.body.outcome).toBe("replayed")
       expect(r.body.stripe_verification).toMatchObject({ verdict: "PASS", refunds: [{ id: "re_1" }] })
@@ -330,6 +332,15 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
       const stored = { verdict: "PASS", reference: "pi_1", kind: "payment_intent", refunds: [{ id: "re_stored" }] }
       const { r } = await propose("refunded", { priorPropose: true, priorAudit: { stripe_verification: stored } })
       expect(r.body.outcome).toBe("replayed")
+      expect(r.body.stripe_verification).toEqual(stored)
+    })
+
+    it("fix r4 (codex F5): replay przed approve NIE odpytuje Stripe — awaria PSP nie zmienia zapisanego PASS", async () => {
+      const stored = { verdict: "PASS", reference: "pi_1", kind: "payment_intent", refunds: [{ id: "re_stored" }] }
+      const { r, asked } = await propose("psp_down", { priorPropose: true, priorAudit: { stripe_verification: stored } })
+      expect(r.statusCode).toBe(200)
+      expect(r.body.outcome).toBe("replayed")
+      expect(asked).toEqual([])
       expect(r.body.stripe_verification).toEqual(stored)
     })
 
