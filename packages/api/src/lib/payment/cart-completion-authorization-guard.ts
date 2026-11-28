@@ -3,11 +3,10 @@
  * (FR-6c, NFR-3, AD-22; AC4 pozycja 4 — EC-43).
  *
  * ── Co to zamyka ──────────────────────────────────────────────────────────
- * `authorizePaymentSessionStep` z `@medusajs/core-flows` ma DWA defekty
- * potwierdzone odczytem zainstalowanego pakietu (`dist/payment/steps/
- * authorize-payment-session.js`): jego funkcja kompensująca (a) wychodzi
- * WCZEŚNIE przy `REQUIRES_MORE`, nie anulując niczego, oraz (b) połyka błąd
- * `cancelPayment` do loga. Gdy `completeCartWithSplitOrdersWorkflow` pada po
+ * `authorizePaymentSessionStep` z `@medusajs/core-flows@2.14.2` połyka błąd
+ * `cancelPayment` do loga. Wczesny return przy `REQUIRES_MORE` jest martwy
+ * na realnej ścieżce: invoke rzuca przed StepResponse (analiza 8.3 / R-2).
+ * Gdy `completeCartWithSplitOrdersWorkflow` pada po
  * autoryzacji, saga kasuje zamówienia, a OBCIĄŻENIE ZOSTAJE — to jest
  * udokumentowane źródło orphaned charge z v1.11.0, jedynego zdarzenia w tym
  * repo, w którym klientka realnie straciła pieniądze.
@@ -111,8 +110,17 @@ export async function reportUnreversedAuthorizations(input: {
   cartId: string
   marketId: string | null
   failureDetail: string
+  /** Oddaje uchwyt sondy przed niezależnym writerem; także po błędzie SELECT.
+   * Wołający przekazujący callback nie może potem korzystać z input.client.
+   */
+  releaseProbeConnection?: () => void
 }): Promise<{ detected: number; persisted: boolean }> {
-  const rows = await findUnreversedAuthorizations(input.client, input.cartId)
+  let rows: UnreversedAuthorizationRow[]
+  try {
+    rows = await findUnreversedAuthorizations(input.client, input.cartId)
+  } finally {
+    input.releaseProbeConnection?.()
+  }
   if (rows.length === 0) {
     return { detected: 0, persisted: true }
   }
@@ -145,7 +153,8 @@ export async function reportUnreversedAuthorizations(input: {
 
   const reported = await reportCompensationFailure(
     input.scope,
-    input.client,
+    // Zwolniony uchwyt sondy nie jest już dopuszczalnym fallbackiem writera.
+    input.releaseProbeConnection ? null : input.client,
     records
   )
   return { detected: rows.length, persisted: reported.persisted }

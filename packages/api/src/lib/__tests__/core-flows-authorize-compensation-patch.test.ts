@@ -5,8 +5,9 @@
  * The test reads the INSTALLED `dist/payment/steps/authorize-payment-session.js`,
  * applies `patches/@medusajs__core-flows@2.14.2.patch` to a temporary copy with
  * `patch -p1` (when node_modules is not patched yet) and executes the real
- * compensation function with a fake container. Mutants of ADR-270 (early return
- * on REQUIRES_MORE, swallowed cancelPayment error) must be detected.
+ * compensation function with a fake container. REQUIRES_MORE inputs below
+ * are synthetic patch-shape controls, NOT outputs of the production invoke
+ * (which throws before StepResponse). AC1 product evidence is deferred by R-2.
  *
  * Env `GP_CORE_FLOWS_PATCH_MUTANT=early-return|swallow` substitutes the mutant
  * for the patched source — the run MUST be red (evidence red runs, AC1/AC2).
@@ -106,7 +107,7 @@ describe("Story 8.3 — łatka core-flows: kompensacja authorizePaymentSessionSt
   const { original, patched } = patchedSource()
   const underTest = mutate(patched, MUTANT)
 
-  it("AC1: REQUIRES_MORE ⇒ kompensacja woła cancelPayment (brak wczesnego return)", async () => {
+  it("syntetyczny REQUIRES_MORE ⇒ kompensacja woła cancelPayment (kontrola łatki, nie dowód AC1)", async () => {
     const h = harness()
     const compensate = loadCompensation(underTest)
     await compensate(
@@ -129,11 +130,24 @@ describe("Story 8.3 — łatka core-flows: kompensacja authorizePaymentSessionSt
     const h = harness({ cancelError: new Error("provider_cancel_failed") })
     await expect(
       loadCompensation(underTest)(
-        { id: "pay_err", payment_session: { status: h.utils.PaymentSessionStatus.REQUIRES_MORE } },
+        { id: "pay_err" },
         { container: h.container }
       )
     ).rejects.toThrow("provider_cancel_failed")
     expect(h.logged.join("\n")).toContain("Error was thrown trying to cancel payment - pay_err")
+  })
+
+  it.each([
+    "dist/payment/workflows/process-payment.js",
+    "dist/order/workflows/mark-payment-collection-as-paid.js",
+  ])("R-6: konsument %s używa wspólnego kroku; błąd kompensacji propaguje się także bez wrappera HTTP", async (consumer) => {
+    const packageRoot = path.resolve(path.dirname(installedStepPath()), "../../..")
+    expect(fs.readFileSync(path.join(packageRoot, consumer), "utf8")).toMatch(/authorizePaymentSessionStep\)\(/)
+    const h = harness({ cancelError: new Error("consumer_cancel_failed") })
+    // Rzeczywisty kształt outputu po AUTHORIZED: payment bez payment_session.
+    await expect(loadCompensation(underTest)({ id: "pay_consumer" }, { container: h.container }))
+      .rejects.toThrow("consumer_cancel_failed")
+    expect(h.cancelled).toEqual(["pay_consumer"])
   })
 
   it("brak płatności ⇒ kompensacja bez wywołania (zachowanie rdzenia)", async () => {

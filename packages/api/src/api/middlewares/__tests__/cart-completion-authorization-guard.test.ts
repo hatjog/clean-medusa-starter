@@ -36,16 +36,21 @@ function makeHarness(options: {
   unreversed: Array<Record<string, unknown>>
   /** Sterownik Knexa niedostępny ⇒ guard nie ma czym sprawdzić. */
   noPg?: boolean
+  poolMax?: number
+  probeError?: boolean
+  failAcquire?: number
 }) {
   const registry: RegistryRow[] = []
   const alertRows: RegistryRow[] = []
   const alertUpdates: RegistryRow[] = []
   const errors: string[] = []
+  const pool = { active: 0, peak: 0, acquired: 0, released: 0, rejected: 0 }
 
   const client = {
     query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
       if (/FROM cart_payment_collection/i.test(sql)) {
         expect(values[0]).toBe(CART_ID)
+        if (options.probeError) throw new Error("probe_query_failed")
         return { rows: options.unreversed, rowCount: options.unreversed.length }
       }
       if (/INSERT INTO money_path_compensation_failure/i.test(sql)) {
@@ -87,7 +92,30 @@ function makeHarness(options: {
         if (options.noPg) {
           throw new Error("unresolved __pg_pool__")
         }
-        return { connect: async () => ({ ...client, release: () => {} }) }
+        return { connect: async () => {
+          // Ograniczona pula: zagnieżdżone acquire odtwarza timeout od razu.
+          // Każdy lease ma osobny uchwyt; zapytania po release są błędem.
+          if (pool.active >= (options.poolMax ?? Infinity) || pool.acquired + pool.rejected + 1 === options.failAcquire) {
+            pool.rejected += 1
+            throw new Error("pool_acquire_timeout")
+          }
+          pool.active += 1
+          pool.acquired += 1
+          pool.peak = Math.max(pool.peak, pool.active)
+          let released = false
+          return {
+            query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
+              if (released) throw new Error("query_after_release")
+              return client.query(sql, values)
+            },
+            release: () => {
+              if (released) throw new Error("double_release")
+              released = true
+              pool.active -= 1
+              pool.released += 1
+            },
+          }
+        } }
       }
       throw new Error(`unresolved ${key}`)
     },
@@ -100,7 +128,7 @@ function makeHarness(options: {
 
   const req = { params: { id: CART_ID }, scope }
 
-  return { req, res, registry, alertRows, alertUpdates, errors }
+  return { req, res, registry, alertRows, alertUpdates, errors, pool }
 }
 
 /** Odczekuje na mikro-zadania guardu odpalonego z `res.on("finish")`. */
@@ -314,6 +342,55 @@ describe("Story 8.3 AC2 — porażka kompensacji: wiersz rejestru + wiersz alarm
     expect(h.alertUpdates).toEqual([
       expect.objectContaining({ alert_id: h.alertRows[0].alert_id, status: "delivered", attempt_count: 1, delivered_via: "webhook" }),
     ])
+  })
+
+  it.each([false, true])("pula max=1: sonda zwalnia uchwyt przed writerem i alarmem (błąd sondy=%s)", async (probeError) => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: UNREVERSED, poolMax: 1, probeError })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+
+    expect(h.registry).toHaveLength(probeError ? 0 : 1)
+    expect(h.alertRows).toHaveLength(1)
+    expect(delivered).toHaveLength(1)
+    expect(h.alertUpdates[0]).toEqual(expect.objectContaining({ status: "delivered" }))
+    const context = delivered[0].context as Record<string, unknown>
+    expect(context.failure_code).toBe(probeError ? "unreversed_authorization_probe_failed" : "unreversed_authorization")
+    expect(context.registry_persisted).toBe(!probeError)
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: probeError ? 2 : 3, released: probeError ? 2 : 3, rejected: 0 })
+  })
+
+  it("pula max=1: brak obciążenia zwalnia sondę bez writera i alarmu", async () => {
+    const h = makeHarness({ unreversed: [], poolMax: 1 })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(400)
+    h.res.emit("finish")
+    await settle()
+    expect(h.registry).toHaveLength(0)
+    expect(h.alertRows).toHaveLength(0)
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: 1, released: 1, rejected: 0 })
+  })
+
+  it("pula max=1: awaria writera po sondzie nie używa zwolnionego klienta i nie ucisza alarmu", async () => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: UNREVERSED, poolMax: 1, failAcquire: 2 })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+    expect(h.registry).toHaveLength(0)
+    expect(h.alertRows).toHaveLength(1)
+    expect(delivered).toHaveLength(1)
+    expect((delivered[0].context as Record<string, unknown>).registry_persisted).toBe(false)
+    expect(getRingBuffer()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ context: expect.objectContaining({
+        registry_error: expect.stringContaining("compensation_registry_writer_unavailable"),
+        registry_writer_origin: null,
+      }) }),
+    ]))
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: 2, released: 2, rejected: 1 })
   })
 
   it("brak skonfigurowanego kanału ⇒ wiersz alarmu zostaje pending z nazwanym kodem (nie cisza)", async () => {

@@ -153,6 +153,11 @@ async function runGuard(input: {
   logger: LoggerLike
 }): Promise<void> {
   let release: (() => void) | null = null
+  const releaseProbeConnection = () => {
+    const pendingRelease = release
+    release = null
+    pendingRelease?.()
+  }
   try {
     const handle = await acquireFreshPgConnection(input.scope)
     if (!handle) {
@@ -166,6 +171,9 @@ async function runGuard(input: {
       cartId: input.cartId,
       marketId: input.marketId,
       failureDetail: `completion koszyka zakonczony kodem ${input.statusCode}`,
+      // Sonda kończy SELECT przed writerem rejestru i alarmu. Nie trzymamy
+      // połączenia, oczekując na kolejne z tej samej (nawet jednoelementowej) puli.
+      releaseProbeConnection,
     })
 
     if (result.detected > 0) {
@@ -186,6 +194,7 @@ async function runGuard(input: {
       })
     }
   } catch (err) {
+    releaseProbeConnection()
     // Ostatnie ogniwo: nie udało się nawet SPRAWDZIĆ. To NIE MOŻE być cisza —
     // brak pomiaru jest tu informacją, a nie jej brakiem. Nośnik out-of-band
     // przeżywa brak wstrzykniętego loggera i brak bazy.
@@ -219,6 +228,6 @@ async function runGuard(input: {
       logger: input.logger,
     })
   } finally {
-    release?.()
+    releaseProbeConnection()
   }
 }

@@ -20,13 +20,40 @@ external fixes.
 | **Target** | `@medusajs/core-flows@2.14.2` |
 | **Author** | GP v1.17.0 Story 8.3 (FR-25 T1, AD-71, ADR-270), 2026-11-28 |
 | **Story** | `8-3-latka-core-flows-cancel-na-requires-more` |
-| **Bug surface** | Compensation of `authorizePaymentSessionStep` (`completeCartWorkflow` saga) returns early when the payment session is `REQUIRES_MORE`, so a provider-side authorization is never cancelled; and it swallows a `cancelPayment` error after `logger.error`, so the saga reports a successful compensation while the authorization stays alive (DW-15-088). |
-| **Fix** | `dist/payment/steps/authorize-payment-session.js`, compensation function ONLY (exactly two changes, ADR-270 pkt 1): (1) the early `return` on `REQUIRES_MORE` is removed — `cancelPayment` is always called for a created payment; (2) in `catch`, after `logger.error(...)`, the error is re-thrown (`throw e;`). Durable trace: GP wrapper `packages/api/src/api/middlewares/cart-completion-authorization-guard.ts` writes `money_path_compensation_failure` + `alert_delivery` row and calls `deliverAlert` (Story 8.1 mechanism). |
+| **Bug surface** | Compensation of `authorizePaymentSessionStep` swallows a `cancelPayment` error after `logger.error`, so the saga can report successful compensation while the authorization stays alive (DW-15-088). The original REQUIRES_MORE early return is unreachable on the real 2.14.2 invoke path; see reachability below and DW-15-504. |
+| **Fix** | Compensation function ONLY (two changes, ADR-270 pkt 1): (1) remove the syntactic REQUIRES_MORE early return (no proven product effect, DW-15-504); (2) after `logger.error(...)`, re-throw the cancellation error (`throw e;`). On the HTTP cart path the GP wrapper writes `money_path_compensation_failure` + `alert_delivery` and calls `deliverAlert` (8.1); other consumers are listed below. |
 | **GP tracking** | ADR-270, DW-15-088; local pnpm patch, no upstream issue (`specs/constitution/upstream-policy.md`). Declared ONLY in `pnpm-workspace.yaml` `patchedDependencies`. Integrity guard: `_grow/tools/validate_platform_boot_guards.py` member `framework-patch-guard`. Lockfile entry prepared by hand in Story 8.3 (no `pnpm install` in the story worktree); `pnpm install --frozen-lockfile` verification belongs to the main session (S2-R1). |
 | **Lockfile hash** | `bfd61ace0143cbb3df5043d70f2c11da8fe6c6b2d0088b8388750ecd045ca92c` |
-| **Expiry condition** | Remove when Medusa core-flows cancels `REQUIRES_MORE` authorizations and propagates `cancelPayment` errors in this compensation, or on core-flows bump > 2.14.2 (re-verify with the integrity guard). |
+| **Expiry condition** | Re-evaluate ADR-270 premise 1a with PO (DW-15-504); remove/revise after that decision and native propagation of `cancelPayment` errors, or on core-flows bump > 2.14.2 (re-verify with the integrity guard). |
 | **Last verified** | 2026-11-28 (Story 8.3: `core-flows-authorize-compensation-patch.test.ts` applies this file with `patch -p1` to the installed 2.14.2 `authorize-payment-session.js` and executes the compensation; mutants early-return / swallow are red) |
 | **Regression test** | `packages/api/src/lib/__tests__/core-flows-authorize-compensation-patch.test.ts`, `packages/api/src/api/middlewares/__tests__/cart-completion-authorization-guard.test.ts` (Story 8.3 block) |
+
+---
+
+#### Story 8.3 — reachability and consumers (fix 2026-11-28)
+
+The removed `REQUIRES_MORE` return is unreachable in the production 2.14.2
+invoke/compensate contract. Invoke throws `PAYMENT_REQUIRES_MORE_ERROR` before
+`StepResponse`; workflows-sdk `create-step-handler.js` passes only
+`stepArguments.invoke[stepName]?.output` to compensation. Without that output,
+compensation returns at `if (!payment)`. The AUTHORIZED path returns
+`paymentSession.payment` retrieved with `payment` and `payment.captures`, without
+`payment.payment_session`. The synthetic REQUIRES_MORE test therefore checks
+the patch shape only; it does **not** prove cancellation on a real checkout or
+safe retry after 3DS. AC1 product claim remains DEFERRED (DW-15-504, PO decision
+on ADR-270 premise 1a). The patch bytes and lockfile hash stay unchanged.
+
+The effective production change is propagation of `cancelPayment` errors after
+AUTHORIZED. This shared step also runs in `processPaymentWorkflow`
+(`dist/payment/workflows/process-payment.js`, payment webhook) and
+`markPaymentCollectionAsPaid` (`dist/order/workflows/mark-payment-collection-as-paid.js`,
+admin). Both now propagate compensation failure to their orchestrator. The GP
+HTTP cart wrapper does not cover these consumers, so this patch alone adds no
+`money_path_compensation_failure` / `alert_delivery` row on either path.
+Durable reporting for other saga paths belongs to Story 8.4 (DW-15-089);
+Story 8.3 does not claim it. The R-6 tests identify both installed consumers
+and verify the shared compensation propagates an error for payment without
+a `payment_session` relation; they do not run the full workflows.
 
 ---
 
