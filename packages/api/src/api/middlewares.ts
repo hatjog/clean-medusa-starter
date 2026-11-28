@@ -47,13 +47,13 @@ import {
   recordRequest,
 } from "../lib/request-log-aggregator";
 import {
-  installRlsPoolHook,
   isRlsPoolHookInstalled,
   readPublishableKeySalesChannelsWithoutMarketContext,
   type HookLogger,
 } from "../lib/rls-pool-hook";
 import { marketContextCache } from "../loaders/market-context-cache";
 import { listProductIdsForSalesChannel } from "../lib/product-market-scope";
+import { ensureRlsPoolHook } from "../lib/rls-observation-mode";
 import { composeClassRoutes } from "./middlewares/compose-class-routes";
 import { CLASS_ROUTE_MODULES } from "./middlewares/classes";
 
@@ -299,7 +299,9 @@ async function resolveRequestMarketContext(req: MedusaRequest): Promise<{
     // core middleware and `next()` inside `marketContextStorage`, so this early
     // return is the normal `/store/*` path. The RLS pool hook must be installed
     // here too, otherwise it never installs on `/store` traffic.
-    installRlsPoolHook(
+    // Story 3.1 fix R-1: the live seat of the hook install — also starts the
+    // observation mode (KU-53.9 guard first) when it is requested.
+    await ensureRlsPoolHook(
       req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION),
       resolveLogger(req.scope)
     );
@@ -320,7 +322,7 @@ async function resolveRequestMarketContext(req: MedusaRequest): Promise<{
   const pgConnection = req.scope.resolve(
     ContainerRegistrationKeys.PG_CONNECTION
   );
-  installRlsPoolHook(pgConnection, resolveLogger(req.scope));
+  await ensureRlsPoolHook(pgConnection, resolveLogger(req.scope));
   await marketContextCache.ensureLoaded(req.scope);
 
   const marketId = marketContextCache.get(salesChannelId);

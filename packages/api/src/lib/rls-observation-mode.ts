@@ -8,6 +8,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+import { isRlsObservationModeRequested } from "./rls-observation-env";
+import { collectRuntimeSurfaceRegistry } from "./runtime-surface-registry";
+
 import {
   RLS_OBSERVATION_OUT_ENV,
   RlsObservationRecorder,
@@ -52,5 +55,50 @@ export async function startRlsObservationMode(
   const initial = recorder.toFragment();
   writeObservationFragment(out as string, { ...initial, meta: { ...initial.meta, database } });
   installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger, { observation: grant });
-  logger?.info?.("RLS pool hook observation mode", { database, out });
+  const registryOut = env[RLS_RUNTIME_REGISTRY_OUT_ENV];
+  if (registryOut) {
+    // R-3: runtime registry producer — what THIS process loaded (routes + workflows).
+    mkdirSync(dirname(registryOut), { recursive: true });
+    writeFileSync(registryOut, JSON.stringify(collectRuntimeSurfaceRegistry(), null, 2) + "\n", "utf8");
+  }
+  logger?.info?.("RLS pool hook observation mode", { database, out, registry: registryOut ?? null });
 }
+
+/** Output of the runtime registry (outside `sm-1-powierzchnie.d/`, it is not a fragment). */
+export const RLS_RUNTIME_REGISTRY_OUT_ENV = "GP_RLS_HOOK_RUNTIME_REGISTRY_OUT";
+
+const startByClient = new WeakMap<object, Promise<void>>();
+
+/**
+ * R-1: the single live seat of the RLS hook installation (lazy, at the first
+ * request of the process). Observation mode requested ⇒ KU-53.9 guard and
+ * observation start ONCE per pool; a refusal is sticky — every later call
+ * rejects with the same error, so the process never serves without RLS.
+ * Not requested ⇒ the ordinary enforcing hook.
+ */
+export function ensureRlsPoolHook(
+  pgConnection: RawPg | undefined,
+  logger: HookLogger | undefined,
+  env: Record<string, string | undefined> = process.env
+): Promise<void> {
+  if (!pgConnection?.client || typeof pgConnection.client !== "object") return Promise.resolve();
+  if (!isRlsObservationModeRequested(env)) {
+    installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger);
+    return Promise.resolve();
+  }
+  const key = pgConnection.client as object;
+  let started = startByClient.get(key);
+  if (!started) {
+    started = startRlsObservationMode(pgConnection, logger, env);
+    startByClient.set(key, started);
+    startKeys.add(key);
+  }
+  return started;
+}
+
+/** Testing only. */
+export function _resetObservationStarts(): void {
+  for (const k of [...startKeys]) startByClient.delete(k);
+  startKeys.clear();
+}
+const startKeys = new Set<object>();

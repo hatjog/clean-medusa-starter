@@ -571,10 +571,8 @@ export async function readPublishableKeySalesChannelsWithoutMarketContext(
 // v1.17.0 Story 3.1 (FR-2, AD-53 rule 2, ADR-251, DW-15-382): observation mode.
 // ---------------------------------------------------------------------------
 
-/** Explicit env flag of observation mode; only the exact value `1` requests it. */
-export const RLS_OBSERVATION_MODE_ENV = "GP_RLS_HOOK_OBSERVATION_MODE";
-/** Output fragment (`sm-1-powierzchnie.d/<fragment>.json`) of the observation run. */
-export const RLS_OBSERVATION_OUT_ENV = "GP_RLS_HOOK_OBSERVATION_OUT";
+import { RLS_OBSERVATION_MODE_ENV, RLS_OBSERVATION_OUT_ENV } from "./rls-observation-env";
+export { RLS_OBSERVATION_MODE_ENV, RLS_OBSERVATION_OUT_ENV, isRlsObservationModeRequested } from "./rls-observation-env";
 /** Refusal code of KU-53.9 (observation mode outside a marked `*_test` database). */
 export const RLS_OBSERVATION_MODE_REFUSED = "GP_RLS_OBSERVATION_MODE_REFUSED";
 /** The only `gp_meta.stack_marker.stack_role` value observation mode accepts (AD-76). */
@@ -625,10 +623,6 @@ export function evaluateRlsObservationModeGuard(
   if (input.stackRole !== OBSERVATION_STACK_ROLE) return { allowed: false, reason: "stack_role_not_live" };
   if (!input.env[RLS_OBSERVATION_OUT_ENV]) return { allowed: false, reason: "observation_out_missing" };
   return { allowed: true };
-}
-
-export function isRlsObservationModeRequested(env: Record<string, string | undefined>): boolean {
-  return env[RLS_OBSERVATION_MODE_ENV] !== undefined && env[RLS_OBSERVATION_MODE_ENV] !== "";
 }
 
 export type ObservedAcquisition = {
