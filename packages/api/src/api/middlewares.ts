@@ -1020,6 +1020,11 @@ export async function productListMarketScopeMiddleware(
 
 export default defineMiddlewares({
   routes: [
+    // v1.17.0 Story 3.1 (AD-53; fix round 2): per-class modules
+    // `api/middlewares/<klasa>.ts`, glued FIRST so the observation carrier
+    // precedes every GP inline middleware on the same matcher; the inline
+    // routes below migrate under DW-15-475.
+    ...composeClassRoutes(CLASS_ROUTE_MODULES),
     // Story 1.3: retired GP custom Stripe webhook. Real Stripe webhook
     // processing lives on Medusa native /hooks/payment/stripe.
     // Keep this route outside /store/* so callers receive the explicit 410
@@ -1300,8 +1305,5 @@ export default defineMiddlewares({
       // podpieciem i ochrona zniknelaby razem z flaga.
       middlewares: [productListMarketScopeMiddleware, vendorMetaMiddleware],
     },
-    // v1.17.0 Story 3.1 (AD-53): per-class modules `api/middlewares/<klasa>.ts`,
-    // glued here; the inline routes above migrate under DW-15-475.
-    ...composeClassRoutes(CLASS_ROUTE_MODULES),
   ],
 });

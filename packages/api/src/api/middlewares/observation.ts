@@ -11,14 +11,25 @@
  *    (Express strips the mount path from `req.path` under `app.use`), never
  *    the concrete path with codes or tokens.
  *  - R-5: `/webhooks/*`, `/v1/*` and `/security-gates/*` are carried too.
+ *
+ * Fix round 2:
+ *  - the start hands the process router (`req.app._router`) and the event bus
+ *    to the registry producer, so the runtime registry and the name templates
+ *    come from what THIS process loaded;
+ *  - this class module is glued FIRST in `api/middlewares.ts`, ahead of every
+ *    GP inline middleware on the same matcher (the framework's own store
+ *    publishable-key/auth middlewares still run before it — AC1 partial);
+ *  - AC1 PARTIAL: there is no name carrier for scheduled jobs, subscribers and
+ *    the framework middlewares registered before this one; their context-less
+ *    acquisitions are recorded under `unknown` (DW-15-476).
  */
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 
 import { ensureRlsPoolHook } from "../../lib/rls-observation-mode";
 import { isRlsObservationModeRequested } from "../../lib/rls-observation-env";
 import { runWithObservedSurface, type HookLogger } from "../../lib/rls-pool-hook";
-import { routeTemplateFor } from "../../lib/runtime-surface-registry";
+import { routeTemplateFor, type EventBusLike, type RouterLike } from "../../lib/runtime-surface-registry";
 import type { ClassRouteModule } from "./compose-class-routes";
 
 export const OBSERVED_SURFACE_PREFIXES = [
@@ -58,7 +69,11 @@ export function observedSurfaceMiddleware(
   return ensureRlsPoolHook(
     resolve(req, ContainerRegistrationKeys.PG_CONNECTION),
     resolve<HookLogger>(req, ContainerRegistrationKeys.LOGGER),
-    process.env
+    process.env,
+    {
+      router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router ?? null,
+      eventBus: Modules?.EVENT_BUS ? (resolve<EventBusLike>(req, Modules.EVENT_BUS) ?? null) : null,
+    }
   ).then(
     () => runWithObservedSurface(observedSurfaceName(req), () => next()),
     (error) => next(error)

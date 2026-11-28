@@ -1,7 +1,7 @@
 /**
  * v1.17.0 Story 3.1 (AC4, AD-53): middleware registration per surface class.
  * `api/middlewares.ts` glues `CLASS_ROUTE_MODULES` (one `api/middlewares/<klasa>.ts`
- * per class) after its legacy inline routes (migration: DW-15-475).
+ * per class) BEFORE its legacy inline routes (fix round 2; migration: DW-15-475).
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,10 +28,16 @@ import { CLASS_ROUTE_MODULES } from "../classes";
 import { ClassRouteCompositionError, composeClassRoutes } from "../compose-class-routes";
 import { OBSERVED_SURFACE_PREFIXES, observedSurfaceMiddleware, observedSurfaceName } from "../observation";
 import { RLS_RUNTIME_REGISTRY_OUT_ENV, _resetObservationStarts } from "../../../lib/rls-observation-mode";
-import { collectRuntimeSurfaceRegistry, routeTemplateFor, setRouteTemplates } from "../../../lib/runtime-surface-registry";
+import {
+  RuntimeRegistryProducerError,
+  collectRuntimeSurfaceRegistry,
+  routeTemplateFor,
+  setRouteTemplates,
+} from "../../../lib/runtime-surface-registry";
 import {
   RLS_OBSERVATION_MODE_ENV,
   RLS_OBSERVATION_OUT_ENV,
+  RlsMarketContextRequiredError,
   RlsObservationModeRefusedError,
   _resetRlsPoolHook,
 } from "../../../lib/rls-pool-hook";
@@ -75,12 +81,27 @@ const MIDDLEWARES_DIR = join(__dirname, "..");
 type Cfg = { routes: Array<{ matcher: unknown; middlewares?: unknown[] }> };
 
 describe("middleware class composition (AC4)", () => {
-  it("api/middlewares.ts ends with exactly the sum of the class modules, in list order", () => {
+  it("api/middlewares.ts STARTS with exactly the sum of the class modules, in list order (fix round 2)", () => {
     const routes = (middlewaresConfig as unknown as Cfg).routes;
     const classRoutes = CLASS_ROUTE_MODULES.flatMap((m) => m.routes);
     expect(classRoutes.length).toBeGreaterThan(0);
-    const tail = routes.slice(routes.length - classRoutes.length);
-    tail.forEach((r, i) => expect(r).toBe(classRoutes[i]));
+    const head = routes.slice(0, classRoutes.length);
+    head.forEach((r, i) => expect(r).toBe(classRoutes[i]));
+    expect(CLASS_ROUTE_MODULES[0].className).toBe("observation");
+  });
+
+  it("framework RoutesSorter keeps the observation carrier ahead of the GP inline /store/* middlewares (LOW, fix round 2)", () => {
+    const httpDir = dirname(require.resolve("@medusajs/framework/http"));
+    const { RoutesSorter } = jest.requireActual(join(httpDir, "routes-sorter.js")) as {
+      RoutesSorter: new (r: unknown[]) => { sort(): Array<{ matcher: string; handler: unknown }> };
+    };
+    const routes = (middlewaresConfig as unknown as Cfg).routes;
+    const flat = routes.flatMap((r) =>
+      (r.middlewares ?? []).map((handler) => ({ matcher: r.matcher, handler, methods: undefined }))
+    );
+    const sorted = new RoutesSorter(flat).sort().filter((r) => r.matcher === "/store/*");
+    expect(sorted.length).toBeGreaterThan(1);
+    expect(sorted[0].handler).toBe(observedSurfaceMiddleware);
   });
 
   it("every class module lives in api/middlewares/<className>.ts", () => {
@@ -193,7 +214,9 @@ describe("observation surface carrier (AC1 — trasa w zapisie, realny punkt wej
       await observedSurfaceMiddleware(req(pg, "GET", "/admin/stores"), {} as never, next);
       expect(next).toHaveBeenCalledWith(expect.any(RlsObservationModeRefusedError));
     }
-    await expect(pg.client.acquireConnection()).resolves.toBeDefined(); // hook NOT installed in observation form
+    // fix round 2 (fail-closed): the refusal installs the ORDINARY enforcing hook —
+    // a context-less acquire (job/subscriber path) is still refused, never served bare.
+    await expect(pg.client.acquireConnection()).rejects.toBeInstanceOf(RlsMarketContextRequiredError);
     expect(existsSync(OUT + ".refused")).toBe(false);
   });
 
@@ -213,9 +236,16 @@ describe("observation surface carrier (AC1 — trasa w zapisie, realny punkt wej
     expect(seen).toBe("/|route:GET /admin/stores");
   });
 
-  it("unknown path: identifiers and secrets are masked, never written verbatim (R-4)", () => {
-    expect(routeTemplateFor("get", "/store/unknown-thing/ABCdef_123/tok")).toBe("route:GET /store/unknown-thing/:param/tok");
+  it("unknown path: NO literal segment is written, lowercase words included (R-4, fix round 2)", () => {
+    expect(routeTemplateFor("get", "/store/unknown-thing/ABCdef_123/tok")).toBe("route:GET <unmatched:4>");
+    expect(routeTemplateFor("get", "/zz/mysecret")).toBe("route:GET <unmatched:2>");
     expect(routeTemplateFor("post", "/webhooks/stripe")).toBe("route:POST /webhooks/stripe");
+  });
+
+  it("match is case-insensitive like the Express router: an upper-case path never leaks a segment (fix round 2)", () => {
+    expect(routeTemplateFor("get", "/STORE/vouchers/mysecret")).toBe("route:GET /store/vouchers/:code");
+    expect(routeTemplateFor("get", "/Store/Vouchers/mysecret/")).toBe("route:GET /store/vouchers/:code");
+    expect(routeTemplateFor("get", "/STORE/nothing/mysecret")).not.toMatch(/mysecret|nothing/i);
   });
 
   it("carries /webhooks/*, /v1/* and /security-gates/* (R-5)", () => {
@@ -236,9 +266,47 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
       workflows: { getWorkflows: () => new Map([["gp-fail-payment-workflow", {}], ["job-sweeper", {}]]) },
     });
     expect(reg.surfaces).toEqual([
+      "job:sweeper",
       "route:GET /store/vouchers/:code",
       "route:POST /store/vouchers/:code",
       "workflow:gp-fail-payment-workflow",
     ]);
+    expect(reg.routes_source).toBe("file_scan");
+  });
+
+  it("fix round 2: routes from the PROCESS router, jobs as job:<name>, subscribers from the event bus map", () => {
+    const reg = collectRuntimeSurfaceRegistry({
+      router: {
+        stack: [
+          { route: undefined },
+          { route: { path: "/store/vouchers/:code", methods: { get: true, post: true } } },
+          { route: { path: "/admin/x", methods: { _all: true } } },
+        ],
+      },
+      workflows: { getWorkflows: () => new Map([["job-alert-evaluator", {}], ["wf-a", {}]]) },
+      eventBus: { eventToSubscribersMap: new Map([["order.placed", [{ id: "commission-audit-log" }, { id: "x" }]], ["e2", [{ id: "x" }]]]) },
+    });
+    expect(reg.routes_source).toBe("process_router");
+    expect(reg.surfaces).toEqual([
+      "job:alert-evaluator",
+      "route:GET /store/vouchers/:code",
+      "route:POST /store/vouchers/:code",
+      "subscriber:commission-audit-log",
+      "subscriber:x",
+      "workflow:wf-a",
+    ]);
+    expect(reg.not_captured).toEqual([]);
+  });
+
+  it("fix round 2: a route module that fails to import is a NAMED producer error, never a silent []", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gp-reg-bad-"));
+    mkdirSync(join(dir, "store", "broken"), { recursive: true });
+    writeFileSync(join(dir, "store", "broken", "route.js"), "throw new Error('boom')\n");
+    expect(() =>
+      collectRuntimeSurfaceRegistry({ sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
+    ).toThrow(RuntimeRegistryProducerError);
+    expect(() =>
+      collectRuntimeSurfaceRegistry({ sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
+    ).toThrow(/route_module_import_failed.*broken/);
   });
 });

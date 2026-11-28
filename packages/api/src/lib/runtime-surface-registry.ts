@@ -8,10 +8,13 @@
  *     path, which may carry voucher codes, consent tokens or the Brevo webhook
  *     path token (R-4). The name joins 1:1 with `startowy.json`.
  *  2. `collectRuntimeSurfaceRegistry()` is the producer of the runtime
- *     registry (R-3): the route files the ApiLoader of THIS process loads
- *     (same source dirs, same `[param]` -> `:param` rule as the framework's
- *     `RoutesLoader.createRoutePath`, HTTP methods read from the loaded module
- *     exports) plus every workflow registered in `WorkflowManager`.
+ *     registry (R-3; fix round 2): the route layers of THIS process's Express
+ *     router (`app._router.stack`, registered by the ApiLoader), every workflow
+ *     and scheduled job (`job-<name>` -> `job:<name>`) in `WorkflowManager` and
+ *     every subscriber id in the event bus subscriber map. Without a router at
+ *     hand it falls back to a file scan (`routes_source: file_scan`, named in
+ *     `not_captured`); a route module that fails to import is a named
+ *     `RuntimeRegistryProducerError`, never a silent empty method list.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -76,14 +79,26 @@ export function scanRouteFiles(
   return out;
 }
 
+/** Named producer failure (fix round 2): a route module that does not load is never silently `[]`. */
+export class RuntimeRegistryProducerError extends Error {
+  constructor(
+    readonly reason: string,
+    readonly files: string[]
+  ) {
+    super(`runtime surface registry producer: ${reason} (${files.join(", ")})`);
+    this.name = "RuntimeRegistryProducerError";
+  }
+}
+
 function methodsFromModule(file: string): string[] {
+  let mod: Record<string, unknown>;
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const mod = require(file) as Record<string, unknown>;
-    return HTTP_METHODS.filter((m) => typeof mod[m] === "function");
-  } catch {
-    return [];
+    mod = require(file) as Record<string, unknown>;
+  } catch (error) {
+    throw new RuntimeRegistryProducerError(`route_module_import_failed: ${(error as Error).message}`, [file]);
   }
+  return HTTP_METHODS.filter((m) => typeof mod[m] === "function");
 }
 
 // ── route template matching ────────────────────────────────────────────────
@@ -95,7 +110,8 @@ function compile(pattern: string): CompiledRoute {
   const body = segs.map((s) => (s.startsWith(":") ? "[^/]+" : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("/");
   return {
     pattern,
-    re: new RegExp(`^/${body}/?$`),
+    // Express routers are case-insensitive by default (`caseSensitive: false`): so is the match (fix round 2).
+    re: new RegExp(`^/${body}/?$`, "i"),
     params: segs.filter((s) => s.startsWith(":")).length,
     statics: segs.filter((s) => !s.startsWith(":")).length,
   };
@@ -120,9 +136,6 @@ function templates(): CompiledRoute[] {
   return compiledCache;
 }
 
-/** A segment kept verbatim when no template matched: lowercase words only, everything else masked. */
-const SAFE_SEGMENT_RE = /^[a-z][a-z-]{0,39}$/;
-
 export function pathOf(url: string): string {
   const p = (url || "/").split("?")[0].split("#")[0];
   return p.startsWith("/") ? p : `/${p}`;
@@ -130,7 +143,8 @@ export function pathOf(url: string): string {
 
 /**
  * Route template of a request, `route:<METHOD> <pattern>`. Unknown path ⇒
- * every segment that is not a plain lowercase word becomes `:param`, so a
+ * `route:<METHOD> <unmatched:N>` (N = segment count): NO literal segment of an
+ * unmatched path is ever written, lowercase words included (fix round 2), so a
  * concrete identifier or secret never reaches the observation fragment.
  */
 export function routeTemplateFor(method: string | undefined, url: string): string {
@@ -138,8 +152,7 @@ export function routeTemplateFor(method: string | undefined, url: string): strin
   const path = pathOf(url);
   const hit = templates().find((r) => r.re.test(path));
   if (hit) return `route:${m} ${hit.pattern}`;
-  const masked = "/" + path.split("/").filter(Boolean).map((s) => (SAFE_SEGMENT_RE.test(s) ? s : ":param")).join("/");
-  return `route:${m} ${masked}`;
+  return `route:${m} <unmatched:${path.split("/").filter(Boolean).length}>`;
 }
 
 // ── registry producer ──────────────────────────────────────────────────────
@@ -147,12 +160,20 @@ export function routeTemplateFor(method: string | undefined, url: string): strin
 export type RuntimeRegistry = {
   schema: typeof RUNTIME_REGISTRY_SCHEMA;
   producer: "backend process (observation mode start)";
+  /** `process_router`: Express router stack of THIS process; `file_scan`: fallback (no router at hand). */
+  routes_source: "process_router" | "file_scan";
   surfaces: string[];
   counts: Record<string, number>;
   not_captured: string[];
 };
 
 type WorkflowRegistryLike = { getWorkflows(): Map<string, unknown> | { keys(): Iterable<string> } };
+/** Express 4 router (`app._router`): route layers registered by the ApiLoader (`app[method](matcher)`). */
+export type RouterLike = {
+  stack?: Array<{ route?: { path?: string | string[]; methods?: Record<string, boolean> } }>;
+};
+/** `AbstractEventBusModuleService.eventToSubscribersMap` (local and redis event bus). */
+export type EventBusLike = { eventToSubscribersMap?: Map<unknown, Array<{ id?: string }>> };
 
 function defaultWorkflowRegistry(): WorkflowRegistryLike | null {
   try {
@@ -163,39 +184,96 @@ function defaultWorkflowRegistry(): WorkflowRegistryLike | null {
   }
 }
 
+/** Route templates (`/store/vouchers/:code`) with methods, read from the loaded router stack. */
+export function routesFromRouter(router: RouterLike): Array<{ pattern: string; methods: string[] }> {
+  const out: Array<{ pattern: string; methods: string[] }> = [];
+  for (const layer of router.stack ?? []) {
+    const route = layer.route;
+    if (!route) continue;
+    const paths = Array.isArray(route.path) ? route.path : [route.path];
+    const methods = Object.keys(route.methods ?? {})
+      .filter((k) => route.methods?.[k] && k !== "_all")
+      .map((k) => k.toUpperCase())
+      .filter((k) => (HTTP_METHODS as readonly string[]).includes(k));
+    for (const p of paths) if (typeof p === "string" && p.startsWith("/")) out.push({ pattern: p, methods });
+  }
+  return out;
+}
+
 export function collectRuntimeSurfaceRegistry(
   opts: {
     sources?: RouteSourceDir[];
     loadMethods?: (file: string) => string[];
     workflows?: WorkflowRegistryLike | null;
+    router?: RouterLike | null;
+    eventBus?: EventBusLike | null;
   } = {}
 ): RuntimeRegistry {
-  const routes = scanRouteFiles(opts.sources ?? defaultRouteSourceDirs(), opts.loadMethods);
   const names = new Set<string>();
   const counts: Record<string, number> = {};
   const bump = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
-  for (const r of routes) {
-    for (const m of r.methods) {
-      names.add(`route:${m} ${r.pattern}`);
-      bump(`${r.producer}:route`);
+  const notCaptured: string[] = [];
+  let routesSource: RuntimeRegistry["routes_source"];
+  if (opts.router?.stack) {
+    routesSource = "process_router";
+    for (const r of routesFromRouter(opts.router)) {
+      for (const m of r.methods) {
+        names.add(`route:${m} ${r.pattern}`);
+        bump("process:route");
+      }
+    }
+  } else {
+    routesSource = "file_scan";
+    notCaptured.push("route (process router unavailable — file scan of the ApiLoader source dirs, DW-15-476)");
+    const failed: string[] = [];
+    const load = opts.loadMethods ?? methodsFromModule;
+    const routes = scanRouteFiles(opts.sources ?? defaultRouteSourceDirs(), (file) => {
+      try {
+        return load(file);
+      } catch (error) {
+        if (!(error instanceof RuntimeRegistryProducerError)) throw error;
+        failed.push(...error.files);
+        return [];
+      }
+    });
+    if (failed.length) throw new RuntimeRegistryProducerError("route_module_import_failed", failed);
+    for (const r of routes) {
+      for (const m of r.methods) {
+        names.add(`route:${m} ${r.pattern}`);
+        bump(`${r.producer}:route`);
+      }
     }
   }
   const wf = opts.workflows === undefined ? defaultWorkflowRegistry() : opts.workflows;
-  const notCaptured = ["subscriber (event bus map is not enumerable across providers — DW-15-476)"];
   if (wf) {
     for (const id of wf.getWorkflows().keys()) {
-      // Scheduled jobs register as `job-<name>` workflows; their population entry is `job:*`
-      // (static inventory by file), so they are not part of the workflow class.
-      if (id.startsWith("job-")) continue;
+      // Scheduled jobs register as `job-${config.name}` workflows (JobLoader.register).
+      if (id.startsWith("job-")) {
+        names.add(`job:${id.slice("job-".length)}`);
+        bump("job");
+        continue;
+      }
       names.add(`workflow:${id}`);
       bump("workflow");
     }
   } else {
-    notCaptured.push("workflow (WorkflowManager unavailable)");
+    notCaptured.push("workflow and job (WorkflowManager unavailable)");
+  }
+  const map = opts.eventBus?.eventToSubscribersMap;
+  if (map && typeof map.values === "function") {
+    const ids = new Set<string>();
+    for (const descriptors of map.values()) for (const d of descriptors ?? []) if (d?.id) ids.add(d.id);
+    for (const id of ids) {
+      names.add(`subscriber:${id}`);
+      bump("subscriber");
+    }
+  } else {
+    notCaptured.push("subscriber (event bus subscriber map unavailable)");
   }
   return {
     schema: RUNTIME_REGISTRY_SCHEMA,
     producer: "backend process (observation mode start)",
+    routes_source: routesSource,
     surfaces: [...names].sort(),
     counts: Object.fromEntries(Object.entries(counts).sort()),
     not_captured: notCaptured,

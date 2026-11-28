@@ -9,7 +9,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { isRlsObservationModeRequested } from "./rls-observation-env";
-import { collectRuntimeSurfaceRegistry } from "./runtime-surface-registry";
+import {
+  RUNTIME_REGISTRY_SCHEMA,
+  RuntimeRegistryProducerError,
+  collectRuntimeSurfaceRegistry,
+  routesFromRouter,
+  setRouteTemplates,
+  type EventBusLike,
+  type RouterLike,
+} from "./runtime-surface-registry";
 
 import {
   RLS_OBSERVATION_OUT_ENV,
@@ -30,10 +38,14 @@ export function writeObservationFragment(path: string, fragment: ObservationFrag
   writeFileSync(path, JSON.stringify(fragment, null, 2) + "\n", "utf8");
 }
 
+/** What the live seat knows about THIS process (fix round 2): its router and event bus. */
+export type RuntimeHandles = { router?: RouterLike | null; eventBus?: EventBusLike | null };
+
 export async function startRlsObservationMode(
   pgConnection: RawPg,
   logger: HookLogger | undefined,
-  env: Record<string, string | undefined>
+  env: Record<string, string | undefined>,
+  runtime: RuntimeHandles = {}
 ): Promise<void> {
   const out = env[RLS_OBSERVATION_OUT_ENV];
   const query = async (sql: string) =>
@@ -55,11 +67,24 @@ export async function startRlsObservationMode(
   const initial = recorder.toFragment();
   writeObservationFragment(out as string, { ...initial, meta: { ...initial.meta, database } });
   installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger, { observation: grant });
+  if (runtime.router?.stack) {
+    // Names join the templates THIS process registered, not a re-scan of the source dirs.
+    setRouteTemplates(routesFromRouter(runtime.router).map((r) => r.pattern));
+  }
   const registryOut = env[RLS_RUNTIME_REGISTRY_OUT_ENV];
   if (registryOut) {
-    // R-3: runtime registry producer — what THIS process loaded (routes + workflows).
+    // R-3: runtime registry producer — what THIS process loaded (router, workflows, jobs, subscribers).
+    let doc: unknown;
+    try {
+      doc = collectRuntimeSurfaceRegistry({ router: runtime.router, eventBus: runtime.eventBus });
+    } catch (error) {
+      if (!(error instanceof RuntimeRegistryProducerError)) throw error;
+      logger?.error?.("RLS runtime surface registry producer failed", { error: error.message });
+      // Named failure in the artefact: the harness reads it as NOT_MEASURED, never as an empty registry.
+      doc = { schema: RUNTIME_REGISTRY_SCHEMA, producer_error: { reason: error.reason, files: error.files } };
+    }
     mkdirSync(dirname(registryOut), { recursive: true });
-    writeFileSync(registryOut, JSON.stringify(collectRuntimeSurfaceRegistry(), null, 2) + "\n", "utf8");
+    writeFileSync(registryOut, JSON.stringify(doc, null, 2) + "\n", "utf8");
   }
   logger?.info?.("RLS pool hook observation mode", { database, out, registry: registryOut ?? null });
 }
@@ -75,11 +100,15 @@ const startByClient = new WeakMap<object, Promise<void>>();
  * observation start ONCE per pool; a refusal is sticky — every later call
  * rejects with the same error, so the process never serves without RLS.
  * Not requested ⇒ the ordinary enforcing hook.
+ * Fix round 2: a refused start installs the ORDINARY ENFORCING hook before the
+ * refusal propagates (fail-closed) — jobs and subscribers that share the pool
+ * never run without RLS after a refusal.
  */
 export function ensureRlsPoolHook(
   pgConnection: RawPg | undefined,
   logger: HookLogger | undefined,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  runtime: RuntimeHandles = {}
 ): Promise<void> {
   if (!pgConnection?.client || typeof pgConnection.client !== "object") return Promise.resolve();
   if (!isRlsObservationModeRequested(env)) {
@@ -89,7 +118,10 @@ export function ensureRlsPoolHook(
   const key = pgConnection.client as object;
   let started = startByClient.get(key);
   if (!started) {
-    started = startRlsObservationMode(pgConnection, logger, env);
+    started = startRlsObservationMode(pgConnection, logger, env, runtime).catch((error) => {
+      installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger);
+      throw error;
+    });
     startByClient.set(key, started);
     startKeys.add(key);
   }
