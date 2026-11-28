@@ -31,8 +31,10 @@
  */
 import type { MedusaContainer } from "@medusajs/framework/types"
 
-import { deliverAlert, sanitizeAttemptError, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
+import { sanitizeAttemptError, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
 import { emitStructuredAlert, type StructuredAlertPayload } from "../lib/alert-emit"
+import { alertKeyFromPayload, makeDurableDeliver } from "../lib/alert-delivery-durable"
+import { hookedAlertStoreResolver } from "../lib/alert-delivery-store"
 import { marketContextStorage } from "../lib/market-context"
 import { queryUnderMarketContext } from "../lib/payment/stripe-payment-intent-transport"
 import type { TraceQueryClient } from "../lib/recovery/deferred-issuance-trace"
@@ -160,7 +162,14 @@ export async function runCompensationFailureRecoveryAlarm(
 
   const logger = resolveLogger(container)
   const emit = deps.emit ?? emitStructuredAlert
-  const deliver = deps.deliver ?? deliverAlert
+  // Story 8.1 (AD-72): domyślnie alarm jest zapisany trwale (`alert_delivery`) PRZED wysłaniem.
+  const deliver =
+    deps.deliver ??
+    makeDurableDeliver(
+      // fix r1: połączenie pod hookiem RLS — w kontekście rynku albo rynku-kotwicy (alarm przebiegu).
+      hookedAlertStoreResolver(container, { origin: ALARM_ORIGIN, env: deps.env, fallbackMarkets: readDeclaredMarkets(deps.env ?? process.env) }),
+      (payload) => alertKeyFromPayload(SCHEDULE_NAME, payload)
+    )
   const clientForMarket = deps.clientForMarket ?? defaultClientForMarket
   const env = deps.env ?? process.env
   const declared = readDeclaredMarkets(env)
@@ -234,7 +243,8 @@ export async function runCompensationFailureRecoveryAlarm(
             `alarm failure_id=${alarm.failure_id} source=${alarm.source} market=${alarm.market_id} ` +
             `delivery=${delivery.status} delivered_via=${delivery.status === "delivered" ? delivery.delivered_via : "-"} ` +
             `attempts=${describeAttempts(delivery)}`
-          if (delivery.status !== "delivered") logger.error(line)
+          // fix r1: `deduplicated` = klucz już zapisany (nie porażka kanału) — INFO, nie ERROR.
+          if (delivery.status === "failed") logger.error(line)
           else if (delivery.attempts.some((a) => !a.ok)) logger.warn(line)
           else logger.info(line)
         }

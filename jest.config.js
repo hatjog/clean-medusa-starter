@@ -207,6 +207,11 @@ if (process.env.TEST_TYPE === "integration:http") {
     "**/packages/api/src/__tests__/integration/voucher-service-redeem-atomicity.integration.spec.[jt]s",
     "**/packages/api/src/__tests__/integration/voucher-redeem-branch-disjointness.integration.spec.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-8-1-alert-delivery-pg") {
+  // v1.17.0 Story 8.1 — trwały wiersz alarmu i deduplikacja w bazie (KU-72.4); DB *_test.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/alert-delivery-durable-row.pg.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-4-7-recovery-read-pg") {
   // v1.16.0 Story 4.7 — jedno wejście odczytu trzech populacji pod RLS (DB *_test).
   module.exports.testMatch = [
