@@ -140,9 +140,26 @@ function resolveOptional<T>(
 type ExecResult = { rows: unknown[]; rowCount?: number | null }
 type ExecFn = (sql: string, params?: unknown[]) => Promise<ExecResult>
 
+/**
+ * v1.17.0 Story 4.1 fix (DW-15-480, ADR-273): podsumowanie ticka — liczby i nazwy
+ * rynków, bez danych osobowych. Zwraca je domyślny eksport — wspólna
+ * funkcja schedulera i powierzchni wyzwolenia smoke (`/admin/operator/smoke/...`).
+ */
+export type EntitlementExpirySweepSummary = {
+  markets: string[]
+  entitlements_expired: number
+  entitlements_skipped: number
+  vouchers_expired: number
+  vouchers_expiry_orphaned: number
+}
+
+/**
+ * Ciało ticka — JEDNA implementacja dla schedulera (domyślny eksport, wynik
+ * ignorowany) i wyzwolenia smoke (ADR-273), które zwraca podsumowanie.
+ */
 export default async function entitlementExpirySweeper(
   container: MedusaContainer
-): Promise<void> {
+): Promise<EntitlementExpirySweepSummary | null> {
   const logger = resolveLogger(container)
   const posthog = resolveOptional<PosthogClient>(container, "posthog")
 
@@ -175,7 +192,7 @@ export default async function entitlementExpirySweeper(
   const exec = await pgExecFromUnion(pool)
   if (!exec) {
     logger.warn("postgres pool shape unrecognised — skipping expiry sweep")
-    return
+    return null
   }
 
   const startedAt = new Date()
@@ -339,6 +356,14 @@ export default async function entitlementExpirySweeper(
       completed_at: new Date().toISOString(),
     },
   })
+
+  return {
+    markets: [...markets],
+    entitlements_expired: entitlementsExpired,
+    entitlements_skipped: entitlementsSkipped,
+    vouchers_expired: vouchersExpired,
+    vouchers_expiry_orphaned: vouchersOrphaned,
+  }
 }
 
 async function pgExecFromUnion(pool: PgPoolLike | KnexLike): Promise<ExecFn | null> {

@@ -158,7 +158,11 @@ describe("Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem prze
       [ContainerRegistrationKeys.PG_CONNECTION]: knex,
       logger: silentLogger,
     })
-    await expect(entitlementExpirySweeper(container as never)).resolves.toBeUndefined()
+    // fix DW-15-480 (ADR-273): tick zwraca podsumowanie (liczby + rynki) dla wyzwolenia smoke.
+    await expect(entitlementExpirySweeper(container as never)).resolves.toMatchObject({
+      entitlements_skipped: expect.any(Number),
+      markets: expect.any(Array),
+    })
     const candidates = queries.find((q) => /SELECT id, market_id/.test(q.sql))
     expect(Array.isArray(candidates?.params?.[0])).toBe(true)
     expect(queries.some((q) => q.params?.includes("ent_candidate"))).toBe(true)
