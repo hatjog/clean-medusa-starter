@@ -29,7 +29,10 @@
  * należą obaj fixture'owi sprzedawcy). Brak rynku = odmowa, nie `NULL`.
  */
 
-import { Pool } from "pg"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import { resolveRlsConnectionSource } from "../../../lib/rls-connection-source"
+import { runInSystemMarketContext } from "../../../lib/system-market-context"
 
 /** Domyślny rynek fixture'ów — jawny, nie `NULL` (Story 2.6 AC2). */
 const DEFAULT_FIXTURE_MARKET_ID = "bonbeauty"
@@ -85,11 +88,20 @@ const E2E_FIXTURES: FixtureSeed[] = [
   },
 ]
 
+/** Pochodzenie wykonania systemowego (AD-21) dla seeda fixture'ów. */
+export const SEED_FIXTURES_ORIGIN = { surface: "job", name: "voucher-seed-fixtures" } as const
+
 /**
- * Medusa 2 module loaders receive `({ container, options, ... })`. We accept
- * the arg loosely and ignore it — the seeder owns its own raw pg connection
- * to keep the contract explicit (no MikroORM coupling) and to remain
- * independent of MedusaService bootstrap order.
+ * Medusa 2 module loaders receive `({ container, options, ... })`.
+ *
+ * v1.17.0 Story 3.6 (AD-53 pkt 6, ADR-252, DW-15-382): seeder NIE ma już własnej
+ * `pg.Pool` z `DATABASE_URL`. Połączenia idą przez `PG_CONNECTION` z kontenera
+ * modułu (pula Knexa łatana `installRlsPoolHook`), a nośnikiem kontekstu jest
+ * `runInSystemMarketContext` dla JEDNEGO, jawnie zadeklarowanego rynku
+ * fixture'ów („seed per rynek”). Hook ustawia `SET ROLE medusa_store` + GUC rynku
+ * na pozyskaniu połączenia — loader nie woła już `set_config` sam (jeden nośnik,
+ * AD-21 §4). Brak `PG_CONNECTION` = nazwany błąd (`RlsConnectionSourceError`),
+ * nie cicha degradacja do własnej puli.
  *
  * Env guards (post-review F3 + F8):
  *   - production            → skip (never seed prod)
@@ -99,7 +111,7 @@ const E2E_FIXTURES: FixtureSeed[] = [
  *                             OR when running under NODE_ENV=test (so CI catches drift)
  */
 export default async function voucherSeedFixturesLoader(
-  _container?: unknown,
+  arg?: unknown,
 ): Promise<void> {
   if (process.env.NODE_ENV === "production") return
 
@@ -111,14 +123,6 @@ export default async function voucherSeedFixturesLoader(
   }
 
   const strict = process.env.GP_VOUCHER_SEED_STRICT === "1" || isTest
-
-  const databaseUrl = process.env.DATABASE_URL
-  if (!databaseUrl) {
-    const msg = "[voucher/seed-fixtures] DATABASE_URL not set — skipping fixture seed"
-    if (strict) throw new Error(msg)
-    console.warn(msg)
-    return
-  }
 
   // Story 2.6 AC2 — rynek fixture'ów jest JAWNY i walidowany kształtem, który
   // przyjmuje hook RLS. Wartość spoza tego kształtu zostałaby po cichu odrzucona
@@ -134,52 +138,59 @@ export default async function voucherSeedFixturesLoader(
     return
   }
 
-  const pool = new Pool({ connectionString: databaseUrl })
-  const client = await pool.connect()
   try {
-    // Bez tego loader nie przepuści SAM SIEBIE przez politykę `market_isolation`:
-    // pod FORCE RLS właściciel tabel też jej podlega (Story 2.6, migracja
-    // 1779000000000). Kontekst jest ustawiany na TYM połączeniu, na którym idą
-    // INSERT-y — nie na puli, bo pula wydaje wiele połączeń.
-    await client.query("SELECT set_config('app.gp_market_id', $1, false)", [marketId])
+    const container =
+      (arg as { container?: Record<string, any> } | undefined)?.container ??
+      (arg as Record<string, any> | undefined)
+    const source = resolveRlsConnectionSource(
+      container,
+      ContainerRegistrationKeys.PG_CONNECTION,
+    )
 
-    for (const fx of E2E_FIXTURES) {
-      await client.query(
-        `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_minor, currency_code, status, expires_at, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
-         ON CONFLICT (code) DO NOTHING`,
-        [
-          fx.code,
-          marketId,
-          fx.seller_id,
-          fx.seller_name,
-          fx.seller_handle,
-          fx.product_title,
-          fx.value_minor,
-          fx.currency_code,
-          fx.status,
-          fx.expires_at,
-        ]
-      )
-      for (const evt of fx.events) {
-        await client.query(
-          `INSERT INTO voucher_event (id, voucher_code, event_type, occurred_at, created_at)
-           VALUES ($1, $2, $3, $4, NOW())
-           ON CONFLICT (id) DO NOTHING`,
-          [evt.id, fx.code, evt.event_type, evt.occurred_at]
-        )
-      }
-    }
+    await runInSystemMarketContext(
+      { markets: [marketId], origin: SEED_FIXTURES_ORIGIN },
+      async (market) => {
+        // JEDNO połączenie na cały seed: pozyskane WEWNĄTRZ kontekstu rynku,
+        // więc hook ustawił na nim rolę i GUC rynku przed pierwszym INSERT-em.
+        const client = await source.connect()
+        try {
+          for (const fx of E2E_FIXTURES) {
+            await client.query(
+              `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_minor, currency_code, status, expires_at, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
+               ON CONFLICT (code) DO NOTHING`,
+              [
+                fx.code,
+                market,
+                fx.seller_id,
+                fx.seller_name,
+                fx.seller_handle,
+                fx.product_title,
+                fx.value_minor,
+                fx.currency_code,
+                fx.status,
+                fx.expires_at,
+              ]
+            )
+            for (const evt of fx.events) {
+              await client.query(
+                `INSERT INTO voucher_event (id, voucher_code, event_type, occurred_at, created_at)
+                 VALUES ($1, $2, $3, $4, NOW())
+                 ON CONFLICT (id) DO NOTHING`,
+                [evt.id, fx.code, evt.event_type, evt.occurred_at]
+              )
+            }
+          }
+        } finally {
+          client.release()
+        }
+      },
+    )
     console.log(
       `[voucher/seed-fixtures] E2E fixtures seeded (idempotent, market_id=${marketId})`
     )
   } catch (err) {
     console.error("[voucher/seed-fixtures] Seed error:", err)
-    // Sprzątanie jest WYŁĄCZNIE w `finally` — `client.release()` wołany dwa razy
-    // jest błędem `pg` ("Release called on client which has already been released").
     if (strict) throw err
-  } finally {
-    client.release()
-    await pool.end().catch(() => {})
   }
 }

@@ -61,10 +61,19 @@ import {
   type LedgerPgPool,
   type VoucherLedgerWriteResult,
 } from "../modules/voucher/ledger-writer"
+import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
+import { runPerRosterMarket } from "../lib/system-market-roster"
+import type { SystemExecutionOrigin } from "../lib/system-market-context"
 
 export const SCHEDULE_NAME = "voucher-ledger-reconciliation" as const
 /** Co 6h (defense-in-depth wobec best-effort event emit, ADR-139 D2). */
 export const SCHEDULE_CRON = "0 */6 * * *" as const
+
+/** Pochodzenie wykonania systemowego (AD-21) — nośnik `runInSystemMarketContext`. */
+export const RECONCILIATION_ORIGIN: SystemExecutionOrigin = {
+  surface: "job",
+  name: SCHEDULE_NAME,
+}
 
 export type ReconciliationLogger = {
   info: (msg: string) => void
@@ -594,21 +603,24 @@ export default async function voucherLedgerReconciliationJob(
     return
   }
 
-  const pool = (() => {
-    try {
-      const url = process.env.DATABASE_URL
-      if (!url) return undefined
-      // lazy require by uniknąć importu pg gdy job inert
-      const { Pool } = require("pg") as typeof import("pg")
-      return new Pool({ connectionString: url }) as unknown as LedgerPgPool
-    } catch {
-      return undefined
-    }
-  })()
-
-  if (!pool) {
-    logger.warn(`brak DATABASE_URL/pg — pomijam cykl (NIE alarm: brak stacku).`)
-    return
+  // v1.17.0 Story 3.6 (AD-53 pkt 6, AD-81, ADR-252): uchwyt bazy WYŁĄCZNIE przez
+  // PG_CONNECTION — pulę łataną hookiem RLS. Dawna własna `pg.Pool` z
+  // `DATABASE_URL` była poza zasięgiem hooka (wpis allowlisty z terminem v1.18.0);
+  // owinięcie jej nośnikiem kontekstu nic by nie dało, bo hook jej nie widzi.
+  // Brak rejestracji = nazwany błąd (NFR-4), nie cichy pominięty cykl.
+  let pool: LedgerPgPool
+  try {
+    pool = resolveMoneyPathPgPool<LedgerPgPool>(
+      container as unknown as { resolve: (key: string) => unknown },
+      SCHEDULE_NAME
+    )
+  } catch (err) {
+    logger.error(
+      `PG_CONNECTION nierozwiązywalne — cykl reconciliation przerwany: ${
+        err instanceof Error ? err.message : String(err)
+      }`
+    )
+    throw err
   }
 
   const writer = new VoucherLedgerWriter(pool)
@@ -633,15 +645,25 @@ export default async function voucherLedgerReconciliationJob(
     }
   })()
 
-  await runVoucherLedgerReconciliation({
-    expected,
-    refunded,
-    snapshots,
-    writer,
-    logger,
-    metrics,
-    runtimeEnabled,
-  })
+  // Nośnik kontekstu: `runInSystemMarketContext` per rynek rosteru instancji
+  // (przez `runPerRosterMarket`). Każde pozyskanie połączenia z PG_CONNECTION
+  // dzieje się wewnątrz kontekstu rynku, więc hook RLS ustawia `SET ROLE
+  // medusa_store` + GUC rynku; pusty roster = nazwana odmowa, nie cykl bez kontekstu.
+  await runPerRosterMarket(
+    container as unknown as { resolve: (key: string) => unknown },
+    RECONCILIATION_ORIGIN,
+    { error: (m: string, meta?: unknown) => logger.error(m, meta) },
+    async () =>
+      runVoucherLedgerReconciliation({
+        expected,
+        refunded,
+        snapshots,
+        writer,
+        logger,
+        metrics,
+        runtimeEnabled,
+      })
+  )
 }
 
 export const config = {
