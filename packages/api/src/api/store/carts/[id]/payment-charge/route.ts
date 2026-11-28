@@ -12,6 +12,11 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { marketContextStorage } from "../../../../../lib/market-context"
 import { classifyPaymentCharge } from "../../../../../lib/payment/payment-charge-fact"
 import {
+  backendReturnRow,
+  buyerMailDispositionFor,
+  PAYMENT_RETURN_STATE_TABLE,
+} from "../../../../../lib/payment/payment-return-state-table"
+import {
   CART_HAS_ORDER_SQL,
   CART_STRIPE_PAYMENT_INTENTS_SQL,
   defaultReadQuery,
@@ -84,12 +89,18 @@ export async function handlePaymentChargeRead(
     statuses = null
   }
   const { charge, reason } = classifyPaymentCharge(statuses)
+  // Story 6.1 (AD-67, AA-10): row of the closed return-state table known to
+  // the backend, its recovery population and the buyer-mail dispatch row.
+  const returnRow = backendReturnRow(charge, orderExists)
   res.status(200).json({
     cart_id: cartId,
     charge,
     reason,
     order_exists: orderExists,
     payment_intent_ids: intentIds,
+    return_row: returnRow,
+    recovery_population: returnRow ? PAYMENT_RETURN_STATE_TABLE[returnRow].recovery_population : null,
+    buyer_mail: buyerMailDispositionFor(returnRow),
   })
 }
 
