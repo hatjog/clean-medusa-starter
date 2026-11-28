@@ -13,6 +13,7 @@ import {
   RUNTIME_REGISTRY_SCHEMA,
   RuntimeRegistryProducerError,
   collectRuntimeSurfaceRegistry,
+  filePatternFilter,
   routesFromRouter,
   setRouteTemplates,
   type EventBusLike,
@@ -24,6 +25,7 @@ import {
   RlsObservationRecorder,
   assertRlsObservationModeAllowed,
   installRlsPoolHook,
+  revokeRlsObservationMode,
   type HookLogger,
   type ObservationFragment,
 } from "./rls-pool-hook";
@@ -69,7 +71,8 @@ export async function startRlsObservationMode(
   installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger, { observation: grant });
   if (runtime.router?.stack) {
     // Names join the templates THIS process registered, not a re-scan of the source dirs.
-    setRouteTemplates(routesFromRouter(runtime.router).map((r) => r.pattern));
+    // Fix round 3: middlewares registered with a method are router layers too — only FILE routes name a request.
+    setRouteTemplates(routesFromRouter(runtime.router, filePatternFilter()).map((r) => r.pattern));
   }
   const registryOut = env[RLS_RUNTIME_REGISTRY_OUT_ENV];
   if (registryOut) {
@@ -103,6 +106,8 @@ const startByClient = new WeakMap<object, Promise<void>>();
  * Fix round 2: a refused start installs the ORDINARY ENFORCING hook before the
  * refusal propagates (fail-closed) — jobs and subscribers that share the pool
  * never run without RLS after a refusal.
+ * Fix round 3: the same holds when the start fails AFTER the observation hook
+ * was installed — observation is revoked for that pool, so its hook enforces.
  */
 export function ensureRlsPoolHook(
   pgConnection: RawPg | undefined,
@@ -119,6 +124,9 @@ export function ensureRlsPoolHook(
   let started = startByClient.get(key);
   if (!started) {
     started = startRlsObservationMode(pgConnection, logger, env, runtime).catch((error) => {
+      // Fix round 3: the start may fail AFTER the observation hook was installed
+      // (registry/fragment write) — revoke observation so the installed hook enforces.
+      revokeRlsObservationMode(pgConnection);
       installRlsPoolHook(pgConnection as Parameters<typeof installRlsPoolHook>[0], logger);
       throw error;
     });

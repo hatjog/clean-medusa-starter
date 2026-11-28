@@ -118,6 +118,18 @@ type PgConnectionLike = {
 };
 
 let installedClients = new WeakSet<object>();
+/**
+ * v1.17.0 Story 3.1 fix round 3 (fail-closed): a pool whose observation start
+ * failed AFTER the observation hook was installed. Its hook enforces again —
+ * a context-less acquire is refused, never recorded and served bare.
+ */
+let revokedObservationClients = new WeakSet<object>();
+
+export function revokeRlsObservationMode(pgConnection: { client?: unknown } | undefined): void {
+  const client = pgConnection?.client;
+  if (client && typeof client === "object") revokedObservationClients.add(client);
+  observationModeActive = false;
+}
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -215,7 +227,7 @@ export function installRlsPoolHook(
       return connection;
     }
 
-    if (!ctx?.market_id && observation) {
+    if (!ctx?.market_id && observation && !revokedObservationClients.has(client)) {
       // v1.17.0 Story 3.1 (AD-53 rule 2): observation mode RECORDS the
       // context-less acquisition instead of refusing it. The connection runs
       // without SET ROLE / market variable, exactly as without the hook — this
@@ -409,6 +421,7 @@ export function isRlsPoolHookInstalled(pgConnection: PgConnectionLike | null | u
 /** Reset installed flag — for testing only */
 export function _resetRlsPoolHook(): void {
   installedClients = new WeakSet<object>();
+  revokedObservationClients = new WeakSet<object>();
   observationModeActive = false;
 }
 

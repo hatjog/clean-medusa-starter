@@ -7,6 +7,9 @@
  *     ROUTE TEMPLATE (`route:GET /store/vouchers/:code`) — never the concrete
  *     path, which may carry voucher codes, consent tokens or the Brevo webhook
  *     path token (R-4). The name joins 1:1 with `startowy.json`.
+ *  Fix round 3: router layers count only when they are FILE routes (middlewares
+ *  registered with a method are not), and jobs/subscribers carry the inventory
+ *  name `job:<producer>:<file stem>` / `subscriber:<producer>:<file stem>`.
  *  2. `collectRuntimeSurfaceRegistry()` is the producer of the runtime
  *     registry (R-3; fix round 2): the route layers of THIS process's Express
  *     router (`app._router.stack`, registered by the ApiLoader), every workflow
@@ -184,8 +187,34 @@ function defaultWorkflowRegistry(): WorkflowRegistryLike | null {
   }
 }
 
+/** Keeps a router layer only when (pattern, method) is a FILE route (fix round 3). */
+export type RouteFilter = (pattern: string, method: string | null) => boolean;
+
+/**
+ * Fix round 3 (MEDIUM): the ApiLoader registers middlewares with a method as
+ * `app[method](matcher, handler)` — they show up as route layers too
+ * (`POST /auth/user/emailpass`, `POST /admin/vendors/*`). Only the intersection
+ * with the file routes of THIS process counts. `method === null` asks about the
+ * pattern alone (route templates for naming).
+ */
+export function fileRouteFilter(routes: RuntimeRoute[]): RouteFilter {
+  const byPattern = new Map<string, Set<string>>();
+  for (const r of routes) {
+    const set = byPattern.get(r.pattern) ?? new Set<string>();
+    for (const m of r.methods) set.add(m);
+    byPattern.set(r.pattern, set);
+  }
+  return (pattern, method) => {
+    const set = byPattern.get(pattern);
+    return !!set && (method === null || set.has(method));
+  };
+}
+
 /** Route templates (`/store/vouchers/:code`) with methods, read from the loaded router stack. */
-export function routesFromRouter(router: RouterLike): Array<{ pattern: string; methods: string[] }> {
+export function routesFromRouter(
+  router: RouterLike,
+  filter?: RouteFilter
+): Array<{ pattern: string; methods: string[] }> {
   const out: Array<{ pattern: string; methods: string[] }> = [];
   for (const layer of router.stack ?? []) {
     const route = layer.route;
@@ -195,9 +224,118 @@ export function routesFromRouter(router: RouterLike): Array<{ pattern: string; m
       .filter((k) => route.methods?.[k] && k !== "_all")
       .map((k) => k.toUpperCase())
       .filter((k) => (HTTP_METHODS as readonly string[]).includes(k));
-    for (const p of paths) if (typeof p === "string" && p.startsWith("/")) out.push({ pattern: p, methods });
+    for (const p of paths) {
+      if (typeof p !== "string" || !p.startsWith("/")) continue;
+      if (filter && !filter(p, null)) continue;
+      const kept = filter ? methods.filter((m) => filter(p, m)) : methods;
+      if (filter && !kept.length) continue;
+      out.push({ pattern: p, methods: kept });
+    }
   }
   return out;
+}
+
+/** Route patterns of the file routes (no module import) — the filter for route templates. */
+export function filePatternFilter(sources: RouteSourceDir[] = defaultRouteSourceDirs()): RouteFilter {
+  const patterns = new Set(scanRouteFiles(sources, () => []).map((r) => r.pattern));
+  return (pattern) => patterns.has(pattern);
+}
+
+// ── job / subscriber canonical names (fix round 3, HIGH) ────────────────────
+
+/**
+ * The static inventory (`startowy.json`) names jobs and subscribers after their
+ * FILE: `job:<producer>:<stem>`, `subscriber:<producer>:<stem>` (top-level files,
+ * `index` excluded). The process knows them by `config.name` (`job-<name>`
+ * workflow) and by `subscriberId` (event bus map). This map joins the two — one
+ * canonical name on both sides. An id without a file stays `job:<id>` /
+ * `subscriber:<id>`, so KU-53.8 names it instead of hiding it.
+ */
+export type SurfaceNameMap = { jobs: Map<string, string>; subscribers: Map<string, string> };
+
+export function defaultJobSubscriberSourceDirs(): RouteSourceDir[] {
+  const out: RouteSourceDir[] = [{ producer: "gp", dir: join(__dirname, "..") }];
+  const medusa = resolvePackageDir("@medusajs/medusa");
+  if (medusa) out.push({ producer: "medusa", dir: join(medusa, "dist") });
+  const mercur = resolvePackageDir("@mercurjs/core");
+  if (mercur) out.push({ producer: "mercur", dir: join(mercur, ".medusa", "server", "src") });
+  return out;
+}
+
+/** `kebabCase` of `@medusajs/utils` (SubscriberLoader.inferIdentifier). */
+export function kebabCase(s: string): string {
+  return s
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .replace(/[\s_]+/g, "-")
+    .toLowerCase();
+}
+
+/** Same rule as `SubscriberLoader.inferIdentifier`. */
+export function subscriberIdOf(stem: string, mod: Record<string, unknown>): string {
+  const config = mod.config as { context?: { subscriberId?: string } } | undefined;
+  if (config?.context?.subscriberId) return config.context.subscriberId;
+  const handler = mod.default as { name?: string } | undefined;
+  const name = typeof handler === "function" ? handler.name : undefined;
+  if (name && !name.startsWith("_default")) return kebabCase(name);
+  return kebabCase(stem);
+}
+
+function topLevelModules(dir: string): Array<{ stem: string; file: string }> {
+  if (!existsSync(dir)) return [];
+  const out: Array<{ stem: string; file: string }> = [];
+  for (const name of readdirSync(dir).sort()) {
+    if (name.endsWith(".d.ts") || !/\.(ts|js)$/.test(name)) continue;
+    const file = join(dir, name);
+    if (!statSync(file).isFile()) continue;
+    const stem = name.replace(/\.(ts|js)$/, "");
+    if (stem === "index") continue;
+    out.push({ stem, file });
+  }
+  return out;
+}
+
+function requireModule(file: string): Record<string, unknown> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    return require(file) as Record<string, unknown>;
+  } catch (error) {
+    throw new RuntimeRegistryProducerError(`surface_module_import_failed: ${(error as Error).message}`, [file]);
+  }
+}
+
+export function jobSubscriberNameMap(
+  sources: RouteSourceDir[] = defaultJobSubscriberSourceDirs(),
+  load: (file: string) => Record<string, unknown> = requireModule,
+  kinds: { jobs?: boolean; subscribers?: boolean } = { jobs: true, subscribers: true }
+): SurfaceNameMap {
+  const map: SurfaceNameMap = { jobs: new Map(), subscribers: new Map() };
+  const failed: string[] = [];
+  const safe = (file: string) => {
+    try {
+      return load(file);
+    } catch (error) {
+      if (!(error instanceof RuntimeRegistryProducerError)) throw error;
+      failed.push(...error.files);
+      return null;
+    }
+  };
+  for (const { producer, dir } of sources) {
+    if (kinds.jobs) {
+      for (const { stem, file } of topLevelModules(join(dir, "jobs"))) {
+        const mod = safe(file);
+        const name = (mod?.config as { name?: unknown } | undefined)?.name;
+        if (typeof name === "string" && name) map.jobs.set(name, `job:${producer}:${stem}`);
+      }
+    }
+    if (kinds.subscribers) {
+      for (const { stem, file } of topLevelModules(join(dir, "subscribers"))) {
+        const mod = safe(file);
+        if (mod) map.subscribers.set(subscriberIdOf(stem, mod), `subscriber:${producer}:${stem}`);
+      }
+    }
+  }
+  if (failed.length) throw new RuntimeRegistryProducerError("surface_module_import_failed", failed);
+  return map;
 }
 
 export function collectRuntimeSurfaceRegistry(
@@ -207,6 +345,9 @@ export function collectRuntimeSurfaceRegistry(
     workflows?: WorkflowRegistryLike | null;
     router?: RouterLike | null;
     eventBus?: EventBusLike | null;
+    /** Job/subscriber module dirs (default: GP project + core + Mercur, fix round 3). */
+    surfaceSources?: RouteSourceDir[];
+    loadModule?: (file: string) => Record<string, unknown>;
   } = {}
 ): RuntimeRegistry {
   const names = new Set<string>();
@@ -216,7 +357,20 @@ export function collectRuntimeSurfaceRegistry(
   let routesSource: RuntimeRegistry["routes_source"];
   if (opts.router?.stack) {
     routesSource = "process_router";
-    for (const r of routesFromRouter(opts.router)) {
+    // Fix round 3: only router layers that are FILE routes (pattern + exported method) count.
+    const failedRoutes: string[] = [];
+    const loadR = opts.loadMethods ?? methodsFromModule;
+    const fileRoutes = scanRouteFiles(opts.sources ?? defaultRouteSourceDirs(), (file) => {
+      try {
+        return loadR(file);
+      } catch (error) {
+        if (!(error instanceof RuntimeRegistryProducerError)) throw error;
+        failedRoutes.push(...error.files);
+        return [];
+      }
+    });
+    if (failedRoutes.length) throw new RuntimeRegistryProducerError("route_module_import_failed", failedRoutes);
+    for (const r of routesFromRouter(opts.router, fileRouteFilter(fileRoutes))) {
       for (const m of r.methods) {
         names.add(`route:${m} ${r.pattern}`);
         bump("process:route");
@@ -245,12 +399,26 @@ export function collectRuntimeSurfaceRegistry(
     }
   }
   const wf = opts.workflows === undefined ? defaultWorkflowRegistry() : opts.workflows;
+  const map = opts.eventBus?.eventToSubscribersMap;
+  const hasMap = !!map && typeof map.values === "function";
+  const wfIds = wf ? [...wf.getWorkflows().keys()] : [];
+  const needJobs = wfIds.some((id) => id.startsWith("job-"));
+  const nameMap =
+    needJobs || hasMap
+      ? jobSubscriberNameMap(opts.surfaceSources ?? defaultJobSubscriberSourceDirs(), opts.loadModule ?? requireModule, {
+          jobs: needJobs,
+          subscribers: hasMap,
+        })
+      : { jobs: new Map<string, string>(), subscribers: new Map<string, string>() };
   if (wf) {
-    for (const id of wf.getWorkflows().keys()) {
-      // Scheduled jobs register as `job-${config.name}` workflows (JobLoader.register).
+    for (const id of wfIds) {
+      // Scheduled jobs register as `job-${config.name}` workflows (JobLoader.register);
+      // the canonical name is the inventory's `job:<producer>:<stem>` (fix round 3).
       if (id.startsWith("job-")) {
-        names.add(`job:${id.slice("job-".length)}`);
-        bump("job");
+        const jobName = id.slice("job-".length);
+        const canonical = nameMap.jobs.get(jobName);
+        names.add(canonical ?? `job:${jobName}`);
+        bump(canonical ? "job" : "job:unmapped");
         continue;
       }
       names.add(`workflow:${id}`);
@@ -259,13 +427,13 @@ export function collectRuntimeSurfaceRegistry(
   } else {
     notCaptured.push("workflow and job (WorkflowManager unavailable)");
   }
-  const map = opts.eventBus?.eventToSubscribersMap;
-  if (map && typeof map.values === "function") {
+  if (map && hasMap) {
     const ids = new Set<string>();
     for (const descriptors of map.values()) for (const d of descriptors ?? []) if (d?.id) ids.add(d.id);
     for (const id of ids) {
-      names.add(`subscriber:${id}`);
-      bump("subscriber");
+      const canonical = nameMap.subscribers.get(id);
+      names.add(canonical ?? `subscriber:${id}`);
+      bump(canonical ? "subscriber" : "subscriber:unmapped");
     }
   } else {
     notCaptured.push("subscriber (event bus subscriber map unavailable)");

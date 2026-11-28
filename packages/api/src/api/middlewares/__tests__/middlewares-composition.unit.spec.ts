@@ -31,7 +31,9 @@ import { RLS_RUNTIME_REGISTRY_OUT_ENV, _resetObservationStarts } from "../../../
 import {
   RuntimeRegistryProducerError,
   collectRuntimeSurfaceRegistry,
+  filePatternFilter,
   routeTemplateFor,
+  routesFromRouter,
   setRouteTemplates,
 } from "../../../lib/runtime-surface-registry";
 import {
@@ -263,6 +265,7 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     const reg = collectRuntimeSurfaceRegistry({
       sources: [{ producer: "gp", dir }],
       loadMethods: () => ["GET", "POST"],
+      surfaceSources: [],
       workflows: { getWorkflows: () => new Map([["gp-fail-payment-workflow", {}], ["job-sweeper", {}]]) },
     });
     expect(reg.surfaces).toEqual([
@@ -275,7 +278,13 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
   });
 
   it("fix round 2: routes from the PROCESS router, jobs as job:<name>, subscribers from the event bus map", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gp-reg-r2-"));
+    mkdirSync(join(dir, "store", "vouchers", "[code]"), { recursive: true });
+    writeFileSync(join(dir, "store", "vouchers", "[code]", "route.ts"), "");
     const reg = collectRuntimeSurfaceRegistry({
+      sources: [{ producer: "gp", dir }],
+      loadMethods: () => ["GET", "POST"],
+      surfaceSources: [],
       router: {
         stack: [
           { route: undefined },
@@ -308,5 +317,77 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     expect(() =>
       collectRuntimeSurfaceRegistry({ sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
     ).toThrow(/route_module_import_failed.*broken/);
+  });
+
+  it("fix round 3 (MEDIUM): middlewares registered WITH a method (real Express stack) are not routes and never name a request", () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const express = require("express");
+    const app = express();
+    const mw = (_r: unknown, _s: unknown, n: () => void) => n();
+    // ApiLoader order: middlewares first (`app[method](matcher, mw)`), then the file routes.
+    app.post("/auth/user/emailpass", mw);
+    app.post("/admin/vendors/*", mw);
+    app.get("/admin/views/*/columns", mw);
+    app.post("/auth/:actor_type/:auth_provider", mw);
+    const router = app._router ?? app.router;
+    const dir = mkdtempSync(join(tmpdir(), "gp-reg-r3-"));
+    mkdirSync(join(dir, "auth", "[actor_type]", "[auth_provider]"), { recursive: true });
+    writeFileSync(join(dir, "auth", "[actor_type]", "[auth_provider]", "route.ts"), "");
+    const reg = collectRuntimeSurfaceRegistry({
+      router,
+      sources: [{ producer: "medusa", dir }],
+      loadMethods: () => ["POST"],
+      workflows: null,
+      eventBus: null,
+    });
+    expect(reg.surfaces).toEqual(["route:POST /auth/:actor_type/:auth_provider"]);
+    // without the filter the middleware layers WOULD be counted (the defect being fixed)
+    expect(routesFromRouter(router).map((r) => r.pattern)).toContain("/auth/user/emailpass");
+    // naming: templates from the process router filtered by the REAL file routes of core + GP
+    setRouteTemplates(routesFromRouter(router, filePatternFilter()).map((r) => r.pattern));
+    try {
+      expect(routeTemplateFor("post", "/auth/user/emailpass")).toBe("route:POST /auth/:actor_type/:auth_provider");
+    } finally {
+      setRouteTemplates(null);
+    }
+  });
+});
+
+describe("fail-closed after the observation hook is installed (fix round 3, LOW)", () => {
+  const savedEnv = { ...process.env };
+  afterEach(() => {
+    process.env = { ...savedEnv };
+    setRouteTemplates(null);
+  });
+
+  it("start fails AFTER install (registry write) ⇒ the installed hook enforces: context-less acquire refused", async () => {
+    _resetRlsPoolHook();
+    _resetObservationStarts();
+    const base = mkdtempSync(join(tmpdir(), "gp-obs-late-"));
+    const blocker = join(base, "not-a-dir");
+    writeFileSync(blocker, "x");
+    process.env[RLS_OBSERVATION_MODE_ENV] = "1";
+    process.env[RLS_OBSERVATION_OUT_ENV] = join(base, "observation.json");
+    process.env[RLS_RUNTIME_REGISTRY_OUT_ENV] = join(blocker, "sub", "registry.json"); // ENOTDIR after install
+    const connection = { query: jest.fn(), end: jest.fn() };
+    const client = {
+      acquireConnection: jest.fn().mockResolvedValue(connection),
+      releaseConnection: jest.fn(),
+      destroyRawConnection: jest.fn(),
+    };
+    const raw = jest.fn(async (sql: string) =>
+      sql.includes("current_database") ? { rows: [{ name: "gp_mercur_test" }] } : { rows: [{ stack_role: "live" }] }
+    );
+    const pg = { client, raw };
+    const next = jest.fn();
+    await observedSurfaceMiddleware(
+      { method: "GET", originalUrl: "/admin/stores", path: "/", scope: { resolve: () => pg } } as never,
+      {} as never,
+      next
+    );
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ code: "ENOTDIR" }));
+    // the observation fragment was written ⇒ the observation hook WAS installed before the failure
+    expect(existsSync(join(base, "observation.json"))).toBe(true);
+    await expect(pg.client.acquireConnection()).rejects.toBeInstanceOf(RlsMarketContextRequiredError);
   });
 });
