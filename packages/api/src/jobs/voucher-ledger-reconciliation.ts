@@ -61,7 +61,11 @@ import {
   type LedgerPgPool,
   type VoucherLedgerWriteResult,
 } from "../modules/voucher/ledger-writer"
-import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
+import { requireRlsPoolHook } from "../lib/rls-boot-hook"
+import {
+  MONEY_PATH_PG_CONNECTION_KEY,
+  resolveMoneyPathPgPool,
+} from "../lib/rls-connection-source"
 import { runPerRosterMarket } from "../lib/system-market-roster"
 import type { SystemExecutionOrigin } from "../lib/system-market-context"
 
@@ -621,6 +625,21 @@ export default async function voucherLedgerReconciliationJob(
       }`
     )
     throw err
+  }
+
+  // Fix S1-R6 (LOW 10/12): w procesie worker (bez ruchu HTTP) leniwa instalacja
+  // hooka w middleware nigdy nie nastąpi — hook instalowany TU na surowym
+  // PG_CONNECTION (knex); brak hooka = nazwany błąd, nie N cykli bez RLS.
+  // Dubel źródła z `connect()` (testy) nie ma `.client` i nie jest knexem.
+  const rawPg = (() => {
+    try {
+      return resolve?.(MONEY_PATH_PG_CONNECTION_KEY) as { client?: unknown } | undefined
+    } catch {
+      return undefined
+    }
+  })()
+  if (rawPg && typeof rawPg === "object" && "client" in rawPg) {
+    await requireRlsPoolHook(rawPg, SCHEDULE_NAME)
   }
 
   const writer = new VoucherLedgerWriter(pool)

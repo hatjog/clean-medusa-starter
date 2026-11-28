@@ -31,6 +31,7 @@
 
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { requireRlsPoolHook } from "../../../lib/rls-boot-hook"
 import { resolveRlsConnectionSource } from "../../../lib/rls-connection-source"
 import { runInSystemMarketContext } from "../../../lib/system-market-context"
 
@@ -146,12 +147,19 @@ export default async function voucherSeedFixturesLoader(
       container,
       ContainerRegistrationKeys.PG_CONNECTION,
     )
+    // Fix S1-R6 (R1/R4/R8): loader działa przy boocie modułu, PRZED pierwszym
+    // żądaniem HTTP, czyli przed leniwą instalacją hooka w middleware. Hook jest
+    // instalowany TU, na tym samym PG_CONNECTION; brak hooka = nazwany błąd.
+    const pgConnection =
+      container?.[ContainerRegistrationKeys.PG_CONNECTION] ??
+      container?.resolve?.(ContainerRegistrationKeys.PG_CONNECTION)
+    await requireRlsPoolHook(pgConnection, SEED_FIXTURES_ORIGIN.name)
 
     await runInSystemMarketContext(
       { markets: [marketId], origin: SEED_FIXTURES_ORIGIN },
       async (market) => {
         // JEDNO połączenie na cały seed: pozyskane WEWNĄTRZ kontekstu rynku,
-        // więc hook ustawił na nim rolę i GUC rynku przed pierwszym INSERT-em.
+        // a hook (zainstalowany wyżej) ustawia na nim rolę i GUC rynku przed INSERT-em.
         const client = await source.connect()
         try {
           for (const fx of E2E_FIXTURES) {

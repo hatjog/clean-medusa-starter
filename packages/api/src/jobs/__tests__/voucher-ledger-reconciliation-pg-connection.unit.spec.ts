@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from "@jest/globals"
 
 import voucherLedgerReconciliationJob from "../voucher-ledger-reconciliation"
 import { marketContextStorage } from "../../lib/market-context"
+import { isRlsPoolHookInstalled } from "../../lib/rls-pool-hook"
 
 const logger = { info: () => undefined, warn: () => undefined, error: () => undefined }
 
@@ -54,6 +55,9 @@ describe("Story 3.6 — voucher-ledger-reconciliation na PG_CONNECTION", () => {
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.every((s) => s.market === "bonbeauty" || s.market === "mercur")).toBe(true)
     expect(new Set(seen.map((s) => s.market))).toEqual(new Set(["bonbeauty", "mercur"]))
+    // Fix S1-R6: hook zainstalowany przez job (proces bez HTTP) — rola i GUC na połączeniu.
+    expect(isRlsPoolHookInstalled(pgConnection as never)).toBe(true)
+    expect(seen.some((s) => /SET ROLE medusa_store/.test(s.sql))).toBe(true)
   })
 
   it("brak PG_CONNECTION = nazwany błąd (NFR-4), nie fallback na DATABASE_URL", async () => {
