@@ -60,7 +60,7 @@ export type SmokeTriggerAuditEntry = {
   route: string
   at: string
   instance_id: string | null
-  outcome: "ok" | "error"
+  outcome: "started" | "ok" | "error"
 }
 
 function resolveLogger(req: MedusaRequest): LoggerLike | undefined {
@@ -108,11 +108,27 @@ export async function runSmokeTrigger(
     }
     logger.info?.(`[operator-smoke-trigger] ${JSON.stringify(entry)}`)
   }
+  // KU-78.6 (codex fix 4.1, 2026-11-28): the record is written BEFORE the work; a sink
+  // that throws is a refusal — the job does not run and the event is not emitted.
+  try {
+    audit("started")
+  } catch {
+    res.status(500).json({ type: "audit_unavailable", message: "smoke trigger audit write failed before work" })
+    return
+  }
+  const closeAudit = (outcome: "ok" | "error"): boolean => {
+    try {
+      audit(outcome)
+      return true
+    } catch {
+      return false
+    }
+  }
   let body: Record<string, unknown>
   try {
     body = await work()
   } catch (err) {
-    audit("error")
+    closeAudit("error")
     if (err instanceof SmokeTriggerBadRequestError) {
       res.status(400).json({ type: "invalid_data", field: err.field })
       return
@@ -120,7 +136,11 @@ export async function runSmokeTrigger(
     res.status(500).json({ type: "smoke_trigger_failed", message: (err as Error)?.name ?? "Error" })
     return
   }
-  audit("ok")
+  if (!closeAudit("ok")) {
+    // The work already ran (the "started" record names it); the outcome record is missing.
+    res.status(500).json({ type: "audit_incomplete", message: "smoke trigger ran but the outcome audit write failed" })
+    return
+  }
   res.status(200).json(body)
 }
 

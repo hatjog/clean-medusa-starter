@@ -127,9 +127,10 @@ describe("Story 4.1 fix DW-15-480 — tick sweepera (ta sama funkcja co schedule
       vouchers_expiry_orphaned: 0,
     })
     const audit = logs.filter((l) => l.startsWith("[operator-smoke-trigger] "))
-    expect(audit).toHaveLength(1)
-    const entry = JSON.parse(audit[0].slice("[operator-smoke-trigger] ".length))
-    expect(entry).toMatchObject({ event: "operator_smoke_trigger", actor_id: "user_op_1", instance_id: "gp-test", outcome: "ok" })
+    expect(audit).toHaveLength(2)
+    const [started, done] = audit.map((l) => JSON.parse(l.slice("[operator-smoke-trigger] ".length)))
+    expect(started).toMatchObject({ event: "operator_smoke_trigger", actor_id: "user_op_1", instance_id: "gp-test", outcome: "started" })
+    expect(done).toMatchObject({ event: "operator_smoke_trigger", actor_id: "user_op_1", instance_id: "gp-test", outcome: "ok" })
   })
 
   it("scheduler i wyzwolenie dzielą jedno ciało: trasa importuje domyślny eksport joba, bez kopii logiki", () => {
@@ -172,7 +173,7 @@ describe("Story 4.1 fix DW-15-480 — zdarzenie booking-confirmed przez event bu
     expect(emitted).toEqual([
       { name: "gp.booking.appointment_confirmed.v1", data: { entitlement_id: "ent_1", booking_ref: "smoke-ent_1", market_id: "bonbeauty" } },
     ])
-    expect(logs.filter((l) => l.startsWith("[operator-smoke-trigger] "))).toHaveLength(1)
+    expect(logs.filter((l) => l.startsWith("[operator-smoke-trigger] "))).toHaveLength(2) // started + ok
   })
 
   it("brak entitlement_id = 400 i nic nie jest emitowane", async () => {
@@ -201,5 +202,50 @@ describe("Story 4.1 fix DW-15-480 — bez nowego wejścia do klasy operator", ()
     )
     expect(res.statusCode).toBe(500)
     expect(work).not.toHaveBeenCalled()
+  })
+
+  it("codex fix (KU-78.6): rekord audytu powstaje PRZED pracą", async () => {
+    const logs: string[] = []
+    const seenAtWork: number[] = []
+    const res = makeRes()
+    await runSmokeTrigger(
+      { method: "POST", path: "/x", operatorAuth: { actor_id: "u" }, scope: { resolve: () => ({ info: (m: string) => logs.push(m) }) } } as never,
+      res as never,
+      async () => {
+        seenAtWork.push(logs.length)
+        return { ok: 1 }
+      },
+      ON
+    )
+    expect(seenAtWork).toEqual([1])
+    expect(logs[0]).toContain('"outcome":"started"')
+    expect(res.statusCode).toBe(200)
+  })
+
+  it("codex fix (KU-78.6): ujście audytu rzuca = 500 audit_unavailable, job NIE biegnie i nic nie jest emitowane", async () => {
+    process.env = { ...saved, ...ON }
+    const emitted: unknown[] = []
+    const req = {
+      method: "POST",
+      path: "/admin/operator/smoke/x",
+      body: { entitlement_id: "ent_1" },
+      operatorAuth: { actor_id: "user_op_1" },
+      scope: {
+        resolve: (k: string) => {
+          if (k === "logger") return { info: () => { throw new Error("sink down") } }
+          if (k === Modules.EVENT_BUS) return { emit: async (msg: unknown) => void emitted.push(msg) }
+          throw new Error(`unresolvable ${k}`)
+        },
+      },
+    }
+    const resTick = makeRes()
+    await tickPOST(req as never, resTick as never)
+    expect(resTick.statusCode).toBe(500)
+    expect(resTick.body).toMatchObject({ type: "audit_unavailable" })
+    expect(mockSweep).not.toHaveBeenCalled()
+    const resEvent = makeRes()
+    await eventPOST(req as never, resEvent as never)
+    expect(resEvent.statusCode).toBe(500)
+    expect(emitted).toHaveLength(0)
   })
 })
