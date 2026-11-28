@@ -1,5 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster"
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster"
 import { Modules } from "@medusajs/framework/utils"
 import { randomUUID } from "node:crypto"
 
@@ -402,7 +402,7 @@ export default async function voucherClaimedBuyerNotificationSubscriber({
     )
   if (isContainerRlsHookScoped(container as never)) {
     await runInSingleMarketContext(
-      (event.data as VoucherClaimedEventPayload)?.market_id,
+      resolveEventMarketId((event.data as VoucherClaimedEventPayload)?.market_id),
       { surface: "subscriber", name: "voucher-claimed-buyer-notification" },
       { error: (m, meta) => logger.error?.(m, meta) },
       run,

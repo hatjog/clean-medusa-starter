@@ -6,12 +6,16 @@ import {
   isContainerRlsHookScoped,
   runInSingleMarketContext,
   runPerRosterMarket,
+  SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
 } from "../lib/system-market-roster"
 
 type Logger = {
   info?: (message: string, meta?: Record<string, unknown>) => void
   warn?: (message: string, meta?: Record<string, unknown>) => void
+  error?: (message: string, meta?: Record<string, unknown>) => void
 }
+
+type PersistOutcome = "persisted" | "other_market" | "no_market" | "no_table" | "failed"
 
 type PgConnection = {
   raw?: <T = unknown>(sql: string, bindings?: unknown[]) => Promise<T>
@@ -85,13 +89,30 @@ export default async function commissionAuditLog({ event, container }: Subscribe
   // rozstrzygnięcie wskazało (`onlyMarket`). Bez hooka — jeden przebieg.
   if (isContainerRlsHookScoped(container as never)) {
     const origin = { surface: "subscriber" as const, name: "commission-audit-log" }
-    const errorLog = { error: (m: string, meta?: unknown) => logger.warn?.(m, meta as Record<string, unknown>) }
+    // Fix 3.5: odmowy nośnika to ERROR, nie warn.
+    const errorLog = {
+      error: (m: string, meta?: unknown) =>
+        (logger.error ?? logger.warn)?.(m, meta as Record<string, unknown>),
+    }
     const direct = typeof data.market_id === "string" && data.market_id.length > 0 ? data.market_id : null
     try {
+      const outcomes: PersistOutcome[] = []
       if (direct) {
-        await runInSingleMarketContext(direct, origin, errorLog, () => persist(direct))
+        outcomes.push(await runInSingleMarketContext(direct, origin, errorLog, () => persist(direct)))
       } else {
-        await runPerRosterMarket(container as never, origin, errorLog, (marketId) => persist(marketId))
+        const perMarket = await runPerRosterMarket(container as never, origin, errorLog, (marketId) =>
+          persist(marketId, { quietNoMarket: true })
+        )
+        for (const o of perMarket) outcomes.push(o.status === "ok" ? o.value : "failed")
+      }
+      // Fix 3.5 (wzorzec 8.7 `isOutsideRoster`): rynek sprzedawcy spoza
+      // rosteru albo nieustalony = NAZWANY sygnał, nie ciche pominięcie wpisu.
+      if (!outcomes.some((o) => o === "persisted" || o === "no_table" || o === "failed")) {
+        ;(logger.error ?? logger.warn)?.(
+          `[commission-audit-log] code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} — rynek wpisu prowizji ` +
+            `poza rosterem instancji albo nieustalony; wpis nie zapisany`,
+          { event: eventName, error_code: SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE },
+        )
       }
     } catch (error) {
       logger.warn?.("[commission-audit-log] failed to persist commission event", {
@@ -103,23 +124,25 @@ export default async function commissionAuditLog({ event, container }: Subscribe
   }
   await persist(null)
 
-  async function persist(onlyMarket: string | null): Promise<void> {
+  async function persist(onlyMarket: string | null, opts: { quietNoMarket?: boolean } = {}): Promise<PersistOutcome> {
   try {
     if (!(await auditTableExists(db))) {
       logger.info?.("[commission-audit-log] commission_audit_log table absent; logging event only", {
         event: eventName,
       })
-      return
+      return "no_table"
     }
 
     const marketId = await resolveMarketId(db, data)
     if (!marketId) {
-      logger.warn?.("[commission-audit-log] missing market_id; event not persisted", {
-        event: eventName,
-      })
-      return
+      if (!opts.quietNoMarket) {
+        logger.warn?.("[commission-audit-log] missing market_id; event not persisted", {
+          event: eventName,
+        })
+      }
+      return "no_market"
     }
-    if (onlyMarket !== null && marketId !== onlyMarket) return
+    if (onlyMarket !== null && marketId !== onlyMarket) return "other_market"
 
     await db.raw?.(
       `insert into commission_audit_log (
@@ -139,11 +162,13 @@ export default async function commissionAuditLog({ event, container }: Subscribe
         marketId,
       ],
     )
+    return "persisted"
   } catch (error) {
     logger.warn?.("[commission-audit-log] failed to persist commission event", {
       event: eventName,
       error: (error as Error)?.message ?? String(error),
     })
+    return "failed"
   }
   }
 }

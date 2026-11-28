@@ -13,7 +13,7 @@ import yaml from "js-yaml"
 import { resolveRetentionMarkets } from "../modules/voucher-pii/recipient-retention-markets"
 import { emitStructuredAlert } from "./alert-emit"
 import { resolveProjectionConfigRoot } from "./market-config-projection-reader"
-import { resolveRuntimeInstanceId } from "./market-context"
+import { marketContextStorage, resolveRuntimeInstanceId } from "./market-context"
 import { isRlsPoolHookInstalled } from "./rls-pool-hook"
 import { runInSystemMarketContext, type SystemExecutionOrigin } from "./system-market-context"
 
@@ -229,5 +229,31 @@ export function isContainerRlsHookScoped(container: ContainerLike | undefined | 
     return isRlsPoolHookInstalled(db as never)
   } catch {
     return false
+  }
+}
+
+/**
+ * v1.17.0 Story 3.5 fix (F-HIGH voucher.claimed): rynek zdarzenia dla
+ * subscribera pod hookiem RLS. Pierwszeństwo ma rynek z danych zdarzenia;
+ * gdy emitent go nie niesie, obowiązuje rynek ODZIEDZICZONY z nośnika (ALS
+ * żądania `/store/*`, propagowany przez łańcuch promise event-bus-local).
+ * Brak obu = `null` → `runInSingleMarketContext` odmawia nazwanie
+ * (`markets_empty`), nigdy nie wykonuje bez kontekstu. Rozjazd rynku zdarzenia
+ * z odziedziczonym jest odmową — zdarzenie nie przeskakuje między rynkami.
+ */
+export function resolveEventMarketId(eventMarketId: unknown): string | null {
+  const explicit = typeof eventMarketId === "string" && eventMarketId.trim() ? eventMarketId.trim() : null
+  const inherited = marketContextStorage.getStore()?.market_id ?? null
+  if (explicit && inherited && explicit !== inherited) {
+    throw new SystemMarketEventMarketMismatchError(explicit, inherited)
+  }
+  return explicit ?? inherited
+}
+
+export class SystemMarketEventMarketMismatchError extends Error {
+  readonly error_code = "GP_SYSTEM_EVENT_MARKET_MISMATCH"
+  constructor(readonly eventMarketId: string, readonly inheritedMarketId: string) {
+    super(`rynek zdarzenia '${eventMarketId}' różny od rynku nośnika '${inheritedMarketId}' — odmowa`)
+    this.name = "SystemMarketEventMarketMismatchError"
   }
 }

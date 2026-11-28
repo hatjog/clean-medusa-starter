@@ -1,7 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
 
 import type { VoucherPiiService } from "../modules/voucher-pii";
-import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster";
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster";
 
 /**
  * voucher-consent-recorded — STORY-2-2 D-72 voucher delivery worker entry.
@@ -108,7 +108,7 @@ async function onConsentRecorded({
     // rynku zdarzenia; brak rynku = nazwana odmowa nośnika (rethrow niżej).
     const result = isContainerRlsHookScoped(container as never)
       ? await runInSingleMarketContext(
-          event.data.market_id,
+          resolveEventMarketId(event.data.market_id),
           { surface: "subscriber", name: "voucher-consent-recorded" },
           { error: (m, meta) => logger.error?.(m, meta) },
           step

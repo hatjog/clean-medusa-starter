@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 
-import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster"
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster"
 import {
   WalletPassInvalidationError,
   isWalletProviderKind,
@@ -182,7 +182,7 @@ export default async function voucherWalletInvalidationSubscriber({
     })
   if (isContainerRlsHookScoped(container as never)) {
     await runInSingleMarketContext(
-      readNonEmptyString(event.data?.market_id),
+      resolveEventMarketId(readNonEmptyString(event.data?.market_id)),
       { surface: "subscriber", name: "voucher-wallet-invalidation" },
       { error: (m, meta) => resolveLogger(container as unknown as ContainerLike).error?.(m, meta as never) },
       run

@@ -1,5 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster"
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import {
@@ -494,7 +494,7 @@ export default async function voucherAppointmentConfirmedDeliverySubscriber({
   try {
     const result = isContainerRlsHookScoped(container as never)
       ? await runInSingleMarketContext(
-          eventMarket,
+          resolveEventMarketId(eventMarket),
           { surface: "subscriber", name: "voucher-appointment-confirmed-delivery" },
           { error: (m, meta) => logger.error?.(m, meta) },
           deliver

@@ -1,6 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { CANARY_METRIC_NAMES, type CanaryMetricName } from "../lib/instrumentation/posthog-canary";
-import { isContainerRlsHookScoped, runPerRosterMarket } from "../lib/system-market-roster";
+import {
+  isContainerRlsHookScoped,
+  isOutsideRoster,
+  runPerRosterMarket,
+  SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
+} from "../lib/system-market-roster";
 
 /**
  * canary-baseline-rolling — D-68 + AC-CANARY-1.4-02 rolling-window baseline job.
@@ -305,7 +310,7 @@ export default async function canaryBaselineRolling(
       container,
       { surface: "job", name: SCHEDULE_NAME },
       { error: (m, meta) => logger.error(m, meta) },
-      (marketId) => canaryBaselineRollingOnce(container, marketId)
+      (marketId, roster) => canaryBaselineRollingOnce(container, marketId, roster)
     );
     return;
   }
@@ -314,7 +319,8 @@ export default async function canaryBaselineRolling(
 
 async function canaryBaselineRollingOnce(
   container: MedusaContainer,
-  marketFilter: string | null
+  marketFilter: string | null,
+  roster: readonly string[] | null = null
 ): Promise<void> {
   const logger = _resolveLogger(container);
   const query = resolveQueryRunner(container);
@@ -334,7 +340,19 @@ async function canaryBaselineRollingOnce(
   try {
     coldStart = await isColdStart(query);
     const window = await computeWindow(query);
-    const markets = (await _listActiveMarkets(query)).filter(
+    const active = await _listActiveMarkets(query);
+    // Fix 3.5 (LOW): rynek aktywny w danych, ale spoza rosteru = NAZWANY sygnał
+    // (raz, w przebiegu pierwszego rynku rosteru), nie ciche pominięcie.
+    if (marketFilter !== null && roster && roster[0] === marketFilter) {
+      const outside = active.filter((m) => isOutsideRoster(m, roster));
+      if (outside.length > 0) {
+        logger.error(
+          `canary-baseline-rolling: rynki spoza rosteru bez baseline ` +
+            `code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} markets=${outside.join(",")}`
+        );
+      }
+    }
+    const markets = active.filter(
       (m) => marketFilter === null || m === marketFilter
     );
 

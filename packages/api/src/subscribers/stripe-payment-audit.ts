@@ -16,6 +16,8 @@ import {
 
 import {
   isContainerRlsHookScoped,
+  isOutsideRoster,
+  resolveSystemMarketRoster,
   runInSingleMarketContext,
   runPerRosterMarket,
   SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
@@ -69,6 +71,17 @@ export default async function stripePaymentAuditSubscriber({
     const errorLog = { error: (m: string) => logger.error?.(m) }
     const direct = readString((event.data as Record<string, unknown>)?.market_id)
     if (direct) {
+      // Fix 3.5 (uwaga 1): rynek z payloadu jest sprawdzany wobec rosteru
+      // instancji tak samo jak w ścieżce per roster — rynek spoza rosteru
+      // jest nazwanym błędem, nie przebiegiem w jego kontekście.
+      const roster = await resolveSystemMarketRoster(container as never, origin, errorLog)
+      if (isOutsideRoster(direct, roster)) {
+        logger.error?.(
+          `[stripe-payment-audit] ${eventName} code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} ` +
+            `market_id=${direct} — rynek z payloadu poza rosterem instancji; zdarzenie do ponowienia`
+        )
+        throw new Error(`${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: stripe-payment-audit ${eventName}`)
+      }
       await runInSingleMarketContext(direct, origin, errorLog, () => runAudit(eventName, direct))
       return
     }
@@ -95,7 +108,11 @@ export default async function stripePaymentAuditSubscriber({
       eventName,
       event.data,
       container as unknown as { resolve: (key: string) => unknown },
-      logger
+      logger,
+      // Fix 3.5 (uwaga 2): pod hookiem bez rynku w payloadzie komplet
+      // identyfikatorów nie zwalnia z hydratacji — bez rynku zdarzenie nigdy
+      // nie byłoby `handled` i wracałoby do ponowienia bez końca.
+      { requireMarket: onlyMarket !== null }
     )
     if (onlyMarket !== null && readString((payload as Record<string, unknown>).market_id) !== onlyMarket) {
       return false
@@ -142,9 +159,15 @@ export async function hydrateStripePaymentAuditPayload(
   eventName: StripePaymentEventName,
   data: StripePaymentAuditPayload,
   container: { resolve: (key: string) => unknown },
-  logger: LoggerLike
+  logger: LoggerLike,
+  options: { requireMarket?: boolean } = {}
 ): Promise<StripePaymentAuditPayload> {
-  if (data.event_id && data.payment_intent_id && data.request_id) {
+  if (
+    data.event_id &&
+    data.payment_intent_id &&
+    data.request_id &&
+    (!options.requireMarket || readString((data as Record<string, unknown>).market_id))
+  ) {
     return data
   }
 

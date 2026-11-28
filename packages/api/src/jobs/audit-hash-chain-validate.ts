@@ -1,6 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { validateShardChain, type AuditRow } from "../lib/audit-hash-chain";
-import { isContainerRlsHookScoped, runPerRosterMarket } from "../lib/system-market-roster";
+import {
+  isContainerRlsHookScoped,
+  isOutsideRoster,
+  runPerRosterMarket,
+  SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
+} from "../lib/system-market-roster";
 
 /**
  * audit-hash-chain-validate — D-67 + ADR-078 daily validation job.
@@ -221,11 +226,24 @@ async function _validateTable(
   posthog: PosthogClient | null,
   sentry: SentryClient | null,
   logger: JobLogger,
-  marketFilter: string | null = null
+  marketFilter: string | null = null,
+  roster: readonly string[] | null = null
 ): Promise<{ shardsScanned: number; failures: ShardResult[] }> {
   // Story 3.5 (AD-53): pod hookiem RLS przebieg jest per rynek rosteru —
   // shard innego rynku należy do przebiegu tamtego rynku.
-  const shards = (await _listShards(query, table)).filter(
+  const listed = await _listShards(query, table);
+  // Fix 3.5 (LOW): shard rynku spoza rosteru nie należy do żadnego przebiegu —
+  // NAZWANY sygnał (raz, w przebiegu pierwszego rynku rosteru), nie ciche pominięcie.
+  if (marketFilter !== null && roster && roster[0] === marketFilter) {
+    const outside = [...new Set(listed.filter((s) => isOutsideRoster(s.marketId, roster)).map((s) => s.marketId))];
+    if (outside.length > 0) {
+      logger.error(
+        `audit-hash-chain-validate: ${table} shardy rynków spoza rosteru nie są walidowane ` +
+          `code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} markets=${outside.join(",")}`
+      );
+    }
+  }
+  const shards = listed.filter(
     (s) => marketFilter === null || s.marketId === marketFilter
   );
   const failures: ShardResult[] = [];
@@ -302,7 +320,7 @@ export default async function auditHashChainValidate(
 
   let totalShards = 0;
   const allFailures: ShardResult[] = [];
-  const validateAll = async (marketFilter: string | null) => {
+  const validateAll = async (marketFilter: string | null, roster: readonly string[] | null = null) => {
   for (const table of AUDIT_TABLES_TO_VALIDATE) {
     try {
       const { shardsScanned, failures } = await _validateTable(
@@ -311,7 +329,8 @@ export default async function auditHashChainValidate(
         posthog,
         sentry,
         logger,
-        marketFilter
+        marketFilter,
+        roster
       );
       totalShards += shardsScanned;
       allFailures.push(...failures);
@@ -336,7 +355,7 @@ export default async function auditHashChainValidate(
       container,
       { surface: "job", name: SCHEDULE_NAME },
       { error: (m, meta) => logger.error(m, meta) },
-      (marketId) => validateAll(marketId)
+      (marketId, roster) => validateAll(marketId, roster)
     );
   } else {
     await validateAll(null);
