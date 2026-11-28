@@ -16,13 +16,23 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
 
-import { installRlsPoolHook, RlsMarketContextRequiredError } from "../../lib/rls-pool-hook"
+import {
+  installRlsPoolHook,
+  RLS_POOL_HOOK_INSTALLED_MARKER,
+  RlsMarketContextRequiredError,
+} from "../../lib/rls-pool-hook"
 import { marketContextStorage } from "../../lib/market-context"
 import { MONEY_PATH_PG_CONNECTION_KEY } from "../../lib/rls-connection-source"
 import { SystemMarketRosterError } from "../../lib/system-market-roster"
 import { createExpireEntitlementOperationFromScope } from "../../modules/voucher/workflows/expire-entitlement"
-import { createRefundEntitlementOperationFromScope } from "../../modules/voucher/workflows/refund-entitlement"
-import { createRedeemEntitlementWorkflowFromScope } from "../../modules/voucher/workflows/redeem-entitlement"
+import {
+  createRefundEntitlementOperationFromScope,
+  RefundEntitlementNotFoundError,
+} from "../../modules/voucher/workflows/refund-entitlement"
+import {
+  createRedeemEntitlementWorkflowFromScope,
+  EntitlementNotFoundError,
+} from "../../modules/voucher/workflows/redeem-entitlement"
 import entitlementExpirySweeper from "../../jobs/entitlement-expiry-sweeper"
 import onBookingConfirmed, { AUTO_REDEEM_DB_PATH_MARKER } from "../../subscribers/entitlement-auto-redeem"
 
@@ -61,11 +71,20 @@ maybe("Story 4.1 — fabryki PG_CONNECTION pod zainstalowanym hookiem RLS (PG)",
   let grantsBefore: string[] = []
   let schemaUsageBefore = true
 
-  async function seed(id: string, market: string, policy: Record<string, unknown>, expiresSql: string) {
+  async function seed(
+    id: string,
+    market: string,
+    policy: Record<string, unknown>,
+    expiresSql: string,
+    type: "VOUCHER_SERVICE" | "VOUCHER_AMOUNT" = "VOUCHER_SERVICE"
+  ) {
+    // VOUCHER_AMOUNT = jedyny typ w zakresie breakage fabryki wygaśnięcia (saldo + klasyfikacja VAT).
+    const amount = type === "VOUCHER_AMOUNT" ? 5000 : null
+    const vat = type === "VOUCHER_AMOUNT" ? "MPV" : null
     await admin.raw(
-      `INSERT INTO entitlement_instance (id, entitlement_profile_id, entitlement_type, market_id, state, policy_snapshot, expires_at)
-       VALUES (?, ?, 'VOUCHER_SERVICE', ?, 'ISSUED', ?::jsonb, ${expiresSql})`,
-      [id, `${RUN}_prof`, market, JSON.stringify(policy)]
+      `INSERT INTO entitlement_instance (id, entitlement_profile_id, entitlement_type, market_id, state, policy_snapshot, expires_at, remaining_amount, vat_classification)
+       VALUES (?, ?, ?, ?, 'ISSUED', ?::jsonb, ${expiresSql}, ?, ?)`,
+      [id, `${RUN}_prof`, type, market, JSON.stringify(policy), amount, vat]
     )
   }
   async function stateOf(id: string): Promise<string | undefined> {
@@ -92,9 +111,16 @@ maybe("Story 4.1 — fabryki PG_CONNECTION pod zainstalowanym hookiem RLS (PG)",
           .catch(() => undefined)
       }
       await admin.raw("DELETE FROM entitlement_instance WHERE id LIKE ?", [`${RUN}%`])
+      await admin.raw("DELETE FROM voucher WHERE code LIKE ?", [`${RUN}%`]).catch(() => undefined)
     }
     await knex?.destroy()
     await admin?.destroy()
+  })
+
+  it("instalacja hooka emituje znacznik związany z procesem (pid) — sygnał uprzęży smoke, nie znacznik wyjątku", () => {
+    expect(logs.filter((l) => l === `info ${RLS_POOL_HOOK_INSTALLED_MARKER} pid=${process.pid}`)).toHaveLength(1)
+    installRlsPoolHook(knex as never, logger) // idempotentna: drugi raz bez znacznika
+    expect(logs.filter((l) => l.includes(RLS_POOL_HOOK_INSTALLED_MARKER))).toHaveLength(1)
   })
 
   it("kontrola ujemna: fabryka wygaśnięcia BEZ kontekstu rynku dostaje odmowę hooka (to był stan sweepera przed naprawą)", async () => {
@@ -104,25 +130,38 @@ maybe("Story 4.1 — fabryki PG_CONNECTION pod zainstalowanym hookiem RLS (PG)",
     ).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
   })
 
-  it("fabryki zwrotu i realizacji: bez kontekstu = odmowa hooka; w kontekście rynku — zapytanie dochodzi do bazy (błąd domeny, nie hooka)", async () => {
+  it("fabryki zwrotu i realizacji: bez kontekstu = odmowa hooka; w kontekście rynku — KONKRETNY błąd domeny dla nieistniejącego uprawnienia", async () => {
     const refund = createRefundEntitlementOperationFromScope(container)
     const redeem = createRedeemEntitlementWorkflowFromScope(container)
-    const calls: Array<[string, () => Promise<unknown>]> = [
-      ["refund", () => refund.refund({ entitlement_id: `${RUN}_none`, refund_id: `${RUN}_rf` } as never)],
-      ["redeem", () => redeem.redeem({ entitlement_id: `${RUN}_none`, booking_ref: `${RUN}_bk` } as never)],
+    // Fix r2 (codex l.116): kontrola dodatnia nie zalicza już DOWOLNEGO błędu ≠ hook
+    // (SQL, połączenie, uprawnienia) — wymaga nazwanego błędu domeny „nie ma
+    // uprawnienia”, czyli zapytanie przeszło hook I wykonało się na realnym schemacie.
+    const calls: Array<[string, () => Promise<unknown>, new (...a: never[]) => Error]> = [
+      ["refund", () => refund.refund({ entitlement_id: `${RUN}_none`, refund_id: `${RUN}_rf` } as never), RefundEntitlementNotFoundError],
+      ["redeem", () => redeem.redeem({ entitlement_id: `${RUN}_none`, booking_ref: `${RUN}_bk` } as never), EntitlementNotFoundError],
     ]
-    for (const [name, call] of calls) {
+    for (const [name, call, domainError] of calls) {
       await expect(call()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
       const inCtx = await marketContextStorage
         .run({ market_id: MARKET, instance_id: process.env.GP_INSTANCE_ID } as never, () => call())
         .then(() => null, (e: unknown) => e)
-      expect([name, inCtx instanceof RlsMarketContextRequiredError]).toEqual([name, false])
+      expect([name, inCtx instanceof domainError, inCtx instanceof Error ? inCtx.message : inCtx]).toEqual([
+        name,
+        true,
+        expect.stringContaining(`${RUN}_none`),
+      ])
     }
   })
 
   it("kontrola dodatnia AC4 (pod hookiem): tick sweepera z kandydatem przechodzi hook, kandydat rynku z rosteru dochodzi do fabryki wygaśnięcia; rynek spoza rosteru nietknięty", async () => {
-    await seed(`${RUN}_exp`, MARKET, {}, "now() - interval '1 day'")
-    await seed(`${RUN}_other`, OTHER_MARKET, {}, "now() - interval '1 day'")
+    // Most kod → uprawnienie (5.7/5.9): fabryka wygaśnięcia unieważnia kod RAZEM ze stanem.
+    await admin.raw(
+      `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_minor, currency_code, status)
+       VALUES (?, ?, ?, 's41', 's41', 's41', 5000, 'pln', 'idle')`,
+      [`${RUN}_code`, MARKET, `${RUN}_seller`]
+    )
+    await seed(`${RUN}_exp`, MARKET, { voucher_code: `${RUN}_code` }, "now() - interval '1 day'", "VOUCHER_AMOUNT")
+    await seed(`${RUN}_other`, OTHER_MARKET, {}, "now() - interval '1 day'", "VOUCHER_AMOUNT")
     logs.length = 0
     await entitlementExpirySweeper(container as never)
     // Hook RLS przyjął każde połączenie ticka (przed naprawą: odmowa na fazie 1).
@@ -130,17 +169,12 @@ maybe("Story 4.1 — fabryki PG_CONNECTION pod zainstalowanym hookiem RLS (PG)",
     expect(logs.some((l) => /RlsMarketContextRequired|missing_market_context/.test(l))).toBe(false)
     expect(logs.some((l) => /swept entitlements=\d+ skipped=\d+ .*markets=bonbeauty/.test(l))).toBe(true)
     const rowErrors = logs.filter((l) => l.startsWith("error") && l.includes(`${RUN}_exp`))
-    if ((await stateOf(`${RUN}_exp`)) !== "EXPIRED") {
-      // DW-15-478: `PostgresExpireEntitlementTx.getEntitlementForUpdate` czyta kolumny
-      // `vendor_id`/`location_id`, których żadna migracja nie dodaje do
-      // `entitlement_instance` — ujawnione dopiero, gdy fabryka realnie dostała
-      // połączenie (do 4.1 nie dostawała go wcale). Gdy DW zostanie domknięte,
-      // ta gałąź przestaje być wykonywana, a asercja `EXPIRED` poniżej staje się wiążąca.
-      expect(rowErrors).toHaveLength(1)
-      expect(rowErrors[0]).toMatch(/column "vendor_id" does not exist/)
-    } else {
-      expect(rowErrors).toEqual([])
-    }
+    // Fix r2: SELECT fabryki wygaśnięcia nie czyta już nieistniejących kolumn
+    // `vendor_id`/`location_id` — kandydat MUSI faktycznie przejść ISSUED→EXPIRED.
+    expect(rowErrors).toEqual([])
+    expect(await stateOf(`${RUN}_exp`)).toBe("EXPIRED")
+    const code = await admin.raw("SELECT status FROM voucher WHERE code = ?", [`${RUN}_code`])
+    expect(code.rows[0]?.status).not.toBe("idle")
     expect(await stateOf(`${RUN}_other`)).toBe("ISSUED")
     expect(logs.some((l) => l.includes(`${RUN}_other`))).toBe(false)
   })

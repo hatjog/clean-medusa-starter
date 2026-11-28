@@ -754,10 +754,12 @@ class PostgresRefundEntitlementTx implements RefundEntitlementTx {
   async getEntitlementForUpdate(
     id: string
   ): Promise<RefundableEntitlement | null> {
+    // v1.17.0 Story 4.1 (fix r2): `entitlement_instance` NIE MA kolumn
+    // `vendor_id`/`location_id` (zmierzone information_schema na *_test) —
+    // scope postingu bierze je z inputu wołającego, jak redeem-partial (5.7).
     const res = await this.client.query<Record<string, unknown>>(
       `SELECT id, entitlement_type, state, remaining_amount, policy_snapshot,
-              vat_classification, created_at, market_id, sales_channel_id,
-              vendor_id, location_id
+              vat_classification, created_at, market_id, sales_channel_id
          FROM entitlement_instance
         WHERE id = $1
         FOR UPDATE`,
