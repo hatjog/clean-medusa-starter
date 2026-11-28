@@ -56,6 +56,9 @@ export function referenceKind(reference: string): StripeReferenceKind | null {
   return null
 }
 
+/** Jedyny status zwrotu, który potwierdza `refund_confirmed` (fix r3, codex F1). */
+export const CONFIRMED_REFUND_STATUS = "succeeded" as const
+
 const PASS_STATUSES: Record<StripeReferenceKind, readonly string[]> = {
   refund: ["succeeded", "pending"],
   payment_intent: ["succeeded", "canceled", "requires_capture"],
@@ -115,6 +118,11 @@ export async function verifyStripeReference(
   if (!stripe.status || !PASS_STATUSES[kind].includes(stripe.status)) {
     return { verdict: "FAIL", reference, kind, reason: `stripe_status_${stripe.status ?? "missing"}`, stripe }
   }
+  // Fix r3 (codex F1): `refund_confirmed` jest dowodem terminalnym — zwrot `pending`
+  // może jeszcze przejść w `failed`, więc potwierdza wyłącznie `succeeded`.
+  if (deps.purpose === "refund_confirmed" && kind === "refund" && stripe.status !== CONFIRMED_REFUND_STATUS) {
+    return { verdict: "FAIL", reference, kind, reason: `stripe_refund_not_confirmed_${stripe.status}`, stripe }
+  }
   if (deps.purpose === "refund_confirmed" && kind === "payment_intent") {
     // Fix r2: status PI nie dowodzi zwrotu — wymagany realny zwrot tego PI.
     const list = await get(`${STRIPE_API_BASE}/refunds?payment_intent=${encodeURIComponent(reference)}&limit=100`)
@@ -130,7 +138,7 @@ export async function verifyStripeReference(
         status: typeof r.status === "string" ? r.status : null,
         amount: typeof r.amount === "number" ? r.amount : null,
       }))
-      .filter((r) => r.status !== null && PASS_STATUSES.refund.includes(r.status) && (r.amount ?? 0) > 0)
+      .filter((r) => r.status === CONFIRMED_REFUND_STATUS && (r.amount ?? 0) > 0)
     if (refunds.length === 0) return { verdict: "FAIL", reference, kind, reason: "stripe_no_refund_for_payment_intent", stripe }
     return { verdict: "PASS", reference, kind, stripe, refunds }
   }

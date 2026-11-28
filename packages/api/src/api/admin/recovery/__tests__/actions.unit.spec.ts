@@ -199,7 +199,7 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
   })
 
   describe("Story 8.1 AC3 (fix r1/r2) — weryfikator Stripe TEST na ścieżce resolve", () => {
-    function resolveTx(inserted: unknown[][], priorPropose = false): RecoveryTransaction {
+    function resolveTx(inserted: unknown[][], priorPropose = false, priorApproved = false, priorAudit: Record<string, unknown> = {}): RecoveryTransaction {
       return async (_req, _scope, fn) =>
         fn({
           query: async (sql: string, values?: ReadonlyArray<unknown>) => {
@@ -214,13 +214,21 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
                 ] as never[],
               }
             }
+            // fix r3: zajęty claim approve (replay po zatwierdzeniu)
+            if (priorApproved && /FROM recovery_action_step/.test(sql) && /step_key = \$3/.test(sql) && String(values?.[2] ?? "").startsWith("approve:")) {
+              return {
+                rows: [
+                  { audit_id: "aud_approved", step: "approve", outcome: "applied", actor_id: "user_b", target_state: "resolved_recovered", resolution_evidence: null, audit: {} },
+                ] as never[],
+              }
+            }
             // fix r2: zajęty claim propozycji (powtórka) — tylko dla klucza propose
             if (priorPropose && /FROM recovery_action_step/.test(sql) && /step_key = \$3/.test(sql) && String(values?.[2] ?? "").startsWith("propose:")) {
               return {
                 rows: [
                   {
                     audit_id: "aud_prior", step: "propose", outcome: "proposed", actor_id: "user_a", target_state: "resolved_recovered",
-                    resolution_evidence: { kind: "refund_confirmed", reference: "pi_1" }, audit: {},
+                    resolution_evidence: { kind: "refund_confirmed", reference: "pi_1" }, audit: priorAudit,
                   },
                 ] as never[],
               }
@@ -248,7 +256,7 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
 
     async function propose(
       mode: "refunded" | "not_refunded" | "psp_down" | "FAIL" | "NEEDS-LIVE-RUN",
-      opts: { priorPropose?: boolean; reference?: string } = {}
+      opts: { priorPropose?: boolean; priorApproved?: boolean; priorAudit?: Record<string, unknown>; reference?: string } = {}
     ) {
       __setKnexForAdminMarketTests(knexWithGrants([["user_a", "mkt_a"]]))
       const inserted: unknown[][] = []
@@ -257,7 +265,7 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
       const r = res()
       const route = withOperatorAuth((rq, rs) =>
         handleRecoveryStep("propose", rq, rs, {
-          transaction: resolveTx(inserted, opts.priorPropose),
+          transaction: resolveTx(inserted, opts.priorPropose, opts.priorApproved, opts.priorAudit),
           instanceId: () => "gp_test",
           newAuditId: () => "aud_s",
           now: () => "2026-11-28T00:00:00.000Z",
@@ -306,6 +314,23 @@ describe("Story 11.3 — aktor z sesji, nie z body", () => {
       expect(r.body.outcome).toBe("replayed")
       expect(r.body.stripe_verification).toMatchObject({ verdict: "PASS", refunds: [{ id: "re_1" }] })
       expect(JSON.parse(String(inserted[0][15]))).toMatchObject({ stripe_verification: { verdict: "PASS" } })
+    })
+
+    it("fix r3 (codex F5): replay PO approve oddaje stripe_verification zapisane przy propozycji (odpowiedź i audyt)", async () => {
+      const stored = { verdict: "PASS", reference: "pi_1", kind: "payment_intent", refunds: [{ id: "re_stored" }] }
+      const { r, inserted, asked } = await propose("refunded", { priorPropose: true, priorApproved: true, priorAudit: { stripe_verification: stored } })
+      expect(r.statusCode).toBe(200)
+      expect(r.body.outcome).toBe("replayed")
+      expect(asked).toEqual([])
+      expect(r.body.stripe_verification).toEqual(stored)
+      expect(JSON.parse(String(inserted[0][15]))).toMatchObject({ approved_audit_id: "aud_approved", stripe_verification: stored })
+    })
+
+    it("fix r3: replay przed approve oddaje ZAPISANY wynik Stripe, nie nowy (powtórka nie zmienia werdyktu)", async () => {
+      const stored = { verdict: "PASS", reference: "pi_1", kind: "payment_intent", refunds: [{ id: "re_stored" }] }
+      const { r } = await propose("refunded", { priorPropose: true, priorAudit: { stripe_verification: stored } })
+      expect(r.body.outcome).toBe("replayed")
+      expect(r.body.stripe_verification).toEqual(stored)
     })
 
     it("FAIL Stripe ⇒ propozycja odrzucona (422), nie przechodzi samym powiązaniem z wierszem", async () => {

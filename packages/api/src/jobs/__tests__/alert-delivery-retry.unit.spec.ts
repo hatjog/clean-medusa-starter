@@ -27,6 +27,7 @@ import type { StructuredAlertPayload } from "../../lib/alert-emit"
 import { hookedAlertStoreResolver } from "../../lib/alert-delivery-store"
 import { marketContextStorage } from "../../lib/market-context"
 import { runAlertDeliveryRetryJob } from "../alert-delivery-retry"
+import { resolveAlertChannels } from "../../lib/alert-channel"
 
 type Row = Record<string, any>
 
@@ -183,9 +184,20 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
     expect(hits).toBe(0)
 
     const jobEmitted: StructuredAlertPayload[] = []
-    const job = await runAlertDeliveryRetryJob({} as never, { resolveStore: async () => null, emit: (p) => jobEmitted.push(p) })
-    expect(job).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "store_unresolved" })
+    // fix r3 (codex F2): awaria magazynu w jobie idzie KANAŁEM bez wiersza (durable:false), nie tylko do emitera
+    const jobSends: StructuredAlertPayload[] = []
+    const job = await runAlertDeliveryRetryJob({} as never, {
+      resolveStore: async () => null,
+      emit: (p) => jobEmitted.push(p),
+      deliver: async (a) => {
+        jobSends.push(a)
+        return { status: "delivered", attempts: [] } as never
+      },
+    })
+    expect(job).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "store_unresolved", direct_send: "delivered" })
     expect(jobEmitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE])
+    expect(jobSends).toHaveLength(1)
+    expect(jobSends[0]).toMatchObject({ code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, context: { durable: false, direct_send_reason: "store_unavailable_run_alarm" } })
   })
 
   it("fix r2: alarm przebiegu (RUN_FAILED) przy braku magazynu idzie kanałem bez wiersza, jawnie oznaczony; zwykły alarm fail-closed", async () => {
@@ -349,8 +361,9 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
 
       const emitted: StructuredAlertPayload[] = []
       const denied = await runAlertDeliveryRetryJob(container as never, { env: {}, emit: (p) => emitted.push(p) })
-      expect(denied).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "market_context_denied:markets_not_declared" })
-      expect(emitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE])
+      // fix r3: bez kanału w env wysyłka bezpośrednia jest próbowana i nazwana (direct_send), nie pomijana
+      expect(denied).toEqual({ failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason: "market_context_denied:markets_not_declared", direct_send: "failed" })
+      expect(emitted.map((e) => e.code)).toEqual([ALERT_CODE_DURABLE_STORE_UNAVAILABLE, "ALERT_CHANNEL_NOT_CONFIGURED"])
 
       // producent w kontekście rynku: resolver używa BIEŻĄCEGO rynku
       const resolve = hookedAlertStoreResolver(container as never, { origin: { surface: "job", name: "t" }, env: {} })
@@ -360,5 +373,17 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
       if (prev === undefined) delete process.env.GP_INSTANCE_ID
       else process.env.GP_INSTANCE_ID = prev
     }
+  })
+})
+
+describe("Story 8.1 fix r3 (codex F3) — dzierżawa liczona z efektywnej listy kanałów", () => {
+  it("kanał zadeklarowany wielokrotnie liczy się raz (nazwany błąd konfiguracji), więc próba ≤ dzierżawa", () => {
+    const env = { GP_ALERT_CHANNELS: "webhook,webhook,webhook", GP_ALERT_WEBHOOK_URL: "http://127.0.0.1:9/x" }
+    const r = resolveAlertChannels(env)
+    expect(r.channels).toHaveLength(1)
+    expect(r.config_errors).toEqual([
+      { channel: "webhook", error: "duplicate_channel" },
+      { channel: "webhook", error: "duplicate_channel" },
+    ])
   })
 })

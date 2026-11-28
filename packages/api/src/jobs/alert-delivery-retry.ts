@@ -16,8 +16,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 
 import { emitStructuredAlert } from "../lib/alert-emit"
+import { deliverAlert } from "../lib/alert-channel"
 import {
   ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
+  DIRECT_SEND_REASON,
   runAlertDeliveryRetry,
   type AlertRetryRunResult,
   type DurableDeps,
@@ -34,7 +36,8 @@ export async function runAlertDeliveryRetryJob(
   container: MedusaContainer,
   deps: DurableDeps & { resolveStore?: DurableStoreResolver } = {}
 ): Promise<
-  AlertRetryRunResult | { failed: true; code: typeof ALERT_CODE_DURABLE_STORE_UNAVAILABLE; reason?: string }
+  | AlertRetryRunResult
+  | { failed: true; code: typeof ALERT_CODE_DURABLE_STORE_UNAVAILABLE; reason?: string; direct_send?: string }
 > {
   const emit = deps.emit ?? emitStructuredAlert
   const env = deps.env ?? process.env
@@ -57,7 +60,17 @@ export async function runAlertDeliveryRetryJob(
       message: `Job ponowien alarmow bez magazynu alert_delivery (${reason}) — wiersze pending nieobsluzone`,
       context: { job: SCHEDULE_NAME, reason },
     })
-    return { failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason }
+    // Fix r3 (codex F2): awaria magazynu w jobie ponowień jest alarmem o awarii
+    // magazynu — idzie kanałem BEZ trwałego wiersza (`durable: false`), nie tylko do emitera.
+    const alert = {
+      severity: "ERROR" as const,
+      code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE,
+      message: `Job ponowien alarmow bez magazynu alert_delivery (${reason}) — wiersze pending nieobsluzone`,
+      context: { job: SCHEDULE_NAME, reason, durable: false, direct_send_reason: DIRECT_SEND_REASON },
+    }
+    const deliver = deps.deliver ?? deliverAlert
+    const direct = await deliver(alert, deps.deliverDeps ?? { env, emit }).catch(() => null)
+    return { failed: true, code: ALERT_CODE_DURABLE_STORE_UNAVAILABLE, reason, direct_send: direct?.status ?? "failed" }
   }
   try {
     return await runAlertDeliveryRetry(handle.client, { ...deps, emit })

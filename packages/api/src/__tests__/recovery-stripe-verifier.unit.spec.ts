@@ -103,6 +103,19 @@ describe("Story 8.1 AC3 — weryfikator Stripe TEST", () => {
       verdict: "FAIL",
       transient: true,
     })
+    // fix r3 (codex F1): zwrot `pending` nie potwierdza refund_confirmed (może jeszcze przejść w failed)
+    expect(
+      await verifyStripeReference("pi_7", { env, purpose: "refund_confirmed", fetch: fetchWith([{ id: "re_p", status: "pending", amount: 500, payment_intent: "pi_7" }]) })
+    ).toMatchObject({ verdict: "FAIL", reason: "stripe_no_refund_for_payment_intent" })
+    const reFetch = (status: string): StripeVerifierFetch => async () => ({
+      status: 200,
+      json: async () => ({ id: "re_9", object: "refund", status, amount: 500, currency: "pln", livemode: false }),
+    })
+    expect(await verifyStripeReference("re_9", { env, purpose: "refund_confirmed", fetch: reFetch("pending") })).toMatchObject({
+      verdict: "FAIL",
+      reason: "stripe_refund_not_confirmed_pending",
+    })
+    expect((await verifyStripeReference("re_9", { env, purpose: "refund_confirmed", fetch: reFetch("succeeded") })).verdict).toBe("PASS")
     // funds_recovered nie wymaga zwrotu
     expect((await verifyStripeReference("pi_7", { env, purpose: "funds_recovered", fetch: fetchWith([]) })).verdict).toBe("PASS")
   })

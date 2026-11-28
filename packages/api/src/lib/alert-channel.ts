@@ -199,7 +199,15 @@ export function resolveAlertChannels(
     .filter((c) => c.length > 0)
   const channels: AlertChannel[] = []
   const config_errors: Array<{ channel: string; error: string }> = []
+  const seen = new Set<string>()
   for (const name of declared) {
+    // Fix r3 (codex F3): kanał zadeklarowany wielokrotnie liczy się raz — inaczej
+    // pierwsza próba trwałaby dłużej niż dzierżawa liczona z liczby rodzajów kanałów.
+    if (seen.has(name)) {
+      config_errors.push({ channel: name, error: "duplicate_channel" })
+      continue
+    }
+    seen.add(name)
     if (!(ALERT_CHANNEL_KINDS as readonly string[]).includes(name)) {
       config_errors.push({ channel: name, error: "unknown_channel_kind" })
       continue

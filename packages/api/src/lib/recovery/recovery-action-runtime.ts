@@ -631,8 +631,10 @@ export async function proposeRecoveryAction(
           await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
           return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
         }
-        await insertStepAudit(client, stepRow(auditId, "replayed", false, { approved_audit_id: approved.audit_id }))
-        return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0 }
+        // Fix r3 (codex F5): replay po approve oddaje wynik Stripe ZAPISANY przy propozycji.
+        const priorSv = storedStripeVerification(prior)
+        await insertStepAudit(client, stepRow(auditId, "replayed", false, { approved_audit_id: approved.audit_id, ...priorSv }))
+        return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...priorSv }
       }
     }
   }
@@ -686,9 +688,11 @@ export async function proposeRecoveryAction(
         await insertStepAudit(client, stepRow(auditId, "refused_idempotency_payload_mismatch", false, { prior_audit_id: prior.audit_id }))
         return { ...base, outcome: "refused_idempotency_payload_mismatch", audit_id: auditId, record: snapshotOf(record), domain_effects: 0 }
       }
-      // Fix r2: replay zachowuje wynik weryfikacji Stripe w odpowiedzi i audycie.
-      await insertStepAudit(client, stepRow(auditId, "replayed", false, { ...sv }))
-      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...sv }
+      // Fix r2/r3: replay oddaje wynik Stripe zapisany przy propozycji (powtórka nie może
+      // zmienić werdyktu przyjętej propozycji); bieżący wynik tylko, gdy zapisu brak.
+      const replaySv = { ...sv, ...storedStripeVerification(prior) }
+      await insertStepAudit(client, stepRow(auditId, "replayed", false, { ...replaySv }))
+      return { ...base, outcome: "replayed", audit_id: prior.audit_id, record: snapshotOf(record), domain_effects: 0, ...replaySv }
     }
   }
   const auditId = deps.newAuditId()
@@ -724,6 +728,12 @@ export async function proposeRecoveryAction(
       recorded_at: now,
     }
   }
+}
+
+/** Wynik weryfikacji Stripe zapisany w audycie przyjętego kroku (fix r3, codex F5). */
+function storedStripeVerification(prior: RecoveryStepRow): { stripe_verification?: StripeVerifierResult | StripeVerificationNotApplicable } {
+  const stored = prior.audit && typeof prior.audit === "object" ? (prior.audit as Record<string, unknown>).stripe_verification : undefined
+  return stored === undefined ? {} : { stripe_verification: stored as StripeVerifierResult | StripeVerificationNotApplicable }
 }
 
 function snapshotOf(record: RecoveryRecordView) {
