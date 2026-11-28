@@ -1,33 +1,12 @@
 /**
- * cart-completion-authorization-guard.ts — v1.15.0 Story 3.5, review-fix cyklu 1
- * (FR-6c, NFR-3, AD-22; AC4 pozycja 4 — EC-43).
- *
- * ── Co to zamyka ──────────────────────────────────────────────────────────
- * `authorizePaymentSessionStep` z `@medusajs/core-flows@2.14.2` połyka błąd
- * `cancelPayment` do loga. Wczesny return przy `REQUIRES_MORE` jest martwy
- * na realnej ścieżce: invoke rzuca przed StepResponse (analiza 8.3 / R-2).
- * Gdy `completeCartWithSplitOrdersWorkflow` pada po
- * autoryzacji, saga kasuje zamówienia, a OBCIĄŻENIE ZOSTAJE — to jest
- * udokumentowane źródło orphaned charge z v1.11.0, jedynego zdarzenia w tym
- * repo, w którym klientka realnie straciła pieniądze.
- *
- * AC4 dopuszcza dla tej pozycji DOKŁADNIE dwa zakończenia: lokalny `pnpm patch`
- * ALBO **opakowanie po naszej stronie wykrywające nieodwrócone obciążenie** —
- * nigdy zgłoszenie do upstream i nigdy odłożenie. Ten plik jest tym drugim.
- *
- * Dlaczego opakowanie, a nie patch: `pnpm patch` mutuje zainstalowane
- * `node_modules`, które w worktree fali są współdzielone z równoległymi
- * agentami. Opakowanie NIE dotyka `node_modules` w ogóle — jest kodem GP
- * w `packages/api/src`, dokładnie tego samego rodzaju, co
- * `money-path-compensation-registry.ts`.
- *
- * ── Czego to opakowanie NIE robi ──────────────────────────────────────────
- * NIE anuluje obciążenia. Anulowanie wymagałoby wejścia w semantykę sagi
- * (`DW-15-089`) i podjęcia w imieniu klientki decyzji nieodwracalnej na
- * podstawie stanu odczytanego PO fakcie. Robi rzecz, której AC1 wymaga
- * i której dziś nie ma: sprawia, że nieodwrócone obciążenie przestaje być
- * zdarzeniem PRYWATNYM procesu — dostaje TRWAŁY wiersz w rejestrze i ALARM.
- * Cisza przestaje być możliwym zakończeniem; anulowanie jest osobną decyzją.
+ * ADR-270 amendment 2026-11-28: post-response detection for failed HTTP cart
+ * completion. The split-orders reversal hook refunds captured payments; the
+ * patched core step cancels uncaptured authorizations and propagates errors.
+ * This probe excludes canceled and fully refunded payments and failures
+ * already reported by that hook. It never initiates cancellation or refund.
+ * Blind spots: HTTP 200, pending sessions, and webhook completion. Named
+ * carriers for Story 8.4: DW-15-583, DW-15-584, DW-15-585; session ordering
+ * remains DW-15-088. REQUIRES_MORE returns 400 NOT_ALLOWED before payment.
  */
 import type { PaymentLinkQueryClient } from "./stripe-payment-intent-link"
 import {
@@ -63,6 +42,9 @@ export const DETECT_UNREVERSED_AUTHORIZATION_SQL = `
     JOIN payment_session ps
       ON ps.payment_collection_id = cpc.payment_collection_id
      AND ps.deleted_at IS NULL
+    LEFT JOIN payment p
+      ON p.payment_session_id = ps.id
+     AND p.deleted_at IS NULL
     JOIN cart c
       ON c.id = cpc.cart_id
      AND c.deleted_at IS NULL
@@ -76,6 +58,17 @@ export const DETECT_UNREVERSED_AUTHORIZATION_SQL = `
      AND cpc.deleted_at IS NULL
      AND ps.status IN ('authorized', 'captured')
      AND o.id IS NULL
+     AND p.canceled_at IS NULL
+     AND COALESCE((SELECT SUM(r.amount) FROM refund r
+                    WHERE r.payment_id = p.id AND r.deleted_at IS NULL), 0)
+         < COALESCE(p.amount, ps.amount)
+     AND NOT EXISTS (
+       SELECT 1 FROM money_path_compensation_failure f
+        WHERE f.purchase_correlation_key = 'purchase:' || COALESCE(ps.data ->> 'id', ps.id)
+          AND f.stripe_event_id = 'cart:' || cpc.cart_id || ':' || ps.id
+          AND f.delivery_path = 'cart_completion_workflow'
+          AND f.resolution_state IN ('open', 'recovery_in_progress')
+     )
 `
 
 export type UnreversedAuthorizationRow = {

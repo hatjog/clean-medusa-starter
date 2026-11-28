@@ -1,19 +1,20 @@
 diff --git a/dist/payment/steps/authorize-payment-session.js b/dist/payment/steps/authorize-payment-session.js
-index 1b79062dbbd6b19487d1864e9f31b1f7ad07d39d..dd71dc73fe65b35f4902f34cfdd63b0511bab346 100644
 --- a/dist/payment/steps/authorize-payment-session.js
 +++ b/dist/payment/steps/authorize-payment-session.js
-@@ -52,17 +52,15 @@ async (payment, { container }) => {
+@@ -52,17 +52,23 @@
      }
      const logger = container.resolve(utils_1.ContainerRegistrationKeys.LOGGER);
      const paymentModule = container.resolve(utils_1.Modules.PAYMENT);
--    // If the payment session status is requires_more, we don't have to revert the payment.
--    // Return the same status for the cart completion to be re-run.
--    if (payment.payment_session &&
--        payment.payment_session.status === utils_1.PaymentSessionStatus.REQUIRES_MORE) {
--        return;
--    }
-+    // GP local patch (ADR-270, DW-15-088): no early return on REQUIRES_MORE -
-+    // a provider-side authorization left in REQUIRES_MORE is cancelled too.
+     // If the payment session status is requires_more, we don't have to revert the payment.
+     // Return the same status for the cart completion to be re-run.
+     if (payment.payment_session &&
+         payment.payment_session.status === utils_1.PaymentSessionStatus.REQUIRES_MORE) {
+         return;
+     }
++    // GP local patch (ADR-270 poprawka 2026-11-28): captured payment cannot be cancelled (Stripe succeeded); refund is owned by the workflow's reversal carrier
++    if (payment.captured_at || payment.captures?.length > 0) {
++        return;
++    }
      try {
          await paymentModule.cancelPayment(payment.id);
      }

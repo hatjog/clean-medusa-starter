@@ -229,7 +229,7 @@ const PATCH_MARKERS: Record<string, Record<string, MarkerSpec>> = {
   "@medusajs/core-flows@2.14.2": {
     "dist/payment/steps/authorize-payment-session.js": {
       markers: [
-        "const paymentModule = container.resolve(utils_1.Modules.PAYMENT); try { await paymentModule.cancelPayment(payment.id); }",
+        "if (payment.captured_at || payment.captures?.length > 0) { return; } try { await paymentModule.cancelPayment(payment.id); }",
         "logger.error(`Error was thrown trying to cancel payment - ${payment.id} - ${e}`); throw e; }",
       ],
     },

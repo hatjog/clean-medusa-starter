@@ -7,10 +7,11 @@
  * `patch -p1` (when node_modules is not patched yet) and executes the real
  * compensation function with a fake container. REQUIRES_MORE inputs below
  * are synthetic patch-shape controls, NOT outputs of the production invoke
- * (which throws before StepResponse). AC1 product evidence is deferred by R-2.
+ * (which throws NOT_ALLOWED in the payment module before StepResponse).
+ * This file is a patch-shape control; S1-S4 require the real saga profile.
  *
- * Env `GP_CORE_FLOWS_PATCH_MUTANT=early-return|swallow` substitutes the mutant
- * for the patched source — the run MUST be red (evidence red runs, AC1/AC2).
+ * Env `GP_CORE_FLOWS_PATCH_MUTANT=cancel-captured|swallow` substitutes the
+ * mutant source — the run MUST be red (M5/M6 patch controls, not saga proof).
  */
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
@@ -21,9 +22,13 @@ const BACKEND_ROOT = path.resolve(__dirname, "../../../../..")
 const PATCH_FILE = path.join(BACKEND_ROOT, "patches/@medusajs__core-flows@2.14.2.patch")
 const STEP_REL = "dist/payment/steps/authorize-payment-session.js"
 
-const PATCH_MARK_RETURN = "GP local patch (ADR-270, DW-15-088)"
+const PATCH_MARK_RETURN = "GP local patch (ADR-270 poprawka 2026-11-28)"
 const EARLY_RETURN = `    if (payment.payment_session &&
         payment.payment_session.status === utils_1.PaymentSessionStatus.REQUIRES_MORE) {
+        return;
+    }
+`
+const CAPTURED_RETURN = `    if (payment.captured_at || payment.captures?.length > 0) {
         return;
     }
 `
@@ -46,12 +51,7 @@ function patchedSource(): { original: string; patched: string } {
 }
 
 function mutate(src: string, mutant: string | undefined): string {
-  if (mutant === "early-return") {
-    return src.replace(
-      "    try {\n        await paymentModule.cancelPayment(payment.id);",
-      `${EARLY_RETURN}    try {\n        await paymentModule.cancelPayment(payment.id);`
-    )
-  }
+  if (mutant === "cancel-captured") return src.replace(CAPTURED_RETURN, "")
   if (mutant === "swallow") return src.replace(/\n\s*\/\/ GP local patch \(ADR-270\): propagate[^\n]*\n\s*throw e;/, "")
   return src
 }
@@ -107,17 +107,27 @@ describe("Story 8.3 — łatka core-flows: kompensacja authorizePaymentSessionSt
   const { original, patched } = patchedSource()
   const underTest = mutate(patched, MUTANT)
 
-  it("syntetyczny REQUIRES_MORE ⇒ kompensacja woła cancelPayment (kontrola łatki, nie dowód AC1)", async () => {
+  it("syntetyczny REQUIRES_MORE ⇒ cancel nie jest wołany (zachowana semantyka rdzenia, nie dowód S1)", async () => {
     const h = harness()
     const compensate = loadCompensation(underTest)
     await compensate(
       { id: "pay_rm", payment_session: { status: h.utils.PaymentSessionStatus.REQUIRES_MORE } },
       { container: h.container }
     )
-    expect(h.cancelled).toEqual(["pay_rm"])
+    expect(h.cancelled).toEqual([])
   })
 
-  it("AC1: status AUTHORIZED ⇒ cancelPayment wołany (bez zmiany zachowania)", async () => {
+  it.each([
+    { captured_at: "2026-11-28T00:00:00.000Z", captures: [] },
+    { captured_at: null, captures: [{ id: "cap_1" }] },
+  ])("płatność pobrana %j ⇒ cancel pominięty; zwrot należy do hooka GP", async (capture) => {
+    const h = harness({ cancelError: new Error("Stripe succeeded cannot be cancelled") })
+    await loadCompensation(underTest)({ id: "pay_captured", ...capture }, { container: h.container })
+    expect(h.cancelled).toEqual([])
+    expect(h.logged).toEqual([])
+  })
+
+  it("niepobrana AUTHORIZED ⇒ cancelPayment wołany (kontrola kroku dla S2)", async () => {
     const h = harness()
     await loadCompensation(underTest)(
       { id: "pay_auth", payment_session: { status: h.utils.PaymentSessionStatus.AUTHORIZED } },
@@ -170,13 +180,13 @@ describe("Story 8.3 — łatka core-flows: kompensacja authorizePaymentSessionSt
     ).resolves.toBeUndefined()
   })
 
-  it("mutanty ADR-270 dają się odróżnić od łatki (wczesny return, połknięty błąd)", async () => {
+  it("mutanty M5/M6 dają się odróżnić od łatki (cancel pobranej, połknięty błąd)", async () => {
     const er = harness()
-    await loadCompensation(mutate(patched, "early-return"))(
-      { id: "m1", payment_session: { status: er.utils.PaymentSessionStatus.REQUIRES_MORE } },
+    await loadCompensation(mutate(patched, "cancel-captured"))(
+      { id: "m5", captured_at: "2026-11-28" },
       { container: er.container }
     )
-    expect(er.cancelled).toEqual([])
+    expect(er.cancelled).toEqual(["m5"])
     const sw = harness({ cancelError: new Error("lost") })
     await expect(
       loadCompensation(mutate(patched, "swallow"))({ id: "m2", payment_session: null }, { container: sw.container })
@@ -190,15 +200,15 @@ describe("Story 8.3 — łatka core-flows: kompensacja authorizePaymentSessionSt
     expect(text.match(/^@@ /gm)).toHaveLength(1)
     const removed = text.split("\n").filter((l) => l.startsWith("-") && !l.startsWith("---"))
     const added = text.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-    expect(removed.map((l) => l.slice(1).trim())).toEqual([
-      "// If the payment session status is requires_more, we don't have to revert the payment.",
-      "// Return the same status for the cart completion to be re-run.",
-      "if (payment.payment_session &&",
-      "payment.payment_session.status === utils_1.PaymentSessionStatus.REQUIRES_MORE) {",
-      "return;",
-      "}",
+    expect(removed).toEqual([])
+    expect(added.map((l) => l.slice(1))).toEqual([
+      "    // GP local patch (ADR-270 poprawka 2026-11-28): captured payment cannot be cancelled (Stripe succeeded); refund is owned by the workflow's reversal carrier",
+      "    if (payment.captured_at || payment.captures?.length > 0) {",
+      "        return;",
+      "    }",
+      "        // GP local patch (ADR-270): propagate the cancelPayment error, never swallow it.",
+      "        throw e;",
     ])
-    const addedCode = added.map((l) => l.slice(1).trim()).filter((l) => !l.startsWith("//"))
-    expect(addedCode).toEqual(["throw e;"])
+    expect(patched).toContain(EARLY_RETURN)
   })
 })

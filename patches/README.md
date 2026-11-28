@@ -21,27 +21,39 @@ external fixes.
 | **Author** | GP v1.17.0 Story 8.3 (FR-25 T1, AD-71, ADR-270), 2026-11-28 |
 | **Story** | `8-3-latka-core-flows-cancel-na-requires-more` |
 | **Bug surface** | Compensation of `authorizePaymentSessionStep` swallows a `cancelPayment` error after `logger.error`, so the saga can report successful compensation while the authorization stays alive (DW-15-088). The original REQUIRES_MORE early return is unreachable on the real 2.14.2 invoke path; see reachability below and DW-15-504. |
-| **Fix** | Compensation function ONLY (two changes, ADR-270 pkt 1): (1) remove the syntactic REQUIRES_MORE early return (no proven product effect, DW-15-504); (2) after `logger.error(...)`, re-throw the cancellation error (`throw e;`). On the HTTP cart path the GP wrapper writes `money_path_compensation_failure` + `alert_delivery` and calls `deliverAlert` (8.1); other consumers are listed below. |
+| **Fix** | Compensation function ONLY (ADR-270 amendment Accepted 2026-11-28): preserve the original REQUIRES_MORE early return byte for byte; skip cancellation when `captured_at` or `captures` indicates capture; after `logger.error(...)`, re-throw cancellation errors (`throw e;`). The GP `beforePaymentAuthorization` hook owns captured-payment reversal: direct `paymentModule.refundPayment` for the remaining amount, then delete/create session. Hook and HTTP wrapper persist failures and use durable `deliverAlert` (8.1). |
 | **GP tracking** | ADR-270, DW-15-088; local pnpm patch, no upstream issue (`specs/constitution/upstream-policy.md`). Declared ONLY in `pnpm-workspace.yaml` `patchedDependencies`. Integrity guard: `_grow/tools/validate_platform_boot_guards.py` member `framework-patch-guard`. Lockfile entry prepared by hand in Story 8.3 (no `pnpm install` in the story worktree); `pnpm install --frozen-lockfile` verification belongs to the main session (S2-R1). |
-| **Lockfile hash** | `bfd61ace0143cbb3df5043d70f2c11da8fe6c6b2d0088b8388750ecd045ca92c` |
-| **Expiry condition** | Re-evaluate ADR-270 premise 1a with PO (DW-15-504); remove/revise after that decision and native propagation of `cancelPayment` errors, or on core-flows bump > 2.14.2 (re-verify with the integrity guard). |
-| **Last verified** | 2026-11-28 (Story 8.3: `core-flows-authorize-compensation-patch.test.ts` applies this file with `patch -p1` to the installed 2.14.2 `authorize-payment-session.js` and executes the compensation; mutants early-return / swallow are red) |
+| **Lockfile hash** | `cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c` |
+| **Expiry condition** | Remove/revise only after native cancellation-error propagation and compatible captured-payment reversal, or on core-flows bump > 2.14.2 (re-verify with the integrity guard and real S1-S4 saga tests). Premise 1a was withdrawn by PO on 2026-11-28; DW-15-504 remains open pending PG/live evidence. |
+| **Last verified** | 2026-11-28 (Story 8.3 R1: patch applied with `patch -p1` to a temporary copy of installed 2.14.2; exact hunk/added-lines controls and captured-cancel / swallowed-error mutants. These controls are not S1-S4 product proof. Installed-patch frozen-lockfile and smoke remain NEEDS-LIVE-RUN, DW-15-505) |
 | **Regression test** | `packages/api/src/lib/__tests__/core-flows-authorize-compensation-patch.test.ts`, `packages/api/src/api/middlewares/__tests__/cart-completion-authorization-guard.test.ts` (Story 8.3 block) |
 
 ---
 
 #### Story 8.3 — reachability and consumers (fix 2026-11-28)
 
-The removed `REQUIRES_MORE` return is unreachable in the production 2.14.2
-invoke/compensate contract. Invoke throws `PAYMENT_REQUIRES_MORE_ERROR` before
-`StepResponse`; workflows-sdk `create-step-handler.js` passes only
-`stepArguments.invoke[stepName]?.output` to compensation. Without that output,
-compensation returns at `if (!payment)`. The AUTHORIZED path returns
-`paymentSession.payment` retrieved with `payment` and `payment.captures`, without
-`payment.payment_session`. The synthetic REQUIRES_MORE test therefore checks
-the patch shape only; it does **not** prove cancellation on a real checkout or
-safe retry after 3DS. AC1 product claim remains DEFERRED (DW-15-504, PO decision
-on ADR-270 premise 1a). The patch bytes and lockfile hash stay unchanged.
+The original `REQUIRES_MORE` return is restored byte for byte. Its removal
+was a dead mechanism (withdrawn ADR-270 premise 1a): on the real payment-module
+path, `authorizePaymentSession` throws `NOT_ALLOWED` before the step can return
+`StepResponse`; the HTTP route answers 400, not a `PAYMENT_REQUIRES_MORE_ERROR`
+cart response. Workflows-sdk passes only `stepArguments.invoke[stepName]?.output`
+to compensation, so absent output exits at `if (!payment)`. The AUTHORIZED
+snapshot includes `payment.captures`, without `payment.payment_session`.
+The synthetic REQUIRES_MORE control preserves upstream semantics; it is not
+proof of checkout retry. Removing/restoring that dead early return does not
+change the real 3DS saga result. Product evidence is S1-S4 in the dedicated PG
+profile plus Stripe S1/S3 live runs (DW-15-504 remains open until PASS).
+
+Captured payments cannot be cancelled in Stripe. The patch skips that cancel;
+the GP hook `complete-cart-split-orders-captured-payment-reversal.ts` performs
+the refund through `paymentModule.refundPayment` directly (the refund workflow
+step swallows provider errors and must not be used). It refunds only amount
+minus existing refunds and recreates the session only after verified refund
+success. Session deletion depends on GP `payment-stripe-multi-market`
+`deletePayment` tolerating PI `succeeded` (covered by provider tests); the
+upstream provider alone does not satisfy this contract. Automatic capture is
+a permanent GP choice with a configuration regression test. A failed session
+recreation after refund is reported separately from a failed refund.
 
 The effective production change is propagation of `cancelPayment` errors after
 AUTHORIZED. This shared step also runs in `processPaymentWorkflow`

@@ -1044,11 +1044,11 @@ export default defineMiddlewares({
     },
     // Story 3.5 review-fix (FR-6c, AD-22; AC4 pozycja 4 — EC-43).
     // Opakowanie po NASZEJ stronie wykrywajace nieodwrocone obciazenie:
-    // kompensacja `authorizePaymentSessionStep` w @medusajs/core-flows wychodzi
-    // wczesnie przy REQUIRES_MORE i polyka blad `cancelPayment` do loga, wiec
-    // nieudany completion koszyka zostawial obciazenie BEZ zamowienia i bez
-    // ani jednego trwalego sladu. Guard nie anuluje platnosci — sprawia, ze
-    // przestaje ona znikac w ciszy.
+    // ADR-270 poprawka: hook GP zwraca pobrane środki, łatka propaguje błąd
+    // cancel niepobranej autoryzacji. Guard mierzy pozostałe obciążenie po
+    // odpowiedzi >=400; wyklucza canceled/refunded i istniejący otwarty wpis.
+    // REQUIRES_MORE to 400 NOT_ALLOWED, bez payment i bez cancel/refund.
+    // Ślepoty: HTTP 200, pending, webhook — DW-15-583..585 (Story 8.4).
     {
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
