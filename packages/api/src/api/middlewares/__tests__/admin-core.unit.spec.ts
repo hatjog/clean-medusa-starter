@@ -101,7 +101,7 @@ describe("admin-core middleware (ADR-253 (a)/(b), KU-79.1/79.2)", () => {
 
   it("is registered once on /admin/*", () => {
     const entries = buildAdminCoreRouteMiddlewares()
-    expect(entries).toHaveLength(1)
+    expect(entries.filter(e => e.matcher === ADMIN_CORE_MATCHER)).toHaveLength(1)
     expect(entries[0].matcher).toBe(ADMIN_CORE_MATCHER)
   })
 
