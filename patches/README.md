@@ -13,6 +13,23 @@ external fixes.
 
 ## Active patches
 
+### `@medusajs__core-flows@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/core-flows@2.14.2` |
+| **Author** | GP v1.17.0 Story 8.3 (FR-25 T1, AD-71, ADR-270), 2026-11-28 |
+| **Story** | `8-3-latka-core-flows-cancel-na-requires-more` |
+| **Bug surface** | Compensation of `authorizePaymentSessionStep` (`completeCartWorkflow` saga) returns early when the payment session is `REQUIRES_MORE`, so a provider-side authorization is never cancelled; and it swallows a `cancelPayment` error after `logger.error`, so the saga reports a successful compensation while the authorization stays alive (DW-15-088). |
+| **Fix** | `dist/payment/steps/authorize-payment-session.js`, compensation function ONLY (exactly two changes, ADR-270 pkt 1): (1) the early `return` on `REQUIRES_MORE` is removed — `cancelPayment` is always called for a created payment; (2) in `catch`, after `logger.error(...)`, the error is re-thrown (`throw e;`). Durable trace: GP wrapper `packages/api/src/api/middlewares/cart-completion-authorization-guard.ts` writes `money_path_compensation_failure` + `alert_delivery` row and calls `deliverAlert` (Story 8.1 mechanism). |
+| **GP tracking** | ADR-270, DW-15-088; local pnpm patch, no upstream issue (`specs/constitution/upstream-policy.md`). Declared ONLY in `pnpm-workspace.yaml` `patchedDependencies`. Integrity guard: `_grow/tools/validate_platform_boot_guards.py` member `framework-patch-guard`. Lockfile entry prepared by hand in Story 8.3 (no `pnpm install` in the story worktree); `pnpm install --frozen-lockfile` verification belongs to the main session (S2-R1). |
+| **Lockfile hash** | `bfd61ace0143cbb3df5043d70f2c11da8fe6c6b2d0088b8388750ecd045ca92c` |
+| **Expiry condition** | Remove when Medusa core-flows cancels `REQUIRES_MORE` authorizations and propagates `cancelPayment` errors in this compensation, or on core-flows bump > 2.14.2 (re-verify with the integrity guard). |
+| **Last verified** | 2026-11-28 (Story 8.3: `core-flows-authorize-compensation-patch.test.ts` applies this file with `patch -p1` to the installed 2.14.2 `authorize-payment-session.js` and executes the compensation; mutants early-return / swallow are red) |
+| **Regression test** | `packages/api/src/lib/__tests__/core-flows-authorize-compensation-patch.test.ts`, `packages/api/src/api/middlewares/__tests__/cart-completion-authorization-guard.test.ts` (Story 8.3 block) |
+
+---
+
 ### `@medusajs__framework@2.14.2.patch`
 
 | Field | Value |
@@ -76,6 +93,7 @@ The consumer-hash check (`packages/api/src/lib/__tests__/framework-patch-guard.t
 
 | Patch | Target file | Markers | Runtime check |
 |---|---|---|---|
+| `@medusajs/core-flows@2.14.2` | `dist/payment/steps/authorize-payment-session.js` | `const paymentModule = container.resolve(utils_1.Modules.PAYMENT); try { await paymentModule.cancelPayment(payment.id); }`, `logger.error(`...`); throw e; }` | none (markers only) |
 | `@medusajs/framework@2.14.2` | `dist/http/router.js` | `ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";`, `const gpWrappedPublishableKeyMiddleware = gpStoreKeyContextHook(...)` | `require(router.js).ApiLoader.__gpStoreKeyContextPatch === "gp-store-key-context@1"` |
 | `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/products/middlewares.js` | `const query = req.scope.resolve(utils_1.ContainerRegistrationKeys.QUERY);`, `filterableFields.id = { $in: Array.from(visibleProductIds) };` | none (markers only) |
 | `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/sellers/[id]/route.js` | `...req.filterableFields, }, }, { locale: req.locale, });` | none |

@@ -207,6 +207,11 @@ if (process.env.TEST_TYPE === "integration:http") {
     "**/packages/api/src/__tests__/integration/voucher-service-redeem-atomicity.integration.spec.[jt]s",
     "**/packages/api/src/__tests__/integration/voucher-redeem-branch-disjointness.integration.spec.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-8-3-compensation-alarm-pg") {
+  // v1.17.0 Story 8.3 (ADR-270) — wiersz alarmu i deliverAlert wrappera kompensacji autoryzacji; DB *_pg_test.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/story-8-3-compensation-alarm.pg.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-8-1-alert-delivery-pg") {
   // v1.17.0 Story 8.1 — trwały wiersz alarmu i deduplikacja w bazie (KU-72.4); DB *_test.
   module.exports.testMatch = [
