@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
 
 import type { VoucherPiiService } from "../modules/voucher-pii";
+import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster";
 
 /**
  * voucher-withdrawal-immediate — STORY-2-2 D-66 symmetric path.
@@ -75,13 +76,24 @@ async function onWithdrawal({
   }
 
   try {
-    const result = await service.recordWithdrawalTransaction({
-      market_id: event.data.market_id,
-      order_id: event.data.order_id,
-      consent_audit_id: event.data.consent_audit_id,
-      request_id: event.data.request_id,
-      withdrawal_path: event.data.withdrawal_path ?? "immediate",
-    });
+    const withdraw = () =>
+      service.recordWithdrawalTransaction({
+        market_id: event.data.market_id,
+        order_id: event.data.order_id,
+        consent_audit_id: event.data.consent_audit_id,
+        request_id: event.data.request_id,
+        withdrawal_path: event.data.withdrawal_path ?? "immediate",
+      });
+    // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS zapis biegnie w kontekście
+    // rynku zdarzenia; brak rynku = nazwana odmowa nośnika (rethrow niżej).
+    const result = isContainerRlsHookScoped(container as never)
+      ? await runInSingleMarketContext(
+          event.data.market_id,
+          { surface: "subscriber", name: "voucher-withdrawal-immediate" },
+          { error: (m, meta) => logger.error?.(m, meta) },
+          withdraw
+        )
+      : await withdraw();
     logger.info?.(
       `[voucher-withdrawal-immediate] withdrawn consent_audit_id=` +
         `${event.data.consent_audit_id} aborted=${result.in_flight_dispatch_aborted} ` +

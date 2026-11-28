@@ -1,4 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster"
 import { Modules } from "@medusajs/framework/utils"
 import { randomUUID } from "node:crypto"
 
@@ -391,10 +392,24 @@ export default async function voucherClaimedBuyerNotificationSubscriber({
   const notificationModule = container.resolve(Modules.NOTIFICATION) as NotificationModuleLike
   const dispatcher = createBuyerClaimNotificationDispatcher(notificationModule, logger)
 
-  await handleVoucherClaimedForBuyerNotification(
-    event.data as VoucherClaimedEventPayload,
-    { fetcher, logger, dispatcher },
-  )
+  // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS praca biegnie w kontekście
+  // rynku zdarzenia (nośnik); brak rynku = nazwana odmowa nośnika, nie
+  // wykonanie bez RLS. Bez hooka (testy z atrapą kontenera) — bezpośrednio.
+  const run = () =>
+    handleVoucherClaimedForBuyerNotification(
+      event.data as VoucherClaimedEventPayload,
+      { fetcher, logger, dispatcher },
+    )
+  if (isContainerRlsHookScoped(container as never)) {
+    await runInSingleMarketContext(
+      (event.data as VoucherClaimedEventPayload)?.market_id,
+      { surface: "subscriber", name: "voucher-claimed-buyer-notification" },
+      { error: (m, meta) => logger.error?.(m, meta) },
+      run,
+    )
+    return
+  }
+  await run()
 }
 
 export const config: SubscriberConfig = {

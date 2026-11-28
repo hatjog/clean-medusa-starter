@@ -2,6 +2,12 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { randomUUID } from "node:crypto"
 
+import {
+  isContainerRlsHookScoped,
+  runInSingleMarketContext,
+  runPerRosterMarket,
+} from "../lib/system-market-roster"
+
 type Logger = {
   info?: (message: string, meta?: Record<string, unknown>) => void
   warn?: (message: string, meta?: Record<string, unknown>) => void
@@ -72,6 +78,32 @@ export default async function commissionAuditLog({ event, container }: Subscribe
   const eventName = eventNameOf(event)
   const data = eventDataOf(event)
 
+  // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS odczyt i zapis bez kontekstu
+  // rynku są odmową acquire. Rynek z payloadu = jeden przebieg w jego
+  // kontekście; bez rynku w payloadzie rynek sprzedawcy jest rozstrzygany
+  // per rynek rosteru, a zapis wykonuje WYŁĄCZNIE przebieg rynku, który
+  // rozstrzygnięcie wskazało (`onlyMarket`). Bez hooka — jeden przebieg.
+  if (isContainerRlsHookScoped(container as never)) {
+    const origin = { surface: "subscriber" as const, name: "commission-audit-log" }
+    const errorLog = { error: (m: string, meta?: unknown) => logger.warn?.(m, meta as Record<string, unknown>) }
+    const direct = typeof data.market_id === "string" && data.market_id.length > 0 ? data.market_id : null
+    try {
+      if (direct) {
+        await runInSingleMarketContext(direct, origin, errorLog, () => persist(direct))
+      } else {
+        await runPerRosterMarket(container as never, origin, errorLog, (marketId) => persist(marketId))
+      }
+    } catch (error) {
+      logger.warn?.("[commission-audit-log] failed to persist commission event", {
+        event: eventName,
+        error: (error as Error)?.message ?? String(error),
+      })
+    }
+    return
+  }
+  await persist(null)
+
+  async function persist(onlyMarket: string | null): Promise<void> {
   try {
     if (!(await auditTableExists(db))) {
       logger.info?.("[commission-audit-log] commission_audit_log table absent; logging event only", {
@@ -87,6 +119,7 @@ export default async function commissionAuditLog({ event, container }: Subscribe
       })
       return
     }
+    if (onlyMarket !== null && marketId !== onlyMarket) return
 
     await db.raw?.(
       `insert into commission_audit_log (
@@ -111,6 +144,7 @@ export default async function commissionAuditLog({ event, container }: Subscribe
       event: eventName,
       error: (error as Error)?.message ?? String(error),
     })
+  }
   }
 }
 

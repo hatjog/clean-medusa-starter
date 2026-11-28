@@ -1,4 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { isContainerRlsHookScoped, runInSingleMarketContext } from "../lib/system-market-roster"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import {
@@ -472,8 +473,15 @@ export default async function voucherAppointmentConfirmedDeliverySubscriber({
   const artifactStorage = container.resolve(STORAGE_CONTAINER_KEY) as IVoucherPdfStorage
   const sql = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
 
-  try {
-    const result = await handleVoucherAppointmentConfirmedDelivery(event.data, {
+  // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS praca biegnie w kontekście
+  // rynku zdarzenia (nośnik); brak rynku = nazwana odmowa nośnika, nie
+  // wykonanie bez RLS. Bez hooka (testy z atrapą kontenera) — bezpośrednio.
+  const data = event.data as { scope?: { market_id?: unknown }; market_id?: unknown; payload?: { market_id?: unknown } }
+  const eventMarket = [data?.scope?.market_id, data?.payload?.market_id, data?.market_id].find(
+    (m): m is string => typeof m === "string" && m.length > 0
+  )
+  const deliver = () =>
+    handleVoucherAppointmentConfirmedDelivery(event.data, {
       sourceReader,
       dispatcher: createAppointmentNotificationDispatcher(notificationModule),
       artifactStorage,
@@ -482,6 +490,16 @@ export default async function voucherAppointmentConfirmedDeliverySubscriber({
       marketLocales: createMarketLocalesReader(sql, logger),
       logger,
     })
+
+  try {
+    const result = isContainerRlsHookScoped(container as never)
+      ? await runInSingleMarketContext(
+          eventMarket,
+          { surface: "subscriber", name: "voucher-appointment-confirmed-delivery" },
+          { error: (m, meta) => logger.error?.(m, meta) },
+          deliver
+        )
+      : await deliver()
 
     if (result.status === "failed") {
       logger.warn?.("[voucher-appointment-confirmed] delivery skipped", {

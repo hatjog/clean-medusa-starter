@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { CANARY_METRIC_NAMES, type CanaryMetricName } from "../lib/instrumentation/posthog-canary";
+import { isContainerRlsHookScoped, runPerRosterMarket } from "../lib/system-market-roster";
 
 /**
  * canary-baseline-rolling — D-68 + AC-CANARY-1.4-02 rolling-window baseline job.
@@ -289,8 +290,31 @@ const _listActiveMarkets = async (query: QueryRunner): Promise<string[]> => {
   return result.rows.map((r) => String(r.market_id));
 };
 
+/**
+ * Story 3.5 (AD-53, FR-2 T0): pod zainstalowanym hookiem RLS odczyt i zapis
+ * bez kontekstu rynku są odmową acquire — przebieg idzie per rynek rosteru
+ * (`runPerRosterMarket`; porażka rynku = nazwany wynik + alarm, KU-53.10),
+ * a rynek przebiegu zawęża listę rynków z danych. Bez hooka — jeden przebieg.
+ */
 export default async function canaryBaselineRolling(
   container: MedusaContainer
+): Promise<void> {
+  if (isContainerRlsHookScoped(container)) {
+    const logger = _resolveLogger(container);
+    await runPerRosterMarket(
+      container,
+      { surface: "job", name: SCHEDULE_NAME },
+      { error: (m, meta) => logger.error(m, meta) },
+      (marketId) => canaryBaselineRollingOnce(container, marketId)
+    );
+    return;
+  }
+  await canaryBaselineRollingOnce(container, null);
+}
+
+async function canaryBaselineRollingOnce(
+  container: MedusaContainer,
+  marketFilter: string | null
 ): Promise<void> {
   const logger = _resolveLogger(container);
   const query = resolveQueryRunner(container);
@@ -310,7 +334,9 @@ export default async function canaryBaselineRolling(
   try {
     coldStart = await isColdStart(query);
     const window = await computeWindow(query);
-    const markets = await _listActiveMarkets(query);
+    const markets = (await _listActiveMarkets(query)).filter(
+      (m) => marketFilter === null || m === marketFilter
+    );
 
     for (const marketId of markets) {
       for (const metric of CANARY_METRIC_NAMES) {

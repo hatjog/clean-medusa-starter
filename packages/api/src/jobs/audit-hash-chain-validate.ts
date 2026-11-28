@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { validateShardChain, type AuditRow } from "../lib/audit-hash-chain";
+import { isContainerRlsHookScoped, runPerRosterMarket } from "../lib/system-market-roster";
 
 /**
  * audit-hash-chain-validate — D-67 + ADR-078 daily validation job.
@@ -219,9 +220,14 @@ async function _validateTable(
   query: QueryRunner,
   posthog: PosthogClient | null,
   sentry: SentryClient | null,
-  logger: JobLogger
+  logger: JobLogger,
+  marketFilter: string | null = null
 ): Promise<{ shardsScanned: number; failures: ShardResult[] }> {
-  const shards = await _listShards(query, table);
+  // Story 3.5 (AD-53): pod hookiem RLS przebieg jest per rynek rosteru —
+  // shard innego rynku należy do przebiegu tamtego rynku.
+  const shards = (await _listShards(query, table)).filter(
+    (s) => marketFilter === null || s.marketId === marketFilter
+  );
   const failures: ShardResult[] = [];
 
   for (const shard of shards) {
@@ -296,6 +302,7 @@ export default async function auditHashChainValidate(
 
   let totalShards = 0;
   const allFailures: ShardResult[] = [];
+  const validateAll = async (marketFilter: string | null) => {
   for (const table of AUDIT_TABLES_TO_VALIDATE) {
     try {
       const { shardsScanned, failures } = await _validateTable(
@@ -303,7 +310,8 @@ export default async function auditHashChainValidate(
         query,
         posthog,
         sentry,
-        logger
+        logger,
+        marketFilter
       );
       totalShards += shardsScanned;
       allFailures.push(...failures);
@@ -316,6 +324,22 @@ export default async function auditHashChainValidate(
         "error"
       );
     }
+  }
+  };
+
+  // Story 3.5 (AD-53, FR-2 T0): pod zainstalowanym hookiem RLS odczyt bez
+  // kontekstu rynku jest odmową acquire — przebieg idzie per rynek rosteru
+  // (porażka rynku = nazwany wynik + alarm, KU-53.10). Bez hooka (atrapa
+  // kontenera w testach) — jeden przebieg bez filtra.
+  if (isContainerRlsHookScoped(container)) {
+    await runPerRosterMarket(
+      container,
+      { surface: "job", name: SCHEDULE_NAME },
+      { error: (m, meta) => logger.error(m, meta) },
+      (marketId) => validateAll(marketId)
+    );
+  } else {
+    await validateAll(null);
   }
 
   const summary =
