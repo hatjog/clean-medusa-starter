@@ -67,7 +67,7 @@ describe("Story 8.7 R-1 — SALES_CHANNEL_MARKET_MAP_EXCEPTION", () => {
     ])
     expect(h.queries).toEqual(["SET ROLE medusa_store", SALES_CHANNEL_MARKET_MAP_SQL, "RESET ROLE"])
     expect(h.client.destroyRawConnection).not.toHaveBeenCalled()
-    expect(h.logger.info).toHaveBeenCalledWith("RLS pool hook named exception", {
+    expect(h.logger.info).toHaveBeenCalledWith(`RLS pool hook named exception exception=${SALES_CHANNEL_MARKET_MAP_EXCEPTION}`, {
       exception: SALES_CHANNEL_MARKET_MAP_EXCEPTION,
     })
   })
@@ -124,7 +124,7 @@ describe("Story 8.7 R-1 — PUBLISHABLE_KEY_SALES_CHANNELS_EXCEPTION", () => {
     const rows = await readPublishableKeySalesChannelsWithoutMarketContext(keyDb(h, compiled, compiled), "pk_x")
     expect(rows).toEqual([{ id: "sc_1", market_id: "bonbeauty" }])
     expect(h.queries).toEqual(["SET ROLE medusa_store", compiled, "RESET ROLE"])
-    expect(h.logger.info).toHaveBeenCalledWith("RLS pool hook named exception", {
+    expect(h.logger.info).toHaveBeenCalledWith(`RLS pool hook named exception exception=${PUBLISHABLE_KEY_SALES_CHANNELS_EXCEPTION}`, {
       exception: PUBLISHABLE_KEY_SALES_CHANNELS_EXCEPTION,
     })
   })
