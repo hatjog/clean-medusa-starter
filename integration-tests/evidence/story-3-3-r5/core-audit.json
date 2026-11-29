@@ -32,22 +32,22 @@
   "pending": [
     {
       "rule": "admin-core:route-auth.other_auth_routes",
-      "dw": "DW-15-748",
+      "dw": "DW-15-771",
       "reason": "read-only identity exception does not authorize writes, callback or token refresh; customer auth is outside /store hook"
     },
     {
       "rule": "admin-core:core-payout-and-notifications",
-      "dw": "DW-15-749",
+      "dw": "DW-15-772",
       "reason": "HTTP payout only emits an unscoped Redis event; notifications catch/log missing_market_context; no durable worker carrier"
     },
     {
       "rule": "admin-core:workflow-engine",
-      "dw": "DW-15-750",
+      "dw": "DW-15-773",
       "reason": "RedisDistributedTransactionStorage also deletes/upserts PG workflow_execution through workflowExecutionService; not Redis-only"
     },
     {
       "rule": "admin-core:module-loaders",
-      "dw": "DW-15-751",
+      "dw": "DW-15-774",
       "reason": "native internal mikroOrmConnectionLoader passes shared PG_CONNECTION into ORM; initial startup order does not prove reload/lifecycle acquire safety"
     }
   ],

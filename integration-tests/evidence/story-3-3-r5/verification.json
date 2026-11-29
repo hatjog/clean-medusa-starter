@@ -103,23 +103,23 @@
     "pending": [
       {
         "name": "admin-core:route-auth.per_actor.customer",
-        "deferred_ref": "DW-15-748"
+        "deferred_ref": "DW-15-771"
       },
       {
         "name": "admin-core:route-auth.other_auth_routes",
-        "deferred_ref": "DW-15-748"
+        "deferred_ref": "DW-15-771"
       },
       {
         "name": "admin-core:core-payout-and-notifications",
-        "deferred_ref": "DW-15-749"
+        "deferred_ref": "DW-15-772"
       },
       {
         "name": "admin-core:workflow-engine",
-        "deferred_ref": "DW-15-750"
+        "deferred_ref": "DW-15-773"
       },
       {
         "name": "admin-core:module-loaders",
-        "deferred_ref": "DW-15-751"
+        "deferred_ref": "DW-15-774"
       }
     ]
   },
@@ -133,10 +133,10 @@
         "GET user/seller emailpass"
       ],
       "remaining_carriers": [
-        "DW-15-748",
-        "DW-15-749",
-        "DW-15-750",
-        "DW-15-751"
+        "DW-15-771",
+        "DW-15-772",
+        "DW-15-773",
+        "DW-15-774"
       ]
     },
     "R-2": {
@@ -161,5 +161,16 @@
     "integration-tests/manual/story-3-3-r5-secret-key-pg.cjs": "83b0210c8da5fed0e7685629be430bbfa9e527dad661057dd183e246c0d4bd85"
   },
   "baseline_evidence_is_full_package": true,
-  "super_repo_changes_uncommitted_by_instruction": true
+  "super_repo_changes_uncommitted_by_instruction": true,
+  "dw_renumbering": {
+    "reason": "concurrent story 4.3 DW ID collision after initial validation",
+    "code_commit_unchanged": "6361777d7b6343c1a0c3555ebccdf034ab75d631",
+    "carriers": [
+      "DW-15-771",
+      "DW-15-772",
+      "DW-15-773",
+      "DW-15-774"
+    ],
+    "final_registry_exit_code": 0
+  }
 }

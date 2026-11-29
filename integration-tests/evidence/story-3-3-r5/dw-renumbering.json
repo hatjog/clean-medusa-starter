@@ -1,0 +1,13 @@
+{
+  "schema": "gp.story-3.3.r5-dw-renumbering/1",
+  "reason": "concurrent story 4.3 committed DW-15-748..750 after initial successful validation",
+  "main_max": 728,
+  "worktree_and_refs_max": 751,
+  "mapping": {
+    "DW-15-748": "DW-15-771",
+    "DW-15-749": "DW-15-772",
+    "DW-15-750": "DW-15-773",
+    "DW-15-751": "DW-15-774"
+  },
+  "code_and_unit_evidence_unchanged": true
+}

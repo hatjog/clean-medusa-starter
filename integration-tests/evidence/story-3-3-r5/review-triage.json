@@ -50,27 +50,27 @@
     {
       "id": "blind-10",
       "disposition": "patch",
-      "reason": "Customer carrier declaration changed to pending with DW-15-748. Gate now exposes 5 pending rows in 4 deferred scopes, including customer explicitly."
+      "reason": "Customer carrier declaration changed to pending with DW-15-771. Gate now exposes 5 pending rows in 4 deferred scopes, including customer explicitly."
     },
     {
       "id": "blind-11",
       "disposition": "defer-covered",
-      "reason": "Unimplemented auth routes covered by DW-15-748; AC2 remains partial."
+      "reason": "Unimplemented auth routes covered by DW-15-771; AC2 remains partial."
     },
     {
       "id": "blind-12",
       "disposition": "defer-covered",
-      "reason": "Subscriber effect and worker carrier covered by DW-15-749."
+      "reason": "Subscriber effect and worker carrier covered by DW-15-772."
     },
     {
       "id": "blind-13",
       "disposition": "defer-covered",
-      "reason": "Workflow persistence/retry/restart/cleanup covered by DW-15-750."
+      "reason": "Workflow persistence/retry/restart/cleanup covered by DW-15-773."
     },
     {
       "id": "blind-14",
       "disposition": "defer-covered",
-      "reason": "Module reload/lifecycle carrier covered by DW-15-751."
+      "reason": "Module reload/lifecycle carrier covered by DW-15-774."
     },
     {
       "id": "verification-1",
