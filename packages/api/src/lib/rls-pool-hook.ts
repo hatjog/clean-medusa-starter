@@ -16,6 +16,7 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { Knex } from "knex";
 
 import { marketContextStorage } from "./market-context";
 import {
@@ -821,6 +822,63 @@ export const ADMIN_MARKET_GRANT_SQL =
   "SELECT 1 AS granted FROM admin_market_grants WHERE admin_user_id = ? AND market_id = ? AND revoked_at IS NULL LIMIT 1";
 
 export type AdminMarketAssignment = { is_super_admin: boolean; has_market_grant: boolean };
+
+type FixedReadBuilder = PromiseLike<unknown> & {
+  toSQL?: () => { toNative: () => { sql: string } };
+};
+
+async function runFixedBuilderWithoutMarketContext(builder: FixedReadBuilder, exception: string): Promise<unknown> {
+  const allowedSql = typeof builder.toSQL === "function" ? builder.toSQL().toNative().sql : null;
+  const grant: SellerMarketLookupGrant = { remaining: 1, allowedSql, exception };
+  try {
+    return await sellerMarketLookupStorage.run(grant, async () => await builder);
+  } finally {
+    grant.remaining = 0;
+  }
+}
+
+/** Only active grants of the bound actor; callers cannot supply a query. */
+export async function readActiveAdminCapabilityGrantsWithoutMarketContext(
+  db: Knex, actorId: string, capability?: string
+): Promise<Array<{ capability: string }>> {
+  let builder = db("admin_capability_grants").select("capability")
+    .where("actor_id", actorId);
+  if (capability !== undefined) builder = builder.whereIn("capability", [capability, "__super_admin__"]);
+  builder = builder.whereNull("revoked_at");
+  if (capability !== undefined) builder = builder.limit(1);
+  return await runFixedBuilderWithoutMarketContext(builder, ADMIN_MARKET_ASSIGNMENT_EXCEPTION) as Array<{ capability: string }>;
+}
+
+export async function readActiveAdminMarketGrantWithoutMarketContext(
+  db: Knex, actorId: string, marketId: string
+): Promise<boolean> {
+  const builder = db("admin_market_grants").select("admin_user_id")
+    .where("admin_user_id", actorId).where("market_id", marketId)
+    .whereNull("revoked_at").limit(1);
+  const rows = await runFixedBuilderWithoutMarketContext(builder, ADMIN_MARKET_ASSIGNMENT_EXCEPTION) as unknown[];
+  return rows.length > 0;
+}
+
+export const AUTH_USER_RBAC_ROLES_LOOKUP_EXCEPTION = "auth_user_rbac_roles_lookup";
+export const AUTH_USER_RBAC_ROLES_SQL =
+  'SELECT r.id FROM "user" u JOIN user_rbac_role l ON l.user_id = u.id ' +
+  'JOIN rbac_role r ON r.id = l.rbac_role_id WHERE u.id = ? ' +
+  'AND u.deleted_at IS NULL AND l.deleted_at IS NULL AND r.deleted_at IS NULL';
+
+/** The authenticated identity supplies userId, never request body or a graph filter. */
+export async function readAuthUserRbacRolesWithoutMarketContext(db: RawWithBindings, userId: string): Promise<string[] | null> {
+  try {
+    const builder = db.raw(AUTH_USER_RBAC_ROLES_SQL, [userId]) as FixedReadBuilder;
+    const result = await runFixedBuilderWithoutMarketContext(builder, AUTH_USER_RBAC_ROLES_LOOKUP_EXCEPTION) as
+      { rows?: Array<{ id?: unknown }> } | null | undefined;
+    if (!Array.isArray(result?.rows) || result.rows.some(row => !row || typeof row.id !== "string")) return null;
+    return result.rows.map(row => row.id as string);
+  } catch {
+    // Authentication must fail even if preparation/compilation fails before acquire.
+    return null;
+  }
+}
+
 
 async function runFixedReadWithoutMarketContext(
   db: RawWithBindings,

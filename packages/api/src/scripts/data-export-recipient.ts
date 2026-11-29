@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * data-export-recipient.ts — RODO Art. 15 (data subject access request) dla odbiorcy vouchera.
  *
@@ -252,7 +253,7 @@ const NOT_RETRIEVABLE = {
     "Mogła wygasnąć zanim wniosek DSAR został obsłużony.",
 };
 
-export default async function dataExportRecipient({
+async function dataExportRecipientInMarket({
   container,
   args,
 }: ExecArgs): Promise<void> {
@@ -345,4 +346,14 @@ export default async function dataExportRecipient({
     ) + "\n"
   );
   });
+}
+
+export default async function dataExportRecipient(input: ExecArgs): Promise<void> {
+  if (!parseArgs(input.args).market) {
+    console.warn("[data-export-recipient] recipient pii market access denied", {
+      error_code: "GP_RECIPIENT_PII_MARKET_ACCESS_DENIED", reason: "missing_market_context",
+    })
+    throw new RecipientPiiMarketAccessDeniedError("missing_market_context")
+  }
+  return withMedusaExecMarketContext("data-export-recipient", dataExportRecipientInMarket, "env")(input)
 }

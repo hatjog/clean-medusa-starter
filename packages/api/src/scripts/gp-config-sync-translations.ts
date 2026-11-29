@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
@@ -595,4 +596,4 @@ export async function gpConfigSyncTranslations({
   return result
 }
 
-export default gpConfigSyncTranslations
+export default withMedusaExecMarketContext("gp-config-sync-translations", gpConfigSyncTranslations, "config")

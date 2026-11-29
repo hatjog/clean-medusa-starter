@@ -1,0 +1,183 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'entitlement-state-changed-instance-identity|story-3-4-workflow-market-context' --json --outputFile=integration-tests/evidence/story-4-3-r2/target-before.json
+
+FAIL packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts
+  ● Story 3.4 R-1/R-5 workflow context before acquire › payment failure, emit and compensation preserve bonbeauty outside HTTP
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key bonbeauty:pi_scope:payment_failed ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.payments.payment_failed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at StripePaymentAuditWorkflow.appendContractEvents (packages/api/src/workflows/payment/stripe-payment-audit.ts:646:18)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:586:7
+      at StripePaymentAuditWorkflow.withTransaction (packages/api/src/workflows/payment/stripe-payment-audit.ts:692:24)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:285:22
+      at runInSystemMarketContext (packages/api/src/lib/system-market-context.ts:259:7)
+      at runInWorkflowMarketContext (packages/api/src/lib/workflow-market-context.ts:34:20)
+      at packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts:35:20
+
+  ● Story 3.4 R-1/R-5 workflow context before acquire › payment failure, emit and compensation preserve testmarketb outside HTTP
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key testmarketb:pi_scope:payment_failed ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.payments.payment_failed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at StripePaymentAuditWorkflow.appendContractEvents (packages/api/src/workflows/payment/stripe-payment-audit.ts:646:18)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:586:7
+      at StripePaymentAuditWorkflow.withTransaction (packages/api/src/workflows/payment/stripe-payment-audit.ts:692:24)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:285:22
+      at runInSystemMarketContext (packages/api/src/lib/system-market-context.ts:259:7)
+      at runInWorkflowMarketContext (packages/api/src/lib/workflow-market-context.ts:34:20)
+      at packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts:35:20
+
+  ● Story 3.4 R-1/R-5 workflow context before acquire › fail-payment persist step carries bonbeauty through replay compensation
+
+    StateEventProducerError: GP_STATE_EVENT_PRODUCER_BUS_UNRESOLVED: [stripe-payment-audit] Modules.EVENT_BUS bez emit() — odmowa utworzenia producenta
+
+      52 |   }
+      53 |   if (!resolved || typeof (resolved as { emit?: unknown }).emit !== "function") {
+    > 54 |     throw new StateEventProducerError(producer, "Modules.EVENT_BUS bez emit() — odmowa utworzenia producenta")
+         |           ^
+      55 |   }
+      56 |   return resolved as ProducerEventBus
+      57 | }
+
+      at resolveProducerEventBus (packages/api/src/modules/voucher/state-event-producer.ts:54:11)
+      at createStripePaymentAuditWorkflowFromScope (packages/api/src/workflows/payment/stripe-payment-audit.ts:1163:69)
+      at Object.createStripePaymentAuditWorkflowFromScope [as invoke] (packages/api/src/workflows/payment/stripe-payment-audit.ts:1224:22)
+      at invoke (packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts:89:36)
+
+  ● Story 3.4 R-1/R-5 workflow context before acquire › fail-payment persist step carries testmarketb through replay compensation
+
+    StateEventProducerError: GP_STATE_EVENT_PRODUCER_BUS_UNRESOLVED: [stripe-payment-audit] Modules.EVENT_BUS bez emit() — odmowa utworzenia producenta
+
+      52 |   }
+      53 |   if (!resolved || typeof (resolved as { emit?: unknown }).emit !== "function") {
+    > 54 |     throw new StateEventProducerError(producer, "Modules.EVENT_BUS bez emit() — odmowa utworzenia producenta")
+         |           ^
+      55 |   }
+      56 |   return resolved as ProducerEventBus
+      57 | }
+
+      at resolveProducerEventBus (packages/api/src/modules/voucher/state-event-producer.ts:54:11)
+      at createStripePaymentAuditWorkflowFromScope (packages/api/src/workflows/payment/stripe-payment-audit.ts:1163:69)
+      at Object.createStripePaymentAuditWorkflowFromScope [as invoke] (packages/api/src/workflows/payment/stripe-payment-audit.ts:1224:22)
+      at invoke (packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts:89:36)
+
+FAIL packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › brak GP_INSTANCE_ID także bez order_id: nazwana odmowa przed acquire i zero trwałych zdarzeń
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: RuntimeInstanceIdentityError
+    Received constructor: WorkflowMarketContextError
+
+      355 |     const noOrder = { ...payload(), order_id: undefined }
+      356 |     // AD-53 / Story 4.3 R-0: payment envelopes also require runtime identity.
+    > 357 |     await expect(wf.process("payment.captured", noOrder as never)).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+          |                                                                            ^
+      358 |     expect(connect).not.toHaveBeenCalled()
+      359 |     expect(client.query).not.toHaveBeenCalled()
+      360 |     expect(outboxEvents(client)).toEqual([])
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at Object.toBeInstanceOf (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:357:76)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › payment.captured bez instancji producenta odmawia przed acquire także przy ambient RLS
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: RuntimeInstanceIdentityError
+    Received constructor: JestAssertionError
+
+      385 |     const { wf, connect } = workflow()
+      386 |     await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+    > 387 |       await expect(wf.process(eventType, { ...payload(), order_id: undefined })).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+          |                                                                                          ^
+      388 |     })
+      389 |     expect(connect).not.toHaveBeenCalled()
+      390 |   })
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:387:90)
+      at run (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:386:32)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › payment.failed bez instancji producenta odmawia przed acquire także przy ambient RLS
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: RuntimeInstanceIdentityError
+    Received constructor: MissingNativeStripePayloadFieldError
+
+      385 |     const { wf, connect } = workflow()
+      386 |     await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+    > 387 |       await expect(wf.process(eventType, { ...payload(), order_id: undefined })).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+          |                                                                                          ^
+      388 |     })
+      389 |     expect(connect).not.toHaveBeenCalled()
+      390 |   })
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:387:90)
+      at run (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:386:32)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › payment.canceled bez instancji producenta odmawia przed acquire także przy ambient RLS
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: RuntimeInstanceIdentityError
+    Received constructor: JestAssertionError
+
+      385 |     const { wf, connect } = workflow()
+      386 |     await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+    > 387 |       await expect(wf.process(eventType, { ...payload(), order_id: undefined })).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+          |                                                                                          ^
+      388 |     })
+      389 |     expect(connect).not.toHaveBeenCalled()
+      390 |   })
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:387:90)
+      at run (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:386:32)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › payment.refunded bez instancji producenta odmawia przed acquire także przy ambient RLS
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: RuntimeInstanceIdentityError
+    Received constructor: JestAssertionError
+
+      385 |     const { wf, connect } = workflow()
+      386 |     await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+    > 387 |       await expect(wf.process(eventType, { ...payload(), order_id: undefined })).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+          |                                                                                          ^
+      388 |     })
+      389 |     expect(connect).not.toHaveBeenCalled()
+      390 |   })
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:387:90)
+      at run (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:386:32)
+
+Test Suites: 2 failed, 2 total
+Tests:       9 failed, 40 passed, 49 total
+Snapshots:   0 total
+Time:        1.913 s, estimated 2 s
+Test results written to: integration-tests/evidence/story-4-3-r2/target-before.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

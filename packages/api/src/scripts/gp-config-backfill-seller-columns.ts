@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * `gp-config-backfill-seller-columns` — idempotentna ścieżka naprawcza dla
  * sellerów, którym seed trafił do LUSTRA zamiast do kolumny encji.
@@ -215,7 +216,7 @@ async function listSellers(sellerModuleService: any): Promise<Record<string, unk
   throw new Error("Seller module service exposes neither list() nor listSellers()")
 }
 
-export default async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
+async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
   const positional = (args ?? []).filter((arg) => !arg.startsWith("--"))
   const marketId = (positional[0] ?? process.env.GP_MARKET_ID ?? "").trim() || null
   const applyDecision = resolveBackfillApply(args)
@@ -290,3 +291,5 @@ export default async function gpConfigBackfillSellerColumns({ container, args }:
 
   return summary
 }
+
+export default withMedusaExecMarketContext("gp-config-backfill-seller-columns", gpConfigBackfillSellerColumns, "first-market")

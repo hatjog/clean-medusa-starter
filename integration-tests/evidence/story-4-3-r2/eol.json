@@ -1,0 +1,1122 @@
+{
+  "files": [
+    {
+      "path": "evidence/story-3-4/fix-round-4.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 146
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 146
+      }
+    },
+    {
+      "path": "evidence/story-3-4/fix-round-5.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 332
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 332
+      }
+    },
+    {
+      "path": "evidence/story-3-4/fix-round-6.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 393
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 393
+      }
+    },
+    {
+      "path": "evidence/story-3-4/fix-round-7-baseline.py",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 26
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 26
+      }
+    },
+    {
+      "path": "evidence/story-3-4/fix-round-7-mutant.py",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 14
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 14
+      }
+    },
+    {
+      "path": "evidence/story-3-4/fix-round-7.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 562
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 562
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-3-3-r4/README.md",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 11
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 11
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-3-3-r4/secret-scan.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-3-3-r4/verification.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 165
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 165
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/README.md",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 44
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/baseline-candidate.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 11
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/eol.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1066
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/pg.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/target-after.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/target-before.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/target-final.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/evidence/story-4-3-r2/unit-before.json",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1
+      }
+    },
+    {
+      "path": "integration-tests/manual/story-3-3-r4-rbac-pg.cjs",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 93
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 93
+      }
+    },
+    {
+      "path": "jest.config.js",
+      "current": {
+        "crlf": 261,
+        "lone_lf": 92
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 255,
+        "lone_lf": 92
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 259,
+        "lone_lf": 92
+      }
+    },
+    {
+      "path": "package.json",
+      "current": {
+        "crlf": 158,
+        "lone_lf": 7
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 157,
+        "lone_lf": 7
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 158,
+        "lone_lf": 7
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/story-11-1-runtime-writers-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 213
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 213
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 213
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/story-3-3-shared-barrier-atomic-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 622
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 614
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 622
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/story-3-4-transport-reservation-after-consumption-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 895
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 894
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 895
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/story-3-4-vendor-market-context-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 148
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 148
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/stripe-payment-intent-multi-order-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 704
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 704
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 704
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/integration/stripe-payment-intent-owed-unit-ack-pg.integration.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 683
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 683
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 683
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/scripts/backfill-seller-markets.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 85
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 85
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/scripts/data-export-recipient-market.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 121
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 107
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 121
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts",
+      "current": {
+        "crlf": 320,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 304,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 320,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/scripts/gp-config-sync-accounts-market-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 104
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 104
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/scripts/medusa-exec-market-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 191
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 191
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 630
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 440
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 574
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 111
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 90
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 111
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 121
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 121
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 199
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 195
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 546
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 544
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 546
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/workflows/story-3-4-kickoff-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 51
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 51
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 143
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 128
+      }
+    },
+    {
+      "path": "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts",
+      "current": {
+        "crlf": 148,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 141,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 148,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/api/admin/operator/alerting/route.ts",
+      "current": {
+        "crlf": 88,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 76,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 88,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/admin-core-roster.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 63
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 63
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 180
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 179
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 180
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 157
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 92
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 157
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 72
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 72
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/operator-alerting-hook.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 95
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 95
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 164
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 164
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/vendor.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 231
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 231
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/admin-core.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 261
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 226
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 261
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/classes.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 11
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 10
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 11
+      }
+    },
+    {
+      "path": "packages/api/src/api/middlewares/vendor.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 262
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 262
+      }
+    },
+    {
+      "path": "packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 688
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 687
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 688
+      }
+    },
+    {
+      "path": "packages/api/src/lib/__tests__/admin-grants-hook.unit.spec.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 105
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 105
+      }
+    },
+    {
+      "path": "packages/api/src/lib/admin-market-context.ts",
+      "current": {
+        "crlf": 235,
+        "lone_lf": 29
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 240,
+        "lone_lf": 29
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 235,
+        "lone_lf": 29
+      }
+    },
+    {
+      "path": "packages/api/src/lib/medusa-exec-market-context.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 74
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 74
+      }
+    },
+    {
+      "path": "packages/api/src/lib/rls-pool-hook.ts",
+      "current": {
+        "crlf": 677,
+        "lone_lf": 460
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 666,
+        "lone_lf": 413
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 677,
+        "lone_lf": 460
+      }
+    },
+    {
+      "path": "packages/api/src/lib/workflow-market-context.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 39
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 39
+      }
+    },
+    {
+      "path": "packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts",
+      "current": {
+        "crlf": 257,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 250,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 257,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts",
+      "current": {
+        "crlf": 252,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 250,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 252,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/backfill-mor-snapshot.ts",
+      "current": {
+        "crlf": 469,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 466,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 469,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/backfill-seller-markets.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 92
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 92
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/collect-sm2-live-window.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 427
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 427
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 427
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/commission-smoke.ts",
+      "current": {
+        "crlf": 261,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 256,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 261,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/data-export-recipient.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 359
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 348
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 359
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-backfill-seller-columns.ts",
+      "current": {
+        "crlf": 295,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 292,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 295,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-accounts.ts",
+      "current": {
+        "crlf": 956,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 938,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 956,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-catalog.ts",
+      "current": {
+        "crlf": 2271,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 2268,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 2271,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-i18n-content.ts",
+      "current": {
+        "crlf": 1128,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 1127,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 1128,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-market-runtime.ts",
+      "current": {
+        "crlf": 957,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 954,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 957,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-media.ts",
+      "current": {
+        "crlf": 744,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 741,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 744,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-orchestrator.ts",
+      "current": {
+        "crlf": 1261,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 1258,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 1261,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-payments.ts",
+      "current": {
+        "crlf": 487,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 484,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 487,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-reviews.ts",
+      "current": {
+        "crlf": 681,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 678,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 681,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-shipping.ts",
+      "current": {
+        "crlf": 1028,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 1025,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 1028,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-translations.ts",
+      "current": {
+        "crlf": 599,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 598,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 599,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/gp-config-sync-vendors.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1933
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 1930
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 1933
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/migrate-jca-txt-to-pdf.ts",
+      "current": {
+        "crlf": 484,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 481,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 484,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/seed-gp-core.ts",
+      "current": {
+        "crlf": 277,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 270,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 277,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/seed-products.ts",
+      "current": {
+        "crlf": 319,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 315,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 319,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/seed-smoke.ts",
+      "current": {
+        "crlf": 144,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 139,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 144,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/seed.ts",
+      "current": {
+        "crlf": 316,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 313,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 316,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/scripts/story-1-10-voucher-delivery-proof.ts",
+      "current": {
+        "crlf": 223,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 231,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 223,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/workflows/entitlements/__tests__/live-issue-from-payment-intent.test.ts",
+      "current": {
+        "crlf": 889,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 879,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 889,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/workflows/entitlements/issue-entitlement.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1458
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 1454
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 1458
+      }
+    },
+    {
+      "path": "packages/api/src/workflows/entitlements/live-issue-from-payment-intent.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1455
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 1446
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 1455
+      }
+    },
+    {
+      "path": "packages/api/src/workflows/operator/trigger-t30-kickoff.ts",
+      "current": {
+        "crlf": 192,
+        "lone_lf": 0
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 180,
+        "lone_lf": 0
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 192,
+        "lone_lf": 0
+      }
+    },
+    {
+      "path": "packages/api/src/workflows/payment/stripe-payment-audit.ts",
+      "current": {
+        "crlf": 0,
+        "lone_lf": 1275
+      },
+      "e796510107d379a0c50b8dda73f59c857ee9dbac": {
+        "crlf": 0,
+        "lone_lf": 1251
+      },
+      "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb": {
+        "crlf": 0,
+        "lone_lf": 1302
+      }
+    }
+  ],
+  "diff_stat": {
+    "normal": " evidence/story-3-4/fix-round-4.json                |  146 +++\n evidence/story-3-4/fix-round-5.json                |  332 +++++\n evidence/story-3-4/fix-round-6.json                |  393 ++++++\n evidence/story-3-4/fix-round-7-baseline.py         |   26 +\n evidence/story-3-4/fix-round-7-mutant.py           |   14 +\n evidence/story-3-4/fix-round-7.json                |  562 +++++++++\n integration-tests/evidence/story-3-3-r4/README.md  |   11 +\n .../evidence/story-3-3-r4/mutants.jsonl            |    2 +\n .../evidence/story-3-3-r4/secret-scan.json         |    1 +\n .../evidence/story-3-3-r4/verification.json        |  165 +++\n integration-tests/evidence/story-4-3-r2/README.md  |   44 +\n .../evidence/story-4-3-r2/architecture.log         |    2 +\n .../evidence/story-4-3-r2/baseline-candidate.json  |   11 +\n ...tate-changed-instance-identity.unit.spec.ts.txt |  630 ++++++++++\n .../candidate-stripe-payment-audit.ts.txt          | 1278 ++++++++++++++++++++\n .../evidence/story-4-3-r2/deferred.log             |  609 ++++++++++\n integration-tests/evidence/story-4-3-r2/eol.json   | 1066 ++++++++++++++++\n .../evidence/story-4-3-r2/event-contracts.log      |    3 +\n .../evidence/story-4-3-r2/market-sentinel.log      |    1 +\n integration-tests/evidence/story-4-3-r2/pg.json    |    1 +\n integration-tests/evidence/story-4-3-r2/pg.log     |   21 +\n .../evidence/story-4-3-r2/producer-scope.log       |    1 +\n .../evidence/story-4-3-r2/target-after.json        |    1 +\n .../evidence/story-4-3-r2/target-after.log         |   35 +\n .../evidence/story-4-3-r2/target-before.json       |    1 +\n .../evidence/story-4-3-r2/target-before.log        |  183 +++\n .../evidence/story-4-3-r2/target-final.json        |    1 +\n .../evidence/story-4-3-r2/target-final.log         |   15 +\n .../evidence/story-4-3-r2/transactional-outbox.log |    3 +\n .../evidence/story-4-3-r2/typecheck.log            |   36 +\n .../evidence/story-4-3-r2/unit-before.json         |    1 +\n .../evidence/story-4-3-r2/unit-before.log          |  940 ++++++++++++++\n integration-tests/manual/story-3-3-r4-rbac-pg.cjs  |   93 ++\n jest.config.js                                     |    6 +\n package.json                                       |    1 +\n ...ory-11-1-runtime-writers-pg.integration.test.ts |    4 +-\n ...-3-shared-barrier-atomic-pg.integration.test.ts |   12 +-\n ...vation-after-consumption-pg.integration.test.ts |    7 +-\n ...-4-vendor-market-context-pg.integration.test.ts |  148 +++\n ...yment-intent-multi-order-pg.integration.test.ts |    4 +-\n ...ent-intent-owed-unit-ack-pg.integration.test.ts |    4 +-\n .../scripts/backfill-seller-markets.unit.spec.ts   |   85 ++\n .../data-export-recipient-market.unit.spec.ts      |   14 +\n .../gp-config-backfill-seller-columns.unit.spec.ts |   16 +\n ...onfig-sync-accounts-market-context.unit.spec.ts |  104 ++\n .../medusa-exec-market-context.unit.spec.ts        |  191 +++\n ...nt-state-changed-instance-identity.unit.spec.ts |  216 +++-\n ...stripe-retry-path-y-scope.contract.unit.spec.ts |   31 +-\n ...-3-4-native-payment-market-context.unit.spec.ts |  121 ++\n .../state-event-outbox-payment-r1.unit.spec.ts     |    6 +-\n ...ipe-payment-audit-issuance-blocked.unit.spec.ts |    6 +-\n .../story-3-4-kickoff-context.unit.spec.ts         |   51 +\n .../story-3-4-workflow-market-context.unit.spec.ts |  143 +++\n .../workflows/trigger-t30-kickoff.unit.spec.ts     |   13 +-\n .../api/src/api/admin/operator/alerting/route.ts   |   30 +-\n .../__tests__/admin-core-roster.unit.spec.ts       |   63 +\n .../middlewares/__tests__/admin-core.unit.spec.ts  |    9 +-\n .../__tests__/auth-identity-login.unit.spec.ts     |   79 +-\n .../__tests__/auth-rbac-scope.unit.spec.ts         |   72 ++\n .../__tests__/operator-alerting-hook.unit.spec.ts  |   95 ++\n .../vendor-bootstrap-market-context.unit.spec.ts   |  164 +++\n .../api/middlewares/__tests__/vendor.unit.spec.ts  |  231 ++++\n packages/api/src/api/middlewares/admin-core.ts     |   69 +-\n packages/api/src/api/middlewares/classes.ts        |    3 +-\n packages/api/src/api/middlewares/vendor.ts         |  262 ++++\n .../__tests__/link-resolution-chain.test.ts        |   13 +-\n .../lib/__tests__/admin-grants-hook.unit.spec.ts   |  105 ++\n packages/api/src/lib/admin-market-context.ts       |    9 +-\n packages/api/src/lib/capability-grants-repo.ts     |  Bin 5143 -> 5022 bytes\n packages/api/src/lib/medusa-exec-market-context.ts |   74 ++\n packages/api/src/lib/rls-pool-hook.ts              |   58 +\n packages/api/src/lib/workflow-market-context.ts    |   39 +\n .../__tests__/gp-core-entitlements.unit.spec.ts    |    9 +-\n .../__tests__/verify-gp-config-signature.test.ts   |    8 +-\n packages/api/src/scripts/backfill-mor-snapshot.ts  |    5 +-\n .../api/src/scripts/backfill-seller-markets.ts     |   92 ++\n .../api/src/scripts/collect-sm2-live-window.ts     |   36 +-\n packages/api/src/scripts/commission-smoke.ts       |   11 +-\n packages/api/src/scripts/data-export-recipient.ts  |   13 +-\n .../scripts/gp-config-backfill-seller-columns.ts   |    5 +-\n .../api/src/scripts/gp-config-sync-accounts.ts     |   32 +-\n packages/api/src/scripts/gp-config-sync-catalog.ts |    5 +-\n .../api/src/scripts/gp-config-sync-i18n-content.ts |    3 +-\n .../src/scripts/gp-config-sync-market-runtime.ts   |    5 +-\n packages/api/src/scripts/gp-config-sync-media.ts   |    5 +-\n .../api/src/scripts/gp-config-sync-orchestrator.ts |    5 +-\n .../api/src/scripts/gp-config-sync-payments.ts     |    5 +-\n packages/api/src/scripts/gp-config-sync-reviews.ts |    5 +-\n .../api/src/scripts/gp-config-sync-shipping.ts     |    5 +-\n .../api/src/scripts/gp-config-sync-translations.ts |    3 +-\n packages/api/src/scripts/gp-config-sync-vendors.ts |    5 +-\n packages/api/src/scripts/migrate-jca-txt-to-pdf.ts |    5 +-\n packages/api/src/scripts/seed-gp-core.ts           |   13 +-\n packages/api/src/scripts/seed-products.ts          |    8 +-\n packages/api/src/scripts/seed-smoke.ts             |   11 +-\n packages/api/src/scripts/seed.ts                   |    5 +-\n .../scripts/story-1-10-voucher-delivery-proof.ts   |   54 +-\n .../live-issue-from-payment-intent.test.ts         |   14 +-\n .../workflows/entitlements/issue-entitlement.ts    |   16 +-\n .../entitlements/live-issue-from-payment-intent.ts |    9 +\n .../src/workflows/operator/trigger-t30-kickoff.ts  |   12 +\n .../src/workflows/payment/stripe-payment-audit.ts  |   54 +-\n 102 files changed, 9449 insertions(+), 195 deletions(-)\n",
+    "ignore_cr_at_eol": " evidence/story-3-4/fix-round-4.json                |  146 +++\n evidence/story-3-4/fix-round-5.json                |  332 +++++\n evidence/story-3-4/fix-round-6.json                |  393 ++++++\n evidence/story-3-4/fix-round-7-baseline.py         |   26 +\n evidence/story-3-4/fix-round-7-mutant.py           |   14 +\n evidence/story-3-4/fix-round-7.json                |  562 +++++++++\n integration-tests/evidence/story-3-3-r4/README.md  |   11 +\n .../evidence/story-3-3-r4/mutants.jsonl            |    2 +\n .../evidence/story-3-3-r4/secret-scan.json         |    1 +\n .../evidence/story-3-3-r4/verification.json        |  165 +++\n integration-tests/evidence/story-4-3-r2/README.md  |   44 +\n .../evidence/story-4-3-r2/architecture.log         |    2 +\n .../evidence/story-4-3-r2/baseline-candidate.json  |   11 +\n ...tate-changed-instance-identity.unit.spec.ts.txt |  630 ++++++++++\n .../candidate-stripe-payment-audit.ts.txt          | 1278 ++++++++++++++++++++\n .../evidence/story-4-3-r2/deferred.log             |  609 ++++++++++\n integration-tests/evidence/story-4-3-r2/eol.json   | 1066 ++++++++++++++++\n .../evidence/story-4-3-r2/event-contracts.log      |    3 +\n .../evidence/story-4-3-r2/market-sentinel.log      |    1 +\n integration-tests/evidence/story-4-3-r2/pg.json    |    1 +\n integration-tests/evidence/story-4-3-r2/pg.log     |   21 +\n .../evidence/story-4-3-r2/producer-scope.log       |    1 +\n .../evidence/story-4-3-r2/target-after.json        |    1 +\n .../evidence/story-4-3-r2/target-after.log         |   35 +\n .../evidence/story-4-3-r2/target-before.json       |    1 +\n .../evidence/story-4-3-r2/target-before.log        |  183 +++\n .../evidence/story-4-3-r2/target-final.json        |    1 +\n .../evidence/story-4-3-r2/target-final.log         |   15 +\n .../evidence/story-4-3-r2/transactional-outbox.log |    3 +\n .../evidence/story-4-3-r2/typecheck.log            |   36 +\n .../evidence/story-4-3-r2/unit-before.json         |    1 +\n .../evidence/story-4-3-r2/unit-before.log          |  940 ++++++++++++++\n integration-tests/manual/story-3-3-r4-rbac-pg.cjs  |   93 ++\n jest.config.js                                     |    6 +\n package.json                                       |    1 +\n ...ory-11-1-runtime-writers-pg.integration.test.ts |    4 +-\n ...-3-shared-barrier-atomic-pg.integration.test.ts |   12 +-\n ...vation-after-consumption-pg.integration.test.ts |    7 +-\n ...-4-vendor-market-context-pg.integration.test.ts |  148 +++\n ...yment-intent-multi-order-pg.integration.test.ts |    4 +-\n ...ent-intent-owed-unit-ack-pg.integration.test.ts |    4 +-\n .../scripts/backfill-seller-markets.unit.spec.ts   |   85 ++\n .../data-export-recipient-market.unit.spec.ts      |   14 +\n .../gp-config-backfill-seller-columns.unit.spec.ts |   16 +\n ...onfig-sync-accounts-market-context.unit.spec.ts |  104 ++\n .../medusa-exec-market-context.unit.spec.ts        |  191 +++\n ...nt-state-changed-instance-identity.unit.spec.ts |  216 +++-\n ...stripe-retry-path-y-scope.contract.unit.spec.ts |   31 +-\n ...-3-4-native-payment-market-context.unit.spec.ts |  121 ++\n .../state-event-outbox-payment-r1.unit.spec.ts     |    6 +-\n ...ipe-payment-audit-issuance-blocked.unit.spec.ts |    6 +-\n .../story-3-4-kickoff-context.unit.spec.ts         |   51 +\n .../story-3-4-workflow-market-context.unit.spec.ts |  143 +++\n .../workflows/trigger-t30-kickoff.unit.spec.ts     |   13 +-\n .../api/src/api/admin/operator/alerting/route.ts   |   30 +-\n .../__tests__/admin-core-roster.unit.spec.ts       |   63 +\n .../middlewares/__tests__/admin-core.unit.spec.ts  |    9 +-\n .../__tests__/auth-identity-login.unit.spec.ts     |   79 +-\n .../__tests__/auth-rbac-scope.unit.spec.ts         |   72 ++\n .../__tests__/operator-alerting-hook.unit.spec.ts  |   95 ++\n .../vendor-bootstrap-market-context.unit.spec.ts   |  164 +++\n .../api/middlewares/__tests__/vendor.unit.spec.ts  |  231 ++++\n packages/api/src/api/middlewares/admin-core.ts     |   69 +-\n packages/api/src/api/middlewares/classes.ts        |    3 +-\n packages/api/src/api/middlewares/vendor.ts         |  262 ++++\n .../__tests__/link-resolution-chain.test.ts        |   13 +-\n .../lib/__tests__/admin-grants-hook.unit.spec.ts   |  105 ++\n packages/api/src/lib/admin-market-context.ts       |    9 +-\n packages/api/src/lib/capability-grants-repo.ts     |  Bin 5143 -> 5022 bytes\n packages/api/src/lib/medusa-exec-market-context.ts |   74 ++\n packages/api/src/lib/rls-pool-hook.ts              |   58 +\n packages/api/src/lib/workflow-market-context.ts    |   39 +\n .../__tests__/gp-core-entitlements.unit.spec.ts    |    9 +-\n .../__tests__/verify-gp-config-signature.test.ts   |    8 +-\n packages/api/src/scripts/backfill-mor-snapshot.ts  |    5 +-\n .../api/src/scripts/backfill-seller-markets.ts     |   92 ++\n .../api/src/scripts/collect-sm2-live-window.ts     |   36 +-\n packages/api/src/scripts/commission-smoke.ts       |   11 +-\n packages/api/src/scripts/data-export-recipient.ts  |   13 +-\n .../scripts/gp-config-backfill-seller-columns.ts   |    5 +-\n .../api/src/scripts/gp-config-sync-accounts.ts     |   32 +-\n packages/api/src/scripts/gp-config-sync-catalog.ts |    5 +-\n .../api/src/scripts/gp-config-sync-i18n-content.ts |    3 +-\n .../src/scripts/gp-config-sync-market-runtime.ts   |    5 +-\n packages/api/src/scripts/gp-config-sync-media.ts   |    5 +-\n .../api/src/scripts/gp-config-sync-orchestrator.ts |    5 +-\n .../api/src/scripts/gp-config-sync-payments.ts     |    5 +-\n packages/api/src/scripts/gp-config-sync-reviews.ts |    5 +-\n .../api/src/scripts/gp-config-sync-shipping.ts     |    5 +-\n .../api/src/scripts/gp-config-sync-translations.ts |    3 +-\n packages/api/src/scripts/gp-config-sync-vendors.ts |    5 +-\n packages/api/src/scripts/migrate-jca-txt-to-pdf.ts |    5 +-\n packages/api/src/scripts/seed-gp-core.ts           |   13 +-\n packages/api/src/scripts/seed-products.ts          |    8 +-\n packages/api/src/scripts/seed-smoke.ts             |   11 +-\n packages/api/src/scripts/seed.ts                   |    5 +-\n .../scripts/story-1-10-voucher-delivery-proof.ts   |   54 +-\n .../live-issue-from-payment-intent.test.ts         |   14 +-\n .../workflows/entitlements/issue-entitlement.ts    |   16 +-\n .../entitlements/live-issue-from-payment-intent.ts |    9 +\n .../src/workflows/operator/trigger-t30-kickoff.ts  |   12 +\n .../src/workflows/payment/stripe-payment-audit.ts  |   54 +-\n 102 files changed, 9449 insertions(+), 195 deletions(-)\n"
+  }
+}

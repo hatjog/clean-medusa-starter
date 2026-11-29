@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
@@ -627,7 +628,7 @@ function planCounts(plan: ReviewSyncPlan): SyncSummary["reviews"] {
   }
 }
 
-export default async function gpConfigSyncReviews({ container, args }: ExecArgs): Promise<SyncSummary> {
+async function gpConfigSyncReviews({ container, args }: ExecArgs): Promise<SyncSummary> {
   const parsed = parseReviewSyncArgs(args)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
   const warnings: string[] = []
@@ -676,3 +677,5 @@ export default async function gpConfigSyncReviews({ container, args }: ExecArgs)
   console.log(JSON.stringify(summary, null, 2))
   return summary
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-reviews", gpConfigSyncReviews, "config")

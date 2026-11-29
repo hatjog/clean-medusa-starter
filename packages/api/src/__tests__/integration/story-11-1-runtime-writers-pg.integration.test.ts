@@ -137,7 +137,7 @@ describe("Story 11.1 — produkcyjni writerzy pod RLS na rzeczywistym PostgreSQL
         },
       }
       await expect(
-        liveIssueEntitlementsWithinTx(
+        marketContextStorage.run(SCOPE_A, () => liveIssueEntitlementsWithinTx(
           firstStepOnly as never,
           {
             event_type: "gp.stripe.payment_intent_succeeded.v1",
@@ -151,7 +151,7 @@ describe("Story 11.1 — produkcyjni writerzy pod RLS na rzeczywistym PostgreSQL
             scope: SCOPE_A,
           } as never,
           new Date("2026-11-14T12:00:00Z")
-        )
+        ))
       ).rejects.toBeInstanceOf(StopAfterFirstQuery)
       const rows = await client.query<{ instance_id: string; market_id: string; purchase_key: string }>(
         "SELECT instance_id, market_id, purchase_key FROM event_processed WHERE external_id = 'pi_story_11_1_writer:order_story_11_1_writer'"

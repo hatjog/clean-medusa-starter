@@ -22,6 +22,7 @@ import gpConfigBackfillSellerColumns, {
   planSellerColumnBackfill,
 } from '../../scripts/gp-config-backfill-seller-columns'
 
+const PREVIOUS_GP_INSTANCE_ID = process.env.GP_INSTANCE_ID
 const SEEDED_DESCRIPTION = 'Opis zasiany przez gp-config (402 znaki w realnej bazie)'
 const VENDOR_DESCRIPTION = 'Opis napisany przez sprzedawczynię'
 
@@ -114,10 +115,13 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
   let logSpy: jest.SpyInstance
 
   beforeEach(() => {
+    process.env.GP_INSTANCE_ID = 'gp-test'
     logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
+    if (PREVIOUS_GP_INSTANCE_ID === undefined) delete process.env.GP_INSTANCE_ID
+    else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID
     logSpy.mockRestore()
     process.exitCode = undefined
     delete process.env[BACKFILL_APPLY_ENV]
@@ -136,6 +140,18 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
 
   const needsBackfill = () =>
     seller({}, { seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+
+  it('AD-53: brak instancji odmawia przed listą i zapisem sellerów', async () => {
+    delete process.env.GP_INSTANCE_ID
+    const service = makeService([needsBackfill()])
+    await expect(gpConfigBackfillSellerColumns({
+      container: makeContainer(service), args: ['bonbeauty'],
+    } as never)).rejects.toMatchObject({
+      name: 'SystemMarketContextError', error_code: 'GP_SYSTEM_MARKET_CONTEXT_DENIED', reason: 'instance_id_invalid',
+    })
+    expect(service.list).not.toHaveBeenCalled()
+    expect(service.update).not.toHaveBeenCalled()
+  })
 
   it('bez --apply NICZEGO nie zapisuje, ale raportuje plan', async () => {
     const service = makeService([needsBackfill()])

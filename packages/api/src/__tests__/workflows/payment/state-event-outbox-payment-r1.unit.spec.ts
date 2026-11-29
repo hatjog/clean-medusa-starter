@@ -1,3 +1,4 @@
+import { runInSystemMarketContext } from "../../../lib/system-market-context"
 import { StripePaymentAuditWorkflow } from "../../../workflows/payment/stripe-payment-audit"
 import { outboxEvents } from "../../helpers/state-event-outbox-fake"
 import { handleOwedUnitBarrierSql } from "./owed-unit-barrier-fake"
@@ -171,7 +172,10 @@ describe("Story 4.3 R-0: payment and existing genesis producers persist before C
 
   it("missing market persists a named instance record before commit without creating a market envelope", async () => {
     const { client, eventBus, logger, workflow } = fixture()
-    await workflow.process("payment.failed", { ...payload(), market_id: undefined }, now)
+    await runInSystemMarketContext({
+      markets: ["bonbeauty"], instanceId: "gp-test",
+      origin: { surface: "workflow", name: "payment-instance-record-test" },
+    }, () => workflow.process("payment.failed", { ...payload(), market_id: undefined }, now))
     expect(outboxEvents(client)).toEqual([])
     expect(client.instanceRecords).toEqual([expect.objectContaining({
       scope: { instance_id: "gp-test", market_id: null }, event_type: "payment_audit.failed",

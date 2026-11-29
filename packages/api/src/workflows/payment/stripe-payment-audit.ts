@@ -1,3 +1,4 @@
+import { runInWorkflowMarketContext, WorkflowMarketContextError, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createStep,
@@ -187,6 +188,7 @@ export type StripeRefundReconcileResult = {
 }
 
 export type StripePaymentAuditResult = {
+  market_context?: WorkflowMarketScope
   event_id: string
   envelope: PaymentAuditEnvelope
   deduplicated: boolean
@@ -204,8 +206,8 @@ export type StripePaymentAuditResult = {
   refundRevocation?: RefundEntitlementRevocationResult
   /**
    * Story 2.1 (v1.14.0, AD-7): eventy `entitlement_state_changed` genezy ACTIVE
-   * zbudowane W tx (audit atomowy) — emitowane best-effort DOPIERO w `emit()`
-   * (post-commit). Tylko nowo utworzone wiersze (`idempotent=false`).
+   * zbudowane i zapisane do outboxu W tx (audit atomowy). Publikuje wyłącznie
+   * przekaźnik 4.2. Tylko nowo utworzone wiersze (`idempotent=false`).
    */
   transition_events?: TransitionEventEnvelope[]
 }
@@ -269,15 +271,27 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    // AD-53 (PO pkt 40) i outbox (PO pkt 41): każda koperta wymaga
+    // instancji producenta, także captured bez order_id. Ambient RLS nie
+    // zastępuje GP_INSTANCE_ID; odmowa musi poprzedzać acquire i dedup.
+    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
+    return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
+      if (scope.instance_id !== runtimeInstanceId) {
+        throw new WorkflowMarketContextError("gp-stripe-payment-audit-workflow", "producer and RLS instances conflict")
+      }
+      const result = await this.processMutationInContext(eventType, payload, now, runtimeInstanceId)
+      return { ...result, market_context: scope }
+    })
+  }
+
+  private async processMutationInContext(
+    eventType: StripePaymentEventName,
+    payload: StripePaymentAuditPayload,
+    now: Date,
+    runtimeInstanceId: string
+  ): Promise<StripePaymentAuditResult> {
     const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
     const eventId = payload.event_id as string
-    // Story 11.2 (ADR-240, review R-5): tożsamość instancji runtime ustalana
-    // PRZED otwarciem transakcji — brak GP_INSTANCE_ID to nazwana odmowa
-    // (`RuntimeInstanceIdentityError`, GP_RUNTIME_INSTANCE_UNCONFIGURED) zanim
-    // powstanie wiersz dedupe albo jakiekolwiek uprawnienie. Wywołujący
-    // (subscriber `stripe-payment-audit`) rozpoznaje tę klasę osobno.
-    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
-
     return this.withTransaction(async (client) => {
       let entitlement: IssueEntitlementResult | undefined
       let entitlementsAll: IssueEntitlementResult[] | undefined
@@ -343,14 +357,14 @@ export class StripePaymentAuditWorkflow {
               event_type: eventType,
               processed_at: now.getTime(),
               purchase_key: payload.payment_intent_id as string,
-              instance_id: runtimeInstanceId as string,
+              instance_id: runtimeInstanceId,
               market_id: nativeMarketId,
             },
             {
               owed_business_unit_key: unitKey,
               payment_intent_id: payload.payment_intent_id as string,
               order_id: payload.order_id as string,
-              instance_id: runtimeInstanceId as string,
+              instance_id: runtimeInstanceId,
               market_id: nativeMarketId,
               claimed_by_path: NATIVE_CAPTURED_PATH,
             }
@@ -422,7 +436,7 @@ export class StripePaymentAuditWorkflow {
                 // Story 4.3 (AD-78, KU-59.4): bez rynku NIE ma koperty rynku z
                 // wartownikiem — wiersz o zakresie instancji w tej transakcji.
                 await appendInstanceScopedRecordOnClient(client, {
-                  scope: { instance_id: runtimeInstanceId as string, market_id: null },
+                  scope: { instance_id: runtimeInstanceId, market_id: null },
                   event_type: "entitlement_genesis_active_without_market",
                   occurred_at: now.toISOString(),
                   idempotency_key: `genesis-active:${issued.entitlement_id}`,
@@ -437,7 +451,7 @@ export class StripePaymentAuditWorkflow {
                   entitlement_id: issued.entitlement_id,
                   scope: {
                     // Story 11.2: ustalona przed tx (gałąź captured+order_id).
-                    instance_id: runtimeInstanceId as string,
+                    instance_id: runtimeInstanceId,
                     market_id: genesisMarketId,
                     sales_channel_id: null,
                     vendor_id: null,
@@ -592,6 +606,16 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<void> {
     if (result.deduplicated) return
+    return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-emit", () =>
+      this.emitInContext(result, payload, now), result.market_context)
+  }
+
+  private async emitInContext(
+    result: StripePaymentAuditResult,
+    payload: StripePaymentAuditPayload,
+    now: Date
+  ): Promise<void> {
+    if (result.deduplicated) return
     emitAuditLog(this.logger, result.envelope)
     // Publikacja kopert należy wyłącznie do domain-event-outbox-relay (R-0).
   }
@@ -648,13 +672,13 @@ export class StripePaymentAuditWorkflow {
 
   async compensate(result: StripePaymentAuditResult | undefined): Promise<void> {
     if (!result || result.deduplicated) return
-    await this.withTransaction(async (client) => {
+    await runInWorkflowMarketContext(result.market_context?.market_id, "gp-stripe-payment-audit-compensate", () => this.withTransaction(async (client) => {
       await compensateIssuedEntitlement(client, result.entitlement)
       await client.query(
         `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'`,
         [result.event_id]
       )
-    })
+    }), result.market_context)
   }
 
   private async withTransaction<T>(handler: (client: PgClient) => Promise<T>): Promise<T> {

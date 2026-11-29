@@ -283,6 +283,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-7-rls-hook-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-3-4-vendor-market-context-pg") {
+  // v1.17.0 Story 3.4 (AC1, AC4) — nośnik kontekstu rynku klasy `vendor` na realnym PG
+  // z zainstalowanym hookiem RLS. DATABASE_URL musi wskazywać bazę `*_test`.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-3-4-vendor-market-context-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "operator-context-rls-pg") {
   // v1.17.0 Story 3.2 (AD-78, ADR-268) — kontekst operatorski (trzeci stan hooka RLS)
   // pod FORCE RLS na realnym PG + skan pg_policies (KU-78.5). DATABASE_URL musi
