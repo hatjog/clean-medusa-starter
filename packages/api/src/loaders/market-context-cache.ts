@@ -2,9 +2,11 @@ import type { MedusaContainer } from "@medusajs/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
   installRlsPoolHook,
+  isRlsPoolHookInstalled,
   readSalesChannelMarketMapWithoutMarketContext,
   type HookLogger,
 } from "../lib/rls-pool-hook";
+import { resolveProcessMode, assertHookInstallAllowed } from "../lib/boot/process-mode-table";
 import { emitStructuredAlert } from "../lib/alert-emit";
 
 export const TTL_MS = 60_000;
@@ -303,6 +305,13 @@ export default async function marketContextCacheLoader({
   container: MedusaContainer;
 }): Promise<void> {
   const pgConnection = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  const decision = resolveProcessMode(process.argv, {
+    env: process.env,
+    // Explicit entry declarations of this workspace's Medusa test runner scripts.
+    integrationTestRunner: ["integration:http", "integration:modules"].includes(process.env.TEST_TYPE ?? ""),
+  });
+  assertHookInstallAllowed(decision.mode, isRlsPoolHookInstalled(pgConnection));
+  if (!decision.installsHook) return;
   installRlsPoolHook(pgConnection, resolveLogger(container));
   await marketContextCache.ensureLoaded(container);
 }

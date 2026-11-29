@@ -25,8 +25,9 @@ import {
   type DurableDeps,
   type DurableStoreResolver,
 } from "../lib/alert-delivery-durable"
-import { hookedAlertStoreResolver, parseMarkets } from "../lib/alert-delivery-store"
+import { alertStoreAnchorMarkets, hookedAlertStoreResolver, parseMarkets } from "../lib/alert-delivery-store"
 import { SystemMarketContextError } from "../lib/system-market-context"
+import { runInSingleMarketContext } from "../lib/system-market-roster"
 
 export const SCHEDULE_NAME = "alert-delivery-retry" as const
 export const SCHEDULE_CRON = "* * * * *" as const
@@ -49,7 +50,18 @@ export async function runAlertDeliveryRetryJob(
       fallbackMarkets: parseMarkets(env[FALLBACK_MARKETS_ENV_VAR]),
     })
   let reason = "store_unresolved"
-  const handle = await resolve().catch((err: unknown) => {
+  // Story 3.5 (T3, AD-53): nośnik wołany WPROST w jobie — połączenie bierze
+  // się w kontekście rynku-kotwicy; brak deklaracji = nazwana odmowa nośnika
+  // (`SystemMarketContextError`), zamieniana niżej na STORE_UNAVAILABLE.
+  // Wstrzyknięty `resolveStore` (testy) zachowuje własny kontekst.
+  const fallback = parseMarkets(env[FALLBACK_MARKETS_ENV_VAR])
+  const anchor = alertStoreAnchorMarkets(env, fallback)?.[0] ?? null
+  // Bez deklaracji rynków resolver sam daje nazwaną odmowę
+  // `markets_not_declared` (nie „pusta lista”), więc nośnik nie jest wołany.
+  const acquire = deps.resolveStore || anchor === null
+    ? resolve
+    : () => runInSingleMarketContext(anchor, { surface: "job", name: SCHEDULE_NAME }, { error: () => undefined }, resolve)
+  const handle = await acquire().catch((err: unknown) => {
     reason = err instanceof SystemMarketContextError ? `market_context_denied:${err.reason}` : "store_acquire_failed"
     return null
   })
