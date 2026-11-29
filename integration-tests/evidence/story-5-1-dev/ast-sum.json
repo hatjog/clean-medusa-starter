@@ -1,0 +1,9 @@
+{
+  "check": "envelope-amount-sum-ban",
+  "verdict": "PASS",
+  "engine": "typescript-compiler-api",
+  "typescript_version": "5.9.3",
+  "boundary_module": "lib/payment/numeric-minor.ts",
+  "sites": [],
+  "findings": []
+}

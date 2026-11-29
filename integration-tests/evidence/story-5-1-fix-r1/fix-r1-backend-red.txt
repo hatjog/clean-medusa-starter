@@ -1,0 +1,80 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit story-5-1-fix-r1
+
+FAIL packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts (6.992 s)
+  ● Story 5.1 fix R-3/R-7 — odmowa przed mutacją i jednostka refundu › payment.captured: brak wymaganej kwoty odmawia przed acquire/dedupe/mutacją
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: MinorUnitsRefusalError
+    Received constructor: Error
+
+      15 |       const bus = { emit: jest.fn(async () => undefined) }
+      16 |       const workflow = new StripePaymentAuditWorkflow({ connect }, bus)
+    > 17 |       await expect(workflow.process(eventType, payload)).rejects.toBeInstanceOf(MinorUnitsRefusalError)
+         |                                                                  ^
+      18 |       expect(connect).not.toHaveBeenCalled()
+      19 |       expect(bus.emit).not.toHaveBeenCalled()
+      20 |     }
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts:17:66)
+
+  ● Story 5.1 fix R-3/R-7 — odmowa przed mutacją i jednostka refundu › payment.refunded: brak wymaganej kwoty odmawia przed acquire/dedupe/mutacją
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: MinorUnitsRefusalError
+    Received constructor: Error
+
+      15 |       const bus = { emit: jest.fn(async () => undefined) }
+      16 |       const workflow = new StripePaymentAuditWorkflow({ connect }, bus)
+    > 17 |       await expect(workflow.process(eventType, payload)).rejects.toBeInstanceOf(MinorUnitsRefusalError)
+         |                                                                  ^
+      18 |       expect(connect).not.toHaveBeenCalled()
+      19 |       expect(bus.emit).not.toHaveBeenCalled()
+      20 |     }
+
+      at Object.toBeInstanceOf (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at toBeInstanceOf (packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts:17:66)
+
+  ● Story 5.1 fix R-3/R-7 — odmowa przed mutacją i jednostka refundu › R-3: wspólny refund PI ma osobną kopertę na zamówienie i stabilny klucz powtórki
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not "bonbeauty:pi_fix:payment_refunded:re_shared"
+
+      26 |       ...payload, order_id, refund_id: "re_shared", refund_amount: 570,
+      27 |     })
+    > 28 |     expect(build("order_a").idempotency_key).not.toEqual(build("order_b").idempotency_key)
+         |                                                  ^
+      29 |     expect(build("order_b").idempotency_key).toEqual(build("order_b").idempotency_key)
+      30 |     expect(build("order_a").payload).toMatchObject({ order_id: "order_a" })
+      31 |     expect(build("order_b").payload).toMatchObject({ order_id: "order_b" })
+
+      at Object.toEqual (packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts:28:50)
+
+  ● Story 5.1 fix R-3/R-7 — odmowa przed mutacją i jednostka refundu › R-3: konsument deduplikujący odbiera obie emitowane koperty wspólnego refundu
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      46 |       } as Parameters<typeof workflow.emit>[0], { ...payload, order_id, refund_id: "re_shared", refund_amount: 570 })
+      47 |     }
+    > 48 |     expect(received.size).toBe(2)
+         |                           ^
+      49 |     expect([...received.values()].map(event => event.payload)).toEqual([
+      50 |       expect.objectContaining({ order_id: "order_a", revoked_entitlement_ids: ["ent_order_a"] }),
+      51 |       expect.objectContaining({ order_id: "order_b", revoked_entitlement_ids: ["ent_order_b"] }),
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts:48:27)
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 4 total
+Snapshots:   0 total
+Time:        7.178 s, estimated 14 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

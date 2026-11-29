@@ -1,0 +1,65 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit issue-entitlement-per-voucher-amount
+
+FAIL packages/api/src/__tests__/workflows/entitlements/issue-entitlement-per-voucher-amount.unit.spec.ts
+  ● issueEntitlementsForAllLineItems — kwota per voucher (Story 3.5 AC2) › wadliwa kwota profilu 420.5 nie jest zastępowana ceną linii
+
+    expect(received).rejects.toBeInstanceOf()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"line_item_ids": ["oli_a"], "results": [{"claim_token": "dcaaef93-486a-4ce5-b885-ccd3403a8031", "entitlement_id": "ent_716eba23df1a6603ea8e7f84", "idempotent": false, "line_amount_minor": 500}]}
+
+      123 |   it.each([420.5, "420.5", "bad"])("wadliwa kwota profilu %s nie jest zastępowana ceną linii", async (amount) => {
+      124 |     const { client, inserts } = makeClient([{ line_item_id: "oli_a", unit_price: "500.00", amount_minor: amount }])
+    > 125 |     await expect(issueEntitlementsForAllLineItems(client, payload, new Date()))
+          |           ^
+      126 |       .rejects.toBeInstanceOf(MissingVoucherLineAmountError)
+      127 |     expect(inserts).toHaveLength(0)
+      128 |   })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/workflows/entitlements/issue-entitlement-per-voucher-amount.unit.spec.ts:125:11)
+
+  ● issueEntitlementsForAllLineItems — kwota per voucher (Story 3.5 AC2) › wadliwa kwota profilu 420.5 nie jest zastępowana ceną linii
+
+    expect(received).rejects.toBeInstanceOf()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"line_item_ids": ["oli_a"], "results": [{"claim_token": "ac6e0d91-b3fc-43d2-9973-f7378c744cfe", "entitlement_id": "ent_716eba23df1a6603ea8e7f84", "idempotent": false, "line_amount_minor": 500}]}
+
+      123 |   it.each([420.5, "420.5", "bad"])("wadliwa kwota profilu %s nie jest zastępowana ceną linii", async (amount) => {
+      124 |     const { client, inserts } = makeClient([{ line_item_id: "oli_a", unit_price: "500.00", amount_minor: amount }])
+    > 125 |     await expect(issueEntitlementsForAllLineItems(client, payload, new Date()))
+          |           ^
+      126 |       .rejects.toBeInstanceOf(MissingVoucherLineAmountError)
+      127 |     expect(inserts).toHaveLength(0)
+      128 |   })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/workflows/entitlements/issue-entitlement-per-voucher-amount.unit.spec.ts:125:11)
+
+  ● issueEntitlementsForAllLineItems — kwota per voucher (Story 3.5 AC2) › wadliwa kwota profilu bad nie jest zastępowana ceną linii
+
+    expect(received).rejects.toBeInstanceOf()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"line_item_ids": ["oli_a"], "results": [{"claim_token": "b628391f-b2c5-4d07-b4b1-de88297b0d30", "entitlement_id": "ent_716eba23df1a6603ea8e7f84", "idempotent": false, "line_amount_minor": 500}]}
+
+      123 |   it.each([420.5, "420.5", "bad"])("wadliwa kwota profilu %s nie jest zastępowana ceną linii", async (amount) => {
+      124 |     const { client, inserts } = makeClient([{ line_item_id: "oli_a", unit_price: "500.00", amount_minor: amount }])
+    > 125 |     await expect(issueEntitlementsForAllLineItems(client, payload, new Date()))
+          |           ^
+      126 |       .rejects.toBeInstanceOf(MissingVoucherLineAmountError)
+      127 |     expect(inserts).toHaveLength(0)
+      128 |   })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/workflows/entitlements/issue-entitlement-per-voucher-amount.unit.spec.ts:125:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 4 passed, 7 total
+Snapshots:   0 total
+Time:        1.658 s, estimated 2 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

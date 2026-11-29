@@ -1,0 +1,92 @@
+{
+  "schema": "gp.story-fix.internal-review/1",
+  "story": "5.1",
+  "round": 3,
+  "layers": [
+    "blind-hunter",
+    "edge-case-hunter",
+    "verification-gap"
+  ],
+  "findings": [
+    {
+      "id": "I-1",
+      "claim": "ACK po odmowie jednego order ucina pozostałe jednostki",
+      "disposition": "FIXED",
+      "evidence": "per-order catch, recovery key/order, test dwóch orders, replay HTTP200"
+    },
+    {
+      "id": "I-2",
+      "claim": "dynamiczny argument helpera nie przenosi źródła do parametru",
+      "disposition": "FIXED",
+      "evidence": "bindDynamic(parameter,arg), red mutant i green"
+    },
+    {
+      "id": "I-3",
+      "claim": "dynamiczne przypisanie do właściwości znika",
+      "disposition": "FIXED",
+      "evidence": "dynamicProperties po symbolu korzenia i ścieżce, red mutant i green"
+    },
+    {
+      "id": "I-4",
+      "claim": "destrukturyzacja gubi źródło",
+      "disposition": "FIXED",
+      "evidence": "bindDynamic, red mutant i green"
+    },
+    {
+      "id": "I-5",
+      "claim": "computed binding nie jest rozpoznany",
+      "disposition": "FIXED",
+      "evidence": "ComputedPropertyName, red mutant i green"
+    },
+    {
+      "id": "I-6",
+      "claim": "boolean taint jest fałszywie uznany za kwotę",
+      "disposition": "FIXED",
+      "evidence": "porównania/negacja/typeof kończą propagację, red positive i green"
+    },
+    {
+      "id": "I-7",
+      "claim": "brak dowodu cofnięcia wcześniejszej mutacji domenowej",
+      "disposition": "FIXED",
+      "evidence": "unit wykonuje wcześniejszy UPDATE i sprawdza odtworzony stan po rollbacku"
+    },
+    {
+      "id": "I-8",
+      "claim": "brak PG testów dwóch nowych odmów workflow",
+      "disposition": "FIXED",
+      "evidence": "dodane scenariusze PG; wykonanie NEEDS-LIVE-RUN sesji głównej"
+    },
+    {
+      "id": "I-9",
+      "claim": "atrapa Map.set nie weryfikuje dedupe",
+      "disposition": "FIXED",
+      "evidence": "osobna kontrola ON CONFLICT DLQ/alarm, replay wymaga200 i zachowania pierwotnego payloadu"
+    },
+    {
+      "id": "I-10",
+      "claim": "brak testu nieudanego rollbacku",
+      "disposition": "FIXED",
+      "evidence": "rollback error →500, zero DLQ/alarm"
+    },
+    {
+      "id": "I-11",
+      "claim": "PG fixture nie ma UPDATE potrzebnego do FOR UPDATE redemptions",
+      "disposition": "FIXED",
+      "evidence": "GRANT UPDATE ON voucher_redemption w fixture izolowanego schematu"
+    },
+    {
+      "id": "I-12",
+      "claim": "parametr destrukturyzowany gubi źródło",
+      "disposition": "FIXED",
+      "evidence": "bindDynamic na argumencie, red mutant i green"
+    },
+    {
+      "id": "I-13",
+      "claim": "computed property inicjalizatora nie jest rozpakowana",
+      "disposition": "FIXED",
+      "evidence": "rozpakowanie nazwy computed, red mutant i green"
+    }
+  ],
+  "closure": "reviewer potwierdził 1..8 i10 w drugim przebiegu; finalnie potwierdził9 oraz11..13; brak otwartych uwag w zakresie tej listy",
+  "limitation": "review napraw nie zastępuje niezależnego pomiaru NFR-1; PG/runtime nie wykonano"
+}

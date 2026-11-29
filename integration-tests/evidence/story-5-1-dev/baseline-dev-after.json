@@ -1,0 +1,28 @@
+{
+  "schema": "gp.backend-test-name-set/1",
+  "phase": "dev-continuation-after",
+  "measured_at": "2026-11-29T10:34:05.935503+00:00",
+  "command": "pnpm run test:unit --json --outputFile=/tmp/story-5-1/final.json",
+  "cwd": "GP/backend",
+  "scope": "pełny pakiet, bez wzorca",
+  "environment": "source /home/robsz/prj/GP/infra/gp-test/.env.test; DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test",
+  "counts": {
+    "numTotalTests": 5203,
+    "numPassedTests": 5158,
+    "numFailedTests": 6,
+    "numPendingTests": 39,
+    "numTotalTestSuites": 381,
+    "numFailedTestSuites": 6
+  },
+  "red_names": [
+    "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+    "packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts :: Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts :: Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts :: GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+  ],
+  "runtime_error_suites": [],
+  "backend_revision": "final-worktree-on-d9d637e884bf21c366dbaf779af85569372ed787",
+  "source_digest": "67d11e26e82e3f3bf148d61bebeff5b9f29b7498a91f38f526a72c69097b7f29"
+}

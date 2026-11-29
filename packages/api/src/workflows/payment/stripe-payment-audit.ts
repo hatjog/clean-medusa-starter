@@ -31,6 +31,7 @@ import {
   type RefundEntitlementRevocationResult,
 } from "../entitlements/issue-entitlement"
 import type { EntitlementType } from "../../modules/voucher/models/entitlement"
+import { fromPgNumeric, type MinorUnits } from "../../lib/payment/numeric-minor"
 import {
   buildGenesisActiveTransition,
   wireEntitlementTransitionPersisted,
@@ -187,6 +188,41 @@ export type StripeRefundReconcileResult = {
   degraded?: boolean
 }
 
+/**
+ * v1.17.0 Story 5.1 (FR-12, AD-63 Rule 3): koperta `entitlement_issued.v1`.
+ * Kwota przyjmowana WYŁĄCZNIE jako `MinorUnits` — surowy `number` (kwota PI
+ * z payloadu) daje błąd `tsc`.
+ */
+export function buildEntitlementIssuedEvent(
+  issued: IssueEntitlementResult,
+  lineAmountMinor: MinorUnits,
+  payload: StripePaymentAuditPayload,
+  now: Date
+) {
+  return {
+    schema_version: "1",
+    event_type: "gp.entitlements.entitlement_issued.v1",
+    occurred_at: now.toISOString(),
+    actor: "system",
+    scope: {
+      instance_id: requireRuntimeInstanceId("entitlement-issued"),
+      market_id: payload.market_id,
+      vendor_id: null,
+      location_id: null,
+    },
+    idempotency_key: `entitlement:${issued.entitlement_id}`,
+    payload: {
+      entitlement_id: issued.entitlement_id,
+      order_id: payload.order_id,
+      payment_id: payload.payment_id ?? payload.payment_intent_id,
+      entitlement_type: issued.entitlement_type ?? payload.entitlement_profile?.entitlement_type,
+      currency: issued.currency ?? payload.entitlement_profile?.currency ?? payload.currency,
+      amount_minor: lineAmountMinor,
+      items_count: 1,
+    },
+  }
+}
+
 export type StripePaymentAuditResult = {
   market_context?: WorkflowMarketScope
   event_id: string
@@ -228,7 +264,14 @@ type KnexLike = {
     sql: string,
     bindings?: ReadonlyArray<unknown>
   ) => Promise<{ rows?: unknown[]; rowCount?: number | null } | unknown[]>
-  transaction: <T>(handler: (trx: KnexLike) => Promise<T>) => Promise<T>
+  transaction<T>(handler: (trx: KnexLike) => Promise<T>): Promise<T>
+  transaction(): Promise<KnexTransactionLike>
+}
+
+type KnexTransactionLike = KnexLike & {
+  commit: () => Promise<unknown>
+  rollback: () => Promise<unknown>
+  executionPromise: Promise<unknown>
 }
 
 type EventBusLike = {
@@ -271,10 +314,15 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
+    // AD-63: odmowa braku/ułamka kwoty przed kontekstem, acquire i mutacją.
+    if (eventType === "payment.captured") fromPgNumeric(payload.amount_minor)
+    if (eventType === "payment.refunded") fromPgNumeric(payload.refund_amount)
+    if (payload.amount_minor != null) fromPgNumeric(payload.amount_minor)
+    if (payload.refund_amount != null) fromPgNumeric(payload.refund_amount)
     // AD-53 (PO pkt 40) i outbox (PO pkt 41): każda koperta wymaga
     // instancji producenta, także captured bez order_id. Ambient RLS nie
     // zastępuje GP_INSTANCE_ID; odmowa musi poprzedzać acquire i dedup.
-    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
       if (scope.instance_id !== runtimeInstanceId) {
         throw new WorkflowMarketContextError("gp-stripe-payment-audit-workflow", "producer and RLS instances conflict")
@@ -523,7 +571,12 @@ export class StripePaymentAuditWorkflow {
         refundRevocation = await revokeEntitlementsOnRefund(
           client,
           payload.order_id as string,
-          now
+          now,
+          {
+            instance_id: runtimeInstanceId!,
+            market_id: payload.market_id ?? "",
+            event_id: eventId,
+          }
         )
         transitionEvents.push(...refundRevocation.transition_events)
         envelope.revoked_entitlement_count =
@@ -582,7 +635,7 @@ export class StripePaymentAuditWorkflow {
       }
       await this.appendContractEvents(client, result, payload, now)
       return result
-    })
+    }, eventType === "payment.refunded")
   }
 
   /**
@@ -641,32 +694,10 @@ export class StripePaymentAuditWorkflow {
       : result.envelope.event_type === "payment.captured" ? buildPaymentPaidContractEvent
       : result.envelope.event_type === "payment.refunded" ? buildPaymentRefundedContractEvent : null
     if (builder) await appendStateEventOnClient(client, builder(result, payload, now))
-    // Geneza pozostaje w istniejących producentach (konsolidacja dopiero 4.4).
     for (const issued of result.entitlements_all ?? (result.entitlement ? [result.entitlement] : [])) {
-      if (issued.idempotent) continue
-      await appendStateEventOnClient(client, {
-          schema_version: "1",
-          event_type: "gp.entitlements.entitlement_issued.v1",
-          occurred_at: now.toISOString(),
-          actor: "system",
-          scope: {
-            instance_id: requireRuntimeInstanceId("stripe-payment-audit"),
-            market_id: payload.market_id,
-            vendor_id: null,
-            location_id: null,
-          },
-          idempotency_key: `entitlement:${issued.entitlement_id}`,
-          payload: {
-            entitlement_id: issued.entitlement_id,
-            order_id: payload.order_id,
-            payment_id: payload.payment_id ?? payload.payment_intent_id,
-            entitlement_type: payload.entitlement_profile?.entitlement_type,
-            currency: payload.entitlement_profile?.currency ?? payload.currency ?? "PLN",
-            amount_minor:
-              payload.entitlement_profile?.amount_minor ?? payload.amount_minor ?? 0,
-            items_count: 1,
-          },
-        })
+      if (issued.idempotent || issued.line_amount_minor === undefined) continue
+      await appendStateEventOnClient(client,
+        buildEntitlementIssuedEvent(issued, issued.line_amount_minor, payload, now))
     }
   }
 
@@ -681,7 +712,7 @@ export class StripePaymentAuditWorkflow {
     }), result.market_context)
   }
 
-  private async withTransaction<T>(handler: (client: PgClient) => Promise<T>): Promise<T> {
+  private async withTransaction<T>(handler: (client: PgClient) => Promise<T>, requireConfirmedRollback = false): Promise<T> {
     if (isPgPool(this.db)) {
       const client = await this.db.connect()
       try {
@@ -709,7 +740,46 @@ export class StripePaymentAuditWorkflow {
       }
     }
 
-    return this.db.transaction(async (trx) => handler(createKnexPgClient(trx)))
+    if (!requireConfirmedRollback) {
+      return this.db.transaction(async (trx) => handler(createKnexPgClient(trx)))
+    }
+    // Knex po 5000 ms timeoutu rollback(error) odrzuca transakcję tym samym
+    // błędem, nawet bez odpowiedzi PG. Nie przekazujemy mu odmowy biznesowej:
+    // jawny rollback bez argumentu rozwiązuje executionPromise tylko po ACK.
+    const trx = await this.db.transaction()
+    // Obserwujemy od razu, aby błąd SQL/timeout (także undefined) nie stał się
+    // nieobsłużonym odrzuceniem przed zakończeniem wywołania rollback().
+    const completion = trx.executionPromise.then(
+      () => null,
+      (error: unknown) => ({ error })
+    )
+    let result: T
+    try {
+      result = await handler(createKnexPgClient(trx))
+    } catch (err) {
+      try {
+        await trx.rollback()
+        const failure = await completion
+        if (failure) throw failure.error
+      } catch (rollbackErr) {
+        const joined = new Error(
+          "ROLLBACK po bledzie transakcji NIE zostal potwierdzony: " +
+            `${rollbackErr === undefined ? "Knex rollback timeout" : String(rollbackErr)}; ` +
+            `blad pierwotny: ${err instanceof Error ? err.message : String(err)}`
+        )
+        ;(joined as Error & { cause?: unknown }).cause = err
+        ;(joined as Error & { rollbackError?: unknown }).rollbackError = rollbackErr
+        throw joined
+      }
+      // Dopiero potwierdzony rollback pozwala ingressowi zapisać trwałą odmowę.
+      throw err
+    }
+    // COMMIT może rozwiązać własną obietnicę mimo błędu SQL; wynik transakcji
+    // jest autorytetem. Po próbie COMMIT nie inicjujemy drugiego zakończenia.
+    await trx.commit()
+    const failure = await completion
+    if (failure) throw failure.error
+    return result
   }
 }
 
@@ -830,7 +900,7 @@ async function persistAuditFailureKey(
                       ELSE jsonb_build_object('entitlement_issue_blocked_reason', $3::text) END
       WHERE event_id = $1
         AND provider = 'stripe'
-        AND NOT (envelope ? 'entitlement_issue_failed_reason')`,
+        AND NOT jsonb_exists(envelope, 'entitlement_issue_failed_reason')`,
     [eventId, reason, blockedReason ?? null]
   )
 }
@@ -851,7 +921,7 @@ async function persistAuditDeferredKey(
         SET envelope = envelope || jsonb_build_object('entitlement_issue_deferred_reason', $2::text)
       WHERE event_id = $1
         AND provider = 'stripe'
-        AND NOT (envelope ? 'entitlement_issue_deferred_reason')`,
+        AND NOT jsonb_exists(envelope, 'entitlement_issue_deferred_reason')`,
     [eventId, reason]
   )
 }
@@ -957,7 +1027,7 @@ export function buildPaymentPaidContractEvent(
   const paymentId = payload.payment_id ?? payload.payment_intent_id ?? "unknown"
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
-  const paidAmountMinor = typeof payload.amount_minor === "number" ? payload.amount_minor : 0
+  const paidAmountMinor = fromPgNumeric(payload.amount_minor)
 
   return {
     schema_version: "1",
@@ -1009,7 +1079,7 @@ export function buildPaymentRefundedContractEvent(
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
   const refundAmountMinor =
-    typeof payload.refund_amount === "number" ? payload.refund_amount : 0
+    fromPgNumeric(payload.refund_amount)
 
   return {
     schema_version: "1",
@@ -1022,7 +1092,7 @@ export function buildPaymentRefundedContractEvent(
       vendor_id: null,
       location_id: null,
     },
-    idempotency_key: `${marketId}:${providerPaymentId}:payment_refunded:${
+    idempotency_key: `${marketId}:${providerPaymentId}:${payload.order_id ?? paymentId}:payment_refunded:${
       payload.refund_id ?? result.event_id
     }`,
     correlation_id: payload.order_id ?? paymentId,

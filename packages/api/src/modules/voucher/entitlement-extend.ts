@@ -1,3 +1,4 @@
+import { minorUnitsToMajorDecimal, fromPgNumeric, MinorUnitsRefusalError } from "../../lib/payment/numeric-minor"
 /**
  * entitlement-extend.ts — Story 4.4 (v1.11.0 Epic 4 / Wave 4 — lifecycle L4 extend).
  *
@@ -463,7 +464,7 @@ export function defaultPaidExtendMessage(
   remainingMinor: number,
   currency: string
 ): string {
-  const amount = `${(remainingMinor / 100).toFixed(2)} ${currency}`
+  const amount = `${minorUnitsToMajorDecimal(fromPgNumeric(remainingMinor), currency)} ${currency}`
   return (
     `Możesz przedłużyć ważność za opłatą ${feePct}% wartości — ALBO bezpłatnie ` +
     `odzyskać niewykorzystane saldo ${amount}. Obie opcje są równorzędne; ` +
@@ -495,7 +496,8 @@ export function buildPaidExtendOffer(
   }
 
   const currency = input.currency ?? "PLN"
-  const remaining = Math.max(0, Math.trunc(input.remaining_minor))
+  const remaining = fromPgNumeric(input.remaining_minor)
+  if (remaining < 0) throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", remaining)
   const message =
     input.message ?? defaultPaidExtendMessage(fee, remaining, currency)
   // (iii) anti-forfeiture + anti-coercion — twardy gate copy.
@@ -623,7 +625,7 @@ export function buildExtendPostingDeferral(input: {
     reason: EXTEND_POSTING_DEFERRAL_REASON,
     requires_adr: EXTEND_FEE_POSTING_REQUIRED_ADR,
     mode: input.mode,
-    unposted_fee_minor: Math.max(0, Math.trunc(input.unposted_fee_minor)),
+    unposted_fee_minor: fromPgNumeric(input.unposted_fee_minor),
     currency: input.currency ?? "PLN",
   }
 }

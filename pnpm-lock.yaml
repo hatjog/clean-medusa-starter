@@ -89,6 +89,9 @@ importers:
       awilix:
         specifier: ^8.0.1
         version: 8.0.1
+      bignumber.js:
+        specifier: 9.3.1
+        version: 9.3.1
       http-proxy-middleware:
         specifier: ^3.0.5
         version: 3.0.5

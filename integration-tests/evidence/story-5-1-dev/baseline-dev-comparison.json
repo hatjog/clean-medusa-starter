@@ -1,0 +1,19 @@
+{
+  "before": "baseline-dev-before.json",
+  "after": "baseline-dev-after.json",
+  "new_red_names": [],
+  "closed_red_names": [],
+  "new_runtime_error_suites": [],
+  "historical_e0962a0a9_new_names": [
+    "packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts :: Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts :: GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+  ],
+  "historical_new_already_present_before_continuation": [
+    "packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts :: Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts :: GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+  ],
+  "result": "NO_NEW_RED",
+  "notes": "Historyczny baseline e0962a0a9 (44 czerwone) zachowany. Dwie czerwienie wskazane przez sesję główną i cztery dodatkowe bieżącego checkout występują już na zamrożonej bazie przed zmianami."
+}

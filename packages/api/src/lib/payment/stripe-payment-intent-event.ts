@@ -1,3 +1,4 @@
+import { tryFromPgNumeric } from "./numeric-minor"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { resolveRuntimeInstanceId } from "../market-context"
 
@@ -313,6 +314,6 @@ function readString(value: unknown): string | undefined {
 
 function readNonNegativeInt(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null
-  const rounded = Math.trunc(value)
-  return rounded >= 0 ? rounded : null
+  const exact = tryFromPgNumeric(value)
+  return exact !== null && exact >= 0 ? exact : null
 }

@@ -1,0 +1,77 @@
+{
+  "scope": "diff rundy fix, nie ponowny review całej story",
+  "layers": [
+    "blind_hunter",
+    "edge_case_hunter",
+    "verification_gap"
+  ],
+  "verification_gap_result": "No verification gaps found",
+  "findings": [
+    {
+      "id": "overload_return",
+      "finding": "Wynik przeciążonego/typowanego helpera",
+      "disposition": "FIXED",
+      "evidence": "callReturns rozwiązuje symbol do implementacji; dwa mutanty"
+    },
+    {
+      "id": "predicate_return",
+      "finding": "Predykat nie jest kwotą",
+      "disposition": "FIXED",
+      "evidence": "Kontrola dodatnia porównań i negacji; amount nie propaguje boolean"
+    },
+    {
+      "id": "constant_expression_key",
+      "finding": "Stała konkatenacja klucza",
+      "disposition": "FIXED",
+      "evidence": "constantText składa wyrażenie +; mutant amount_ + minor"
+    },
+    {
+      "id": "minor_helper_return",
+      "finding": "Helper zwraca amount_minor w sumie",
+      "disposition": "FIXED",
+      "evidence": "minorReturns i propagacja do minorField"
+    },
+    {
+      "id": "nested_accumulator",
+      "finding": "Zagnieżdżone dodawanie",
+      "disposition": "FIXED",
+      "evidence": "Rekurencyjne wyszukiwanie symbolu akumulatora"
+    },
+    {
+      "id": "foreach_accumulator",
+      "finding": "Akumulacja w forEach",
+      "disposition": "FIXED",
+      "evidence": "Wykrywanie odbiorcy envelopes w forEach"
+    },
+    {
+      "id": "failed_new_measurement",
+      "finding": "Błąd nowego pomiaru nie może przywrócić starej zieleni",
+      "disposition": "FIXED",
+      "evidence": "Trwały marker RUNNING/FAIL unieważnia poprzedni komplet"
+    },
+    {
+      "id": "measurement_environment",
+      "finding": "Środowisko pochodzi z pomiaru",
+      "disposition": "FIXED",
+      "evidence": "Raporty i marker zapisują bazę/port bez URI; assembler odmawia innego celu"
+    },
+    {
+      "id": "measurement_sources",
+      "finding": "Kod pomiaru należy do digestu",
+      "disposition": "FIXED",
+      "evidence": "Digest obejmuje src, setup, konfigurację Jesta, package/lock, walidator i skrypty"
+    },
+    {
+      "id": "mixed_measurement_pair",
+      "finding": "Para raportów z jednego przebiegu",
+      "disposition": "FIXED",
+      "evidence": "Wspólny run_id, sha256 każdego raportu, atomowe zatwierdzenie markerem"
+    },
+    {
+      "id": "refund_replay",
+      "finding": "Powtórka z nowym event_id",
+      "disposition": "FIXED",
+      "evidence": "Dwa zamówienia emitowane po dwa razy; konsument dedup utrzymuje dwa skutki"
+    }
+  ]
+}

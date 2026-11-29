@@ -1,0 +1,65 @@
+{
+  "schema": "gp.story-fix.source-manifest/1",
+  "files": [
+    {
+      "file": "_grow/tools/money_path_ast.cjs",
+      "sha256": "9898e762a368bf53d1990b5635faaa1f3c267c3d1c52c5e398fe235e5dccadd7"
+    },
+    {
+      "file": "_grow/tools/test_validate_money_path_symbol_inventory.py",
+      "sha256": "7335c5de726d169298aa58700e41bb205016348e08eae119a60a26f8824cbfb9"
+    },
+    {
+      "file": "_grow/VALIDATORS.md",
+      "sha256": "78c6633bb80ffb2e7a9700580350571ff416df02d48b9bed4bfdf8f9e2983768"
+    },
+    {
+      "file": "specs/releases/v1.17.0/migration-registry.yaml",
+      "sha256": "e4ccfd7f04cd09eb273ce7950e3c9e46249c4453de36e55dce6113fd2c961f92"
+    },
+    {
+      "file": "GP/backend/package.json",
+      "sha256": "c26938fbc267224b92dad03749a78111038ddd2a5169cf883a05bf9fea138a1b"
+    },
+    {
+      "file": "GP/backend/packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.ts",
+      "sha256": "63a007c4c1c0c3bb0f5713394abadc5ffa829c9be0c5f22b1d5bf3b89a02ec1f"
+    },
+    {
+      "file": "GP/backend/packages/api/src/__tests__/modules/story-5-1-r3-money.unit.spec.ts",
+      "sha256": "392212b185748398ca35ba3342a48d7f23d182da978830695dcd925d800377ec"
+    },
+    {
+      "file": "GP/backend/packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts",
+      "sha256": "2cb8f488d1e1e49106e77a6c0412b7e5686513848c6f5c07291d3dc38f7abf9f"
+    },
+    {
+      "file": "GP/backend/packages/api/src/lib/payment/numeric-minor.ts",
+      "sha256": "22d43c38720cf43d3859a277c093af12b01d23d95cba03d6da8ec9d67c2665f0"
+    },
+    {
+      "file": "GP/backend/packages/api/src/lib/payment/refund-ingress-recovery-sql.ts",
+      "sha256": "69a096edceda85d98506d9db4b653dc4eb7e6e4a70a32175f6508a98c4678bec"
+    },
+    {
+      "file": "GP/backend/packages/api/src/lib/payment/refund-workflow-refusal.ts",
+      "sha256": "8e7a4113e500ddb1ccba8eda764ce92b9b62ffa6e15bb8e325e023869743f443"
+    },
+    {
+      "file": "GP/backend/packages/api/src/lib/payment/stripe-refund-ingress.ts",
+      "sha256": "62f05291a4afa318b801ce5e6275c9abdbfe13a25d89fb8dd2ba29c5816e72ed"
+    },
+    {
+      "file": "GP/backend/packages/api/src/modules/voucher/migrations/1779028000000_refund_ingress_charge_subject.ts",
+      "sha256": "46f8676f4f01714c5a9b2dc1a93530052c53ea9ac6f5be55e20f42e91cd5b1c9"
+    },
+    {
+      "file": "GP/backend/packages/api/src/workflows/entitlements/issue-entitlement.ts",
+      "sha256": "3362843a0548b1238197544197b33d8cb55a89a2d94799c91604e9d6bd9eca16"
+    },
+    {
+      "file": "GP/backend/pnpm-lock.yaml",
+      "sha256": "aec3caf58722dcbed8c8685043a4a1eefa36d5798928050b954d2acaee127c6b"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ import {
   type VatClassification,
 } from "../../modules/voucher/vat-resolver"
 import { VoucherPostingInvariantError } from "../../modules/voucher/posting-profile"
-import { readDatabaseMinorIntegerStrict } from "../../lib/payment/numeric-minor"
+import { readDatabaseMinorIntegerStrict, fromPgNumeric, minorUnits, addMinorUnits, type MinorUnits } from "../../lib/payment/numeric-minor"
 import {
   hasProductVoucherIntent,
   hasVoucherIntent,
@@ -269,7 +269,7 @@ type FrozenRecipient = {
 type ChoiceSetSnapshotItem = {
   item_key: string
   label: string | null
-  reference_amount_minor: number
+  reference_amount_minor: MinorUnits
   vat_classification: VatClassification
 }
 
@@ -771,7 +771,7 @@ type IssueRowContext = {
   recipient: FrozenRecipient
   profile: ResolvedProfile
   /** Cena linii SQL; tylko dla snapshotu voucherowego, nigdy dla face value CREDIT_PACK. */
-  voucherAmountMinor: number | undefined
+  voucherAmountMinor: MinorUnits | undefined
   // H1/M2: rozwiązane fail-loud PRZED wejściem tu (niepuste, nigdy null).
   marketId: string
   salesChannelId: string
@@ -963,11 +963,11 @@ async function issueSingleIssuedRow(
 function resolveCreditPackFaceValueMinor(
   profile: ResolvedProfile,
   lineItemId: string
-): number {
+): MinorUnits {
   const resolved =
     profile.amount_minor ??
-    readNumber(profile.policy.face_value_minor) ??
-    readNumber(profile.policy.amount_minor)
+    readProfileMinor(profile.policy.face_value_minor) ??
+    readProfileMinor(profile.policy.amount_minor)
   if (resolved === undefined || resolved === null) {
     throw new VoucherPostingInvariantError(
       `liveIssueEntitlementsWithinTx: CREDIT_PACK ${lineItemId} nie ma jawnego ` +
@@ -985,7 +985,7 @@ function computeReferencePriceMinor(
   profile: ResolvedProfile,
   choiceSetItems: ChoiceSetSnapshotItem[],
   lineItemId: string
-): number | null {
+): MinorUnits | null {
   if (profile.entitlement_type === EntitlementType.CREDIT_PACK) {
     return resolveCreditPackFaceValueMinor(profile, lineItemId)
   }
@@ -997,7 +997,7 @@ function computeReferencePriceMinor(
           `nie można zamrozić reference_price_minor zgodnie z ADR-140 §2`
       )
     }
-    return choiceSetItems.reduce((sum, item) => sum + item.reference_amount_minor, 0)
+    return choiceSetItems.reduce((sum, item) => addMinorUnits(sum, item.reference_amount_minor), minorUnits(0))
   }
 
   return null
@@ -1116,7 +1116,7 @@ type ResolvedProfile = {
   entitlement_type: string
   policy: Record<string, unknown>
   currency?: string
-  amount_minor?: number
+  amount_minor?: MinorUnits
 }
 
 /** Wyciąga profil entitlementu z immutable line-item metadata. */
@@ -1147,7 +1147,7 @@ function extractProfile(
     entitlement_type,
     policy,
     currency: readString((metadata as Record<string, unknown>).currency),
-    amount_minor: readNumber((metadata as Record<string, unknown>).amount_minor),
+    amount_minor: readProfileMinor((metadata as Record<string, unknown>).amount_minor),
   }
 }
 
@@ -1170,7 +1170,7 @@ function normalizeProfile(
     entitlement_type: readString(value.entitlement_type)!,
     policy: readObject(value.policy)!,
     currency: readString(value.currency),
-    amount_minor: readNumber(value.amount_minor),
+    amount_minor: readProfileMinor(value.amount_minor),
   }
 }
 
@@ -1256,9 +1256,9 @@ function extractChoiceSetSnapshotItems(
       )
     }
     const referenceAmountMinor = assertPositiveIntegerMinor(
-      readNumber(record.reference_amount_minor) ??
-        readNumber(record.amount_minor) ??
-        readNumber(record.face_value_minor),
+      readProfileMinor(record.reference_amount_minor) ??
+        readProfileMinor(record.amount_minor) ??
+        readProfileMinor(record.face_value_minor),
       `BUNDLE choice_set[${index}].reference_amount_minor`
     )
     const vatClassification =
@@ -1316,7 +1316,7 @@ export async function issueVoucherCodeWithinTx(
     sellerName: string | null
     sellerHandle: string | null
     productTitle: string | null
-    valueMinor: number
+    valueMinor: MinorUnits
     currency: string
     validityMonths: number | undefined
     lineItemId: string
@@ -1395,17 +1395,21 @@ export function computeValidityEnd(
     : null
 }
 
-function assertPositiveIntegerMinor(value: unknown, field: string): number {
+function assertPositiveIntegerMinor(value: unknown, field: string): MinorUnits {
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
     throw new VoucherPostingInvariantError(
       `liveIssueEntitlementsWithinTx: ${field} musi być dodatnią liczbą całkowitą minor units`
     )
   }
-  return value
+  return minorUnits(value)
 }
 
 function readString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined
+}
+
+function readProfileMinor(value: unknown): MinorUnits | undefined {
+  return value === undefined || value === null ? undefined : fromPgNumeric(value)
 }
 
 function readNumber(value: unknown): number | undefined {
@@ -1416,7 +1420,7 @@ function readNumber(value: unknown): number | undefined {
 // Story 3.5 (FR-13, NFR-2): bez `Number(string)` — dokładna zamiana łańcucha
 // NUMERIC (BigInt); wartość poza bezpiecznym zakresem ⇒ `undefined`
 // (fail-loud w `assertPositiveIntegerMinor`), nie cicho zaokrąglona kwota.
-function readDatabaseNumber(value: unknown): number | undefined {
+function readDatabaseNumber(value: unknown): MinorUnits | undefined {
   return readDatabaseMinorIntegerStrict(value) ?? undefined
 }
 

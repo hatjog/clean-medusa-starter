@@ -16,7 +16,7 @@ import {
 type Line = {
   line_item_id: string
   unit_price: string | null
-  amount_minor?: number
+  amount_minor?: number | string
 }
 
 const PI_AMOUNT_MINOR = 99900 // cała kwota PI (obejmuje też inne zamówienia, ADR-166 pkt 8)
@@ -118,6 +118,13 @@ describe("issueEntitlementsForAllLineItems — kwota per voucher (Story 3.5 AC2)
     await expect(
       issueEntitlementsForAllLineItems(client, payload, new Date())
     ).rejects.toBeInstanceOf(MissingVoucherLineAmountError)
+  })
+
+  it.each([420.5, "420.5", "bad"])("wadliwa kwota profilu %s nie jest zastępowana ceną linii", async (amount) => {
+    const { client, inserts } = makeClient([{ line_item_id: "oli_a", unit_price: "500.00", amount_minor: amount }])
+    await expect(issueEntitlementsForAllLineItems(client, payload, new Date()))
+      .rejects.toBeInstanceOf(MissingVoucherLineAmountError)
+    expect(inserts).toHaveLength(0)
   })
 
   it("direct-payload bez amount_minor profilu ⇒ odmowa (bez fallbacku na kwotę PI)", async () => {

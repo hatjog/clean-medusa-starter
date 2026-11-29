@@ -142,6 +142,39 @@ function payload() {
 }
 
 describe("StripePaymentAuditWorkflow", () => {
+  it.each([null, undefined, "nieczytelna"])("Story 5.1: istniejący wiersz płatności bez czytelnej kwoty (%s) odmawia zamiast zera", async (amount) => {
+    const db = {
+      raw: async () => ({ rows: [{
+        payment_id: "pay_missing_amount",
+        payment_data: { id: "pi_missing_amount" },
+        amount_minor: amount,
+        currency_code: "pln",
+      }] }),
+    }
+    await expect(hydrateStripePaymentAuditPayload(
+      "payment.captured", { id: "pay_missing_amount" }, { resolve: () => db }, {}
+    )).rejects.toMatchObject({ code: "MINOR_UNITS_NOT_NUMERIC" })
+  })
+
+  it.each(["amount_minor", "refund_amount"])("Story 5.1: hydratacja %s z ułamkiem odmawia z kodem", async (field) => {
+    const row = {
+      payment_id: "pay_fraction",
+      payment_data: { id: "pi_fraction" },
+      amount_minor: field === "amount_minor" ? "420.5" : "420.00",
+      currency_code: "pln",
+    }
+    const db = {
+      raw: async (sql: string) => ({
+        rows: sql.includes("FROM refund r")
+          ? [{ refund_amount: field === "refund_amount" ? "420.5" : "420.00" }]
+          : [row],
+      }),
+    }
+    await expect(hydrateStripePaymentAuditPayload(
+      "payment.refunded", { id: "pay_fraction" }, { resolve: () => db }, {}
+    )).rejects.toMatchObject({ code: "MINOR_UNITS_FRACTIONAL" })
+  })
+
   it("hydrates native payment.failed payload from DB failure metadata", async () => {
     const logger = { warn: jest.fn() }
     const payload = await hydrateStripePaymentAuditPayload(

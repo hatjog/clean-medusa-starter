@@ -128,6 +128,7 @@ export function buildPurchaseConfirmationNotification(
     voucher_value: formatMinorAmountForLocale(
       input.voucher_value_minor,
       input.locale,
+      input.voucher_currency ?? "PLN",
     ) ?? "",
     voucher_currency: input.voucher_currency ?? "",
     voucher_expires_at:

@@ -1,3 +1,4 @@
+import { RefundWorkflowRefusal } from "../../lib/payment/refund-workflow-refusal"
 import { runInWorkflowMarketContext, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { createHash, randomUUID } from "node:crypto"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -21,6 +22,7 @@ import {
   invalidateVoucherCode,
   type VoucherCodeInvalidationOutcome,
 } from "../../modules/voucher/voucher-code-state"
+import { recordRefundBridgeRecovery, type RefundBridgeRecoveryContext } from "../../lib/payment/refund-bridge-recovery"
 import type { TransitionEventEnvelope } from "../../modules/voucher/entitlement-transition-wiring"
 import { createRedeemPartialOperationFromTransaction } from "../../modules/voucher/workflows/redeem-partial-entitlement"
 // v1.15.0 Story 5.9 review-fix cyklu 2 (C2-HIGH-1): most kod → uprawnienie
@@ -32,7 +34,10 @@ import {
   computeValidityEnd,
   issueVoucherCodeWithinTx,
 } from "./live-issue-from-payment-intent"
-import { readDatabaseMinorIntegerStrict } from "../../lib/payment/numeric-minor"
+import {
+  type MinorUnits,
+  tryFromPgNumeric,
+} from "../../lib/payment/numeric-minor"
 import {
   isSupportedVoucherLineQuantity,
   isVoucherLine,
@@ -63,7 +68,7 @@ export type EntitlementProfilePayload = {
   entitlement_type?: EntitlementType | string
   policy?: Record<string, unknown>
   currency?: string
-  amount_minor?: number
+  amount_minor?: unknown
   line_item_id?: string | null
   /**
    * v1.9.0 Wave F6 / HIGH-05: recipient identity bound at issuance time.
@@ -95,6 +100,15 @@ export type IssueEntitlementResult = {
    * (FOR UPDATE lock ensures a single token per entitlement).
    */
   claim_token: string
+  /**
+   * v1.17.0 Story 5.1 (DW-15-310, KU-63.1): kwota TEJ linii zapisana w
+   * snapshocie nowo wystawionego wiersza — źródło `amount_minor` zdarzenia
+   * `entitlement_issued.v1` (nigdy kwota PaymentIntentu). Brak przy
+   * `idempotent: true` (wiersz wystawiony wcześniej; replay nie emituje).
+   */
+  line_amount_minor?: MinorUnits
+  entitlement_type?: string
+  currency?: string
 }
 
 export class MissingEntitlementProfileError extends Error {
@@ -534,10 +548,10 @@ export async function issueEntitlementsForAllLineItems(
     }
     // Story 3.5 (ADR-166 pkt 8): kwota vouchera = kwota profilu albo cena
     // TEJ linii (NUMERIC → dokładna liczba, bez float). Nigdy kwota koperty.
-    const lineAmountMinor =
-      extracted.amount_minor ??
-      readDatabaseMinorIntegerStrict(line.line_unit_price) ??
-      undefined
+    // Story 5.1 (ADR-263, KU-63.5): granica `MinorUnits` — ułamek ≠ 0 albo
+    // wartość poza bezpiecznym zakresem to brak kwoty (odmowa niżej), nie obcięcie.
+    const lineAmountMinor: MinorUnits | undefined =
+      tryFromPgNumeric(extracted.amount_minor ?? line.line_unit_price) ?? undefined
     const profile: EntitlementProfilePayload = {
       ...extracted,
       amount_minor: lineAmountMinor,
@@ -560,6 +574,18 @@ export async function issueEntitlementsForAllLineItems(
   }
 
   return { results, line_item_ids: lineItemIds }
+}
+
+/**
+ * v1.17.0 Story 5.1 (FR-12, AD-63 Rule 3, ADR-263): pola kwoty snapshotu
+ * polityki uprawnienia. Przyjmuje WYŁĄCZNIE `MinorUnits` — surowy `number`
+ * (np. kwota PaymentIntentu z payloadu) daje błąd `tsc`
+ * (`lib/payment/__tests__/minor-units-type-fixture.ts`).
+ */
+export function voucherAmountSnapshotFields(amountMinor: MinorUnits): {
+  amount_minor: MinorUnits
+} {
+  return { amount_minor: amountMinor }
 }
 
 /**
@@ -708,8 +734,9 @@ async function issueSingleEntitlementRow(
   // Story 3.5 (FR-13, ADR-166 pkt 6/8): `payload.amount_minor` to kwota
   // CAŁEGO PaymentIntenta — nie jest kwotą vouchera i nie jest fallbackiem.
   // Brak kwoty linii ⇒ odmowa przed zapisem (bez cichego zera).
-  const amountMinor = profile.amount_minor
-  if (typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor)) {
+  // Story 5.1 (ADR-263): kwota postingu to `MinorUnits` z modułu granicy.
+  const amountMinor = tryFromPgNumeric(profile.amount_minor)
+  if (amountMinor === null) {
     throw new MissingVoucherLineAmountError(payload.order_id, lineItemId)
   }
   const validityMonths = readNumber(profile.policy?.validity_months)
@@ -750,7 +777,7 @@ async function issueSingleEntitlementRow(
   const snapshot = snapshotPolicy({
     ...profile.policy,
     currency,
-    amount_minor: amountMinor,
+    ...voucherAmountSnapshotFields(amountMinor),
     ...(voucherCode ? { voucher_code: voucherCode } : {}),
     source_event_id: payload.event_id,
     line_item_id: lineItemId,
@@ -808,6 +835,9 @@ async function issueSingleEntitlementRow(
     entitlement_id: entitlementId,
     idempotent: false,
     claim_token: claimToken,
+    line_amount_minor: amountMinor,
+    entitlement_type: String(profile.entitlement_type),
+    currency,
   }
 }
 
@@ -846,9 +876,7 @@ function extractProfileFromMetadata(
       fallbackCurrency ??
       undefined,
     amount_minor:
-      typeof (metadata as Record<string, unknown>).amount_minor === "number"
-        ? ((metadata as Record<string, unknown>).amount_minor as number)
-        : undefined,
+      (metadata as Record<string, unknown>).amount_minor,
     line_item_id: readString((metadata as Record<string, unknown>).line_item_id),
     recipient_customer_id: readString(
       (metadata as Record<string, unknown>).recipient_customer_id
@@ -899,9 +927,7 @@ async function resolveEntitlementProfile(
     policy,
     currency: readString(metadata.currency) ?? payload.currency ?? undefined,
     amount_minor:
-      typeof metadata.amount_minor === "number"
-        ? metadata.amount_minor
-        : undefined,
+      metadata.amount_minor,
     line_item_id: readString(metadata.line_item_id),
   }
 }
@@ -1007,6 +1033,7 @@ export async function compensateIssuedEntitlement(
  * are deferred to v1.10.0+ with an explicit ADR.
  */
 export type RefundEntitlementRevocationResult = {
+  bridge_recovery_ids?: string[]
   revoked_entitlement_ids: string[]
   already_terminal_entitlement_ids: string[]
   reversal_redemption_ids: string[]
@@ -1038,7 +1065,8 @@ export type RefundEntitlementRevocationResult = {
 export async function revokeEntitlementsOnRefund(
   client: PgClient,
   orderId: string,
-  refundedAt: Date = new Date()
+  refundedAt: Date = new Date(),
+  recoveryContext?: RefundBridgeRecoveryContext
 ): Promise<RefundEntitlementRevocationResult> {
   // Lock + select all entitlement rows for this order. Multi-line carts
   // (H-6 fix) yield N rows; we revoke them all atomically.
@@ -1059,6 +1087,7 @@ export async function revokeEntitlementsOnRefund(
     [orderId]
   )
 
+  const bridgeRecoveryIds: string[] = []
   const revoked: string[] = []
   const alreadyTerminal: string[] = []
   const codeInvalidationSkipped: string[] = []
@@ -1089,6 +1118,21 @@ export async function revokeEntitlementsOnRefund(
     ) {
       alreadyTerminal.push(row.id)
       continue
+    }
+
+    if (recoveryContext && isVoucherBackedType(row.entitlement_type)) {
+      const bridge = await client.query<{ voucher_code: string | null }>(
+        "SELECT policy_snapshot->>'voucher_code' AS voucher_code FROM entitlement_instance WHERE id = $1",
+        [row.id]
+      )
+      const code = bridge.rows[0]?.voucher_code?.trim()
+      const voucher = code
+        ? await client.query("SELECT status FROM voucher WHERE code = $1 FOR UPDATE", [code])
+        : { rows: [] }
+      if (!code || voucher.rows.length === 0) {
+        bridgeRecoveryIds.push(await recordRefundBridgeRecovery(client, recoveryContext, row.id, refundedAt))
+        continue
+      }
     }
 
     // v1.16.0 Story 5.7 runda fix 1 (HIGH AC2): wiersz `kind='REVERSAL'` ma
@@ -1139,7 +1183,9 @@ export async function revokeEntitlementsOnRefund(
     // REFUND_REQUESTED → REFUNDED) i kod przechodzi na `refunded`.
     if (outstandingRedemptions.length > 0 || anyRefundReversed) {
       if (outstandingRedemptions.length === 0) {
-        throw new Error(
+        throw new RefundWorkflowRefusal(
+          "refund_redemptions_reversed_nonterminal",
+          { entitlement_id: row.id, order_id: orderId, state: currentState },
           `revokeEntitlementsOnRefund: entitlement ${row.id} has only reversed ` +
             `redemptions but remains in non-terminal state ${currentState}`
         )
@@ -1273,7 +1319,9 @@ export async function revokeEntitlementsOnRefund(
     } catch (err) {
       // Re-throw with order context so the workflow can roll back the audit row.
       if (err instanceof EntitlementTransitionError) {
-        throw new Error(
+        throw new RefundWorkflowRefusal(
+          "refund_entitlement_transition_invalid",
+          { entitlement_id: row.id, order_id: orderId, state: currentState },
           `revokeEntitlementsOnRefund: cannot transition entitlement ` +
             `${row.id} (state=${currentState}) to REFUNDED for order ${orderId}: ${err.message}`
         )
@@ -1333,6 +1381,7 @@ export async function revokeEntitlementsOnRefund(
   }
 
   return {
+    bridge_recovery_ids: bridgeRecoveryIds,
     revoked_entitlement_ids: revoked,
     already_terminal_entitlement_ids: alreadyTerminal,
     reversal_redemption_ids: reversalRedemptionIds,

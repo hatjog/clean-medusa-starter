@@ -1,0 +1,21 @@
+
+> @gp/api@0.0.1 test:integration:story-5-1-money-single-integer-type-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=story-5-1-money-single-integer-type-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit --json --outputFile=/tmp/fix51-pg-profile.json
+
+PASS packages/api/src/__tests__/integration/money-single-integer-type-pg.integration.test.ts
+PASS packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.ts
+  ● Console
+
+    console.log
+      Connection Error: Connection ended unexpectedly
+
+      at Logger._log (../../../../../GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/logger.js:42:13)
+
+
+Test Suites: 2 passed, 2 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        4.013 s, estimated 11 s
+Ran all test suites.
+Test results written to: ../../../../../../../../../tmp/fix51-pg-profile.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

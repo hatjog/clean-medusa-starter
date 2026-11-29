@@ -1,0 +1,8 @@
+{
+  "control": "dokładna proporcja VAT przy granicy bezpiecznych integerów",
+  "expected": 3002399751580330,
+  "production": 3002399751580330,
+  "mutant": 3002399751580331,
+  "mutant_killed": true,
+  "mutation": "return minorUnits(Math.round((amount * portion) / total))"
+}

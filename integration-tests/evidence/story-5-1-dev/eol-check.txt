@@ -1,0 +1,30 @@
+git diff --stat i git diff --ignore-cr-at-eol --stat: identyczne (cmp rc=0).
+CRLF i zastane mieszane EOL zachowane. Kontrola whitespace: git -c core.whitespace=cr-at-eol diff --check rc=0.
+
+ ...oney-single-integer-type-pg.integration.test.ts | 211 +++++++++++++++++----
+ .../story-3-5-r2-hook-entrypoints.unit.spec.ts     |   2 +-
+ .../story-3-5-rls-hook-branches.unit.spec.ts       |   3 +-
+ ...sue-entitlement-per-voucher-amount.unit.spec.ts |   9 +-
+ ...e-payment-audit-refund-live-bridge.unit.spec.ts |  26 ++-
+ .../payment/stripe-payment-audit.unit.spec.ts      |  33 ++++
+ .../api/webhooks/stripe/payment-intent/route.ts    |  12 +-
+ .../payment/__tests__/minor-units-type-fixture.ts  |  12 ++
+ .../payment/__tests__/numeric-minor.unit.test.ts   |  35 ++++
+ packages/api/src/lib/payment/numeric-minor.ts      |  33 +++-
+ .../entitlement-transition-wiring.test.ts          |   9 +-
+ .../voucher/__tests__/ledger-writer.test.ts        |  19 +-
+ .../voucher/__tests__/posting-profile.test.ts      | 117 ++++++------
+ .../__tests__/redeem-partial-entitlement.test.ts   |  11 +-
+ .../redeem-replay-after-correction.test.ts         |   3 +-
+ .../voucher-ledger-reconciliation.test.ts          |  25 +--
+ .../api/src/modules/voucher/models/entitlement.ts  |  21 +-
+ .../api/src/modules/voucher/posting-profile.ts     |  90 ++++-----
+ packages/api/src/modules/voucher/service.ts        |   9 +-
+ .../voucher/workflows/expire-entitlement.ts        |  13 +-
+ .../workflows/redeem-partial-entitlement.ts        |  41 ++--
+ .../voucher/workflows/refund-entitlement.ts        |   5 +-
+ .../api/src/subscribers/stripe-payment-audit.ts    |   9 +-
+ .../workflows/entitlements/issue-entitlement.ts    |  40 ++--
+ .../entitlements/live-issue-from-payment-intent.ts |  40 ++--
+ .../src/workflows/payment/stripe-payment-audit.ts  |  29 +--
+ 26 files changed, 593 insertions(+), 264 deletions(-)

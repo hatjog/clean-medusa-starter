@@ -1,0 +1,19 @@
+{
+  "failed": 0,
+  "passed": 11,
+  "skipped": 0,
+  "failed_names": [],
+  "test_names": [
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow awaria przejściowa workflow ⇒ 500 po rollbacku, bez DLQ i alarmu trwałej odmowy",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI i awaria zapisu ⇒ 500, bez fałszywego ACK",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI null ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI undefined ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI {\"id\": null} ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow nieudany rollback po trwałej odmowie ⇒ 500 i zero recovery/alarmu",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow odmowa drugiego uprawnienia cofa wcześniejszy UPDATE i audyt przed recovery",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow odmowa pierwszego zamówienia nie gubi pozostałych jednostek przed ACK",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow refund_entitlement_transition_invalid ⇒ rollback audytu przed recovery i alarmem, potem 200",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow refund_redemptions_reversed_nonterminal ⇒ rollback audytu przed recovery i alarmem, potem 200",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow trwała odmowa workflow i awaria recovery ⇒ 500 po rollbacku"
+  ]
+}

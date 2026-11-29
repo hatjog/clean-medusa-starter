@@ -1,0 +1,68 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-refund-ingress-r3 --json --outputFile=/tmp/story-5-1-r4/red.json
+
+FAIL packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts (14.583 s)
+  ● Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow › r4 N5: refund_redemptions_reversed_nonterminal i timeout ROLLBACK ⇒ 500 bez recovery/alarmu, także po spóźnionym ACK
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 4
+
+      Object {
+    -   "alerts": 0,
+    -   "recoverySql": false,
+    -   "rows": 0,
+    -   "status": 500,
+    +   "alerts": 1,
+    +   "recoverySql": true,
+    +   "rows": 1,
+    +   "status": 200,
+      }
+
+      225 |     expect(h.domain.get("ent_prior")).toBe("ACTIVE")
+      226 |     expect(h.audit.size).toBe(0)
+    > 227 |     expect(beforeLateAck).toEqual({ status: 500, rows: 0, alerts: 0, recoverySql: false })
+          |                           ^
+      228 |     expect(response.body).toMatchObject({ reason: "refund_processing_failed" })
+      229 |     expect(h.rows.size).toBe(0)
+      230 |     expect(h.alerts.size).toBe(0)
+
+      at toEqual (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts:227:27)
+
+  ● Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow › r4 N5: refund_entitlement_transition_invalid i timeout ROLLBACK ⇒ 500 bez recovery/alarmu, także po spóźnionym ACK
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 4
+
+      Object {
+    -   "alerts": 0,
+    -   "recoverySql": false,
+    -   "rows": 0,
+    -   "status": 500,
+    +   "alerts": 1,
+    +   "recoverySql": true,
+    +   "rows": 1,
+    +   "status": 200,
+      }
+
+      225 |     expect(h.domain.get("ent_prior")).toBe("ACTIVE")
+      226 |     expect(h.audit.size).toBe(0)
+    > 227 |     expect(beforeLateAck).toEqual({ status: 500, rows: 0, alerts: 0, recoverySql: false })
+          |                           ^
+      228 |     expect(response.body).toMatchObject({ reason: "refund_processing_failed" })
+      229 |     expect(h.rows.size).toBe(0)
+      230 |     expect(h.alerts.size).toBe(0)
+
+      at toEqual (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts:227:27)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 11 passed, 13 total
+Snapshots:   0 total
+Time:        14.703 s, estimated 16 s
+Test results written to: ../../../../../../../../../tmp/story-5-1-r4/red.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,6 @@
+
+> @gp/api@0.0.1 test:integration:story-5-1-money-single-integer-type-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=story-5-1-money-single-integer-type-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit --listTests
+
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend/packages/api/src/__tests__/integration/money-single-integer-type-pg.integration.test.ts
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

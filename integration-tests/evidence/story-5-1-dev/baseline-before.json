@@ -1,0 +1,102 @@
+{
+  "story": "5.1",
+  "source_commit": "18325a11ee8c489c359a26de92ee045815fa294f",
+  "baseline_commit": "cb2ed52dce0bc36aa751e9bd91fba473818f948b",
+  "measured_at": "2026-11-28T11:39:29+01:00",
+  "environment": {
+    "db": "gp-test postgres 127.0.0.1:55432",
+    "DATABASE_URL": "postgres://postgres@127.0.0.1:55432/gp_v1170_5_1_test",
+    "GP_CORE_DATABASE_URL": "postgres://postgres@127.0.0.1:55432/gp_v1170_5_1_core_test",
+    "GP_MERCUR_DATABASE_URL": "postgres://postgres@127.0.0.1:55432/gp_v1170_5_1_mercur_test",
+    "uwaga": "bazy *_test utworzone puste dla tego pomiaru; load average hosta ~22 w trakcie pomiaru (czesc czerwieni moze byc srodowiskowa — porownuj zbiorem nazw w tym samym srodowisku)",
+    "node_modules": "dowiazanie do /home/robsz/prj/GP/GP/backend/node_modules"
+  },
+  "commands": [
+    {
+      "script": "test:unit",
+      "cwd": "GP/backend",
+      "list": "pnpm run test:unit --listTests",
+      "run": "pnpm run test:unit --json --outputFile=<tmp>",
+      "exit_code": 1,
+      "totals": {
+        "suites": 358,
+        "failed_suites": 10,
+        "runtime_error_suites": 0,
+        "tests": 4971,
+        "failed_tests": 44
+      },
+      "red_names": [
+        "packages/api/src/__tests__/api/vendor/vouchers-lookup-trail.unit.spec.ts :: Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji voucher innego sprzedawcy: 404 bez śladu (zakres najemcy)",
+        "packages/api/src/__tests__/api/vendor/vouchers-lookup-trail.unit.spec.ts :: Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji zrealizowany voucher: ślad z momentem, aktorem i market_id",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny wcześniej, realizacja vendor później ⇒ own_seller z czasem zdarzenia vendor",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny, potem przegrany wyścig w redeemForSeller ⇒ redeemed_by null",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — drugi redeem (warstwa uprawnienia odmawia pierwsza) ⇒ 409 already_redeemed + kiedy i przez kogo",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa innym powodem NIE dokleja faktu realizacji",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa z blokady redeemForSeller (przegrany wyścig) też niesie fakt realizacji",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — voucher zrealizowany claimem publicznym (bez realizacji vendor) ⇒ redeemed_by null, nie „Twój salon”",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC2 — reason maszynowy niezależny od Accept-Language, status != 500",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — kontrola: inny stan uprawnienia przy voucherze idle NIE dostaje not_yet_active",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — prezent ISSUED przed aktywacją ⇒ 422 REDEMPTION_REFUSED, reason not_yet_active, bez wewnętrznego id",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L10 — dwa uprawnienia na jeden kod ⇒ 409 ENTITLEMENT_AMBIGUOUS",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L12 — odmowa nie-stanowa uprawnienia ⇒ 422 REDEMPTION_REFUSED, bez zmyślonego powodu",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L13 — odmowa STANOWA uprawnienia nadal daje rozróżnialny powód stanu vouchera",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L14 — replay danych sprzed 5.8 zwraca prior_status=null, nie stan bieżący",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L4 — returns 200 + 8-key audit envelope",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L5 — returns 404 for cross-vendor redeem attempt (no state mutation)",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L6 — drugie żądanie z tym samym Idempotency-Key ⇒ idempotent=true, already_claimed",
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: cc-4 F-05 — POST /vendor/vouchers/:code/redeem L7 — returns 410 on expired voucher",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption cudzy kod: 404 VOUCHER_NOT_FOUND, zero efektu",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption druga korekta tej samej realizacji ODMÓWIONA: 409 already_reversed, stałe zdanie",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption gałąź kwotowa: 422 not_correctable",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption korekta ⇒ nazwany stan REDEMPTION_REVERSED, różny od ACTIVE i REDEEMED_FULL",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption niezrealizowany voucher: 409 not_redeemed, bez id w message, bez efektu",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ponowna realizacja po korekcie DOZWOLONA (D-36)",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)",
+        "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts :: Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ślad append-only: wiersz REVERSAL wskazuje pierwotny, pierwotny nienaruszony",
+        "packages/api/src/__tests__/recovery/story-11-3-alarm-adapters-capability.unit.spec.ts :: Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg N wierszy jednej populacji ⇒ 1 dostarczenie; limit identyfikatorów w alarmie",
+        "packages/api/src/__tests__/recovery/story-11-3-alarm-adapters-capability.unit.spec.ts :: Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg porażka odczytu jednej populacji ⇒ RUN_FAILED przez deliver z oczyszczonym context.error; druga populacja oceniona",
+        "packages/api/src/__tests__/recovery/story-11-3-alarm-adapters-capability.unit.spec.ts :: Story 11.3 R-3 — job 4.3 deduplikuje i eskaluje compensation_failure compensation_failure job 4.3: duplikat failure_id ⇒ jeden alarm; >24h po terminie ⇒ CRITICAL",
+        "packages/api/src/__tests__/recovery/story-4-5-age-threshold-single-constant.unit.spec.ts :: Story 4.5 AC1 — jedna nazwana stała progu wieku mutacja konfiguracji (wstrzyknięcie) przesuwa obie strony jednocześnie",
+        "packages/api/src/__tests__/recovery/story-4-5-age-threshold-single-constant.unit.spec.ts :: Story 4.5 AC1 — jedna nazwana stała progu wieku strona eskalacji (job) dostaje tę samą wartość z tej samej stałej",
+        "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+        "packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts :: Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+        "packages/api/src/jobs/__tests__/compensation-failure-recovery-alarm.unit.spec.ts :: Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm fix R3: porażka odczytu rynku ⇒ RUN_FAILED dostarczany kanałem (nie tylko log)",
+        "packages/api/src/jobs/__tests__/compensation-failure-recovery-alarm.unit.spec.ts :: Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm izolacja per rynek: porażka rynku A = ERROR + evaluated:false, rynek B oceniony",
+        "packages/api/src/jobs/__tests__/compensation-failure-recovery-alarm.unit.spec.ts :: Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm pusta populacja = evaluated:true, overdue_count:0 (odróżnialne od porażki)",
+        "packages/api/src/jobs/__tests__/compensation-failure-recovery-alarm.unit.spec.ts :: Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm wiersz po terminie ⇒ alarm z typem populacji, failure_id, instance_id, ownerem, deadline + dostarczenie",
+        "packages/api/src/jobs/__tests__/deferred-issuance-trace-age-escalation.unit.spec.ts :: Story 4.5 AC2 — job deferred-issuance-trace-age-escalation NFR-4 negatywny: porażka zapytania = alarm ERROR + log + status failed (nie pusty catch)",
+        "packages/api/src/jobs/__tests__/deferred-issuance-trace-age-escalation.unit.spec.ts :: Story 4.5 AC2 — job deferred-issuance-trace-age-escalation SQL liczy wiek w bazie z jednej migawki; jedyny binding to próg (brak Date)",
+        "packages/api/src/jobs/__tests__/deferred-issuance-trace-age-escalation.unit.spec.ts :: Story 4.5 AC2 — job deferred-issuance-trace-age-escalation Story 4.3 DW-15-333 p.1: porażka rynku A nie wstrzymuje oceny rynku B; wynik per rynek",
+        "packages/api/src/modules/voucher/workflows/__tests__/pg-connection-factories.unit.spec.ts :: Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION entitlement-auto-redeem czyta policy_snapshot przez PG_CONNECTION, bez błędu rozwiązania",
+        "packages/api/src/modules/voucher/workflows/__tests__/pg-connection-factories.unit.spec.ts :: Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION tick sweepera z 1 kandydatem: tablica stanów idzie surowym połączeniem, kandydat przechodzi przez fabrykę wygaśnięcia"
+      ],
+      "needs_live_run": false
+    },
+    {
+      "script": "test:integration:stripe-multi-order",
+      "cwd": "GP/backend",
+      "list": "pnpm run test:integration:stripe-multi-order --listTests",
+      "listed": [
+        "packages/api/src/__tests__/integration/stripe-payment-intent-multi-order-pg.integration.test.ts"
+      ],
+      "run": null,
+      "red_names": null,
+      "needs_live_run": true,
+      "reason": "NEEDS-LIVE-RUN: profil wymaga zmigrowanej bazy *_test gp-test; w tym etapie bazy byly puste (bez migracji), wiec przebieg dalby falszywa czerwien. Komenda: DATABASE_URL=<zmigrowana baza *_test na 55432> pnpm run test:integration:stripe-multi-order --json --outputFile=<tmp>"
+    }
+  ],
+  "needs_live_run": true,
+  "uwagi": "Uwaga: 'pnpm run <skrypt> -- --listTests' przekazuje doslowne '--' do jest jako wzorzec (0 dopasowan); uzyto formy bez '--'. Storefront i vendor-panel poza zakresem story (component.module = GP/backend + _grow/tools). Niczego nie naprawiano.",
+  "continuation_red_controls": {
+    "date": "2026-11-29",
+    "ast": "ast-red.txt: 16 failed przed zastąpieniem regexów AST",
+    "refund": "refund-red.log: KU-63.4 VoucherCodeBridgeMissingError przed poprawką",
+    "line_source": "line-source-red.log: 3 failed, wadliwy profil zastępowany ceną linii",
+    "pg_profile": "pg-profile-red.log: 3 failed przed dodaniem członu PG",
+    "outgoing_mutant": "ku-63-2-mutant.json: niezależna kontrola unit [420,150] PASS; mutant [570,570] FAIL_EXPECTED; PG pozostaje NEEDS-LIVE-RUN",
+    "notes": "Historyczny zbiór e0962a0a9 zachowany, dopisek dotyczy kontynuacji Dev.",
+    "missing_amount": "missing-amount-red.log (2 failed) i hydration-missing-red.log (2 failed): przed usunięciem cichego fallbacku 0; odpowiednie green logs przechodzą",
+    "refund_http": "refund-http-red.log: 5 failed/1 passed przed obsługą charge.refunded; green 6/6"
+  }
+}

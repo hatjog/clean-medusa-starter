@@ -12,6 +12,9 @@
  *   4. rezerwuje dostawę w `webhook_event_processed` (idempotencja transportu);
  *   5. EMITUJE kopertę na event bus.
  *
+ * Podpisane charge.refunded deleguje do stripe-refund-ingress; ACK następuje
+ * po zakończeniu workflow zwrotu lub trwałym zapisie recovery z alarmem.
+ *
  * Story 3.4 (FR-10): rezerwacja z kroku 4 NIE jest dowodem skutku. Ponowienie
  * trafiające w rezerwację porównuje zbiór jednostek należnych ze wspólną
  * barierą skutku; przy braku utrwala alarm w rezerwacji, emituje ponownie
@@ -68,6 +71,7 @@ import {
   resolvePaymentIntentLink,
   type PaymentIntentLinkResolution,
 } from "../../../../lib/payment/stripe-payment-intent-link"
+import { handleStripeRefundIngress } from "../../../../lib/payment/stripe-refund-ingress"
 import { stampPaymentIntentOrderFacts } from "../../../../lib/payment/stripe-payment-intent-metadata-stamp"
 import { recordWebhookDeferredIssuanceTrace } from "../../../../lib/recovery/deferred-issuance-trace-runtime"
 import {
@@ -279,8 +283,12 @@ export async function POST(
     return
   }
 
-  // Webhook obsługuje WYŁĄCZNIE payment_intent.succeeded; inne typy = ACK 200
-  // bez emisji (Stripe nie ponawia), zero biznes-logiki.
+  if (stripeEvent.type === "charge.refunded") {
+    const outcome = await handleStripeRefundIngress(req.scope, stripeEvent, logger)
+    res.status(outcome.status).json(outcome.body)
+    return
+  }
+
   if (stripeEvent.type !== "payment_intent.succeeded") {
     res.status(200).json({ received: true, ignored: stripeEvent.type ?? "unknown" })
     return

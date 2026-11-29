@@ -1,0 +1,21 @@
+{
+  "total": 18,
+  "passed": 1,
+  "failed": 1,
+  "skipped": 16,
+  "suite_count": 1,
+  "start_time_epoch_ms": 1795990576468,
+  "failed_names": [
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow r4 N5: poprawny handler, failCommit=true ⇒ wynik COMMIT wyznacza HTTP, bez recovery"
+  ],
+  "test_files": [
+    "packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts"
+  ],
+  "raw_report_sha256": "4f554c7e30a0c792f5bf9a38dfbd06cbae630dd1196618af5ed1e15c9c877628",
+  "schema": "gp.story-fix.test-evidence/1",
+  "story": "5.1",
+  "round": 4,
+  "measurement": "mutant-commit",
+  "source_sha256_before_mutation": "54481058c0926048b7cc291629ee7c8a7ae869209c6f2e0b741e781e128c9f92",
+  "execution": "Tymczasowa kopia identycznego źródła, jedynie importy względne rozwiązane do tych samych plików; Jest moduleNameMapper wskazuje kopię z jedną mutacją. Produkcja nie była mutowana podczas pełnych pomiarów."
+}

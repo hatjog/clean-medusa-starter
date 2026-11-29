@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "numTotalTests": 22,
+    "numPassedTests": 21,
+    "numFailedTests": 1
+  },
+  "red_names": [
+    "StripePaymentAuditWorkflow Story 5.1: hydratacja refund_amount z ułamkiem odmawia z kodem"
+  ],
+  "passed_names": [
+    "StripePaymentAuditWorkflow Story 5.1: hydratacja amount_minor z ułamkiem odmawia z kodem",
+    "StripePaymentAuditWorkflow builds HG-4-compatible audit envelope",
+    "StripePaymentAuditWorkflow builds gp.payments.payment_failed.v1 contract event with redacted failure_code",
+    "StripePaymentAuditWorkflow deduplicates replay before mutation",
+    "StripePaymentAuditWorkflow emits gp.payments.payment_failed.v1 only on first failed event delivery",
+    "StripePaymentAuditWorkflow fails loud when native payload omits required fields",
+    "StripePaymentAuditWorkflow hydrates native payment.failed payload from DB failure metadata",
+    "StripePaymentAuditWorkflow persists captured audit when entitlement profile is missing (Story 1.10.1 GAP #3 fail-loud)",
+    "StripePaymentAuditWorkflow persists dedup, issues entitlement once, and emits post-commit audit event",
+    "StripePaymentAuditWorkflow resolves entitlement profile from order line metadata when native event is not enriched",
+    "StripePaymentAuditWorkflow uses support/manual-review sentinel when native payment.failed metadata is absent",
+    "payment.refunded branch (AC1, AC2, AC3) builds audit envelope with refund fields — outcome=refunded, lifecycle_status=refunded (AC2)",
+    "payment.refunded branch (AC1, AC2, AC3) defaults refund_reason to 'unspecified' when absent — no silent omission (AC2)",
+    "payment.refunded branch (AC1, AC2, AC3) does NOT default refund currency — only present when supplied (C6)",
+    "payment.refunded branch (AC1, AC2, AC3) envelope shape is HG-4 backwards compatible — same field names as captured/failed (AC2)",
+    "payment.refunded branch (AC1, AC2, AC3) persists refund dedup row and emits audit_refunded event — replay returns deduplicated=true (AC3)",
+    "payment.refunded branch (AC1, AC2, AC3) two distinct partial refunds create two separate dedup rows (AC3)",
+    "reconcileManualRefund — reconcile-only (AC1/AC3, C1/C2/C3/C5) AC1/C1: reconcile-only — never creates a provider-side refund (no refundPaymentWorkflow)",
+    "reconcileManualRefund — reconcile-only (AC1/AC3, C1/C2/C3/C5) C2/AC3: replay (deduplicated) does NOT reconcile a second time",
+    "reconcileManualRefund — reconcile-only (AC1/AC3, C1/C2/C3/C5) C3/AC2: missing refund_id/amount is surfaced as a loud warn — never silent",
+    "reconcileManualRefund — reconcile-only (AC1/AC3, C1/C2/C3/C5) skips non-refund events explicitly (no silent no-op)"
+  ]
+}
