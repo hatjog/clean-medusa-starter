@@ -37,7 +37,7 @@ import { dirname } from "node:path"
 import { collectRuntimeSurfaceRegistry, RUNTIME_REGISTRY_SCHEMA, RuntimeRegistryProducerError, type RouterLike, type EventBusLike } from "../../lib/runtime-surface-registry"
 import { asValue } from "awilix"
 import { Modules, MedusaError, FeatureFlag } from "@medusajs/framework/utils"
-import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext, readAdminSuperAdminWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
 import { resolveSystemMarketRoster } from "../../lib/system-market-roster"
 
@@ -113,6 +113,18 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
   const resolveDb = deps.resolveDb ?? defaultResolveDb
   const isEnabled = deps.isEnabled ?? (() => process.env[ADMIN_CORE_ROLLOUT_ENV] === "1")
   return async function adminCoreMarketMiddleware(req, res, next) {
+    // ADR-276 KU-79.14: dziennik wszystkich rynków wymaga super-admina,
+    // niezależnie od rollout nagłówka rynku. Brak kontekstu nie otwiera trasy.
+    const path = requestPath(req).toLowerCase().replace(/\/$/, "")
+    if (path === "/admin/workflows-executions" || path.startsWith("/admin/workflows-executions/")) {
+      const actor = (req as MedusaRequest & { auth_context?: { actor_id?: string; actor_type?: string } }).auth_context
+      const db = resolveDb(req)
+      if (!actor?.actor_id || actor.actor_type !== "user" || !db ||
+          !await readAdminSuperAdminWithoutMarketContext(db, actor.actor_id)) {
+        return res.status(403).json({ code: "ADMIN_WORKFLOW_EXECUTIONS_FORBIDDEN", message: "Super-admin access is required" })
+      }
+      return next()
+    }
     if (!isEnabled()) return next()
     if (isOperatorEntryPath(requestPath(req))) return next()
     const actor = (req as MedusaRequest & {

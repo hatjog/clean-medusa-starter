@@ -1,0 +1,106 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit admin-workflows-access
+
+FAIL packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts
+  ● ADR-276 KU-79.14: workflow executions tylko super-admin › nie zależy od rollout rynku=false
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: called with 0 arguments
+
+      21 |           expect(res.status).not.toHaveBeenCalled()
+      22 |         } else {
+    > 23 |           expect(next).not.toHaveBeenCalled()
+         |                            ^
+      24 |           expect(res.status).toHaveBeenCalledWith(403)
+      25 |           expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "ADMIN_WORKFLOW_EXECUTIONS_FORBIDDEN" }))
+      26 |         }
+
+      at toHaveBeenCalled (packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts:23:28)
+
+  ● ADR-276 KU-79.14: workflow executions tylko super-admin › nie zależy od rollout rynku=true
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: 403
+    Received: 400
+
+    Number of calls: 1
+
+      22 |         } else {
+      23 |           expect(next).not.toHaveBeenCalled()
+    > 24 |           expect(res.status).toHaveBeenCalledWith(403)
+         |                              ^
+      25 |           expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "ADMIN_WORKFLOW_EXECUTIONS_FORBIDDEN" }))
+      26 |         }
+      27 |         expect(raw).toHaveBeenCalledTimes(1)
+
+      at toHaveBeenCalledWith (packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts:24:30)
+
+  ● ADR-276 KU-79.14: workflow executions tylko super-admin › brak aktora user nie daje dostępu: undefined
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: called with 0 arguments
+
+      35 |     await createAdminCoreMarketMiddleware({ isEnabled: () => false })(
+      36 |       { originalUrl: "/admin/workflows-executions", auth_context: actor } as never, res as never, next)
+    > 37 |     expect(next).not.toHaveBeenCalled()
+         |                      ^
+      38 |     expect(res.status).toHaveBeenCalledWith(403)
+      39 |   })
+      40 |
+
+      at toHaveBeenCalled (packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts:37:22)
+
+  ● ADR-276 KU-79.14: workflow executions tylko super-admin › brak aktora user nie daje dostępu: {"actor_id":"key","actor_type":"api-key"}
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: called with 0 arguments
+
+      35 |     await createAdminCoreMarketMiddleware({ isEnabled: () => false })(
+      36 |       { originalUrl: "/admin/workflows-executions", auth_context: actor } as never, res as never, next)
+    > 37 |     expect(next).not.toHaveBeenCalled()
+         |                      ^
+      38 |     expect(res.status).toHaveBeenCalledWith(403)
+      39 |   })
+      40 |
+
+      at toHaveBeenCalled (packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts:37:22)
+
+  ● ADR-276 KU-79.14: workflow executions tylko super-admin › błąd DB nie daje tokenu zastępczego ani dostępu
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: called with 0 arguments
+
+      44 |     await createAdminCoreMarketMiddleware({ isEnabled: () => false, resolveDb: () => ({ raw: () => { throw Error("offline") } }) as never })(
+      45 |       { originalUrl: "/admin/workflows-executions", auth_context: { actor_id: "user_1", actor_type: "user" } } as never, res as never, next)
+    > 46 |     expect(next).not.toHaveBeenCalled()
+         |                      ^
+      47 |     expect(res.status).toHaveBeenCalledWith(403)
+      48 |   })
+      49 | })
+
+      at Object.toHaveBeenCalled (packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts:46:22)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 5 total
+Snapshots:   0 total
+Time:        4.573 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

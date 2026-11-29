@@ -906,6 +906,18 @@ async function runFixedReadWithoutMarketContext(
   }
 }
 
+/** ADR-276 P3: wyłącznie sprawdzenie uprawnienia instancyjnego. */
+export async function readAdminSuperAdminWithoutMarketContext(db: RawWithBindings, actorId: string): Promise<boolean> {
+  try {
+    const rows = await runFixedReadWithoutMarketContext(
+      db, ADMIN_SUPER_ADMIN_GRANT_SQL, [actorId], ADMIN_MARKET_ASSIGNMENT_EXCEPTION
+    );
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function readAdminMarketAssignmentWithoutMarketContext(
   db: RawWithBindings,
   actorId: string,
