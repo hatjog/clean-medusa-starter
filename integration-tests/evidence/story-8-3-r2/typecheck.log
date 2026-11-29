@@ -1,0 +1,2 @@
+pnpm exec tsc --noEmit -p tsconfig.json
+exit_code=0; no diagnostics
