@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals"
+import { describe, expect, it, jest, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -136,7 +136,7 @@ describe("ReissueLostCodeWorkflow", () => {
 
   it("emits the lost-code reissued envelope after mutation", async () => {
     const old = entitlement()
-    const { emit, workflow } = workflowWith([old])
+    const { emit, store, workflow } = workflowWith([old])
 
     const result = await workflow.reissue({
       entitlement_id: old.id,
@@ -147,8 +147,9 @@ describe("ReissueLostCodeWorkflow", () => {
       idempotency_key: "entitlement:ent_old_001:reissue",
     })
 
-    expect(emit).toHaveBeenCalledTimes(1)
-    expect(emit).toHaveBeenCalledWith(
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled()
+    expect(store.outbox[0]).toEqual(
       expect.objectContaining({
         schema_version: "1",
         event_type: ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE,
@@ -182,7 +183,8 @@ describe("ReissueLostCodeWorkflow", () => {
 
     expect(second.new_entitlement_id).toBe(first.new_entitlement_id)
     expect([...store.all()].filter((row) => row.id !== old.id)).toHaveLength(1)
-    expect(emit).toHaveBeenCalledTimes(1)
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled()
   })
 
   it("returns not found for an unknown entitlement", async () => {
@@ -229,7 +231,7 @@ describe("ReissueLostCodeWorkflow", () => {
 
   // AC5(e) additional: verify that emit failure after commit surfaces as error
   // (M2 durability guard: at-most-once with explicit propagation).
-  it("propagates emit failure after state mutation so the route can return 500", async () => {
+  it("persists the event atomically even when the bus is unavailable", async () => {
     const old = entitlement()
     const store = new InMemoryReissueLostCodeStore([old])
     const emit = jest.fn<() => Promise<void>>().mockRejectedValue(
@@ -245,13 +247,14 @@ describe("ReissueLostCodeWorkflow", () => {
         now: new Date("2026-05-10T12:00:00Z"),
         idempotency_key: "entitlement:ent_old_001:reissue",
       })
-    ).rejects.toThrow("audit event emit failed")
+    ).resolves.toMatchObject({ idempotent: false })
 
     // State was already mutated inside the transaction (old is VOIDED)
     const oldAfter = store.get(old.id)
     expect(oldAfter?.state).toBe(EntitlementInstanceState.VOIDED)
     // emit was retried once (2 attempts total)
-    expect(emit).toHaveBeenCalledTimes(2)
+    expect(emit).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(1)
   })
 
   // Integration/lifecycle test (authored; apply path requires live DB per AC5).
@@ -320,6 +323,83 @@ describe("ReissueLostCodeWorkflow", () => {
     })
     expect(second.new_entitlement_id).toBe(first.new_entitlement_id)
     expect(store.all().filter((r) => r.id !== activeEntitlement.id)).toHaveLength(1)
-    expect(emit).toHaveBeenCalledTimes(1) // only on first reissue
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled() // only on first reissue
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent reissue-lost-code", () => {
+  it("koperta rynku: instance_id runtime, market_id z danych domenowych", async () => {
+    const old = entitlement({ id: "ent_old_43", market_id: "pl" })
+    const { workflow, emit, store } = workflowWith([old])
+    const result = await workflow.reissue({
+      entitlement_id: old.id,
+      reason: "Lost code (4.3).",
+      admin_user_id: "user_admin_001",
+      now: new Date("2026-05-10T12:00:00Z"),
+      idempotency_key: "entitlement:ent_old_43:reissue",
+    })
+    expect(result.event?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: "pl" })
+    expect(result.instance_scoped_record).toBeNull()
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled()
+  })
+
+  it("brak rynku ⇒ BEZ koperty rynku (żaden wartownik), wiersz o zakresie instancji w tej tx", async () => {
+    const old = entitlement({ id: "ent_old_44", market_id: null })
+    const { workflow, emit, store } = workflowWith([old])
+    const result = await workflow.reissue({
+      entitlement_id: old.id,
+      reason: "Lost code (4.3, bez rynku).",
+      admin_user_id: "user_admin_001",
+      now: new Date("2026-05-10T12:00:00Z"),
+      idempotency_key: "entitlement:ent_old_44:reissue",
+    })
+    expect(result.event).toBeNull()
+    expect(emit).not.toHaveBeenCalled()
+    expect(result.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
+    expect(store.instanceScopedRecords).toHaveLength(1)
+    expect(store.instanceScopedRecords[0]?.entitlement_id).toBe("ent_old_44")
+  })
+})
+
+
+describe("Story 4.3 R-3 — transactional outbox failure", () => {
+  it("rolls back old state, successor and code when durable event append fails", async () => {
+    const old = entitlement()
+    const store = new InMemoryReissueLostCodeStore([old])
+    const emit = jest.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    const brokenStore = {
+      withTransaction<T>(fn: (tx: import("../workflows/reissue-lost-code").ReissueLostCodeTx) => Promise<T>): Promise<T> {
+        return store.withTransaction((tx) => fn(new Proxy(tx, {
+          get(target, key, receiver) {
+            if (key === "appendOutbox") return async () => { throw new Error("OUTBOX_WRITE_FAILED") }
+            const value = Reflect.get(target, key, receiver)
+            return typeof value === "function" ? value.bind(target) : value
+          },
+        })))
+      },
+    }
+    const workflow = new ReissueLostCodeWorkflow(brokenStore, { emit })
+    await expect(workflow.reissue({
+      entitlement_id: old.id, reason: "outbox rollback", admin_user_id: "admin-test",
+       now: new Date("2026-05-10T12:00:00Z"), idempotency_key: "r3-outbox-rollback",
+    })).rejects.toThrow("OUTBOX_WRITE_FAILED")
+    expect(store.get(old.id)?.state).toBe(EntitlementInstanceState.ACTIVE)
+    expect(store.all()).toHaveLength(1)
+    expect(store.outbox).toHaveLength(0)
+    expect(store.instanceScopedRecords).toHaveLength(0)
+    expect(emit).not.toHaveBeenCalled()
   })
 })

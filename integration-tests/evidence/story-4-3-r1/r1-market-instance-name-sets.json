@@ -1,0 +1,132 @@
+{
+  "base": "0d673db050069e19be6c6d68cbc5753c19d00121",
+  "method": "Original scanner functions on baseline/current changed TypeScript files, same path filters; in-memory git show, no repository copy.",
+  "before": [
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts",
+      "line": 729,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts",
+      "line": 783,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALU...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts",
+      "line": 639,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_min...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts",
+      "line": 729,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO entitlement_instance (${columns.join(\", \")}) VALUES (${placeholders})...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/redeem-entitlement.ts",
+      "line": 471,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts",
+      "line": 2620,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "line": 807,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "line": 823,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+      "line": 626,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_min...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+      "line": 676,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    }
+  ],
+  "after": [
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts",
+      "line": 732,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts",
+      "line": 786,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALU...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts",
+      "line": 656,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_min...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts",
+      "line": 750,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO entitlement_instance (${columns.join(\", \")}) VALUES (${placeholders})...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/redeem-entitlement.ts",
+      "line": 454,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts",
+      "line": 2613,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "line": 809,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "line": 825,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at) VALUES...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+      "line": 624,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_min...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    },
+    {
+      "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+      "line": 654,
+      "rule": "raw_sql_no_market_filter",
+      "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` \u2014 add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+    }
+  ],
+  "new_path_rule_names": [],
+  "removed_path_rule_names": [],
+  "instance_record_carrier_findings": [],
+  "ad78_contract": "Only INSERT into instance_state_event_record with explicit instance_id and parameter bindings in every VALUES row. No file allowlist, no literal/default/null identity, no instance exception for other tables or conflict updates."
+}

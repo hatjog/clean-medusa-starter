@@ -1,0 +1,35 @@
+........................................................................ [ 45%]
+....................................F........F.......................... [ 91%]
+.............                                                            [100%]
+=================================== FAILURES ===================================
+____________________ test_pg_pool_key_ban_real_tree_passes _____________________
+
+    def test_pg_pool_key_ban_real_tree_passes():
+        res = _pg(REPO / "GP/backend/packages/api/src")
+>       assert res["verdict"] == "PASS", res["findings"]
+E       AssertionError: [{'file': 'lib/payment/payment-return-recovery.ts', 'finding': 'foreign_db_key_resolve', 'function': '<module>', 'ku':...rn-recovery.ts', 'finding': 'foreign_db_key_resolve', 'function': 'ensurePaymentReturnRecovery', 'ku': 'KU-81.3', ...}]
+E       assert 'FAIL' == 'PASS'
+E         - PASS
+E         + FAIL
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:107: AssertionError
+_____________________ test_pg_pool_key_ban_cli_exit_codes ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-851/test_pg_pool_key_ban_cli_exit_0')
+
+    def test_pg_pool_key_ban_cli_exit_codes(tmp_path):
+        root = _tree(tmp_path / "r", {"src/" + EXPIRE: 'export function g(s) {\n  return s.resolve("__pg_pool__")\n}\n'})
+        assert v.main(["--root", str(root), "--src", "src", "--check", "pg-pool-key-ban"]) == 1
+>       assert v.main(["--root", str(REPO), "--check", "pg-pool-key-ban"]) == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <function main at 0x7bac48d4d8a0>(['--root', '/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna', '--check', 'pg-pool-key-ban'])
+E        +    where <function main at 0x7bac48d4d8a0> = v.main
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:178: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"check": "pg-pool-key-ban", "verdict": "FAIL", "sites": 1, "findings": [{"file": "modules/voucher/workflows/expire-entitlement.ts", "line": 2, "function": "g", "symbol": "resolve(__pg_pool__)", "finding": "pg_pool_key_resolve", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/expire-entitlement.ts", "line": 0, "function": "createExpireEntitlementOperationFromScope", "symbol": "PG_CONNECTION", "finding": "missing_pg_connection", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/expire-entitlement.ts", "line": 0, "function": "createPreExpiryNotifierFromScope", "symbol": "PG_CONNECTION", "finding": "missing_pg_connection", "ku": "KU-81.1"}, {"file": "api/admin/sellers/[id]/pause/route.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "api/store/payment-collections/[id]/payment-sessions/route.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "api/store/payment-collections/[id]/payment-sessions/stripe/refresh/route.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "api/store/vouchers/[code]/claim/helpers.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "api/v1/entitlements/claim/route.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "jobs/entitlement-expiry-sweeper.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "lib/payment/stripe-payment-intent-transport.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/issue-retention.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/redeem-entitlement.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/redeem-partial-entitlement.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/refund-entitlement.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "modules/voucher/workflows/reissue-lost-code.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "subscribers/entitlement-auto-redeem.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "subscribers/on-order-placed-stripe-retry.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "subscribers/voucher-live-issue.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "workflows/entitlements/issue-entitlement.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}, {"file": "workflows/payment/stripe-payment-audit.ts", "line": 0, "function": "<module>", "symbol": "PG_POOL_BASE_FILES", "finding": "base_file_absent", "ku": "KU-81.1"}]}
+{"check": "pg-pool-key-ban", "verdict": "FAIL", "sites": 0, "findings": [{"file": "lib/payment/payment-return-recovery.ts", "line": 30, "function": "<module>", "symbol": "resolve(key:string)", "finding": "foreign_db_key_resolve", "ku": "KU-81.3"}, {"file": "lib/payment/payment-return-recovery.ts", "line": 97, "function": "ensurePaymentReturnRecovery", "symbol": "resolve(Modules.NOTIFICATION)", "finding": "foreign_db_key_resolve", "ku": "KU-81.3"}]}
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_pg_pool_key_ban_real_tree_passes
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_pg_pool_key_ban_cli_exit_codes
+2 failed, 155 passed in 39.79s

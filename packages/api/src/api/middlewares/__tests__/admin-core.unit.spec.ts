@@ -19,7 +19,6 @@ function fakeDb(grants: Grants) {
     raw(sql: string, bindings: unknown[] = []) {
       calls.push({ sql, bindings })
       let rows: unknown[] = []
-      if (sql.includes("FROM market_runtime_config") && ["bonbeauty", "mercur", "other"].includes(bindings[0] as string)) rows = [{ present: 1 }]
       if (sql === ADMIN_SUPER_ADMIN_GRANT_SQL && grants.superAdmin?.includes(bindings[0] as string)) rows = [{ granted: 1 }]
       if (sql === ADMIN_MARKET_GRANT_SQL && grants.market?.some(([a, m]) => a === bindings[0] && m === bindings[1])) rows = [{ granted: 1 }]
       const p = Promise.resolve({ rows }) as Promise<unknown> & { toSQL: () => { toNative: () => { sql: string } } }
@@ -30,7 +29,9 @@ function fakeDb(grants: Grants) {
 }
 
 function req(path: string, headers: Record<string, string> = {}, actor = "user_1") {
-  return { path, headers, auth_context: actor ? { actor_id: actor, actor_type: "user" } : undefined } as never
+  return { path, headers, auth_context: actor ? { actor_id: actor, actor_type: "user" } : undefined,
+    scope: { resolve: (key: string) => key === "gp_market_loader" ? { listActive: async () => ["bonbeauty", "mercur", "other"] } : undefined },
+  } as never
 }
 
 function res() {
@@ -147,12 +148,12 @@ describe("admin-core middleware (ADR-253 (a)/(b), KU-79.1/79.2)", () => {
     expect(db.calls.slice(0, 2).map((c) => c.sql)).toEqual([ADMIN_SUPER_ADMIN_GRANT_SQL, ADMIN_MARKET_GRANT_SQL])
   })
 
-  it("super admin -> existing market, one grant read plus market verification", async () => {
+  it("super admin -> existing roster market, one grant read", async () => {
     const db = fakeDb({ superAdmin: ["user_1"] })
     const next = jest.fn()
     await createAdminCoreMarketMiddleware({ isEnabled: () => true, resolveDb: () => db })(req("/admin/orders", { "x-gp-market-id": "mercur" }), res() as never, next)
     expect(next).toHaveBeenCalledTimes(1)
-    expect(db.calls).toHaveLength(2)
+    expect(db.calls).toHaveLength(1)
   })
 
   it.each(["/admin/operator/alerting", "/admin/recovery"])("class operator path %s is passed through", async (p) => {

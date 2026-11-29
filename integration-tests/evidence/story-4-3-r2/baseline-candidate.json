@@ -1,0 +1,11 @@
+{
+  "schema": "gp.story-4-3.integration-fix/1",
+  "baseline_kind": "compiling merge candidate before producer identity fix; union of both test contracts",
+  "ours": "e796510107d379a0c50b8dda73f59c857ee9dbac",
+  "theirs": "4eed08a8d2537c3f9aa54baf71d41c5e0a88c2cb",
+  "super": "e519dc03fad386f127c7ce08d5bbb72d7d30c059",
+  "candidate_sha256": {
+    "packages/api/src/workflows/payment/stripe-payment-audit.ts": "cc87c1f1404560e835e65c81dde8c45c8632307971a4106091c89c821e741a32",
+    "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts": "48773166fbdb02ef10f09c50d19421a148f925e7dea2e2fdc3858832bf5acc3f"
+  }
+}

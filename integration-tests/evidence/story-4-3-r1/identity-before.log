@@ -1,0 +1,108 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit entitlement-state-changed-instance-identity.unit.spec
+
+FAIL packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+  ● Story 11.2 AC1 — voucher-live-issue (geneza ISSUED Path Y live) › scope.instance_id = GP_INSTANCE_ID, entitlement id w payload.entitlement_id
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:transition:__genesis__->ISSUED@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/subscribers/voucher-live-issue.ts:538:27
+      at withTransaction (packages/api/src/subscribers/voucher-live-issue.ts:201:22)
+      at runInSystemMarketContext (packages/api/src/lib/system-market-context.ts:259:7)
+      at voucherLiveIssueSubscriber (packages/api/src/subscribers/voucher-live-issue.ts:492:27)
+      at Object.<anonymous> (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:162:5)
+
+  ● Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzysk captured) › Path Y: ISSUED i ACTIVE niosą instancję runtime, nie entitlement id (DW-15-298 p.4)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 1
+
+    - Array [
+    -   "ISSUED",
+    -   "ACTIVE",
+    - ]
+    + Array []
+
+      211 |     })
+      212 |     const events = stateChanged(h.eventBus.emit)
+    > 213 |     expect(events.map((e) => e.payload.to_state)).toEqual(["ISSUED", "ACTIVE"])
+          |                                                   ^
+      214 |     expectRuntimeIdentity(events)
+      215 |   })
+      216 |
+
+      at Object.toEqual (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:213:51)
+
+  ● Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzysk captured) › odzysk captured (stripe): geneza ACTIVE niesie instancję runtime
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      81 |
+      82 | function expectRuntimeIdentity(events: TransitionEventEnvelope[]): void {
+    > 83 |   expect(events.length).toBeGreaterThan(0)
+         |                         ^
+      84 |   for (const event of events) {
+      85 |     expect(event.scope.instance_id).toBe(RUNTIME)
+      86 |     expect(event.scope.instance_id).not.toBe(ENT)
+
+      at toBeGreaterThan (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:83:25)
+      at Object.expectRuntimeIdentity (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:226:5)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › geneza ACTIVE: scope.instance_id = GP_INSTANCE_ID
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:transition:ISSUED->ACTIVE@ent_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:434:33
+      at StripePaymentAuditWorkflow.withTransaction (packages/api/src/workflows/payment/stripe-payment-audit.ts:665:24)
+      at StripePaymentAuditWorkflow.process (packages/api/src/workflows/payment/stripe-payment-audit.ts:261:20)
+      at Object.<anonymous> (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:295:5)
+
+  ● Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) › brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)
+
+    RuntimeInstanceIdentityError: [stripe-payment-audit] GP_INSTANCE_ID nie jest skonfigurowany — odmowa emisji koperty (scope.instance_id = instancja runtime, bez domyślki; Story 11.2)
+
+      89 | ): string {
+      90 |   const instanceId = resolveRuntimeInstanceId(raw)
+    > 91 |   if (!instanceId) throw new RuntimeInstanceIdentityError(producer)
+         |                          ^
+      92 |   return instanceId
+      93 | }
+      94 |
+
+      at requireRuntimeInstanceId (packages/api/src/lib/runtime-instance-identity.ts:91:26)
+      at StripePaymentAuditWorkflow.processMutation (packages/api/src/workflows/payment/stripe-payment-audit.ts:279:55)
+      at StripePaymentAuditWorkflow.processMutation [as process] (packages/api/src/workflows/payment/stripe-payment-audit.ts:261:31)
+      at Object.process (packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts:320:14)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 10 passed, 15 total
+Snapshots:   0 total
+Time:        2.007 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

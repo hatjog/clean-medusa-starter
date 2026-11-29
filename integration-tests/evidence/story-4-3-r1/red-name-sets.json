@@ -1,0 +1,47 @@
+{
+  "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --json --outputFile=<evidence>",
+  "backend_before": "0d673db050069e19be6c6d68cbc5753c19d00121",
+  "environment": {
+    "GP_INSTANCE_ID": "gp-test",
+    "database": "GP_MERCUR_DATABASE_URL from env.test; credentials not recorded"
+  },
+  "baseline_layout": "Full backend git archive in own worktree temporary directory, node_modules shared, every super-repo top-level resource linked at correct relative path, GP sibling workspaces linked. Full profile without name pattern.",
+  "before_red_names": [
+    "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+    "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+  ],
+  "before_counts": {
+    "numTotalTests": 5231,
+    "numFailedTests": 5,
+    "numPassedTests": 5187,
+    "numTotalTestSuites": 380
+  },
+  "after_red_names": [
+    "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+    "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+  ],
+  "new_red_names": [],
+  "removed_red_names": [],
+  "after_counts": {
+    "numTotalTests": 5307,
+    "numFailedTests": 5,
+    "numPassedTests": 5263,
+    "numTotalTestSuites": 385
+  },
+  "after_command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --runInBand=false --maxWorkers=2 --json --outputFile=<evidence>/unit-final-stable.json",
+  "scheduler_note": "Before: script default runInBand. Final after: same full Jest unit profile, no name filter, two workers. Only worker scheduling differs. Both command lines retained in logs.",
+  "before_exit_code": 1,
+  "after_exit_code": 1,
+  "after_full_raw": "unit-final-stable.json",
+  "iterations": [
+    "unit-after.json (two obsolete fake clients, repaired)",
+    "unit-final.json (identity fake still old, repaired)",
+    "unit-final-stable.json (final full profile)"
+  ]
+}

@@ -17,6 +17,7 @@
  *   - cudzy kod ⇒ 404 bez efektu; odmowy mają stały `reason` i `message` bez id.
  */
 import { describe, expect, it, jest } from "@jest/globals"
+import { handleStateOutboxSql, outboxEvents } from "../../helpers/state-event-outbox-fake"
 import { createReplayGuardTestDb } from "../../helpers/replay-guard-test-db"
 import { POST as reverseHandler } from "../../../api/vendor/vouchers/[code]/reverse-redemption/route"
 import { POST as redeemHandler } from "../../../api/vendor/vouchers/[code]/redeem/route"
@@ -36,6 +37,8 @@ function createWorld(opts: { entitlementType?: string } = {}) {
     voucherStatus: "idle" as string,
     redemptions,
     inserts: [] as Row[],
+    statements: [] as string[],
+    eventBus: { emit: jest.fn<(event: unknown) => Promise<void>>().mockResolvedValue(undefined) },
   }
   const entRow = () => ({
     id: ENTITLEMENT_ID,
@@ -56,6 +59,9 @@ function createWorld(opts: { entitlementType?: string } = {}) {
   })
   const query = async (sql: string, params: unknown[] = []) => {
     const text = sql.trim()
+    world.statements.push(text)
+    const outbox = handleStateOutboxSql(world, sql, params)
+    if (outbox) return outbox
     if (/^(BEGIN|COMMIT|ROLLBACK)/i.test(text)) return { rows: [], rowCount: 0 }
     if (/FROM entitlement_instance/i.test(text)) return { rows: [entRow()], rowCount: 1 }
     if (/^SELECT[\s\S]*FROM voucher_redemption/i.test(text)) {
@@ -170,6 +176,7 @@ function makeReq(
     scope: {
       resolve: (key: string) => {
         if (key === "voucher") return service
+        if (key === "event_bus") return w.world.eventBus
         if (key === "gp_core") return { resolveVendorId: async (s: string) => `vendor_${s}` }
         if (key === "logger") return { info() {}, warn() {}, error() {} }
         if (key === "posthog") throw new Error("unknown key: posthog")
@@ -227,6 +234,22 @@ describe("Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption", () 
     expect(w.world.state).toBe("REDEMPTION_REVERSED")
     expect(w.world.voucherStatus).toBe("idle")
     expect((res.body as { voucher_status: string }).voucher_status).toBe("idle")
+    // Story 4.3: the real correction operation persists its envelope before COMMIT.
+    const events = outboxEvents(w.world)
+    expect(events.map((event) => (event.payload as { to_state: string }).to_state)).toEqual([
+      "REDEMPTION_REQUESTED", "REDEEMED_FULL", "REDEMPTION_REVERSED",
+    ])
+    const correction = events[2]
+    expect(correction).toMatchObject({
+      event_type: "gp.entitlements.entitlement_state_changed.v1",
+      scope: { instance_id: process.env.GP_INSTANCE_ID, market_id: "bonbeauty" },
+      payload: { entitlement_id: ENTITLEMENT_ID, from_state: "REDEEMED_FULL", to_state: "REDEMPTION_REVERSED" },
+    })
+    const lastOutbox = w.world.statements.map((sql) => sql.includes("INSERT INTO domain_event_outbox")).lastIndexOf(true)
+    const lastCommit = w.world.statements.lastIndexOf("COMMIT")
+    expect(lastOutbox).toBeGreaterThan(0)
+    expect(lastCommit).toBeGreaterThan(lastOutbox)
+    expect(w.world.eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)", async () => {
@@ -287,6 +310,8 @@ describe("Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption", () 
       message: "ta realizacja została już skorygowana",
     })
     expect(w.world.inserts).toHaveLength(2)
+    expect(outboxEvents(w.world)).toHaveLength(3)
+    expect(w.world.eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("niezrealizowany voucher: 409 not_redeemed, bez id w message, bez efektu", async () => {

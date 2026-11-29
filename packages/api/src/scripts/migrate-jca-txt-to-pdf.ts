@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * Story 4.3 (v1.7.0): JCA Legacy .txt Artifact Migration and Retirement.
  *
@@ -458,7 +459,7 @@ export function makeKnexAdapters(db: any): {
   return { countLegacyRows, fetchLegacyRows, insertCorrectionRows }
 }
 
-export default async function migrateJcaTxtToPdf({
+async function migrateJcaTxtToPdf({
   container,
   args,
 }: ExecArgs): Promise<void> {
@@ -479,3 +480,5 @@ export default async function migrateJcaTxtToPdf({
     process.exitCode = outcome.exitCode
   }
 }
+
+export default withMedusaExecMarketContext("migrate-jca-txt-to-pdf", migrateJcaTxtToPdf, "env")

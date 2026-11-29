@@ -1,0 +1,25 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'entitlement-state-changed-instance-identity|voucher-live-issue|on-order-placed-stripe-retry|stripe-payment-audit|vouchers-reverse-redemption|entitlement-auto-redeem|story-4-4-deferred-trace-closure-wiring|story-3-5-r2-hook-entrypoints|story-3-5-rls-hook-branches'
+
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts
+PASS packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-rls-hook-branches.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-4-4-deferred-trace-closure-wiring.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts
+
+Test Suites: 15 passed, 15 total
+Tests:       197 passed, 197 total
+Snapshots:   0 total
+Time:        30.617 s, estimated 40 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

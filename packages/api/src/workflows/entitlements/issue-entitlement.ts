@@ -1,3 +1,4 @@
+import { runInWorkflowMarketContext, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { createHash, randomUUID } from "node:crypto"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
@@ -88,6 +89,7 @@ export type IssueEntitlementInput = {
 }
 
 export type IssueEntitlementResult = {
+  market_context?: WorkflowMarketScope
   entitlement_id: string
   idempotent: boolean
   /**
@@ -1395,7 +1397,7 @@ export const issueEntitlementStep = createStep<
   IssueEntitlementResult
 >(
   "gp-issue-entitlement",
-  async (input, { container }) => {
+  async (input, { container }) => runInWorkflowMarketContext(input.market_id, "gp-issue-entitlement-workflow", async (scope) => {
     const result = await withResolvedTransaction(
       container as { resolve: (key: string) => unknown },
       async (client) => issueEntitlementWithinPaymentTransaction(
@@ -1404,13 +1406,15 @@ export const issueEntitlementStep = createStep<
         new Date()
       )
     )
-    return new StepResponse(result, result)
-  },
+    const scopedResult = { ...result, market_context: scope }
+    return new StepResponse(scopedResult, scopedResult)
+  }),
   async (result, { container }) => {
     if (!result) return
-    await withResolvedTransaction(container as { resolve: (key: string) => unknown }, async (client) => {
-      await compensateIssuedEntitlement(client, result)
-    })
+    await runInWorkflowMarketContext(result.market_context?.market_id, "gp-issue-entitlement-compensate", () =>
+      withResolvedTransaction(container as { resolve: (key: string) => unknown }, async (client) => {
+        await compensateIssuedEntitlement(client, result)
+      }), result.market_context)
   }
 )
 

@@ -1,3 +1,4 @@
+import { marketContextStorage, type MarketContext } from "../../lib/market-context"
 /**
  * v1.16.0 Story 3.3 (FR-9, AD-33, AD-47, NFR-3, AD-44; ADR-242 Proposed) —
  * wspólna bariera idempotencji skutku jako JEDNA operacja atomowa, na realnym
@@ -35,8 +36,8 @@ import { buildOwedBusinessUnitKey } from "../../lib/payment/stripe-webhook-barri
 import {
   LIVE_ISSUE_PATH,
   LineIssueError,
-  liveIssueEntitlementsPerLineWithinTx,
-  liveIssueEntitlementsWithinTx,
+  liveIssueEntitlementsPerLineWithinTx as coreLiveIssueEntitlementsPerLineWithinTx,
+  liveIssueEntitlementsWithinTx as coreLiveIssueEntitlementsWithinTx,
 } from "../../workflows/entitlements/live-issue-from-payment-intent"
 import {
   issueEntitlementsForAllLineItems,
@@ -612,3 +613,10 @@ describeOrNotRun("Story 3.3 — wspólna bariera skutku na realnym PostgreSQL", 
     }
   })
 })
+
+// The raw PG fixture models the subscriber's declared transaction scope.
+// Each invocation is bounded; no context leaks into negative RLS controls.
+const liveIssueEntitlementsWithinTx: typeof coreLiveIssueEntitlementsWithinTx = (...args) =>
+  marketContextStorage.run(args[1].scope as MarketContext, () => coreLiveIssueEntitlementsWithinTx(...args))
+const liveIssueEntitlementsPerLineWithinTx: typeof coreLiveIssueEntitlementsPerLineWithinTx = (...args) =>
+  marketContextStorage.run(args[1].scope as MarketContext, () => coreLiveIssueEntitlementsPerLineWithinTx(...args))

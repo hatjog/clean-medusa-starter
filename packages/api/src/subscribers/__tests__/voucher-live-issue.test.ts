@@ -1,3 +1,4 @@
+import { handleStateOutboxSql, outboxEvents } from "../../__tests__/helpers/state-event-outbox-fake"
 /**
  * voucher-live-issue.test.ts — Story 3.3 AC2/AC4 (Path Y subscriber).
  *
@@ -85,6 +86,9 @@ function makeFakeContainer() {
 
   const client = {
     query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
+      if (sql.includes("INSERT INTO domain_event_outbox")) txLog.push("OUTBOX")
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       const currentScope = marketContextStorage.getStore()
       seenScopes.push(currentScope)
       queryScopes.push({ sql, scope: currentScope })
@@ -152,7 +156,7 @@ function makeFakeContainer() {
       throw new Error(`unresolved ${key}`)
     },
   }
-  return { container, entitlements, log, txLog, seenScopes, queryScopes }
+  return { container, client, entitlements, log, txLog, seenScopes, queryScopes }
 }
 
 function envelopeEvent() {
@@ -240,6 +244,7 @@ function makeWiredContainer() {
   }
   return {
     container,
+    client: base.client,
     emitted,
     log: base.log,
     entitlements: base.entitlements,
@@ -248,15 +253,16 @@ function makeWiredContainer() {
 }
 
 describe("Story 3.4 — subscriber okablowuje genezę ISSUED (event + audit; posting inert)", () => {
-  it("ISSUED ⇒ event okablowania emitowany POST-COMMIT + audit append-only zalogowany", async () => {
-    const { container, emitted, log, txLog } = makeWiredContainer()
+  it("ISSUED ⇒ koperta outboxu przed COMMIT + audit append-only zalogowany", async () => {
+    const { container, client, emitted, log, txLog } = makeWiredContainer()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await subscriber({ event: envelopeEvent(), container } as any)
 
-    // (1) EVENT okablowania (envelope.v1, AR-EVENTS naming) wyemitowany.
-    expect(emitted).toHaveLength(1)
-    expect(emitted[0].name).toBe("gp.entitlements.entitlement_state_changed.v1")
-    const data = emitted[0].data as {
+    // (1) EVENT okablowania utrwalony w transakcji, publikacja wyłącznie przez relay.
+    expect(emitted).toHaveLength(0)
+    expect(outboxEvents(client)).toHaveLength(1)
+    expect(outboxEvents(client)[0].event_type).toBe("gp.entitlements.entitlement_state_changed.v1")
+    const data = outboxEvents(client)[0] as unknown as {
       payload: { from_state: string; to_state: string }
       schema_version: string
     }
@@ -270,24 +276,26 @@ describe("Story 3.4 — subscriber okablowuje genezę ISSUED (event + audit; pos
     expect(auditLines[0]).toContain('"outcome":"transitioned"')
     expect(auditLines[0]).toContain('"to_state":"ISSUED"')
 
-    // AI-Review-3 / ADR-137: event okablowania dopiero po COMMIT.
-    expect(txLog).toEqual(["BEGIN", "COMMIT", "EMIT"])
+    // Story 4.3: trwała koperta przed COMMIT, brak bezpośredniej emisji.
+    expect(txLog).toEqual(["BEGIN", "OUTBOX", "COMMIT"])
   })
 
   it("replay (event-level dedupe) ⇒ ZERO ponownego okablowania (idempotencja)", async () => {
-    const { container, emitted } = makeWiredContainer()
+    const { container, client, emitted } = makeWiredContainer()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await subscriber({ event: envelopeEvent(), container } as any)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await subscriber({ event: envelopeEvent(), container } as any)
     // Drugi przebieg = event-level no-op ⇒ wciąż dokładnie 1 emit okablowania.
-    expect(emitted).toHaveLength(1)
+    expect(emitted).toHaveLength(0)
+    expect(outboxEvents(client)).toHaveLength(1)
   })
 
-  it("brak event-busa ⇒ subscriber NIE rzuca (emit best-effort, reconciliation 2.6)", async () => {
-    const { container } = makeFakeContainer() // resolve('event_bus') rzuca → bus null
+  it("brak event-busa ⇒ koperta pozostaje w outboxie do publikacji przez relay", async () => {
+    const { container, client } = makeFakeContainer() // Event bus is unnecessary for transactional append.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await expect(subscriber({ event: envelopeEvent(), container } as any)).resolves.toBeUndefined()
+    expect(outboxEvents(client)).toHaveLength(1)
   })
 })
 
@@ -323,6 +331,9 @@ function makePartialFailureContainer() {
 
   const client = {
     query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
+      if (sql.includes("INSERT INTO domain_event_outbox")) txLog.push("OUTBOX")
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       const t = sql.trim()
       if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(t)) {
         txLog.push(t.toUpperCase())
@@ -390,12 +401,12 @@ function makePartialFailureContainer() {
       throw new Error(`unresolved ${key}`)
     },
   }
-  return { container, entitlements, eventProcessed, txLog, log, emitted, lines, line }
+  return { container, client, entitlements, eventProcessed, txLog, log, emitted, lines, line }
 }
 
 describe("Story 8.4 — subscriber przy częściowej porażce pozycji prezentowych", () => {
   it("COMMIT linii udanych (brak ROLLBACK), okablowanie 2 udanych, potem rzut z wynikiem per pozycja", async () => {
-    const { container, entitlements, eventProcessed, txLog, emitted, log } = makePartialFailureContainer()
+    const { container, client, entitlements, eventProcessed, txLog, emitted, log } = makePartialFailureContainer()
     let caught: unknown
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -412,9 +423,10 @@ describe("Story 8.4 — subscriber przy częściowej porażce pozycji prezentowy
     ])
     expect(failure.failed_lines[0]).toMatchObject({ line_item_id: "li_b", reason: "issue_write_failed" })
 
-    expect(txLog).toEqual(["BEGIN", "COMMIT", "EMIT", "EMIT"])
+    expect(txLog).toEqual(["BEGIN", "OUTBOX", "OUTBOX", "COMMIT"])
     expect([...entitlements.values()].sort()).toEqual(["li_a", "li_c"])
-    expect(emitted).toHaveLength(2)
+    expect(emitted).toHaveLength(0)
+    expect(outboxEvents(client)).toHaveLength(2)
     // Event NIE skonsumowany ⇒ retry/DLQ wraca do linii nieudanej.
     expect(eventProcessed.size).toBe(0)
     expect(log.some((l) => l.startsWith("error:") && l.includes('"reason":"issue_write_failed"'))).toBe(true)
@@ -430,7 +442,8 @@ describe("Story 8.4 — subscriber przy częściowej porażce pozycji prezentowy
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await subscriber({ event: envelopeEvent(), container: ctx.container } as any)
     expect(ctx.entitlements.size).toBe(3)
-    expect(ctx.emitted).toHaveLength(3)
+    expect(ctx.emitted).toHaveLength(0)
+    expect(outboxEvents(ctx.client)).toHaveLength(3)
     expect(ctx.eventProcessed.size).toBe(1)
   })
 })

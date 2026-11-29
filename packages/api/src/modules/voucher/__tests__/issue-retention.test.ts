@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals"
+import { describe, expect, it, jest, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -227,7 +227,7 @@ describe("IssueRetentionWorkflow", () => {
     })
 
     // Event payload carries the body-override template id
-    expect(result.event.payload.retention_voucher_template_id).toBe(
+    expect(result.event!.payload.retention_voucher_template_id).toBe(
       "body-override-template"
     )
     // New entitlement exists and is ACTIVE
@@ -249,7 +249,7 @@ describe("IssueRetentionWorkflow", () => {
       // no retention_voucher_template_id in body
     })
 
-    expect(result.event.payload.retention_voucher_template_id).toBe(
+    expect(result.event!.payload.retention_voucher_template_id).toBe(
       "meta-template"
     )
   })
@@ -266,7 +266,7 @@ describe("IssueRetentionWorkflow", () => {
     })
 
     // No template id in event
-    expect(result.event.payload.retention_voucher_template_id).toBeUndefined()
+    expect(result.event!.payload.retention_voucher_template_id).toBeUndefined()
     // policy_snapshot is deep-equal to source but not the same reference
     const next = store.get(result.retention_entitlement_id)
     // v1.15.0 Story 5.9 review-fix (MEDIUM-1): snapshot następcy jest verbatim
@@ -283,7 +283,7 @@ describe("IssueRetentionWorkflow", () => {
   // (f) event envelope shape: event_type / actor / idempotency_key / required payload fields
   it("(f) emits correct event envelope after state mutation", async () => {
     const old = entitlement()
-    const { emit, workflow } = workflowWith([old])
+    const { emit, store, workflow } = workflowWith([old])
 
     const result = await workflow.issueRetention({
       entitlement_id: old.id,
@@ -295,8 +295,9 @@ describe("IssueRetentionWorkflow", () => {
       idempotency_key: "entitlement:ent_original_001:retention",
     })
 
-    expect(emit).toHaveBeenCalledTimes(1)
-    expect(emit).toHaveBeenCalledWith(
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled()
+    expect(store.outbox[0]).toEqual(
       expect.objectContaining({
         schema_version: "1",
         event_type: ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE,
@@ -334,7 +335,8 @@ describe("IssueRetentionWorkflow", () => {
     expect(second.retention_entitlement_id).toBe(first.retention_entitlement_id)
     expect(second.retention_code).toBe(first.retention_code)
     expect([...store.all()].filter((r) => r.id !== old.id)).toHaveLength(1)
-    expect(emit).toHaveBeenCalledTimes(1) // only on first trigger
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled() // only on first trigger
   })
 
   // not-found case
@@ -351,7 +353,7 @@ describe("IssueRetentionWorkflow", () => {
   })
 
   // emit failure propagation (mirrors Story 2.5 M2 guard)
-  it("propagates emit failure after state mutation so the route can return 500", async () => {
+  it("persists the event atomically even when the bus is unavailable", async () => {
     const old = entitlement()
     const store = new InMemoryIssueRetentionStore([old])
     const emit = jest
@@ -368,13 +370,14 @@ describe("IssueRetentionWorkflow", () => {
         now: new Date("2026-05-16T10:00:00Z"),
         idempotency_key: "entitlement:ent_original_001:retention",
       })
-    ).rejects.toThrow("audit event emit failed")
+    ).resolves.toMatchObject({ idempotent: false })
 
     // State was already mutated (old is VOIDED)
     const oldAfter = store.get(old.id)
     expect(oldAfter?.state).toBe(EntitlementInstanceState.VOIDED)
     // emit was retried once (2 attempts total)
-    expect(emit).toHaveBeenCalledTimes(2)
+    expect(emit).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(1)
   })
 
   // Integration / lifecycle test (InMemory, authored-runnable per AC6 / authored-vs-applied posture)
@@ -451,7 +454,8 @@ describe("IssueRetentionWorkflow", () => {
     expect(
       store.all().filter((r) => r.id !== activeEntitlement.id)
     ).toHaveLength(1)
-    expect(emit).toHaveBeenCalledTimes(1)
+    expect(store.outbox).toHaveLength(1)
+    expect(emit).not.toHaveBeenCalled()
   })
 
   // retention_code != old code
@@ -589,5 +593,73 @@ describe("C2-MEDIUM-2 — brak cichego fallbacku do kodu unieważnionego w tej s
         admin_user_id: "user_admin_001",
       })
     ).rejects.toThrow(/most kod|VoucherCodeBridgeMissing|SuccessorVoucherCodeBridge/)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", () => {
+  it("koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji", async () => {
+    const withMarket = entitlement({ id: "ent_ret_43", market_id: "pl" })
+    const a = workflowWith([withMarket])
+    const r1 = await a.workflow.issueRetention({
+      entitlement_id: withMarket.id, amount: 550, reason: "Retention (4.3).",
+      admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
+      idempotency_key: "entitlement:ent_ret_43:retention",
+    })
+    expect(r1.event?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: "pl" })
+    expect(a.store.outbox).toHaveLength(1)
+    expect(a.emit).not.toHaveBeenCalled()
+
+    const noMarket = entitlement({ id: "ent_ret_44", market_id: null })
+    const b = workflowWith([noMarket])
+    const r2 = await b.workflow.issueRetention({
+      entitlement_id: noMarket.id, amount: 550, reason: "Retention (4.3, bez rynku).",
+      admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
+      idempotency_key: "entitlement:ent_ret_44:retention",
+    })
+    expect(r2.event).toBeNull()
+    expect(b.emit).not.toHaveBeenCalled()
+    expect(r2.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
+    expect(b.store.instanceScopedRecords).toHaveLength(1)
+  })
+})
+
+
+describe("Story 4.3 R-3 — transactional outbox failure", () => {
+  it("rolls back old state, successor and code when durable event append fails", async () => {
+    const old = entitlement()
+    const store = new InMemoryIssueRetentionStore([old])
+    const emit = jest.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    const brokenStore = {
+      withTransaction<T>(fn: (tx: import("../workflows/issue-retention").IssueRetentionTx) => Promise<T>): Promise<T> {
+        return store.withTransaction((tx) => fn(new Proxy(tx, {
+          get(target, key, receiver) {
+            if (key === "appendOutbox") return async () => { throw new Error("OUTBOX_WRITE_FAILED") }
+            const value = Reflect.get(target, key, receiver)
+            return typeof value === "function" ? value.bind(target) : value
+          },
+        })))
+      },
+    }
+    const workflow = new IssueRetentionWorkflow(brokenStore, { emit })
+    await expect(workflow.issueRetention({
+      entitlement_id: old.id, reason: "outbox rollback", admin_user_id: "admin-test",
+      amount: 550, now: new Date("2026-05-10T12:00:00Z"), idempotency_key: "r3-outbox-rollback",
+    })).rejects.toThrow("OUTBOX_WRITE_FAILED")
+    expect(store.get(old.id)?.state).toBe(EntitlementInstanceState.ACTIVE)
+    expect(store.all()).toHaveLength(1)
+    expect(store.outbox).toHaveLength(0)
+    expect(store.instanceScopedRecords).toHaveLength(0)
+    expect(emit).not.toHaveBeenCalled()
   })
 })

@@ -1,0 +1,126 @@
+{
+  "story": "4.3",
+  "round": "4.3-r1",
+  "super_before": "30bc1dfba12cee19c8b4617c618027bef80eb54b",
+  "backend_before": "0d673db050069e19be6c6d68cbc5753c19d00121",
+  "count_unit": "finding-list item (R-1/R-2 is one combined entry)",
+  "fixed": 16,
+  "deferred": 3,
+  "dispositions": [
+    {
+      "finding": "R-0",
+      "status": "FIXED",
+      "reason": "Wszystkie koperty DW-15-709 w outboxie tx; istniejące trasy genezy pozostają odrębne (4.4).",
+      "evidence": "independent-mutants-summary.json"
+    },
+    {
+      "finding": "R-1/R-2",
+      "status": "FIXED",
+      "reason": "Naprawa4.2 zachowana; nowa migracja także eksportuje wyłącznie klasę.",
+      "evidence": "pg-summary.json; migration-discovery.unit.spec.ts"
+    },
+    {
+      "finding": "R-3",
+      "status": "FIXED",
+      "reason": "Reissue i retention zapisują koperty przed commit i wycofują stan po awarii append.",
+      "evidence": "voucher-control-restored.log"
+    },
+    {
+      "finding": "R-4",
+      "status": "FIXED",
+      "reason": "append_seq rozstrzyga remis occurred_at; niezależny mutant hash-order czerwony.",
+      "evidence": "pg-summary.json"
+    },
+    {
+      "finding": "R-5",
+      "status": "FIXED",
+      "reason": "Walidator śledzi zmienne/aliasy/przypisania rynku i odrzuca literał foreign-market.",
+      "evidence": "r1-validators-summary.json; validators-independent.log"
+    },
+    {
+      "finding": "R-6",
+      "status": "FIXED",
+      "reason": "instance_state_event_record: INSERT z GUC instancji, odczyt operatora własnej instancji; test PG pod hookiem.",
+      "evidence": "pg-summary.json"
+    },
+    {
+      "finding": "R-7",
+      "status": "FIXED",
+      "reason": "Start porównuje GP config/env przed DB; zgodne env/DB nie ukrywają rozjazdu config.",
+      "evidence": "boot-summary.json; boot-independent-mutant.log"
+    },
+    {
+      "finding": "R-8",
+      "status": "FIXED",
+      "reason": "Wymagane appendOutbox w Tx i testy wszystkich miejsc;9 mutantów runtime czerwonych.",
+      "evidence": "producer-independent-mutants.json"
+    },
+    {
+      "finding": "R-9",
+      "status": "FIXED",
+      "reason": "Zamknięty DW-15-709; transfer to obowiązkowy adapter bez produkcyjnego wywołania, trasy4.4.",
+      "evidence": "payment-independent-mutants.json; voucher-postgres-adapter.log"
+    },
+    {
+      "finding": "R-10",
+      "status": "FIXED",
+      "reason": "Pełne pakiety bez wzorca na sprincie0d673db i finalnym story, zbiory pełnych nazw.",
+      "evidence": "red-name-sets.json"
+    },
+    {
+      "finding": "R-11",
+      "status": "FIXED",
+      "reason": "Realna fabryka Expire/PostgresTx pod hookiem i kontekstem systemowym; obcy rynek cofa stan/kod/audit.",
+      "evidence": "pg-summary.json"
+    },
+    {
+      "finding": "R-12",
+      "status": "FIXED",
+      "reason": "CRLF przywrócone przed zmianami funkcjonalnymi; porównanie file i obu diff stat.",
+      "evidence": "eol.json"
+    },
+    {
+      "finding": "L-1",
+      "status": "DEFERRED",
+      "reason": "Poza R-n/E-c; dojście do strażnika trigger wymaga zmiany wejść dostawy.",
+      "evidence": "DW-15-748"
+    },
+    {
+      "finding": "L-2",
+      "status": "FIXED",
+      "reason": "Brak instancji: nazwana odmowa przed acquire; brak rynku: trwały rekord instancji.",
+      "evidence": "payment-independent-control-restored.log"
+    },
+    {
+      "finding": "L-3",
+      "status": "FIXED",
+      "reason": "Duplikat R-12, przywrócone CRLF.",
+      "evidence": "eol.json"
+    },
+    {
+      "finding": "L-4",
+      "status": "DEFERRED",
+      "reason": "Nośniki cofnięte do required; pełny niezależny pomiar starych KU przed flipem.",
+      "evidence": "DW-15-749"
+    },
+    {
+      "finding": "L-5",
+      "status": "FIXED",
+      "reason": "Duplikat R-6, nowa tabela o zakresie instancji i realny test RLS.",
+      "evidence": "pg-summary.json"
+    },
+    {
+      "finding": "L-6",
+      "status": "DEFERRED",
+      "reason": "Legacy replay bez rynku/oryginalnej koperty wymaga dyspozycji danych DSAR.",
+      "evidence": "DW-15-750"
+    },
+    {
+      "finding": "L-7",
+      "status": "FIXED",
+      "reason": "Bez rynku nazwany log i trwały rekord; przy braku runtime nazwana odmowa.",
+      "evidence": "payment-independent-control-restored.log"
+    }
+  ],
+  "live_status": "NEEDS-LIVE-RUN; exact commands in story Completion Notes and live-runbook.md"
+}

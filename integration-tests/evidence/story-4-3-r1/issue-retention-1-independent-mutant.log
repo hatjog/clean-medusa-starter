@@ -1,0 +1,119 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit issue-retention.test
+
+FAIL packages/api/src/modules/voucher/__tests__/issue-retention.test.ts (6.41 s)
+  ● IssueRetentionWorkflow › (f) emits correct event envelope after state mutation
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      296 |     })
+      297 |
+    > 298 |     expect(store.outbox).toHaveLength(1)
+          |                          ^
+      299 |     expect(emit).not.toHaveBeenCalled()
+      300 |     expect(store.outbox[0]).toEqual(
+      301 |       expect.objectContaining({
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:298:26)
+
+  ● IssueRetentionWorkflow › (g) idempotent: repeated trigger with same idempotency_key returns same result, no duplicate
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      336 |     expect(second.retention_code).toBe(first.retention_code)
+      337 |     expect([...store.all()].filter((r) => r.id !== old.id)).toHaveLength(1)
+    > 338 |     expect(store.outbox).toHaveLength(1)
+          |                          ^
+      339 |     expect(emit).not.toHaveBeenCalled() // only on first trigger
+      340 |   })
+      341 |
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:338:26)
+
+  ● IssueRetentionWorkflow › persists the event atomically even when the bus is unavailable
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      378 |     // emit was retried once (2 attempts total)
+      379 |     expect(emit).not.toHaveBeenCalled()
+    > 380 |     expect(store.outbox).toHaveLength(1)
+          |                          ^
+      381 |   })
+      382 |
+      383 |   // Integration / lifecycle test (InMemory, authored-runnable per AC6 / authored-vs-applied posture)
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:380:26)
+
+  ● IssueRetentionWorkflow › lifecycle: issue → active → issue_retention → old VOIDED + new retention ACTIVE with amount
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      455 |       store.all().filter((r) => r.id !== activeEntitlement.id)
+      456 |     ).toHaveLength(1)
+    > 457 |     expect(store.outbox).toHaveLength(1)
+          |                          ^
+      458 |     expect(emit).not.toHaveBeenCalled()
+      459 |   })
+      460 |
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:457:26)
+
+  ● Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention › koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      618 |     })
+      619 |     expect(r1.event?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: "pl" })
+    > 620 |     expect(a.store.outbox).toHaveLength(1)
+          |                            ^
+      621 |     expect(a.emit).not.toHaveBeenCalled()
+      622 |
+      623 |     const noMarket = entitlement({ id: "ent_ret_44", market_id: null })
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:620:28)
+
+  ● Story 4.3 R-3 — transactional outbox failure › rolls back old state, successor and code when durable event append fails
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"amount": 550, "event": {"actor": "market_operator", "event_type": "gp.entitlements.entitlement_retention_issued.v1", "idempotency_key": "r3-outbox-rollback", "occurred_at": "2026-05-10T12:00:00.000Z", "payload": {"admin_user_id": "admin-test", "amount": 550, "entitlement_type": "VOUCHER_AMOUNT", "issued_at": "2026-05-10T12:00:00.000Z", "order_id": "ord_001", "original_entitlement_id": "ent_original_001", "reason": "outbox rollback", "retention_entitlement_id": "GP-73BE-BCAB-4C6A"}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "market_id": "pl"}}, "idempotent": false, "instance_scoped_record": null, "original_entitlement_id": "ent_original_001", "retention_code": "GP-73BE-BCAB-4C6A", "retention_entitlement_id": "GP-73BE-BCAB-4C6A"}
+
+      653 |     }
+      654 |     const workflow = new IssueRetentionWorkflow(brokenStore, { emit })
+    > 655 |     await expect(workflow.issueRetention({
+          |                 ^
+      656 |       entitlement_id: old.id, reason: "outbox rollback", admin_user_id: "admin-test",
+      657 |       amount: 550, now: new Date("2026-05-10T12:00:00Z"), idempotency_key: "r3-outbox-rollback",
+      658 |     })).rejects.toThrow("OUTBOX_WRITE_FAILED")
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.<anonymous> (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:655:17)
+
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 22 passed, 28 total
+Snapshots:   0 total
+Time:        6.576 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

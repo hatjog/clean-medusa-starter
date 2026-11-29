@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto"
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -26,11 +25,17 @@ import type {
   VoucherStatus,
 } from "../models/types"
 import {
-  GP_PLATFORM_SCOPE_SENTINEL,
   SuccessorVoucherCodeBridgeError,
 } from "./reissue-lost-code"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
-export { GP_PLATFORM_SCOPE_SENTINEL } from "./reissue-lost-code"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import {
+  appendInstanceScopedRecordOnClient,
+  resolveEnvelopeMarketId,
+  appendStateEventOnClient,
+  resolveProducerEventBus,
+  type InstanceScopedRecord,
+} from "../state-event-producer"
 export { SuccessorVoucherCodeBridgeError } from "./reissue-lost-code"
 
 export const ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE =
@@ -98,7 +103,9 @@ export type IssueRetentionResult = {
   retention_entitlement_id: string
   retention_code: string
   amount: number
-  event: RetentionEventEnvelope
+  /** AD-78: `null`, gdy operacja nie ma rynku — wtedy `instance_scoped_record`. */
+  event: RetentionEventEnvelope | null
+  instance_scoped_record: InstanceScopedRecord | null
   idempotent: boolean
 }
 
@@ -160,6 +167,9 @@ export interface IssueRetentionStore {
 }
 
 export interface IssueRetentionTx {
+  appendOutbox(event: RetentionEventEnvelope): Promise<unknown>
+  /** Story 4.3 (AD-78): wiersz o zakresie instancji w TEJ tx (operacja bez rynku). */
+  appendInstanceScopedRecord?(record: InstanceScopedRecord): Promise<void>
   getEntitlementForUpdate(id: string): Promise<RetentionEntitlement | null>
   getEntitlement(id: string): Promise<RetentionEntitlement | null>
   voidEntitlement(
@@ -226,7 +236,7 @@ export type RetentionEventEmitter = {
  *
  * Atomicity: void(old) + issue(new) in a single DB transaction; ROLLBACK
  * on any step failure compensates automatically (no orphaned VOIDED instance).
- * Event emitted post-COMMIT with best-effort retry (mirrors Story 2.5 M2).
+ * Event persisted in the same transaction; only the outbox relay publishes it.
  *
  * Key differences vs lost-code reissue (per Dev Notes):
  *   1. No 30-day window check — retention is not time-gated.
@@ -390,7 +400,7 @@ export class IssueRetentionWorkflow {
       await tx.createRetentionEntitlement(next)
 
       return {
-        result: buildResult({
+        result: await withInstanceScopedRecord(tx, buildResult({
           old,
           next,
           retentionCode,
@@ -403,35 +413,11 @@ export class IssueRetentionWorkflow {
           now,
           market_id: input.market_id,
           idempotent: false,
-        }),
+        })),
         shouldEmit: true,
       }
     })
 
-    if (result.shouldEmit) {
-      // Post-COMMIT emit (mirrors Story 2.5 M2 best-effort pattern).
-      let emitError: unknown
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.events.emit(result.result.event)
-          emitError = undefined
-          break
-        } catch (err) {
-          emitError = err
-        }
-      }
-      if (emitError) {
-        throw Object.assign(
-          new Error(
-            `Retention issue committed but audit event emit failed for ` +
-              `idempotency_key=${result.result.event.idempotency_key} — ` +
-              `state is mutated; retry the emit or check event bus. ` +
-              `Underlying: ${emitError instanceof Error ? emitError.message : String(emitError)}`
-          ),
-          { cause: emitError }
-        )
-      }
-    }
 
     return result.result
   }
@@ -483,6 +469,18 @@ function resolveMetadataTemplateId(
   return null
 }
 
+/** Story 4.3 (AD-78): wiersz o zakresie instancji zapisany w transakcji operacji. */
+async function withInstanceScopedRecord(
+  tx: IssueRetentionTx,
+  result: IssueRetentionResult
+): Promise<IssueRetentionResult> {
+  if (result.instance_scoped_record && tx.appendInstanceScopedRecord) {
+    await tx.appendInstanceScopedRecord(result.instance_scoped_record)
+  }
+  if (result.event) await tx.appendOutbox(result.event)
+  return result
+}
+
 function buildResult(args: {
   old: RetentionEntitlement
   next: RetentionEntitlement
@@ -512,19 +510,33 @@ function buildResult(args: {
     payload.retention_voucher_template_id = args.retention_voucher_template_id
   if (args.old.order_id) payload.order_id = args.old.order_id
 
-  const event: RetentionEventEnvelope = {
+  // Story 4.3 (DW-15-308, KU-59.4, AD-78): instancja runtime; rynek wyłącznie z
+  // danych domenowych — bez wartownika. Brak rynku = wiersz o zakresie instancji.
+  const runtimeInstanceId = requireRuntimeInstanceId("issue-retention")
+  const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)
+  const event: RetentionEventEnvelope | null = marketId === null ? null : {
     schema_version: "1",
     event_type: ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE,
     occurred_at: occurredAt,
     actor: "market_operator",
     scope: {
-      instance_id: args.old.id,
-      market_id:
-        args.old.market_id ?? args.market_id ?? GP_PLATFORM_SCOPE_SENTINEL,
+      instance_id: runtimeInstanceId,
+      market_id: marketId as string,
     },
     idempotency_key: args.idempotencyKey,
     payload,
   }
+  const instanceScopedRecord: InstanceScopedRecord | null =
+    marketId === null
+      ? {
+          scope: { instance_id: runtimeInstanceId, market_id: null },
+          event_type: ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE,
+          occurred_at: occurredAt,
+          idempotency_key: args.idempotencyKey,
+          entitlement_id: args.old.id,
+          payload: { ...payload },
+        }
+      : null
 
   return {
     original_entitlement_id: args.old.id,
@@ -532,6 +544,7 @@ function buildResult(args: {
     retention_code: args.retentionCode,
     amount: args.amount,
     event,
+    instance_scoped_record: instanceScopedRecord,
     idempotent: args.idempotent,
   }
 }
@@ -589,6 +602,10 @@ const OPTIONAL_RETENTION_COLUMNS = [
 ] as const
 
 class PostgresIssueRetentionTx implements IssueRetentionTx {
+  async appendOutbox(event: RetentionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   private optionalColumns: Set<string> | null = null
 
   constructor(private readonly client: PgClient) {}
@@ -693,6 +710,10 @@ class PostgresIssueRetentionTx implements IssueRetentionTx {
     if ((result.rowCount ?? 0) !== 1) {
       throw new Error(`void entitlement ${id} affected ${result.rowCount ?? 0} rows`)
     }
+  }
+
+  async appendInstanceScopedRecord(record: InstanceScopedRecord): Promise<void> {
+    await appendInstanceScopedRecordOnClient(this.client, record)
   }
 
   async createRetentionEntitlement(row: RetentionEntitlement): Promise<void> {
@@ -813,6 +834,10 @@ class PostgresIssueRetentionTx implements IssueRetentionTx {
 // ---------------------------------------------------------------------------
 
 export class InMemoryIssueRetentionStore implements IssueRetentionStore {
+  readonly outbox: RetentionEventEnvelope[] = []
+  /** Story 4.3 (AD-78): wiersze o zakresie instancji zapisane w tx. */
+  readonly instanceScopedRecords: InstanceScopedRecord[] = []
+
   private rows: Map<string, RetentionEntitlement>
   private codes: Map<string, VoucherStatus>
 
@@ -853,20 +878,31 @@ export class InMemoryIssueRetentionStore implements IssueRetentionStore {
     )
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku.
     const codesSnapshot = new Map(this.codes)
+    const outboxLength = this.outbox.length
+    const instanceRecordsLength = this.instanceScopedRecords.length
     try {
-      return await fn(new InMemoryIssueRetentionTx(this.rows, this.codes))
+      return await fn(new InMemoryIssueRetentionTx(this.rows, this.codes, this.instanceScopedRecords, this.outbox))
     } catch (err) {
       this.rows = snapshot
       this.codes = codesSnapshot
+      this.outbox.length = outboxLength
+      this.instanceScopedRecords.length = instanceRecordsLength
       throw err
     }
   }
 }
 
 class InMemoryIssueRetentionTx implements IssueRetentionTx {
+  async appendOutbox(event: RetentionEventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, RetentionEntitlement>,
-    private readonly codes: Map<string, VoucherStatus>
+    private readonly codes: Map<string, VoucherStatus>,
+    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = [],
+    private readonly outbox: RetentionEventEnvelope[] = []
   ) {}
 
   /** v1.15.0 Story 5.9: mirror semantyki producenta (ta sama reguła co PG). */
@@ -935,6 +971,10 @@ class InMemoryIssueRetentionTx implements IssueRetentionTx {
     })
   }
 
+  async appendInstanceScopedRecord(record: InstanceScopedRecord): Promise<void> {
+    this.instanceScopedRecordSink.push(record)
+  }
+
   async createRetentionEntitlement(row: RetentionEntitlement): Promise<void> {
     // F-04 fix: throw on duplicate to mirror Postgres rowCount==1 guard.
     if (this.rows.has(row.id)) {
@@ -973,12 +1013,7 @@ export function createIssueRetentionWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): IssueRetentionWorkflow {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createIssueRetentionWorkflowFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "issue-retention")
   return new IssueRetentionWorkflow(new PostgresIssueRetentionStore(pool), {
     async emit(envelope) {
       await eventBus?.emit?.({

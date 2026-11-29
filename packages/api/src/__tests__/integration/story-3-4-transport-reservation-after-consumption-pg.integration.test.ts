@@ -188,11 +188,11 @@ async function consumePathY(
   for (const delivery of queue.splice(0)) {
     await client.query("SAVEPOINT story_3_4_consumer")
     try {
-      await liveIssueEntitlementsWithinTx(
+      await marketContextStorage.run(delivery.data.scope, () => liveIssueEntitlementsWithinTx(
         client,
         { event_type: delivery.name, scope: delivery.data.scope, payload: delivery.data.payload },
         new Date("2026-11-15T12:00:00.000Z")
-      )
+      ))
       if (failOrders.includes(delivery.data.payload.order_id as string)) {
         throw new Error("awaria przejściowa konsumenta przed COMMIT")
       }
@@ -805,7 +805,8 @@ describeOrNotRun("Story 3.4 — rezerwacja transportu nie wyprzedza konsumpcji (
         ORDER_A
       )
       expect(input.claimed_by_path).toBe(PATH_Y_RECOVERY_PATH)
-      await liveIssueEntitlementsWithinTx(client, input, new Date("2026-11-15T12:00:00.000Z"))
+      await marketContextStorage.run(input.scope as { market_id: string; instance_id: string }, () =>
+        liveIssueEntitlementsWithinTx(client, input, new Date("2026-11-15T12:00:00.000Z")))
       expect((await state(client)).claimedBy).toEqual({ [unit(ORDER_A)]: PATH_Y_RECOVERY_PATH })
     })
   })

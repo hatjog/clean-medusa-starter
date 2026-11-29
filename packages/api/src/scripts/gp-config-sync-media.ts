@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 
 import fs from "node:fs/promises"
@@ -399,7 +400,7 @@ function resolveService(container: any, keysToTry: string[]): any {
   )
 }
 
-export default async function gpConfigSyncMedia({ container, args }: ExecArgs) {
+async function gpConfigSyncMedia({ container, args }: ExecArgs) {
   const { instanceId, marketId, configRoot, dryRun } = parseArgs(args)
   const collector = dryRun ? new DryRunCollector() : undefined
   const productsPath = path.resolve(
@@ -739,3 +740,5 @@ export default async function gpConfigSyncMedia({ container, args }: ExecArgs) {
     )
   )
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-media", gpConfigSyncMedia, "config")

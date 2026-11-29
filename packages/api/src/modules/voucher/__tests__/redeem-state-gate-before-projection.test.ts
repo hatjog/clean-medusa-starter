@@ -19,7 +19,7 @@
  * zbioru), więc przeniesienie bramki za `writeProjection` czerwieni test 2.
  * Mutant i jego diff: evidence/3-8/mutant-gate-after-projection.md.
  */
-import { describe, it, expect, jest, afterEach } from "@jest/globals"
+import { describe, it, expect, jest, afterEach, beforeAll, afterAll } from "@jest/globals"
 import { EntitlementInstanceState, EntitlementType } from "../models/entitlement"
 import {
   RedeemPartialEntitlementOperation,
@@ -189,4 +189,15 @@ describe("Story 3.8 R-15 — REDEEMABLE_SOURCE_STATES niemutowalny w runtime", (
     )
     expect(REDEEMABLE_SOURCE_STATES.has(EntitlementInstanceState.ISSUED)).toBe(false)
   })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
 })

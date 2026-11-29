@@ -1,0 +1,161 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit vouchers-reverse-redemption.unit.spec
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › korekta ⇒ nazwany stan REDEMPTION_REVERSED, różny od ACTIVE i REDEEMED_FULL
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-2A6BDD4C6D6E:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:213:13)
+
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-C0F8EB3EA170:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:235:5)
+
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › ślad append-only: wiersz REVERSAL wskazuje pierwotny, pierwotny nienaruszony
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-18174F765AF2:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:248:5)
+
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › ponowna realizacja po korekcie DOZWOLONA (D-36)
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-0F00FD01A671:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:268:5)
+
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › druga korekta tej samej realizacji ODMÓWIONA: 409 already_reversed, stałe zdanie
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-67314C66975C:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:280:5)
+
+  ● Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption › cudzy kod: 404 VOUCHER_NOT_FOUND, zero efektu
+
+    DomainEventOutboxError: GP_OUTBOX_IDEMPOTENCY_CONFLICT: idempotency_key entitlement:ent_corr_unit_1:transition:ACTIVE->REDEMPTION_REQUESTED@RDM-C8EF02D22770:request ma już w outboxie inną kopertę (wiersz niewidoczny w kontekście rynku vs gp.entitlements.entitlement_state_changed.v1) — transakcja mutatora cofnięta
+
+      217 |   const prior = existing[0]
+      218 |   if (!prior || prior.event_type !== env.event_type || prior.same_envelope !== true) {
+    > 219 |     throw new DomainEventOutboxError(
+          |           ^
+      220 |       "GP_OUTBOX_IDEMPOTENCY_CONFLICT",
+      221 |       `idempotency_key ${env.idempotency_key} ma już w outboxie inną kopertę ` +
+      222 |         `(${prior ? prior.event_type : "wiersz niewidoczny w kontekście rynku"} vs ${env.event_type}) — transakcja mutatora cofnięta`
+
+      at appendOutboxEvent (packages/api/src/modules/voucher/domain-event-outbox.ts:219:11)
+      at wireEntitlementTransitionPersisted (packages/api/src/modules/voucher/entitlement-transition-wiring.ts:679:5)
+      at packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1522:21
+      at PostgresRedeemPartialStore.withTransaction (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:2312:22)
+      at RedeemPartialEntitlementOperation.redeem (packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts:1342:19)
+      at redeemInSellerMarket (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:741:18)
+      at onMarketResolved (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:638:7)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at redeem (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:199:3)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts:318:5)
+
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 2 passed, 8 total
+Snapshots:   0 total
+Time:        1.385 s, estimated 2 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

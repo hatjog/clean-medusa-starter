@@ -24,11 +24,13 @@ import { recordEventDeadLetter, type DlqQueryClient } from "../../lib/events/eve
 import { redactedErrorType, type EventFailureClassification } from "../../lib/events/event-failure-classification"
 import { toKnexPositionalSql } from "../../lib/knex-positional-sql"
 
+export { DOMAIN_EVENT_OUTBOX_DELIVERY_COLUMNS } from "../../lib/domain-event-outbox-columns"
+
 export const DOMAIN_EVENT_OUTBOX_TABLE = "domain_event_outbox" as const
 export const DOMAIN_EVENT_OUTBOX_CONSUMPTION_TABLE = "domain_event_outbox_consumption" as const
 export const OUTBOX_CONTRACT_VERSION = "envelope.v1" as const
 export const OUTBOX_RELAY_SOURCE_JOB = "domain-event-outbox-relay" as const
-export const OUTBOX_EVENT_TYPE_RE = /^gp\.entitlements\.[a-z0-9_]+\.v[0-9]+$/
+export const OUTBOX_EVENT_TYPE_RE = /^gp\.(?:entitlements|payments)\.[a-z0-9_]+\.v[0-9]+$/
 export const ALERT_CODE_OUTBOX_DEAD_LETTERED = "GP_OUTBOX_DEAD_LETTERED" as const
 export const DEFAULT_OUTBOX_MAX_ATTEMPTS = 5
 export const DEFAULT_OUTBOX_BACKOFF_BASE_MS = 30_000
@@ -66,7 +68,7 @@ export type EnvelopeV1 = {
   schema_version: "1"
   event_type: string
   occurred_at: string
-  actor: "market_operator" | "vendor_user" | "end_customer" | "system"
+  actor: "market_operator" | "vendor_user" | "end_customer" | "system" | "customer" | "vendor" | "admin"
   scope: { instance_id: string; market_id: string; vendor_id?: string | null; location_id?: string | null }
   idempotency_key: string
   correlation_id?: string
@@ -112,10 +114,11 @@ export function validateOutboxEnvelope(envelope: unknown): EnvelopeV1 {
   if (!nonEmpty(e.occurred_at) || !ISO_DATE_TIME_RE.test(e.occurred_at as string) || Number.isNaN(Date.parse(e.occurred_at as string))) {
     fail("occurred_at nie jest date-time")
   }
-  if (!ACTORS.has(e.actor as string)) fail("actor spoza słownika")
+  const richRefund = e.event_type === "gp.entitlements.entitlement_refunded.v1"
+  if (!ACTORS.has(e.actor as string) && !(richRefund && ["customer", "vendor", "admin"].includes(e.actor as string))) fail("actor spoza słownika")
   const scope = e.scope as Record<string, unknown> | undefined
   if (!scope || typeof scope !== "object" || Array.isArray(scope)) fail("brak scope")
-  const sExtra = Object.keys(scope as object).filter((k) => !SCOPE_KEYS.has(k))
+  const sExtra = Object.keys(scope as object).filter((k) => !SCOPE_KEYS.has(k) && !(richRefund && k === "sales_channel_id"))
   if (sExtra.length) fail(`nieznane klucze scope ${sExtra.sort().join(",")}`)
   if (!nonEmpty(scope!.instance_id) || !nonEmpty(scope!.market_id)) fail("scope bez instance_id/market_id")
   // envelope.v1: vendor_id/location_id = {"type":["string","null"],"minLength":1} (fix 4.2 #9).
@@ -130,8 +133,18 @@ export function validateOutboxEnvelope(envelope: unknown): EnvelopeV1 {
   }
   const payload = e.payload as Record<string, unknown> | undefined
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) fail("payload nie jest obiektem")
-  if (!nonEmpty(payload!.entitlement_id)) fail("payload.entitlement_id wymagane dla zdarzenia toru pieniądza")
+  if (!outboxSubjectOf(e as unknown as EnvelopeV1)) fail("brak klucza podmiotu zdarzenia toru pieniądza")
   return e as unknown as EnvelopeV1
+}
+
+/** Klucz kolejki z oryginalnego kontraktu; nie dopisujemy pól do publikowanej koperty. */
+export function outboxSubjectOf(e: EnvelopeV1): string | null {
+  const p = e.payload
+  if (e.event_type.startsWith("gp.payments.")) return nonEmpty(p.payment_id) ? `payment:${p.payment_id}` : null
+  const key = e.event_type === "gp.entitlements.entitlement_lost_code_reissued.v1" ? p.new_entitlement_id
+    : e.event_type === "gp.entitlements.entitlement_retention_issued.v1" ? p.retention_entitlement_id
+    : p.entitlement_id
+  return nonEmpty(key) ? key : null
 }
 
 export function outboxIdOf(instanceId: string, marketId: string, idempotencyKey: string): string {
@@ -190,7 +203,7 @@ export async function appendOutboxEvent(
     id,
     env.scope.instance_id,
     env.scope.market_id,
-    env.payload.entitlement_id as string,
+    outboxSubjectOf(env),
     env.event_type,
     env.idempotency_key,
     JSON.stringify(env),
@@ -237,13 +250,13 @@ export const SELECT_PENDING_OUTBOX_SQL = `
     FROM (
       SELECT o.*,
              first_value(o.next_attempt_at) OVER (
-               PARTITION BY o.entitlement_id ORDER BY o.occurred_at, o.outbox_id
+               PARTITION BY o.entitlement_id ORDER BY o.occurred_at, o.append_seq
              ) AS head_next_attempt_at
         FROM ${DOMAIN_EVENT_OUTBOX_TABLE} o
        WHERE o.instance_id = $1 AND o.market_id = $2 AND o.delivery_state = 'pending'
     ) p
    WHERE p.head_next_attempt_at <= $4::timestamptz
-   ORDER BY entitlement_id, occurred_at, outbox_id
+   ORDER BY entitlement_id, occurred_at, append_seq
    LIMIT $3`
 
 export const MARK_DELIVERED_SQL = `

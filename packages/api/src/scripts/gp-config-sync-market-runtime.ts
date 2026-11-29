@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * gp-config-sync-market-runtime.ts — ożywienie kanału gp-config → runtime
  * (Story 5.7, AC2).
@@ -849,7 +850,7 @@ async function loadMarketYaml(
   }
 }
 
-export default async function gpConfigSyncMarketRuntime({
+async function gpConfigSyncMarketRuntime({
   container,
   args,
 }: ExecArgs) {
@@ -952,3 +953,5 @@ export default async function gpConfigSyncMarketRuntime({
   for (const warning of summary.warnings) console.warn(warning)
   return summary
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-market-runtime", gpConfigSyncMarketRuntime, "config")

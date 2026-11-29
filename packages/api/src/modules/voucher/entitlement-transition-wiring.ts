@@ -350,6 +350,14 @@ export type TransitionWiringDeps = {
     to_state: EntitlementInstanceState
     now: Date
   }) => Promise<VoucherCodeInvalidationResult>
+  /**
+   * v1.17.0 Story 4.3 (AD-59, ADR-269 T3-A) — zapis koperty tranzycji jako
+   * WIERSZA outboxu 4.2 na `client`-cie tej samej transakcji, co zmiana stanu.
+   * Koperta zapisana w outboxie NIE jest emitowana bezpośrednio po commit
+   * (`emitTransitionEventAfterCommit` ją pomija) — publikuje ją przekaźnik.
+   * Błąd zapisu cofa transakcję callera (stan nie przechodzi bez zdarzenia).
+   */
+  appendOutbox?: (event: TransitionEventEnvelope) => Promise<unknown>
 }
 
 export type TransitionWiringResult = {
@@ -634,6 +642,7 @@ export async function wireEntitlementTransitionPersisted(
     | "postingActivation"
     | "clock"
     | "invalidateVoucherCode"
+    | "appendOutbox"
   >,
   input: TransitionInput
 ): Promise<{
@@ -665,6 +674,12 @@ export async function wireEntitlementTransitionPersisted(
   // (2) AUDIT append-only — w obrębie tx callera (atomowy ze zmianą stanu).
   await deps.appendAudit(audit)
 
+  // (2b) KOPERTA jako wiersz outboxu (Story 4.3, ADR-269 T3-A) — w tej samej tx.
+  if (deps.appendOutbox) {
+    await deps.appendOutbox(event)
+    OUTBOXED_TRANSITION_EVENTS.add(event)
+  }
+
   // (3) UNIEWAŻNIENIE STANU KODU — w TEJ SAMEJ tx co zmiana stanu uprawnienia
   //     (AD-17). Zbiór tranzycji unieważniających i docelowy stan kodu
   //     pochodzą z kontraktu, nie z warunku wpisanego tutaj.
@@ -692,7 +707,21 @@ export async function emitTransitionEventAfterCommit(
   emit: (event: TransitionEventEnvelope) => Promise<void>,
   event: TransitionEventEnvelope
 ): Promise<boolean> {
+  // Story 4.3: koperta zapisana w outboxie w transakcji mutatora publikuje się
+  // przez przekaźnik 4.2 — bezpośredni emit dałby drugie dostarczenie.
+  if (OUTBOXED_TRANSITION_EVENTS.has(event)) return false
   return emitBestEffort(emit, event)
+}
+
+/**
+ * Koperty tranzycji zapisane jako wiersz outboxu (Story 4.3). Zbiór słaby —
+ * znacznik żyje tyle, co obiekt koperty zwrócony przez `…Persisted`.
+ */
+const OUTBOXED_TRANSITION_EVENTS = new WeakSet<TransitionEventEnvelope>()
+
+/** Czy koperta tranzycji została zapisana jako wiersz outboxu (Story 4.3). */
+export function isTransitionEventOutboxed(event: TransitionEventEnvelope): boolean {
+  return OUTBOXED_TRANSITION_EVENTS.has(event)
 }
 
 /**

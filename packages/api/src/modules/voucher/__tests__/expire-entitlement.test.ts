@@ -12,7 +12,7 @@
  *   NOTIFY — pre-expiry powiadomienie nie duplikuje (dedup per okno).
  */
 
-import { describe, it, expect, jest } from "@jest/globals"
+import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals"
 import {
   EntitlementInstanceState,
   EntitlementType,
@@ -124,11 +124,11 @@ function makeOp(opts?: {
   fake: ReturnType<typeof makeFakePool>
 } {
   const store = new InMemoryExpireEntitlementStore(opts?.rows ?? [makeEntitlement()])
-  const events: TransitionEventEnvelope[] = []
+  const events = store.outbox
   const fake = makeFakePool()
   const op = new ExpireEntitlementOperation({
     store,
-    events: { emit: async (e) => void events.push(e) },
+    events: { emit: async () => { throw new Error("producer published outside the outbox relay") } },
     ...(opts?.wireWriter
       ? { ledgerWriter: new VoucherLedgerWriter(fake.pool) }
       : {}),
@@ -438,6 +438,7 @@ describe("Story 4.2 AI-Review-5 — cross-walidacja net+vat vs issued_gross", ()
             getEntitlementForUpdate: tx.getEntitlementForUpdate.bind(tx),
             updateEntitlementState: tx.updateEntitlementState.bind(tx),
             appendAudit: tx.appendAudit.bind(tx),
+            appendOutbox: tx.appendOutbox.bind(tx),
             // v1.15.0 Story 5.9: `Tx` niesie też producenta stanu kodu —
             // przekazujemy oryginał, bo nadpisujemy WYŁĄCZNIE `findIssuedGross`.
             invalidateVoucherCode: tx.invalidateVoucherCode.bind(tx),
@@ -448,10 +449,10 @@ describe("Story 4.2 AI-Review-5 — cross-walidacja net+vat vs issued_gross", ()
       }
     }
     const store = new PatchedStore(rows ?? [makeEntitlement()])
-    const events: TransitionEventEnvelope[] = []
+    const events = store.outbox
     const op = new ExpireEntitlementOperation({
       store,
-      events: { emit: async (e) => void events.push(e) },
+      events: { emit: async () => { throw new Error("producer published outside the outbox relay") } },
       clock: () => FIXED_NOW,
     })
     return { op, store: store as unknown as InMemoryExpireEntitlementStore }
@@ -573,5 +574,26 @@ describe("Story 4.2 AI-Review-2 — notifier send-then-record + fail-loud", () =
     })
     expect(later.sent).toBe(true)
     expect(sent).toHaveLength(2)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent EXPIRED", () => {
+  it("koperta EXPIRED niesie scope.instance_id === GP_INSTANCE_ID", async () => {
+    const { op, events } = makeOp()
+    await op.expire(baseInput())
+    expect(events.length).toBeGreaterThanOrEqual(1)
+    expect(events.map((e) => e.payload.to_state)).toContain("EXPIRED")
+    for (const e of events) expect(e.scope.instance_id).toBe("gp-test-4-3")
   })
 })

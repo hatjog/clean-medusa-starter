@@ -1,0 +1,9 @@
+{
+  "file": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+  "forbidden_publication_matches": {
+    "event_bus_emit": 0,
+    "postcommit_transition_helper": 0
+  },
+  "context_before_mutation": true,
+  "outbox_before_transaction_handler_returns": true
+}

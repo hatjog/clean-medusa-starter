@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { updateRegionsWorkflow } from "@medusajs/core-flows"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -399,7 +400,7 @@ export async function syncRegionPaymentProviders(
   return { providers, added: true }
 }
 
-export default async function gpConfigSyncPayments({ container, args }: ExecArgs) {
+async function gpConfigSyncPayments({ container, args }: ExecArgs) {
   const parsedArgs = parseArgs(args)
   const marketConfig = await loadMarketRuntimeConfig(parsedArgs)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
@@ -482,3 +483,5 @@ export default async function gpConfigSyncPayments({ container, args }: ExecArgs
     )
   )
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-payments", gpConfigSyncPayments, "config")

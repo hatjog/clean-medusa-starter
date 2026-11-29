@@ -18,6 +18,9 @@
  * server is created, never in a race with it.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import yaml from "js-yaml";
 
 export const GP_TEST_INSTANCE_ID = "gp-test";
 /**
@@ -53,7 +56,8 @@ export type BootIdentityVerdict =
 export type BootRefusalCode =
   | "BOOT_INSTANCE_IDENTITY_MISMATCH"
   | "BOOT_STACK_MARKER_MISSING"
-  | "BOOT_STACK_MARKER_UNREADABLE";
+  | "BOOT_STACK_MARKER_UNREADABLE"
+  | "BOOT_INSTANCE_CONFIG_UNREADABLE";
 
 /** Pure decision over the process identity and the markers read. */
 export function evaluateBootInstanceIdentity(
@@ -131,11 +135,55 @@ export function readBootMarkersSync(env: NodeJS.ProcessEnv): BootMarkerRead[] {
   }
 }
 
-/** Boot entry: reads markers and decides. Injected reader for tests. */
+/**
+ * The runtime projection uses the same root contract as the market roster:
+ * GP_CONFIG_ROOT, otherwise ../config relative to the process working directory.
+ * Reading synchronously is intentional: instrumentation.register() is not awaited.
+ * A missing implicit projection preserves the existing developer-stack contract;
+ * a configured root, unreadable file or malformed identity always refuses boot.
+ */
+export function checkBootConfigIdentity(env: NodeJS.ProcessEnv): BootIdentityVerdict {
+  const instance = env.GP_INSTANCE_ID?.trim();
+  if (!instance) return { allowed: true, reason: "no process identity to compare" };
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(instance)) {
+    return { allowed: false, code: "BOOT_INSTANCE_IDENTITY_MISMATCH", detail: "GP_INSTANCE_ID is not a safe instance identifier" };
+  }
+  const configuredRoot = env.GP_CONFIG_ROOT?.trim();
+  const file = path.join(configuredRoot || path.resolve(process.cwd(), "../config"), instance, "instance.yaml");
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch (err) {
+    if (!configuredRoot && (err as NodeJS.ErrnoException).code === "ENOENT") {
+      return { allowed: true, reason: "no implicit runtime configuration" };
+    }
+    return { allowed: false, code: "BOOT_INSTANCE_CONFIG_UNREADABLE", detail: "instance.yaml cannot be read; the backend refuses to start" };
+  }
+  let identity: unknown;
+  try {
+    identity = (yaml.load(raw) as { instance_id?: unknown } | null)?.instance_id;
+  } catch {
+    return { allowed: false, code: "BOOT_INSTANCE_CONFIG_UNREADABLE", detail: "instance.yaml contains invalid YAML; the backend refuses to start" };
+  }
+  if (typeof identity !== "string" || !identity.trim()) {
+    return { allowed: false, code: "BOOT_INSTANCE_CONFIG_UNREADABLE", detail: "instance.yaml has no instance_id; the backend refuses to start" };
+  }
+  if (identity !== instance) {
+    return {
+      allowed: false, code: "BOOT_INSTANCE_IDENTITY_MISMATCH",
+      detail: `instance.yaml.instance_id='${identity}' ≠ GP_INSTANCE_ID='${instance}'; the backend refuses to start`,
+    };
+  }
+  return { allowed: true, reason: "configuration identity consistent" };
+}
+
+/** Boot entry: checks configuration, then reads database markers and decides. */
 export function checkBootInstanceIdentity(
   env: NodeJS.ProcessEnv = process.env,
   read: (env: NodeJS.ProcessEnv) => BootMarkerRead[] = readBootMarkersSync,
 ): BootIdentityVerdict {
+  const configuration = checkBootConfigIdentity(env);
+  if (!configuration.allowed) return configuration;
   return evaluateBootInstanceIdentity(env["GP_INSTANCE_ID"], read(env));
 }
 

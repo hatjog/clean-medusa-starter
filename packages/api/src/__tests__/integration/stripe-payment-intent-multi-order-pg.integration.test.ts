@@ -145,7 +145,7 @@ async function postThroughRealPath(client: PoolClient, event: unknown) {
                 scope: { market_id: string }
                 payload: Parameters<typeof liveIssueEntitlementsWithinTx>[1]["payload"]
               }
-              await liveIssueEntitlementsWithinTx(
+              await marketContextStorage.run(envelope.scope, () => liveIssueEntitlementsWithinTx(
                 client,
                 {
                   event_type: delivery.name,
@@ -153,7 +153,7 @@ async function postThroughRealPath(client: PoolClient, event: unknown) {
                   payload: envelope.payload,
                 },
                 new Date("2026-07-28T12:00:00.000Z")
-              )
+              ))
             },
           }
         }

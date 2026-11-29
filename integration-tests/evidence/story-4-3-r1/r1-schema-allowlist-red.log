@@ -1,0 +1,37 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ TestMigrationSchemaDriftValidator.test_c2_story43_instance_record_table_is_allowed_without_covering_other_names _
+
+self = <tests.test_validate_migration_schema_drift.TestMigrationSchemaDriftValidator testMethod=test_c2_story43_instance_record_table_is_allowed_without_covering_other_names>
+
+    def test_c2_story43_instance_record_table_is_allowed_without_covering_other_names(self) -> None:
+        """4.3 migration 1779024000000 adds exactly this instance-scoped carrier."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmpdir = _build_sandbox(Path(tmp), {
+                "src/modules/voucher/state-event-producer.ts": (
+                    "await client.query(`INSERT INTO instance_state_event_record (id) VALUES ($1)`)\n"
+                    "await client.query(`SELECT id FROM instance_state_event_record_typo`)\n"
+                ),
+            })
+            result = _run(tmpdir, "--json", "--warn")
+            self.assertEqual(result.returncode, 0)
+            payload = json.loads(result.stdout)
+            unknown = [f["match"] for f in payload["findings"] if f["rule"] == "unknown_table_in_sql"]
+>           self.assertEqual(unknown, ["instance_state_event_record_typo"])
+E           AssertionError: Lists differ: ['instance_state_event_record', 'instance_state_event_record_typo'] != ['instance_state_event_record_typo']
+E
+E           First differing element 0:
+E           'instance_state_event_record'
+E           'instance_state_event_record_typo'
+E
+E           First list contains 1 additional elements.
+E           First extra element 1:
+E           'instance_state_event_record_typo'
+E
+E           - ['instance_state_event_record', 'instance_state_event_record_typo']
+E           + ['instance_state_event_record_typo']
+
+_grow/tests/test_validate_migration_schema_drift.py:235: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tests/test_validate_migration_schema_drift.py::TestMigrationSchemaDriftValidator::test_c2_story43_instance_record_table_is_allowed_without_covering_other_names
+1 failed, 23 deselected in 0.25s
