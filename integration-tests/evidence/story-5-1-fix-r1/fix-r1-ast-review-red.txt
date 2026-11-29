@@ -1,0 +1,40 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_fix_r1_resolves_return_implementation[function read(row: any): unknown; function read(row: any){return row.amount_minor}; Number(read(row))] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-869/test_fix_r1_resolves_return_im0')
+body = 'function read(row: any): unknown; function read(row: any){return row.amount_minor}; Number(read(row))'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row: any): unknown; function read(row: any){return row.amount_minor}; Number(read(row))',
+        'const read: (row: any) => unknown = row => row.amount_minor; Number(read(row))',
+    ])
+    def test_fix_r1_resolves_return_implementation(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:424: AssertionError
+_ test_fix_r1_resolves_return_implementation[const read: (row: any) => unknown = row => row.amount_minor; Number(read(row))] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-869/test_fix_r1_resolves_return_im1')
+body = 'const read: (row: any) => unknown = row => row.amount_minor; Number(read(row))'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row: any): unknown; function read(row: any){return row.amount_minor}; Number(read(row))',
+        'const read: (row: any) => unknown = row => row.amount_minor; Number(read(row))',
+    ])
+    def test_fix_r1_resolves_return_implementation(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:424: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_resolves_return_implementation[function read(row: any): unknown; function read(row: any){return row.amount_minor}; Number(read(row))]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_resolves_return_implementation[const read: (row: any) => unknown = row => row.amount_minor; Number(read(row))]
+2 failed, 77 deselected in 1.96s

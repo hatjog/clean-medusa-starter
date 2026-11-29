@@ -1,0 +1,46 @@
+{
+  "schema": "gp.story-unit-regression/1",
+  "command": "pnpm run test:unit (pełny pakiet, bez wzorca)",
+  "before_names": [
+    "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+    "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "test database startup guard refuses an explicit development URL before Jest executes a fixture despite .env.test",
+    "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+  ],
+  "after_names": [
+    "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+    "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+  ],
+  "new_red": [],
+  "removed_red": [
+    "test database startup guard refuses an explicit development URL before Jest executes a fixture despite .env.test"
+  ],
+  "counts_before": {
+    "numFailedTests": 7,
+    "numPassedTests": 5157,
+    "numPendingTests": 39,
+    "numTotalTests": 5203,
+    "numTotalTestSuites": 381
+  },
+  "counts_after": {
+    "numFailedTests": 6,
+    "numPassedTests": 5162,
+    "numPendingTests": 39,
+    "numTotalTests": 5207,
+    "numTotalTestSuites": 382
+  },
+  "raw_reports_sha256": {
+    "before.json": "535f6842eaa236be93efa8d5d8ec5e7ab312ec80f0bbc4781bd8fc8cd7d2696b",
+    "after.json": "bfaff97b7459bc38565b0b697568d1c1cd48a5c82a226b8a3d41e72324452443"
+  },
+  "backend_base": "cf8185cfada8f980e1bfb9c583ca0a28298bf999",
+  "backend_workflow_sha256": "f71f0ae90adc65b053217dfb6c4f5ce3df75daff968be8d774a60a0446663e7f",
+  "note": "W czasie pełnego pomiaru after produktowy workflow był zamrożony. Cztery nowe testy wzmocniono o replay i ponowiono osobno; liczba i nazwy przypadków bez zmian. Przypadek startup guard miał timeout w baseline, po zmianie przeszedł."
+}

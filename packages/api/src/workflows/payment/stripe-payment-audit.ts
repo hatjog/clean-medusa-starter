@@ -298,6 +298,11 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    // R-7 / K-M1: builder koperty nie może odmówić dopiero po COMMIT.
+    // Walidacja obowiązkowego źródła kwoty PRZED acquire, dedupe i mutacją;
+    // pozostaje wspólna także dla przeniesienia producentów do outboxu (4.3).
+    if (eventType === "payment.captured") fromPgNumeric(payload.amount_minor)
+    if (eventType === "payment.refunded") fromPgNumeric(payload.refund_amount)
     if (payload.amount_minor != null) fromPgNumeric(payload.amount_minor)
     if (payload.refund_amount != null) fromPgNumeric(payload.refund_amount)
     const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
@@ -1053,7 +1058,7 @@ export function buildPaymentRefundedContractEvent(
       vendor_id: null,
       location_id: null,
     },
-    idempotency_key: `${marketId}:${providerPaymentId}:payment_refunded:${
+    idempotency_key: `${marketId}:${providerPaymentId}:${payload.order_id ?? paymentId}:payment_refunded:${
       payload.refund_id ?? result.event_id
     }`,
     correlation_id: payload.order_id ?? paymentId,

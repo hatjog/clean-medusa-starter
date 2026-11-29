@@ -1,0 +1,18 @@
+{
+  "GP/backend": {
+    "branch": "story/v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float",
+    "head": "cf8185cfada8f980e1bfb9c583ca0a28298bf999"
+  },
+  "GP/storefront": {
+    "branch": "DETACHED",
+    "head": "0c769baebf32ed740f21bb383f26167bc87540a6"
+  },
+  "GP/vendor-panel": {
+    "branch": "DETACHED",
+    "head": "7335d8384c8a041211ea92f8e89ad0be86067395"
+  },
+  "GP/admin-panel": {
+    "branch": "DETACHED",
+    "head": "3223b68a005cfbae4eaddef1d1a66835ec194498"
+  }
+}
