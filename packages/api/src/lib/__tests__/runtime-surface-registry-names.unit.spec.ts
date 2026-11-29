@@ -13,9 +13,12 @@ import { collectRuntimeSurfaceRegistry, jobSubscriberNameMap, subscriberIdOf } f
 
 const SRC = join(__dirname, "..", "..");
 const REPO = join(SRC, "..", "..", "..", "..", "..");
+// Integracja 4.2 × 3.1/3.5 (2026-11-29): inwentarzem KU-53.8 jest ZŁOŻONA populacja
+// (startowy + fragmenty, np. `money-path-outbox` z nowym jobem przekaźnika 4.2), nie sam
+// fragment startowy. Każdy plik bez wpisu w populacji nadal daje czerwień.
 const STARTOWY = join(
   REPO,
-  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/startowy.json"
+  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json"
 );
 
 function startowyNames(prefix: string): string[] {

@@ -118,6 +118,18 @@ export const NOTIFICATION_TEMPLATE_REGISTRY: readonly GeneratedNotificationTempl
     },
     status: "dynamic_class",
   },
+  {
+    template_key: "return_row_charged_without_order",
+    channel: "email",
+    recipient: "buyer",
+    brevo: {
+      pl: "not_configured",
+      ua: "not_configured",
+      de: "not_configured",
+      en: "not_configured",
+    },
+    status: "canonical",
+  },
 ];
 
 /**
@@ -133,4 +145,5 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
   VENDOR_DECISION_CONFIRMATION: "vendor-decision-confirmation",
   CUSTOMER_RECOVER_MAGIC_LINK: "customer-recover-magic-link",
   DISPATCH_VENDOR_EMAIL_DYNAMIC: "dispatch_vendor_email_dynamic",
+  RETURN_ROW_CHARGED_WITHOUT_ORDER: "return_row_charged_without_order",
 } as const;

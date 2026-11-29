@@ -28,6 +28,8 @@ module.exports = {
   // @noble/ed25519 v2 jest ESM-only i nie przechodzi przez require() w Jest CJS.
   // Mapujemy go na reczny mock CJS oparty o Node crypto tylko w test env.
   moduleNameMapper: {
+    // Worktree testuje własną projekcję rejestru, nie symlink node_modules głównego checkoutu.
+    "^@gp/messaging$": "<rootDir>/packages/messaging/src/index.ts",
     "^@noble/ed25519$": "<rootDir>/__mocks__/@noble/ed25519.js",
     // Node16/NodeNext ESM source uses explicit `.js` extensions on relative imports
     // (e.g. `import x from "../foo.js"`), but the files are authored as `.ts` and Just
@@ -234,6 +236,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-11-3-recovery-actions-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "transactional-outbox-pg") {
+  // v1.17.0 Story 4.2 — transakcyjny outbox toru pieniądza (AD-80, ADR-269 T3-A) na realnym
+  // PostgreSQL pod medusa_store; wyłącznie własna suita (DATABASE_URL = izolowana DB *_test).
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-4-6-dlq-pg") {
   // v1.16.0 Story 4.6 — nośnik DLQ (mor_policy_dlq_entry) pod RLS na realnym
   // PostgreSQL; wyłącznie własna suita (DATABASE_URL = izolowana DB *_test).
@@ -318,6 +326,8 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/rls-observation-mode-guard-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-6-1-return-recovery-pg") {
+  module.exports.testMatch = ["**/packages/api/src/__tests__/integration/story-6-1-return-recovery-pg.integration.test.[jt]s"];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",

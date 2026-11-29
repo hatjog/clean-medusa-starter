@@ -36,7 +36,8 @@ const YAML_PATH = path.join(REPO_ROOT, REGISTRY_YAML_SUBPATH);
 describe("projekcja rejestru YAML → TS", () => {
   it("plik .generated.ts jest identyczny z regeneracją z YAML-a (zero driftu)", () => {
     const onDisk = readFileSync(path.join(PACKAGE_ROOT, GENERATED_FILE_SUBPATH), "utf8");
-    expect(renderGeneratedRegistry(YAML_PATH)).toBe(onDisk);
+    // Checkout zachowuje CRLF; codegen składa LF. Porównujemy pełną treść po normalizacji EOL.
+    expect(renderGeneratedRegistry(YAML_PATH).replace(/\r\n/g, "\n")).toBe(onDisk.replace(/\r\n/g, "\n"));
   });
 
   it("każdy wpis YAML ma stałą w NOTIFICATION_TEMPLATE_KEYS i odwrotnie", () => {
