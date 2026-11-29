@@ -32,7 +32,12 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { marketContextStorage, resolveRuntimeInstanceId } from "../../lib/market-context"
-import { readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
+import { collectRuntimeSurfaceRegistry, RUNTIME_REGISTRY_SCHEMA, RuntimeRegistryProducerError, type RouterLike, type EventBusLike } from "../../lib/runtime-surface-registry"
+import { asValue } from "awilix"
+import { Modules, MedusaError } from "@medusajs/framework/utils"
+import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
 
 type Middleware = (
@@ -43,6 +48,7 @@ type Middleware = (
 
 export type AdminCoreRouteMiddleware = {
   matcher: string
+  method?: ["POST"]
   middlewares: Middleware[]
 }
 
@@ -158,8 +164,59 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
   }
 }
 
+/** Optional evidence from the enforcing HTTP process; never enables observation. */
+export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
+  const out = process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_OUT
+  if (!out) return
+  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  if (!isRlsPoolHookInstalled(db)) throw new Error("runtime registry requires the installed RLS hook")
+  let doc: unknown
+  try {
+    doc = collectRuntimeSurfaceRegistry({
+      router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router,
+      eventBus: req.scope.resolve(Modules.EVENT_BUS) as EventBusLike,
+    })
+  } catch (error) {
+    if (!(error instanceof RuntimeRegistryProducerError)) throw error
+    doc = { schema: RUNTIME_REGISTRY_SCHEMA, producer_error: { reason: error.reason, files: error.files } }
+  }
+  mkdirSync(dirname(out), { recursive: true })
+  writeFileSync(out, JSON.stringify({ ...(doc as object), pid: process.pid, hook_installed: true }, null, 2) + "\n", "utf8")
+}
+
+/**
+ * Request-local identity reader for the native core emailpass handler. Native
+ * provider, password verification and JWT generation stay in Medusa. Only
+ * getAuthIdentityProviderService().retrieve uses fixed SQL instead of ORM.
+ * No ALS grant spans next(), no shared auth service is modified.
+ */
+export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  captureAdminCoreRuntimeRegistry(req)
+  const service = req.scope.resolve(Modules.AUTH) as unknown as {
+    authenticate: (provider: string, data: unknown) => Promise<unknown>
+    getAuthIdentityProviderService: (provider: string) => Record<string, unknown>
+  }
+  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as RawWithBindings
+  const scopedService = Object.create(service)
+  scopedService.getAuthIdentityProviderService = (provider: string) => {
+    const original = service.getAuthIdentityProviderService(provider)
+    if (provider !== "emailpass") return original
+    return { ...original, retrieve: async ({ entity_id }: { entity_id: string }) => {
+      const identity = await readAuthIdentityWithoutMarketContext(db, entity_id, provider)
+      if (!identity) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invalid email or password")
+      return identity
+    } }
+  }
+  req.scope.register({ [Modules.AUTH]: asValue(scopedService) })
+  return next()
+}
+
 export function buildAdminCoreRouteMiddlewares(deps: AdminCoreDeps = {}): AdminCoreRouteMiddleware[] {
-  return [{ matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] }]
+  return [
+    { matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] },
+    { matcher: "/auth/user/emailpass", method: ["POST"], middlewares: [authIdentityLookupMiddleware] },
+    { matcher: "/auth/seller/emailpass", method: ["POST"], middlewares: [authIdentityLookupMiddleware] },
+  ]
 }
 
 /** Class module `admin-core` (Story 3.1 layout: composed by `composeClassRoutes`). */

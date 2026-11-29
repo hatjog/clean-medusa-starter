@@ -61,7 +61,7 @@ const INTEGRATION_RUNNER = "medusaIntegrationTestRunner"
  */
 export function detectProcessMode(
   argv: readonly string[],
-  opts: { integrationTestRunner?: boolean } = {}
+  opts: { integrationTestRunner?: boolean; env?: Record<string, string | undefined> } = {}
 ): string | null {
   if (opts.integrationTestRunner) return INTEGRATION_RUNNER
   for (let i = 0; i < argv.length - 1; i++) {
@@ -76,13 +76,19 @@ export function detectProcessMode(
 /** Resolves the mode against the closed table; outside the table = refusal (KU-79.6). */
 export function resolveProcessMode(
   argv: readonly string[],
-  opts: { integrationTestRunner?: boolean } = {}
+  opts: { integrationTestRunner?: boolean; env?: Record<string, string | undefined> } = {}
 ): { mode: ProcessMode; installsHook: boolean } {
   const detected = detectProcessMode(argv, opts)
   if (!detected || !ALL_MODES.includes(detected)) {
     throw new ProcessModeRefusedError(detected, argv)
   }
-  const mode = detected as ProcessMode
+  const worker = opts.env?.MEDUSA_WORKER_MODE
+  if (worker && !["shared", "server", "worker"].includes(worker)) {
+    throw new ProcessModeRefusedError(`MEDUSA_WORKER_MODE=${worker}`, argv)
+  }
+  // Validate the CLI first; worker env never turns a maintenance/unknown CLI into start.
+  const mode = (["start", "develop"].includes(detected) && worker === "worker"
+    ? "worker" : detected) as ProcessMode
   return { mode, installsHook: (INSTALLING_MODES as readonly string[]).includes(mode) }
 }
 
