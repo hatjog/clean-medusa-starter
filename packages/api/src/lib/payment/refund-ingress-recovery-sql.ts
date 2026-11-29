@@ -6,6 +6,8 @@ export const REFUND_INGRESS_RECOVERY_REASONS = [
   "partial_refund_unsupported", "refund_amount_invalid", "refund_amount_or_currency_invalid",
   "refund_currency_missing", "refund_link_unresolved", "refund_market_outside_roster",
   "link_ambiguous", "order_not_found", "market_unresolved", "market_ambiguous",
+  "refund_payment_intent_id_missing", "refund_redemptions_reversed_nonterminal",
+  "refund_entitlement_transition_invalid",
 ] as const
 
 export const REFUND_INGRESS_RECOVERY_SQL = `

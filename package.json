@@ -108,6 +108,7 @@
     "@sentry/node": "^9.0.0",
     "@touch4it/ical-timezones": "^1.9.0",
     "awilix": "^8.0.1",
+    "bignumber.js": "9.3.1",
     "http-proxy-middleware": "^3.0.5",
     "ical-generator": "10.2.0",
     "js-yaml": "^4.1.1",

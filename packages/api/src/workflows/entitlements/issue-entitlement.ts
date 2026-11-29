@@ -1,3 +1,4 @@
+import { RefundWorkflowRefusal } from "../../lib/payment/refund-workflow-refusal"
 import { runInWorkflowMarketContext, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { createHash, randomUUID } from "node:crypto"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -1182,7 +1183,9 @@ export async function revokeEntitlementsOnRefund(
     // REFUND_REQUESTED → REFUNDED) i kod przechodzi na `refunded`.
     if (outstandingRedemptions.length > 0 || anyRefundReversed) {
       if (outstandingRedemptions.length === 0) {
-        throw new Error(
+        throw new RefundWorkflowRefusal(
+          "refund_redemptions_reversed_nonterminal",
+          { entitlement_id: row.id, order_id: orderId, state: currentState },
           `revokeEntitlementsOnRefund: entitlement ${row.id} has only reversed ` +
             `redemptions but remains in non-terminal state ${currentState}`
         )
@@ -1316,7 +1319,9 @@ export async function revokeEntitlementsOnRefund(
     } catch (err) {
       // Re-throw with order context so the workflow can roll back the audit row.
       if (err instanceof EntitlementTransitionError) {
-        throw new Error(
+        throw new RefundWorkflowRefusal(
+          "refund_entitlement_transition_invalid",
+          { entitlement_id: row.id, order_id: orderId, state: currentState },
           `revokeEntitlementsOnRefund: cannot transition entitlement ` +
             `${row.id} (state=${currentState}) to REFUNDED for order ${orderId}: ${err.message}`
         )

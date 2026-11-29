@@ -1,0 +1,260 @@
+{
+  "audit_outcome": "GREEN_UPGRADE_IN_SCOPE",
+  "blocked_epics": [],
+  "blocked_epics_if_stale": [
+    "epic-1",
+    "epic-2",
+    "epic-5"
+  ],
+  "checked_workspaces": [
+    {
+      "name": "@gp/api",
+      "packageManager": "pnpm@10.33.0",
+      "package_json": "GP/backend/package.json",
+      "workspace": "GP/backend"
+    },
+    {
+      "name": "admin-panel",
+      "packageManager": "pnpm@10.33.0",
+      "package_json": "GP/admin-panel/package.json",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "name": "vendor-panel",
+      "packageManager": "pnpm@10.33.0",
+      "package_json": "GP/vendor-panel/package.json",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "name": "b2c-storefront",
+      "packageManager": "pnpm@10.33.0",
+      "package_json": "GP/storefront/package.json",
+      "workspace": "GP/storefront"
+    },
+    {
+      "name": "web",
+      "packageManager": null,
+      "package_json": "apps/web/package.json",
+      "workspace": "apps/web"
+    }
+  ],
+  "commands": [
+    {
+      "command": "python3 _grow/tools/validate_medusa_mercur_dependency_audit.py --root . --release v1.17.0 --target-medusa-version 2.14.2 --target-mercur-version 2.1.1",
+      "exit_code": 0,
+      "result": "PASS",
+      "root": "."
+    }
+  ],
+  "dependency_inventory": [
+    {
+      "package": "@medusajs/admin-sdk",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/cli",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/framework",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/icons",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/medusa",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/payment-stripe",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/test-utils",
+      "version": "2.14.2",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/ui",
+      "version": "4.0.25",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@mercurjs/cli",
+      "version": "2.1.1",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@mercurjs/core",
+      "version": "2.1.1",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@mercurjs/types",
+      "version": "2.1.1",
+      "workspace": "GP/backend"
+    },
+    {
+      "package": "@medusajs/admin-shared",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/admin-vite-plugin",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/icons",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/js-sdk",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/types",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/ui",
+      "version": "^4.0.33",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/ui-preset",
+      "version": "2.14.2",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@mercurjs/admin",
+      "version": "2.1.1",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@mercurjs/dashboard-sdk",
+      "version": "2.1.1",
+      "workspace": "GP/admin-panel"
+    },
+    {
+      "package": "@medusajs/admin-shared",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/admin-vite-plugin",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/icons",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/js-sdk",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/types",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/ui",
+      "version": "4.1.1",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/ui-preset",
+      "version": "2.14.2",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@mercurjs/vendor",
+      "version": "2.1.1",
+      "workspace": "GP/vendor-panel"
+    },
+    {
+      "package": "@medusajs/js-sdk",
+      "version": "2.14.2",
+      "workspace": "GP/storefront"
+    },
+    {
+      "package": "@medusajs/types",
+      "version": "2.14.2",
+      "workspace": "GP/storefront"
+    },
+    {
+      "package": "@medusajs/ui",
+      "version": "^4.1.13",
+      "workspace": "GP/storefront"
+    },
+    {
+      "package": "@mercurjs/client",
+      "version": "2.1.1",
+      "workspace": "GP/storefront"
+    }
+  ],
+  "findings": [],
+  "freshness": {
+    "generated_at": "2026-11-29T17:57:44.095167+00:00",
+    "max_age_hours": 24,
+    "stale_result": "FAIL",
+    "valid_until": "2026-11-30T17:57:44.095167+00:00"
+  },
+  "gate": "medusa-mercur-dependency-audit",
+  "local_patches": [
+    {
+      "documented": true,
+      "has_expiry_condition": true,
+      "has_last_verified": true,
+      "path": "GP/backend/patches/@medusajs__core-flows@2.14.2.patch",
+      "upstream_issue_todo": false
+    },
+    {
+      "documented": true,
+      "has_expiry_condition": true,
+      "has_last_verified": true,
+      "path": "GP/backend/patches/@medusajs__framework@2.14.2.patch",
+      "upstream_issue_todo": false
+    },
+    {
+      "documented": true,
+      "has_expiry_condition": true,
+      "has_last_verified": true,
+      "path": "GP/backend/patches/@mercurjs__core@2.1.1.patch",
+      "upstream_issue_todo": false
+    }
+  ],
+  "next_actions": [
+    "Medusa/Mercur dependency audit is GREEN; convergence stories may consume this evidence until valid_until."
+  ],
+  "owner": "architecture",
+  "peer_cascade": {
+    "red_threshold": 2,
+    "robert_extends_audit": false,
+    "workspace_count": 0,
+    "workspaces": []
+  },
+  "release": "v1.17.0",
+  "result": "PASS",
+  "scope": "global",
+  "target_versions": {
+    "medusa": "2.14.2",
+    "mercur": "2.1.1"
+  },
+  "timestamp": "2026-11-29T17:57:44.095167+00:00"
+}

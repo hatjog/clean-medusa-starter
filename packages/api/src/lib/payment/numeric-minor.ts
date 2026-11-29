@@ -14,6 +14,8 @@
  * `specs/domains/commerce/README.md`. Żadnego mnożnika tu nie ma.
  */
 
+import BigNumberJS from "bignumber.js"
+
 const NUMERIC_STRING = /^-?\d+(\.\d+)?$/
 
 /**
@@ -205,6 +207,16 @@ export function tryFromPgNumeric(value: unknown): MinorUnits | null {
 
 export function fromMedusaBigNumber(value: unknown): MinorUnits {
   if (value === null || typeof value !== "object") return fromPgNumeric(value)
+  if (BigNumberJS.isBigNumber(value)) {
+    if (!value.isFinite()) throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", "non-finite BigNumberJS")
+    if (!value.isInteger()) throw new MinorUnitsRefusalError("MINOR_UNITS_FRACTIONAL", "fractional BigNumberJS")
+    if (value.abs().gt(String(Number.MAX_SAFE_INTEGER))) {
+      throw new MinorUnitsRefusalError("MINOR_UNITS_UNSAFE_INTEGER", "unsafe BigNumberJS")
+    }
+    // toFixed() bez argumentów zachowuje dokładne cyfry; bez toNumber/valueOf
+    // i bez zależności od konfiguracji EXPONENTIAL_AT / DECIMAL_PLACES.
+    return fromPgNumeric(value.toFixed())
+  }
   const object = value as { readonly raw?: { readonly value?: unknown }; readonly value?: unknown }
   return fromPgNumeric(object.raw?.value ?? object.value)
 }

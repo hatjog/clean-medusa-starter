@@ -1,0 +1,101 @@
+{
+  "schema": "gp.story-fix.validation/1",
+  "checks": [
+    {
+      "name": "architecture",
+      "command": "python3 _grow/tools/validate_architecture_ad_carriers.py --root .",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "  [NOT_RUN (bez --closeout)] r1_closeout",
+      "stdout_sha256": "2dbf69a2192407ab5ba5a238b25e3cac12251f830b1ea3b61a4ddfeefa5eceed"
+    },
+    {
+      "name": "deferred",
+      "command": "python3 _grow/tools/validate_deferred_work_registry.py --root .",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "[validate_deferred_work_registry]: OK",
+      "stdout_sha256": "831fc62fe90cb5b2f99b0e4d64290e2bfcddc005e3531ec8d346d0fe1abcb890"
+    },
+    {
+      "name": "migration",
+      "command": "python3 _grow/tools/validate_migration_registry.py --root .",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "migration-registry: OK (2 skip)",
+      "stdout_sha256": "f45dc6b6e284a246ea75f68923a1bfdde1494aed11e30ca3ffdfe0515ee16c78"
+    },
+    {
+      "name": "minor-units-boundary-ast",
+      "command": "python3 _grow/tools/validate_money_path_symbol_inventory.py --root . --check minor-units-boundary-ast",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "{\"check\": \"minor-units-boundary-ast\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}",
+      "stdout_sha256": "8c7e845f923d1fe52fb99a17119d7189496faf3d7cbe5744eadd0dc67d0c745f"
+    },
+    {
+      "name": "set-type-parser-ban",
+      "command": "python3 _grow/tools/validate_money_path_symbol_inventory.py --root . --check set-type-parser-ban",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "{\"check\": \"set-type-parser-ban\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}",
+      "stdout_sha256": "36193bf59bb22fd6ed1bd0e53bd8618fd7e3bf377b8f3dab8dcffb6cc89fdc65"
+    },
+    {
+      "name": "envelope-amount-sum-ban",
+      "command": "python3 _grow/tools/validate_money_path_symbol_inventory.py --root . --check envelope-amount-sum-ban",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "{\"check\": \"envelope-amount-sum-ban\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}",
+      "stdout_sha256": "3dfeea043796e101e57d0cba73461249703b8deaa134f9bfc73650bc3862b17a"
+    },
+    {
+      "name": "operator",
+      "command": "python3 _grow/tools/validate_platform_boot_guards.py --root . --only operator-context-carrier",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "[PASS] platform-boot-guards/operator-context-carrier",
+      "stdout_sha256": "47042dd252c00682e1706e69318bb6ff18792df8f5dcd02eac861197f2fcdbae"
+    },
+    {
+      "name": "adoption",
+      "command": "python3 _grow/tools/validate_system_market_context_adoption.py --root .",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "system-market-context-adoption: OK",
+      "stdout_sha256": "6f0fef630c9ad99be1bf75daabf57d92533f4119bd17bb640d1543e4877f0fe8"
+    },
+    {
+      "name": "dependency",
+      "command": "python3 _grow/tools/validate_medusa_mercur_dependency_audit.py --root . --release v1.17.0 --evidence-output _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r3-dependency-audit.json",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "medusa-mercur-dependency-audit: PASS (GREEN_UPGRADE_IN_SCOPE)",
+      "stdout_sha256": "9bdc348817a99fea02220ba51c0a5819fa085682f41470a91affd66b49820ff4"
+    },
+    {
+      "name": "python",
+      "command": "python3 -m pytest -q _grow/tools/test_validate_money_path_symbol_inventory.py",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "134 passed in 22.46s",
+      "stdout_sha256": "fcf24f4e235bbada3b1d48079f127b4917a5b0e238449d95614aed6cca2d2b71"
+    },
+    {
+      "name": "tsc",
+      "command": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "summary": "tsc: no diagnostics",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "pg-profile",
+      "command": "python3 _grow/tools/validate_money_path_pg_profile.py --root . --check money-single-integer-type",
+      "exit_code": 2,
+      "verdict": "NEEDS-LIVE-RUN",
+      "summary": "NEEDS-LIVE-RUN: live_evidence_not_measured; fix-r3-live-runbook.md",
+      "stdout_sha256": "870b8484601acfd5616ee04f5c2045a2455150b83c452e189d05bde5ebbf1e3e"
+    }
+  ]
+}
