@@ -1,3 +1,4 @@
+import { withSeedMarkets } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
@@ -234,7 +235,7 @@ function hasCountry(region: RegionLike, countryCode: string): boolean {
   })
 }
 
-export default async function seed({ container, args }: ExecArgs) {
+async function seed({ container, args }: ExecArgs) {
   const marketIds = parseMarketIds(args)
   const salesChannelService = resolveSalesChannelService(container)
   const regionService = resolveRegionService(container)
@@ -311,3 +312,5 @@ export default async function seed({ container, args }: ExecArgs) {
     )
   )
 }
+
+export default withSeedMarkets("seed", seed)

@@ -1,3 +1,5 @@
+import { requireMarketContext } from "../lib/system-market-context"
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * seed-smoke.ts — story v160-1-8 AC4 lite curl smoke seeder.
  *
@@ -44,7 +46,8 @@ async function tryCall(fn: AnyFn, argSets: any[][]): Promise<any> {
   throw lastErr
 }
 
-export default async function seedSmoke({ container }: ExecArgs) {
+async function seedSmoke({ container }: ExecArgs) {
+  const marketId = requireMarketContext("seed-smoke").market_id
   const productModule = container.resolve(Modules.PRODUCT)
   const salesChannelModule = container.resolve(Modules.SALES_CHANNEL)
 
@@ -61,7 +64,7 @@ export default async function seedSmoke({ container }: ExecArgs) {
     ? channels[0]
     : (channels as any[])
 
-  const bonbeauty = channelList.find((ch: any) => ch?.name === "bonbeauty")
+  const bonbeauty = channelList.find((ch: any) => ch?.name === marketId)
   if (!bonbeauty) {
     throw new Error(
       "bonbeauty sales channel not found. Run `pnpm seed bonbeauty` first."
@@ -89,7 +92,7 @@ export default async function seedSmoke({ container }: ExecArgs) {
             "Minimal product for story v160-1-8 AC4 lite curl smoke (bypasses orchestrator catalog stage Mercur 1→2 schema gap).",
           metadata: {
             gp: {
-              market_id: "bonbeauty",
+              market_id: marketId,
               seeded_by: "seed-smoke.ts",
               story: "v160-1-8",
             },
@@ -137,3 +140,5 @@ export default async function seedSmoke({ container }: ExecArgs) {
     )
   )
 }
+
+export default withMedusaExecMarketContext("seed-smoke", seedSmoke, "env")

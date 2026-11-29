@@ -1,0 +1,562 @@
+{
+  "schema": "gp.story.fix-round/1",
+  "release": "v1.17.0",
+  "story": "3.4",
+  "round": 7,
+  "date": "2026-11-29",
+  "findings_source": "/home/robsz/prj/GP/_bmad-output/releases/v1.17.0/planning-artifacts/planning/s1r6-fixfindings-2026-11-28.json",
+  "findings_key": "3.4-r7",
+  "super_head": "a9abe2d87ab8f8da2f8f55896fb83ec144d5d109",
+  "backend_base": "bfa87ee0377e8df262e5a1f5b7aa686e2a91501b",
+  "backend_code_commit": "4f7e5588936780045bf4c478b79fb16a12670bd7",
+  "backend_code_commits": {
+    "R-1": "8cfe4aea505108c99181c04683aa79c139cb190f",
+    "R-2": "4f7e5588936780045bf4c478b79fb16a12670bd7"
+  },
+  "sprint_baseline": "825834a5f6b56b49362ad1eb5b0b57d93b9c6776",
+  "dispositions": [
+    {
+      "id": "R-1",
+      "status": "FIXED",
+      "proof": "26/26 PASS; 9 AD-53 refusals at real subscriber entry, 2 configured captured-without-order controls, carrier mutant 9 FAIL; no manual ALS for these cases"
+    },
+    {
+      "id": "R-2",
+      "status": "FIXED",
+      "proof": "Full unit suite in both environments; 11 newly exposed unset failures fixed by self-contained configured script fixtures plus two new fail-closed controls (21/21 PASS), then both full suites repeated; new_red_names=[]"
+    },
+    {
+      "id": "R-3",
+      "status": "FIXED",
+      "proof": "adoption and population assembly/verification PASS; exactly one 8.3 entry, ADR-253 in owning fragment"
+    }
+  ],
+  "decision": {
+    "authority": "PO 2026-11-29, decisions-2026-11-22.md pkt 40 (main checkout)",
+    "change": "AD-53 fail-closed overrides 11.2 AC1: without GP_INSTANCE_ID subscriber denies all payment events including captured without order_id with GP_SYSTEM_MARKET_CONTEXT_DENIED before workflow/acquire/emission. Audit-only success requires configured instance.",
+    "worktree_decision_file": "Ends at item 39; item 40 read in main checkout, no edit to decision file or past-release artifacts."
+  },
+  "test_scope": {
+    "unset_env_probe": {
+      "probe": "@medusajs/utils.loadEnv(test, cwd) in a child started via env -u GP_INSTANCE_ID",
+      "instance_present_after_jest_env_load": false
+    },
+    "real": [
+      "stripePaymentAuditSubscriber",
+      "hydrateStripePaymentAuditPayload",
+      "runInSingleMarketContext/runPerRosterMarket",
+      "RLS pool hook",
+      "StripePaymentAuditWorkflow.process/emit"
+    ],
+    "fakes": [
+      "database I/O with Knex transaction adapter",
+      "event bus",
+      "entitlement issuance",
+      "workflow engine factory (bridges to real processor, creates no ALS)"
+    ],
+    "denial": {
+      "class": "SystemMarketContextError",
+      "error_code": "GP_SYSTEM_MARKET_CONTEXT_DENIED",
+      "reason": "instance_id_invalid",
+      "zero": [
+        "workflow factories",
+        "transaction",
+        "raw",
+        "underlying acquire",
+        "SQL",
+        "emissions",
+        "entitlements"
+      ],
+      "observability": [
+        "error log",
+        "denial counter +1"
+      ]
+    },
+    "configured": "explicit payload and native id; no order, market from payment_metadata, hook role plus both GUCs before hydration/BEGIN, audit INSERT with market, webhook_before_order, COMMIT, exact audit/paid event names, no entitlement",
+    "other_manual_ALS": "Only conflict/producer component controls and missing-market issuance test with configured identity remain; no bypass of the subscriber missing-instance contract."
+  },
+  "regression": {
+    "configured": {
+      "before": {
+        "failed_suite_errors": [],
+        "suites": 386,
+        "tests": 5266,
+        "passed": 5225,
+        "failed": 2,
+        "pending": 39,
+        "failed_suites": 2,
+        "failed_names": [
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+        ],
+        "raw_report_sha256": "062429db2b8d596b7658ebf70c21be32703921b6b9a701b35f423f8f0897e25b",
+        "all_names_sha256": "0544f224c338c8c232bae9d4248a763121a24ab878ec3a5b6f94444795c6ed22"
+      },
+      "after": {
+        "failed_suite_errors": [],
+        "suites": 386,
+        "tests": 5278,
+        "passed": 5237,
+        "failed": 2,
+        "pending": 39,
+        "failed_suites": 2,
+        "failed_names": [
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+        ],
+        "raw_report_sha256": "151d8392e3b7be3d7a1d6d276509e4be65e180f868084d316c71e540d1eefca5",
+        "all_names_sha256": "e182ce568cf0c8d9f73c9967903f9098fe60f9251b16608030e15b1b91cd0fcf"
+      },
+      "new_red_names": [],
+      "removed_red_names": []
+    },
+    "unset": {
+      "sprint_before": {
+        "failed_suite_errors": [],
+        "suites": 378,
+        "tests": 5176,
+        "passed": 5090,
+        "failed": 47,
+        "pending": 39,
+        "failed_suites": 12,
+        "failed_names": [
+          "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — direct claim emituje market_id dla workera Redis",
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — durable claim emituje market_id dla workera Redis",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg N wierszy jednej populacji ⇒ 1 dostarczenie; limit identyfikatorów w alarmie",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg porażka odczytu jednej populacji ⇒ RUN_FAILED przez deliver z oczyszczonym context.error; druga populacja oceniona",
+          "Story 11.3 R-3 — job 4.3 deduplikuje i eskaluje compensation_failure compensation_failure job 4.3: duplikat failure_id ⇒ jeden alarm; >24h po terminie ⇒ CRITICAL",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION entitlement-auto-redeem czyta policy_snapshot przez PG_CONNECTION, bez błędu rozwiązania",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION tick sweepera z 1 kandydatem: tablica stanów idzie surowym połączeniem, kandydat przechodzi przez fabrykę wygaśnięcia",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm fix R3: porażka odczytu rynku ⇒ RUN_FAILED dostarczany kanałem (nie tylko log)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm izolacja per rynek: porażka rynku A = ERROR + evaluated:false, rynek B oceniony",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm pusta populacja = evaluated:true, overdue_count:0 (odróżnialne od porażki)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm wiersz po terminie ⇒ alarm z typem populacji, failure_id, instance_id, ownerem, deadline + dostarczenie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku mutacja konfiguracji (wstrzyknięcie) przesuwa obie strony jednocześnie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku strona eskalacji (job) dostaje tę samą wartość z tej samej stałej",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation NFR-4 negatywny: porażka zapytania = alarm ERROR + log + status failed (nie pusty catch)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation SQL liczy wiek w bazie z jednej migawki; jedyny binding to próg (brak Date)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation Story 4.3 DW-15-333 p.1: porażka rynku A nie wstrzymuje oceny rynku B; wynik per rynek",
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny wcześniej, realizacja vendor później ⇒ own_seller z czasem zdarzenia vendor",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny, potem przegrany wyścig w redeemForSeller ⇒ redeemed_by null",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — drugi redeem (warstwa uprawnienia odmawia pierwsza) ⇒ 409 already_redeemed + kiedy i przez kogo",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa innym powodem NIE dokleja faktu realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa z blokady redeemForSeller (przegrany wyścig) też niesie fakt realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — voucher zrealizowany claimem publicznym (bez realizacji vendor) ⇒ redeemed_by null, nie „Twój salon”",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC2 — reason maszynowy niezależny od Accept-Language, status != 500",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — kontrola: inny stan uprawnienia przy voucherze idle NIE dostaje not_yet_active",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — prezent ISSUED przed aktywacją ⇒ 422 REDEMPTION_REFUSED, reason not_yet_active, bez wewnętrznego id",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji voucher innego sprzedawcy: 404 bez śladu (zakres najemcy)",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji zrealizowany voucher: ślad z momentem, aktorem i market_id",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption cudzy kod: 404 VOUCHER_NOT_FOUND, zero efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption druga korekta tej samej realizacji ODMÓWIONA: 409 already_reversed, stałe zdanie",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption gałąź kwotowa: 422 not_correctable",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption korekta ⇒ nazwany stan REDEMPTION_REVERSED, różny od ACTIVE i REDEEMED_FULL",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption niezrealizowany voucher: 409 not_redeemed, bez id w message, bez efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ponowna realizacja po korekcie DOZWOLONA (D-36)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ślad append-only: wiersz REVERSAL wskazuje pierwotny, pierwotny nienaruszony",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L10 — dwa uprawnienia na jeden kod ⇒ 409 ENTITLEMENT_AMBIGUOUS",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L12 — odmowa nie-stanowa uprawnienia ⇒ 422 REDEMPTION_REFUSED, bez zmyślonego powodu",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L13 — odmowa STANOWA uprawnienia nadal daje rozróżnialny powód stanu vouchera",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L14 — replay danych sprzed 5.8 zwraca prior_status=null, nie stan bieżący",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L4 — returns 200 + 8-key audit envelope",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L5 — returns 404 for cross-vendor redeem attempt (no state mutation)",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L6 — drugie żądanie z tym samym Idempotency-Key ⇒ idempotent=true, already_claimed",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L7 — returns 410 on expired voucher",
+          "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+        ],
+        "raw_report_sha256": "5c07517bf34e0dae2fb83202803672074dae348a9ee7db3d2eef811a013fc505",
+        "all_names_sha256": "b4b43338b1db661b2c26d21683b77c22380d40802213bf910a5290574c072111"
+      },
+      "after": {
+        "failed_suite_errors": [],
+        "suites": 386,
+        "tests": 5278,
+        "passed": 5194,
+        "failed": 45,
+        "pending": 39,
+        "failed_suites": 10,
+        "failed_names": [
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — direct claim emituje market_id dla workera Redis",
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — durable claim emituje market_id dla workera Redis",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg N wierszy jednej populacji ⇒ 1 dostarczenie; limit identyfikatorów w alarmie",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg porażka odczytu jednej populacji ⇒ RUN_FAILED przez deliver z oczyszczonym context.error; druga populacja oceniona",
+          "Story 11.3 R-3 — job 4.3 deduplikuje i eskaluje compensation_failure compensation_failure job 4.3: duplikat failure_id ⇒ jeden alarm; >24h po terminie ⇒ CRITICAL",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION entitlement-auto-redeem czyta policy_snapshot przez PG_CONNECTION, bez błędu rozwiązania",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION tick sweepera z 1 kandydatem: tablica stanów idzie surowym połączeniem, kandydat przechodzi przez fabrykę wygaśnięcia",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm fix R3: porażka odczytu rynku ⇒ RUN_FAILED dostarczany kanałem (nie tylko log)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm izolacja per rynek: porażka rynku A = ERROR + evaluated:false, rynek B oceniony",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm pusta populacja = evaluated:true, overdue_count:0 (odróżnialne od porażki)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm wiersz po terminie ⇒ alarm z typem populacji, failure_id, instance_id, ownerem, deadline + dostarczenie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku mutacja konfiguracji (wstrzyknięcie) przesuwa obie strony jednocześnie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku strona eskalacji (job) dostaje tę samą wartość z tej samej stałej",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation NFR-4 negatywny: porażka zapytania = alarm ERROR + log + status failed (nie pusty catch)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation SQL liczy wiek w bazie z jednej migawki; jedyny binding to próg (brak Date)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation Story 4.3 DW-15-333 p.1: porażka rynku A nie wstrzymuje oceny rynku B; wynik per rynek",
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny wcześniej, realizacja vendor później ⇒ own_seller z czasem zdarzenia vendor",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny, potem przegrany wyścig w redeemForSeller ⇒ redeemed_by null",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — drugi redeem (warstwa uprawnienia odmawia pierwsza) ⇒ 409 already_redeemed + kiedy i przez kogo",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa innym powodem NIE dokleja faktu realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa z blokady redeemForSeller (przegrany wyścig) też niesie fakt realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — voucher zrealizowany claimem publicznym (bez realizacji vendor) ⇒ redeemed_by null, nie „Twój salon”",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC2 — reason maszynowy niezależny od Accept-Language, status != 500",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — kontrola: inny stan uprawnienia przy voucherze idle NIE dostaje not_yet_active",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — prezent ISSUED przed aktywacją ⇒ 422 REDEMPTION_REFUSED, reason not_yet_active, bez wewnętrznego id",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji voucher innego sprzedawcy: 404 bez śladu (zakres najemcy)",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji zrealizowany voucher: ślad z momentem, aktorem i market_id",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption cudzy kod: 404 VOUCHER_NOT_FOUND, zero efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption druga korekta tej samej realizacji ODMÓWIONA: 409 already_reversed, stałe zdanie",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption gałąź kwotowa: 422 not_correctable",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption korekta ⇒ nazwany stan REDEMPTION_REVERSED, różny od ACTIVE i REDEEMED_FULL",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption niezrealizowany voucher: 409 not_redeemed, bez id w message, bez efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ponowna realizacja po korekcie DOZWOLONA (D-36)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ślad append-only: wiersz REVERSAL wskazuje pierwotny, pierwotny nienaruszony",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L10 — dwa uprawnienia na jeden kod ⇒ 409 ENTITLEMENT_AMBIGUOUS",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L12 — odmowa nie-stanowa uprawnienia ⇒ 422 REDEMPTION_REFUSED, bez zmyślonego powodu",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L13 — odmowa STANOWA uprawnienia nadal daje rozróżnialny powód stanu vouchera",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L14 — replay danych sprzed 5.8 zwraca prior_status=null, nie stan bieżący",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L4 — returns 200 + 8-key audit envelope",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L5 — returns 404 for cross-vendor redeem attempt (no state mutation)",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L6 — drugie żądanie z tym samym Idempotency-Key ⇒ idempotent=true, already_claimed",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L7 — returns 410 on expired voucher"
+        ],
+        "raw_report_sha256": "85514c9b6bdcf0fa00ac66b4577fa8f28014dbe9021d30215e9aea5395b5b54a",
+        "all_names_sha256": "e182ce568cf0c8d9f73c9967903f9098fe60f9251b16608030e15b1b91cd0fcf"
+      },
+      "new_red_names": [],
+      "removed_red_names": [
+        "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+        "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+      ]
+    },
+    "before_R2_fixture_fix": {
+      "configured": {
+        "failed_suite_errors": [],
+        "suites": 386,
+        "tests": 5276,
+        "passed": 5235,
+        "failed": 2,
+        "pending": 39,
+        "failed_suites": 2,
+        "failed_names": [
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+        ],
+        "raw_report_sha256": "6d85b8afbafa90e9d6d655481e302eff91a4876f79b2b6a7f5f2faa9d79378ff",
+        "all_names_sha256": "f7fd1bc82790b4269e4bf1caf024bf2aa493f215ed068c54f3cfbf721b9984f1"
+      },
+      "unset": {
+        "failed_suite_errors": [],
+        "suites": 386,
+        "tests": 5276,
+        "passed": 5181,
+        "failed": 56,
+        "pending": 39,
+        "failed_suites": 12,
+        "failed_names": [
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — direct claim emituje market_id dla workera Redis",
+          "POST /store/vouchers/:code/claim Story 3.5 R-21 — durable claim emituje market_id dla workera Redis",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg N wierszy jednej populacji ⇒ 1 dostarczenie; limit identyfikatorów w alarmie",
+          "Story 11.3 AC-2 — walidacja rejestru przy starcie i agregacja per przebieg porażka odczytu jednej populacji ⇒ RUN_FAILED przez deliver z oczyszczonym context.error; druga populacja oceniona",
+          "Story 11.3 R-3 — job 4.3 deduplikuje i eskaluje compensation_failure compensation_failure job 4.3: duplikat failure_id ⇒ jeden alarm; >24h po terminie ⇒ CRITICAL",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION entitlement-auto-redeem czyta policy_snapshot przez PG_CONNECTION, bez błędu rozwiązania",
+          "Story 4.1 AC4 (jednostkowo) — sweeper i entitlement-auto-redeem przez PG_CONNECTION tick sweepera z 1 kandydatem: tablica stanów idzie surowym połączeniem, kandydat przechodzi przez fabrykę wygaśnięcia",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm fix R3: porażka odczytu rynku ⇒ RUN_FAILED dostarczany kanałem (nie tylko log)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm izolacja per rynek: porażka rynku A = ERROR + evaluated:false, rynek B oceniony",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm pusta populacja = evaluated:true, overdue_count:0 (odróżnialne od porażki)",
+          "Story 4.3 AC2/AC4 — job compensation-failure-recovery-alarm wiersz po terminie ⇒ alarm z typem populacji, failure_id, instance_id, ownerem, deadline + dostarczenie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku mutacja konfiguracji (wstrzyknięcie) przesuwa obie strony jednocześnie",
+          "Story 4.5 AC1 — jedna nazwana stała progu wieku strona eskalacji (job) dostaje tę samą wartość z tej samej stałej",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation NFR-4 negatywny: porażka zapytania = alarm ERROR + log + status failed (nie pusty catch)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation SQL liczy wiek w bazie z jednej migawki; jedyny binding to próg (brak Date)",
+          "Story 4.5 AC2 — job deferred-issuance-trace-age-escalation Story 4.3 DW-15-333 p.1: porażka rynku A nie wstrzymuje oceny rynku B; wynik per rynek",
+          "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny wcześniej, realizacja vendor później ⇒ own_seller z czasem zdarzenia vendor",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — claim publiczny, potem przegrany wyścig w redeemForSeller ⇒ redeemed_by null",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — drugi redeem (warstwa uprawnienia odmawia pierwsza) ⇒ 409 already_redeemed + kiedy i przez kogo",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa innym powodem NIE dokleja faktu realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — odmowa z blokady redeemForSeller (przegrany wyścig) też niesie fakt realizacji",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC1 — voucher zrealizowany claimem publicznym (bez realizacji vendor) ⇒ redeemed_by null, nie „Twój salon”",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC2 — reason maszynowy niezależny od Accept-Language, status != 500",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — kontrola: inny stan uprawnienia przy voucherze idle NIE dostaje not_yet_active",
+          "Story 5.5 — odmowa realizacji czytelna dla sprzedawczyni AC3 — prezent ISSUED przed aktywacją ⇒ 422 REDEMPTION_REFUSED, reason not_yet_active, bez wewnętrznego id",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji voucher innego sprzedawcy: 404 bez śladu (zakres najemcy)",
+          "Story 5.7 AC1 — GET /vendor/vouchers/:code/lookup niesie ślad realizacji zrealizowany voucher: ślad z momentem, aktorem i market_id",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption cudzy kod: 404 VOUCHER_NOT_FOUND, zero efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption druga korekta tej samej realizacji ODMÓWIONA: 409 already_reversed, stałe zdanie",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption gałąź kwotowa: 422 not_correctable",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption korekta ⇒ nazwany stan REDEMPTION_REVERSED, różny od ACTIVE i REDEEMED_FULL",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption niezrealizowany voucher: 409 not_redeemed, bez id w message, bez efektu",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ponowna realizacja po korekcie DOZWOLONA (D-36)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption runda fix 1: 200 niesie PRZYWRÓCONY status kodu z producenta (consent_pending, nie stałe idle)",
+          "Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption ślad append-only: wiersz REVERSAL wskazuje pierwotny, pierwotny nienaruszony",
+          "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L10 — dwa uprawnienia na jeden kod ⇒ 409 ENTITLEMENT_AMBIGUOUS",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L12 — odmowa nie-stanowa uprawnienia ⇒ 422 REDEMPTION_REFUSED, bez zmyślonego powodu",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L13 — odmowa STANOWA uprawnienia nadal daje rozróżnialny powód stanu vouchera",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L14 — replay danych sprzed 5.8 zwraca prior_status=null, nie stan bieżący",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L4 — returns 200 + 8-key audit envelope",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L5 — returns 404 for cross-vendor redeem attempt (no state mutation)",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L6 — drugie żądanie z tym samym Idempotency-Key ⇒ idempotent=true, already_claimed",
+          "cc-4 F-05 — POST /vendor/vouchers/:code/redeem L7 — returns 410 on expired voucher",
+          "data-export-recipient — rynek wymagany (11.6 fix R-5, DW-15-362 p.1) ścieżka voucher= z market=mkt_a: wiersz rynku mkt_b jest odfiltrowany (found=false, bez PII obcego rynku)",
+          "gpConfigBackfillSellerColumns — entrypoint bez --apply NICZEGO nie zapisuje, ale raportuje plan",
+          "gpConfigBackfillSellerColumns — entrypoint błąd zapisu jest głośny: warning + niezerowy kod wyjścia",
+          "gpConfigBackfillSellerColumns — entrypoint filtruje po markecie — nie dotyka sellerów innego marketu",
+          "gpConfigBackfillSellerColumns — entrypoint jest idempotentny — drugi przebieg nie ma nic do zrobienia",
+          "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) bez kanału (argv jak z `medusa exec`) — ZERO zapisów, sam plan",
+          "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) podpowiedź w planie wskazuje kanał, który realnie działa",
+          "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) samo odziedziczone GP_BACKFILL_APPLY=true zostaje planem i jest głośno ignorowane",
+          "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) token + GP_BACKFILL_APPLY=true razem włączają zapis",
+          "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) wartość inna niż prawdziwościowa NIE włącza zapisu (bezpieczna domyślność)",
+          "gpConfigBackfillSellerColumns — entrypoint z obiema połówkami kanału zapisuje kolumnę"
+        ],
+        "raw_report_sha256": "c9308d6da71f0fb0582fb44bd4c146a200c5755e868334c53d5f42673ed8e016",
+        "all_names_sha256": "f7fd1bc82790b4269e4bf1caf024bf2aa493f215ed068c54f3cfbf721b9984f1"
+      },
+      "new_red_unset_vs_sprint": [
+        "data-export-recipient — rynek wymagany (11.6 fix R-5, DW-15-362 p.1) ścieżka voucher= z market=mkt_a: wiersz rynku mkt_b jest odfiltrowany (found=false, bez PII obcego rynku)",
+        "gpConfigBackfillSellerColumns — entrypoint bez --apply NICZEGO nie zapisuje, ale raportuje plan",
+        "gpConfigBackfillSellerColumns — entrypoint błąd zapisu jest głośny: warning + niezerowy kod wyjścia",
+        "gpConfigBackfillSellerColumns — entrypoint filtruje po markecie — nie dotyka sellerów innego marketu",
+        "gpConfigBackfillSellerColumns — entrypoint jest idempotentny — drugi przebieg nie ma nic do zrobienia",
+        "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) bez kanału (argv jak z `medusa exec`) — ZERO zapisów, sam plan",
+        "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) podpowiedź w planie wskazuje kanał, który realnie działa",
+        "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) samo odziedziczone GP_BACKFILL_APPLY=true zostaje planem i jest głośno ignorowane",
+        "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) token + GP_BACKFILL_APPLY=true razem włączają zapis",
+        "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) wartość inna niż prawdziwościowa NIE włącza zapisu (bezpieczna domyślność)",
+        "gpConfigBackfillSellerColumns — entrypoint z obiema połówkami kanału zapisuje kolumnę"
+      ],
+      "resolution": "Positive data-export/backfill fixtures configure and restore their own GP_INSTANCE_ID; real-entry negative controls delete it and assert named refusal before I/O; original business assertions retained."
+    },
+    "new_red_names": [],
+    "removed_test_names": [
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)"
+    ],
+    "added_test_names": [
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera canceled przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera captured bez order_id przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera captured z order_id przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera failed przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.canceled przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.captured przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.failed przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.refunded przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera refunded przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) gp-test: captured bez order_id przez subscriber bez ręcznego ALS — jawny rynek",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) gp-test: captured bez order_id przez subscriber bez ręcznego ALS — natywne id",
+      "data-export-recipient — rynek wymagany (11.6 fix R-5, DW-15-362 p.1) AD-53: brak instancji odmawia eksportu przed transakcją i wyjściem PII",
+      "gpConfigBackfillSellerColumns — entrypoint AD-53: brak instancji odmawia przed listą i zapisem sellerów"
+    ],
+    "removed_test_disposition": "Exactly one obsolete 11.2 AC1 allow-without-instance test replaced by 11 real-subscriber contract cases under PO decision item 40; other producer/conflict controls retained."
+  },
+  "targeted": {
+    "failed_suite_errors": [],
+    "suites": 1,
+    "tests": 26,
+    "passed": 26,
+    "failed": 0,
+    "pending": 0,
+    "failed_suites": 0,
+    "failed_names": [],
+    "raw_report_sha256": "83fbd5576a29f0f9c18db22e824403b85bce3c6e8f3461497c7b5c72ab05e3b4",
+    "all_names_sha256": "2486f3ecd38a6ced52ce68edfe801a8f01214370dca331e198ff76276cd9e227"
+  },
+  "targeted_R2_unset": {
+    "failed_suite_errors": [],
+    "suites": 2,
+    "tests": 21,
+    "passed": 21,
+    "failed": 0,
+    "pending": 0,
+    "failed_suites": 0,
+    "failed_names": [],
+    "raw_report_sha256": "d88f2300a040852e82acc50797f7de8ee5075d412180c290b3b83f276d4b85c9",
+    "all_names_sha256": "a990d77d3a84596a5dd6b7ffa744c3bacc95f0d6209db79938ff6e9054ef1208"
+  },
+  "carrier_mutant": {
+    "failed_suite_errors": [],
+    "suites": 1,
+    "tests": 26,
+    "passed": 0,
+    "failed": 9,
+    "pending": 17,
+    "failed_suites": 1,
+    "failed_names": [
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera canceled przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera captured bez order_id przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera captured z order_id przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera failed przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.canceled przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.captured przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.failed przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera natywne payment.refunded przed acquire i emisją",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera refunded przed acquire i emisją"
+    ],
+    "raw_report_sha256": "332ae3ac98adb7094257e9c244948f2c4b2256422abb00fbfaae3feaab1b5ec4",
+    "all_names_sha256": "2486f3ecd38a6ced52ce68edfe801a8f01214370dca331e198ff76276cd9e227"
+  },
+  "mutant_restoration": "Subscriber restored byte-for-byte; no product source changes in final diff.",
+  "baseline_method": "In the authorized backend worktree, temporarily write exact git blobs from sprint SHA for all differing paths, remove paths absent in sprint, run full unit unset, restore original bytes in finally. Branch/HEAD never changed. Clean status verified after restoration. Reproduction script committed with tests.",
+  "commands": {
+    "environment": "cd GP/backend; set -a; . /home/robsz/prj/GP/infra/gp-test/.env.test; set +a; export DATABASE_URL=$GP_MERCUR_DATABASE_URL",
+    "before_configured": "export GP_INSTANCE_ID=gp-test; pnpm run test:unit --json --outputFile=/tmp/gp34r7-before-configured.json",
+    "sprint_unset": "unset GP_INSTANCE_ID; python3 evidence/story-3-4/fix-round-7-baseline.py",
+    "targeted": "export GP_INSTANCE_ID=gp-test; pnpm run test:unit entitlement-state-changed-instance-identity --json --outputFile=/tmp/gp34r7-targeted.json",
+    "mutant": "export GP_INSTANCE_ID=gp-test; python3 evidence/story-3-4/fix-round-7-mutant.py",
+    "after_configured": "export GP_INSTANCE_ID=gp-test; pnpm run test:unit --json --outputFile=/tmp/gp34r7-after-configured.json",
+    "after_unset": "unset GP_INSTANCE_ID; pnpm run test:unit --json --outputFile=/tmp/gp34r7-after-unset.json",
+    "typecheck": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json"
+  },
+  "validation": [
+    {
+      "command": "python3 _grow/tools/validate_architecture_ad_carriers.py --root .",
+      "exit_code": 0,
+      "output_tail": [
+        "[PASS] v1.17.0: 30 AD w spine, 66 nosnikow istniejacych, 53 wymaganych w oknie; KU 215 spine / 215 mapa, 16 bramek z czlonami",
+        "  [NOT_RUN (bez --closeout)] r1_closeout"
+      ],
+      "output_sha256": "cb5b2cec3deffb54c22d71e4dc167f4496e2bd69d26cd46e4e25f6aeee22c6f1"
+    },
+    {
+      "command": "python3 _grow/tools/validate_deferred_work_registry.py --root .",
+      "exit_code": 0,
+      "output_tail": [
+        "    - DW-15-507 (status: open)",
+        "    - DW-15-501 (status: open)",
+        "  zestawienie z czterema zastanymi liczbami:",
+        "  manifest (przed Story 7.1): 69 (roznica: +371) -- przepisane z audytu, nie przeliczone; nie widziało wpisu sklejonego (:233) ani rozroznienia decision != resolution",
+        "  audyt: 70 (roznica: +370) -- +1 wzgledem manifestu; metoda liczenia nieudokumentowana w PRD Zal. A",
+        "  wczesniejszy pomiar: 73 (roznica: +367) -- +3 wzgledem manifestu; metoda liczenia nieudokumentowana w PRD Zal. A",
+        "  analiza drugiego rzedu (retro v1.14.0): 75 (roznica: +365) -- najblizsza strukturalnemu pomiarowi, ale nie rozdzielala wpisu RESOLVED z dwoma otwartymi watkami na wlasne pozycje",
+        "[validate_deferred_work_registry]: OK"
+      ],
+      "output_sha256": "24ff44b46dbe1606a3bb570980edc42260363ec92241807c843e4325a75a2487"
+    },
+    {
+      "command": "python3 _grow/tools/validate_system_market_context_adoption.py --root .",
+      "exit_code": 0,
+      "output_tail": [
+        "[PASS] 138 powierzchni z dostępem do bazy wobec populacji SM-1 (1261 wpisów); 43 WOŁA nośnik, 3 nazwany wyjątek ADR, pending wg właściciela: 3.3: 109; bez nośnika: 0; workflow GP poza inwentarzem SM-1 (FAIL bez dyspozycji): 0",
+        "system-market-context-adoption: OK"
+      ],
+      "output_sha256": "d101173347dac4ae8ff58b1b9a3349a1af0f3feb421cb005990c9962ebfdce29"
+    },
+    {
+      "command": "python3 -m pytest -q _grow/tools/test_validate_system_market_context_adoption.py",
+      "exit_code": 0,
+      "output_tail": [
+        "...........................                                              [100%]",
+        "27 passed in 1.70s"
+      ],
+      "output_sha256": "2e5ec366db132d15fb2b456b001a12167a6fc2f858c40153dd0e54d1216b6c83"
+    },
+    {
+      "command": "python3 _grow/tools/validate_market_isolation_on_pr.py --root . --paths GP/backend/packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts GP/backend/packages/api/src/__tests__/scripts/data-export-recipient-market.unit.spec.ts GP/backend/packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts --json",
+      "exit_code": 0,
+      "output_tail": [
+        "{",
+        "  \"validator\": \"validate_market_isolation_on_pr\",",
+        "  \"level\": \"ERROR\",",
+        "  \"findings\": [],",
+        "  \"new_findings\": [],",
+        "  \"grandfathered_findings_count\": 0,",
+        "  \"summary\": \"validate_market_isolation_on_pr: 0 finding(s) across 0 file(s) under GP/backend/packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts, GP/backend/packages/api/src/__tests__/scripts/data-export-recipient-market.unit.spec.ts, GP/backend/packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts (full scan). New (not in baseline): 0. Grandfathered: 0.\"",
+        "}"
+      ],
+      "output_sha256": "a2834173302250eced2f6a388d07d22777a5940354bb3b2e6117791135427d8a"
+    }
+  ],
+  "typecheck_exit_code": 0,
+  "population": {
+    "assembly": "PASS",
+    "verify_assembled": "PASS",
+    "adoption": "PASS",
+    "surfaces": 1261,
+    "sha256": "4d23d982d311955855365f8a347a211f47e7b18d136f44a703ff668a82a7d695",
+    "workflow_8_3": {
+      "count": 1,
+      "fragment": "story-8-3-captured-reversal",
+      "disposition": {
+        "adr": "ADR-253",
+        "kind": "adr_exception"
+      }
+    },
+    "changes": "None: assembly reproduced committed bytes; vendor fragment untouched."
+  },
+  "eol": {
+    "diff_stat_equal_with_ignore_cr_at_eol": true,
+    "stat": " evidence/story-3-4/fix-round-7-baseline.py         |  26 +++\n evidence/story-3-4/fix-round-7-mutant.py           |  14 ++\n .../data-export-recipient-market.unit.spec.ts      |  14 ++\n .../gp-config-backfill-seller-columns.unit.spec.ts |  16 ++\n ...nt-state-changed-instance-identity.unit.spec.ts | 186 ++++++++++++++++++---\n 5 files changed, 232 insertions(+), 24 deletions(-)\n",
+    "files": {
+      "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts": {
+        "before": {
+          "crlf": 0,
+          "lf": 436
+        },
+        "after": {
+          "crlf": 0,
+          "lf": 574
+        }
+      },
+      "packages/api/src/__tests__/scripts/data-export-recipient-market.unit.spec.ts": {
+        "before": {
+          "crlf": 0,
+          "lf": 107
+        },
+        "after": {
+          "crlf": 0,
+          "lf": 121
+        }
+      },
+      "packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts": {
+        "before": {
+          "crlf": 304,
+          "lf": 304
+        },
+        "after": {
+          "crlf": 320,
+          "lf": 320
+        }
+      }
+    },
+    "whitespace_check": "git -c core.whitespace=cr-at-eol diff --check (CRLF preserved as required)",
+    "production_files_changed": []
+  },
+  "review": {
+    "verification_gap": "No verification gaps found (initial and final review).",
+    "applied": [
+      "Knex transaction + awaited release instead of mixed PgPool fixture",
+      "RLS role and both GUCs before first business SQL",
+      "payment_metadata market for no-order hydration",
+      "all native event variants and failed-workflow spy",
+      "exact audit market/paid fields; denial log/counter"
+    ],
+    "outside_scope": [
+      "Real saga-engine integration and replay dedupe remain covered by existing dedicated tests; no production workflow code changed.",
+      "Invalid configured identifiers are existing carrier-unit scope; this round covers absent env per PO."
+    ]
+  },
+  "workspace": {
+    "backend_clean_at_start": true,
+    "partial_backend_changes_to_recover": false,
+    "initial_vendor_gitlink_preserved": "7335d8384c8a041211ea92f8e89ad0be86067395",
+    "dw_maximum_main": 708,
+    "dw_maximum_worktree": 708,
+    "next_if_needed": 728,
+    "new_dw": [],
+    "super_commit": "left to main session",
+    "sprint_status_changed": false
+  },
+  "live": {
+    "status": "NEEDS-LIVE-RUN",
+    "scope": "AC3/AC4 incl DW-15-474; main session runs exact commands in Completion Notes and fix-live-runbook.md",
+    "run": false,
+    "restart_or_kill_9002": false
+  }
+}

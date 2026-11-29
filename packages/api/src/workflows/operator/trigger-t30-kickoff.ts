@@ -12,6 +12,8 @@
  * @see FR39
  */
 
+import { runInWorkflowMarketContext } from "../../lib/workflow-market-context"
+import { currentRlsHookState } from "../../lib/rls-pool-hook"
 import {
   dispatchT30Notifications,
   isFixtureMode,
@@ -48,6 +50,7 @@ export type KickoffResult = {
 }
 
 export type KickoffContext = {
+  market_id?: string
   triggered_by: string
   admin_note?: string
   override?: boolean
@@ -81,6 +84,15 @@ function mapKickoffRecord(record: OperatorT30KickoffRecord): KickoffState {
 export async function triggerT30Kickoff(
   ctx: KickoffContext,
 ): Promise<KickoffResult> {
+  // ADR-268: the global operator singleton uses the verified, audited operator
+  // carrier. A caller-provided flag or actor id alone never grants this scope.
+  if (!ctx.scope || (!ctx.market_id && currentRlsHookState() === "operator_context")) {
+    return triggerT30KickoffInContext(ctx)
+  }
+  return runInWorkflowMarketContext(ctx.market_id, "trigger-t30-kickoff", () => triggerT30KickoffInContext(ctx))
+}
+
+async function triggerT30KickoffInContext(ctx: KickoffContext): Promise<KickoffResult> {
   const existingKickoff = await getKickoffState(ctx.scope)
   if (existingKickoff && !ctx.override) {
     const err = new Error("AlreadyTriggered")
