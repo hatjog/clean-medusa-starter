@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gp.local/contracts/events/schemas/payloads/gp.entitlements.entitlement_retention_issued.v2.schema.json",
+  "title": "Payload for gp.entitlements.entitlement_retention_issued.v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "original_entitlement_id",
+    "retention_entitlement_id",
+    "reason",
+    "amount_minor",
+    "admin_user_id",
+    "issued_at",
+    "currency"
+  ],
+  "properties": {
+    "original_entitlement_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retention_entitlement_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason_code": {
+      "type": "string",
+      "minLength": 1
+    },
+    "admin_user_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "retention_voucher_template_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entitlement_type": {
+      "type": "string",
+      "enum": [
+        "VOUCHER_AMOUNT",
+        "VOUCHER_SERVICE",
+        "CREDIT_PACK",
+        "SUBSCRIPTION_B2C",
+        "SUBSCRIPTION_B2B",
+        "BUNDLE"
+      ]
+    },
+    "order_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount_minor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

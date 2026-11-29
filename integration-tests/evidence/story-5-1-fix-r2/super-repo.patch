@@ -1,0 +1,1923 @@
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md b/_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md
+index a6e6c7b25..bd487f07a 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md
+@@ -207,0 +208,61 @@ Pełny runbook i replay Stripe TEST: [runbook-live.md](evidence/5-1/runbook-live
++##### Runda 2 — wykonanie 2026-11-29
++
++Wejście: s1r6-fixfindings-2026-11-28.json[5.1-r2]. DW-15-848/868/888/908 zamknięto
++kodem i testami. Status story pozostaje in-review; niezależny pomiar NFR-1 i live dla sesji głównej.
++
++| R | Finding | Dyspozycja | Commit / test |
++|---|---|---|---|
++| R-1 | M-0 | FIXED | Merge fe4447dde86c908a0b570468ffa35fe23a8ba060; kwota przed tx, AD-53 przed acquire, koperty w outboxie, kwota linii i refund key z order_id. Testy 11.1/11.2 zachowane, cztery konflikty Python rozwiązane w drzewie. |
++| R-2 | DW-15-848 | FIXED | Rzeczywisty StripeProviderService/SDK, KWD 1234 i JPY 1000 initiate/refund/update. ISO dla czterech formaterów i buildera maila. 12 red przed fixem. |
++| R-3 | DW-15-868 | FIXED | Podpisany HTTP: każda klasa odmowy 200 + istniejący DLQ/alert, zero mutacji. Mutant bez zapisu: 9 red. Realny PG pod hookiem i handler odczytu operatora. |
++| R-4 | DW-15-888 | FIXED | Dokładne procenty/rounding; odmowa ułamka PI/extend; Math/bitwise/gross/net i jawny limit dynamicznego klucza w AST. |
++| R-5 | DW-15-908 | FIXED | Retention v2 schema/example/catalog i realny PG store/outbox z walutą vouchera. v1 bez zmian. |
++| R-6 | DW-15-928 LOW | DEFERRED DW-15-948 | E-c: null snapshot, stan recovery mostu i mutant prawdziwego postingu nadal wymagają dyspozycji. |
++
++5 FIXED / 1 DEFERRED. Alokacja: max(main=750, worktree=928)+20, numery 948/968/988/1008.
++Dodatkowe uwagi review: DW-15-968 (zastana kompensacja outboxu 4.3), DW-15-988 (zastany
++scope.market_id assignment w bramce 4.3), DW-15-1008 (dwukrokowe zamknięcie DLQ instancji
++przez 11.3; odczyt ops dostarczony). Bez zgody Dev na rollout.
++
++Profil PG 12/12, celowane backend 374/374, Python AST/PG/contracts 227/227, tsc PASS.
++Pełne zbiory nazw i liczniki: [fix-r2-regression.json](evidence/5-1/fix-r2-regression.json).
++Bramki architecture/deferred/migrations/events/adoption/operator PASS. EOL zachowane.
++Bramka puli SKIP przy niedokończonym gitlinku super, do powtórzenia przez sesję główną.
++AD-63 pozostają required; pomiar autora nie zastępuje niezależnego odbioru.
++
++Dokładne polecenia NEEDS-LIVE-RUN:
++
++```bash
++set -a
++. /home/robsz/prj/GP/infra/gp-test/.env.test
++set +a
++unset GP_INSTANCE_ID
++export GP_MERCUR_DATABASE_URL="$(python3 -c 'import os; from urllib.parse import urlsplit; u=urlsplit(os.environ["GP_MERCUR_DATABASE_URL"]); print(u._replace(path="/gp_mercur_pg_test").geturl())')"
++export GP_CORE_DATABASE_URL="$(python3 -c 'import os; from urllib.parse import urlsplit; u=urlsplit(os.environ["GP_CORE_DATABASE_URL"]); print(u._replace(path="/gp_core_pg_test").geturl())')"
++export DATABASE_URL="$GP_MERCUR_DATABASE_URL"
++export GP_STORY_5_1_EVIDENCE="$PWD/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1"
++python3 "$GP_STORY_5_1_EVIDENCE/measure-pg-evidence.py"
++python3 "$GP_STORY_5_1_EVIDENCE/assemble-pg-evidence.py" --root . --measured-by main-session
++python3 _grow/tools/validate_money_path_pg_profile.py --root . --check money-single-integer-type
++```
++
++Runtime gp-test: ponownie załaduj bazowy env (bez URL profilu PG):
++
++```bash
++set -a
++. /home/robsz/prj/GP/infra/gp-test/.env.test
++set +a
++export DATABASE_URL="$GP_MERCUR_DATABASE_URL" GP_INSTANCE_ID=gp-test
++pnpm -C GP/backend exec medusa db:migrate
++GP_REFUND_BRIDGE_POPULATION_OUT="$GP_STORY_5_1_EVIDENCE/refund-no-bridge-population.json" pnpm -C GP/backend exec medusa exec ./packages/api/src/scripts/story-5-1-refund-bridge-population.ts
++curl --fail --silent --show-error -H "Authorization: Bearer $GP_SMOKE_ADMIN_TOKEN" http://127.0.0.1:9002/admin/operator/refund-recovery
++python3 _grow/tools/rls_hook_smoke_harness.py --module all --repo-root . --backend-root GP/backend --base-url http://127.0.0.1:9002 --backend-pid "$GP_SMOKE_BACKEND_PID" --server-log "$GP_SMOKE_SERVER_LOG" --story-file _bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md --diff-base 9aa22445ac41d02471d30b6e4310ba043364c812 --json-out "$GP_STORY_5_1_EVIDENCE/smoke-live.json"
++python3 _grow/tools/validate_db_connection_pool_allowlist.py --root .
++```
++
++Triage i dowody: [fix-r2-disposition.md](evidence/5-1/fix-r2-disposition.md).
++Kopia dowodów: GP/backend/integration-tests/evidence/story-5-1-fix-r2/.
++Super-repo pozostaje niezacommitowane do zamknięcia scalenia przez sesję główną.
++Nie zmieniano sprint-status i starszych artefaktów, nie wykonywano pnpm install ani ingerencji w 9002.
++
++
+@@ -358,0 +420,72 @@ Pełny runbook i replay Stripe TEST: [runbook-live.md](evidence/5-1/runbook-live
++
++### File List — runda fix 2
++
++- `GP/backend/jest.config.js`
++- `GP/backend/packages/api/src/__tests__/integration/money-single-integer-type-pg.integration.test.ts`
++- `GP/backend/packages/api/src/__tests__/modules/payment-stripe-amount-normalization.unit.spec.ts`
++- `GP/backend/packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts`
++- `GP/backend/packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts`
++- `GP/backend/packages/api/src/lib/payment/numeric-minor.ts`
++- `GP/backend/packages/api/src/lib/payment/stripe-payment-intent-event.ts`
++- `GP/backend/packages/api/src/lib/payment/stripe-refund-ingress.ts`
++- `GP/backend/packages/api/src/lib/rls-pool-hook.ts`
++- `GP/backend/packages/api/src/modules/payment-stripe-multi-market/amount-normalization.ts`
++- `GP/backend/packages/api/src/modules/payment-stripe-multi-market/service.ts`
++- `GP/backend/packages/api/src/modules/voucher-delivery/__tests__/notification-payload-contract.test.ts`
++- `GP/backend/packages/api/src/modules/voucher-delivery/multi-vendor-pdf.ts`
++- `GP/backend/packages/api/src/modules/voucher-delivery/notification-formatting.ts`
++- `GP/backend/packages/api/src/modules/voucher-delivery/purchase-confirmation-intent.ts`
++- `GP/backend/packages/api/src/modules/voucher/__tests__/issue-retention.test.ts`
++- `GP/backend/packages/api/src/modules/voucher/__tests__/telemetry.test.ts`
++- `GP/backend/packages/api/src/modules/voucher/domain-event-outbox.ts`
++- `GP/backend/packages/api/src/modules/voucher/entitlement-extend.ts`
++- `GP/backend/packages/api/src/modules/voucher/entitlement-refund.ts`
++- `GP/backend/packages/api/src/modules/voucher/service.ts`
++- `GP/backend/packages/api/src/modules/voucher/telemetry.ts`
++- `GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts`
++- `GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts`
++- `GP/backend/packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.ts`
++- `GP/backend/packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts`
++- `GP/backend/packages/api/src/api/admin/operator/refund-recovery/route.ts`
++- `GP/backend/packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts`
++- `GP/backend/packages/api/src/lib/payment/refund-ingress-recovery-sql.ts`
++- `GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts`
++- `GP/backend/package.json`
++- `_grow/tools/money_path_ast.cjs`
++- `_grow/tools/validate_money_path_pg_profile.py`
++- `_grow/tools/validate_money_path_symbol_inventory.py`
++- `_grow/tools/test_validate_money_path_pg_profile.py`
++- `_grow/tools/test_validate_money_path_symbol_inventory.py`
++- `_grow/tools/validate_platform_boot_guards.py`
++- `_grow/tools/test_validate_platform_boot_guards.py`
++- `_grow/VALIDATORS.md`
++- `specs/releases/v1.17.0/migration-registry.yaml`
++- `specs/releases/v1.17.0/manifest.yaml`
++- `specs/contracts/events/event-catalog.md`
++- `specs/contracts/events/schemas/payloads/gp.entitlements.entitlement_retention_issued.v2.schema.json`
++- `specs/contracts/events/examples/gp.entitlements.entitlement_retention_issued.v2.example.json`
++- `_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md`
++- `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/story-5-1-money.json`
++- `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json`
++- `evidence/5-1/fix-r2-*` — dowody i runbook.
++- `GP/backend/integration-tests/evidence/story-5-1-fix-r2/` — commitowana kopia.
++
++## Suggested Review Order — runda 2
++
++- ACK po atomowym recovery i alarmie.
++  [stripe-refund-ingress.ts:133](../../../../GP/backend/packages/api/src/lib/payment/stripe-refund-ingress.ts#L133)
++
++- Stały INSERT-only, istniejący DLQ oraz kanał 8.1.
++  [refund-ingress-recovery-sql.ts:11](../../../../GP/backend/packages/api/src/lib/payment/refund-ingress-recovery-sql.ts#L11)
++
++- Dokładna granica SDK i semantyka pól Stripe.
++  [service.ts:223](../../../../GP/backend/packages/api/src/modules/payment-stripe-multi-market/service.ts#L223)
++
++- Waluta przed mutacją; retencja v2 przez outbox.
++  [issue-retention.ts:42](../../../../GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts#L42)
++
++- PG: atomowość, RLS, operator i retencja KWD.
++  [refund-ingress-recovery-pg.integration.test.ts:17](../../../../GP/backend/packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.ts#L17)
++
++
++Pełny końcowy unit: 5472 passed / 3 failed (zastane) / 39 skipped, 5514 total; przed: 5428 passed / 7 failed / 39 skipped, 5474 total. Nowe czerwone nazwy: brak. Niezmienność 1093 źródeł na czas finalnego pomiaru potwierdzona hashem. Boot-guards: 92/92.
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md b/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
+index c904e34ef..b843c1000 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
+@@ -7064,0 +7065,105 @@ Poniższe pozycje zachowują opis i dowody swoich źródeł. Zakres wykonawczy o
++- id: DW-15-493
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (AC1, AC2)
++  scope: uprząż `_grow/tools/rls_hook_smoke_harness.py` — (a) fragment klasy nie może przedysponować wpisu `startowy.json` (reguła `duplicate_surface_across_fragments`), więc 175 nazw `route:* /vendor/*`, 3 workflowy GP i 30 skryptów zostają w składzie z `pending → 3.3`; (b) zamknięty zbiór `CONTEXT_CARRIERS` nie zna nośnika HTTP `/vendor/*` (`vendor-request-market-context`).
++  summary: Story 3.4 dostarczyła nośnik (`api/middlewares/vendor.ts`) i fragment `vendor.json`, ale dyspozycje stoją w `template` wpisów klasowych (wzór `operator.json`), a wpis nośnika ma `kind: pending`. Rozwój narzędzia GROW — poza zakresem GP. Id z `grow_allocate_id.py --kind dw --owner "3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku"`.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/vendor.json`, `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/population-assemble.txt`
++  owner: GROW
++  status: open
++  target_release: v1.17.0
++  target_task: semantyka „fragment klasy nadpisuje dyspozycję `pending` wpisu startowego” (z kontrolą właściciela) + wpis nośnika HTTP vendor w `CONTEXT_CARRIERS` (zmiana AD-53 reguły 3 — wymaga decyzji architekta/ADR); potem przepisanie `vendor.json` na wpisy per nazwa.
++  reason_category: external-dependency
++  reintegration_plan: rozszerzenie uprzęży → `vendor.json` z 175 wpisami `context_carrier` → `--assemble-population` PASS → zamknięcie.
++  risk_acceptance: Brak akceptacji agenta; do decyzji PO na checkpoincie 3.4.
++
++- id: DW-15-494
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (AC2)
++  scope: workflowy GP (`gp-issue-entitlement-workflow`, `gp-fail-payment-workflow`, `gp-stripe-payment-audit-workflow`; w inwentarzu zastanym walidatora także `live-issue-from-payment-intent`, `trigger-t30-kickoff`) i 30 skryptów `medusa exec` (bez `seed-entitlements` → 3.6) bez nośnika kontekstu; trasy Mercura bez sprzedawcy (`/vendor/sellers`, `/vendor/sellers/select`, `/vendor/feature-flags`, `/vendor/stores`, `/vendor/members/invites/accept`) bez źródła rynku.
++  summary: W etapie dev 3.4 nośnik dostały wyłącznie trasy `/vendor/*`. Workflowy toru pieniądza (wydanie uprawnienia, porażka płatności, audyt Stripe) wymagają nośnika (wyjątek ADR jest dla nich zabroniony poza klasą wejść bez rynku) — migracja dotyka wywołujących subscriberów/tras (3.5) i nie mieściła się w jednym przebiegu. Skrypty: każdy wymaga `runPerRosterMarket` albo jawnego rynku z argumentu. Trasy bez sprzedawcy: decyzja PO, czy klasa `vendor-onboarding` (ADR w kształcie ADR-241/250) czy kontekst operatorski.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/adoption.txt` (21 zastanych, w tym 5 workflowów), `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/vendor.json` (`vendor:workflows-gp`, `vendor:medusa-exec-scripts`, `vendor:no-seller-routes`)
++  owner: GP (Dev) — migracja nośników; Robert (PO) — dyspozycja tras bez sprzedawcy
++  status: open
++  target_release: v1.17.0
++  target_task: (a) workflowy: `requireMarketContext` w krokach zapisu + nośnik w wywołujących; (b) skrypty: opakowanie `runPerRosterMarket`/`runInSingleMarketContext`; (c) ADR albo kontekst dla tras bez sprzedawcy.
++  reason_category: blast-radius
++  reintegration_plan: (a)–(c) → walidator adopcji bez wpisów zastanych dla tych plików → dyspozycje `context_carrier` w `vendor.json` → zamknięcie.
++  risk_acceptance: Brak akceptacji agenta; do decyzji PO na checkpoincie 3.4.
++
++- id: DW-15-495
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (AC3, AC4)
++  scope: przebieg żywy — smoke pod hookiem uprzężą 2.3 (moduł vendor) z kontrolą instalacji hooka, `GP/e2e/security-smoke/cross-vendor-isolation.spec.ts` (kontrakt member + x-seller-id), mutant nośnika na żywym stacku (wpis obserwacji + odmowa acquire), testmarketb w kontekście bonbeauty = 0 pozycji.
++  summary: Backend gp-test (:9002) nie jest zbudowany z gałęzi 3.4; sprzedawcy gp_mercur_test nie mają `seller.metadata.gp.market_id` (po nośniku panel = 409 zamiast 500); playwright w worktree nie startuje (`next: not found` w webServer). Dowód offline: test PG z hookiem 3/3 i czerwony przebieg mutanta.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/smoke-under-hook.json`, `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/mutant-vendor-carrier.json`
++  owner: GP (sesja główna / Robert (PO)) — stack i seed
++  status: open
++  target_release: v1.17.0
++  target_task: seed rynku sprzedawców gp-test → build backendu z gałęzi → harness `--module vendor` + spec e2e → mutant na żywo → evidence/3-4.
++  reason_category: deployment-safety
++  reintegration_plan: przebieg żywy sesji głównej; werdykty PASS w `smoke-under-hook.json`; zamknięcie DW-15-474 razem z tą pozycją.
++  risk_acceptance: Brak akceptacji agenta; do decyzji PO na checkpoincie 3.4.
++
++## Story 3.4 — runda fix Codex 2026-11-28
++
++Identyfikatory R-n poniżej oznaczają kolejność listy pod kluczem `3.4` w `s1r6-fixfindings-2026-11-28.json`, a nie numerację złożonego review. Przydział: maksimum głównego checkoutu DW-15-484, worktree DW-15-495; pierwotny blok 515…519 (495 + 20) zderzył się przy końcowej kontroli z równoległą gałęzią 3.3 na DW-15-515. Cały blok przeniesiono na 539…543: nowe lokalne maksimum 519 + 20 = 539, po ponownej kontroli cross-ref.
++
++- id: DW-15-539
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (AC2; findingi R-1, R-5, R-10 rundy fix)
++  scope: `GP/backend/packages/api/src/workflows/entitlements/{issue-entitlement,live-issue-from-payment-intent}.ts`, `workflows/payment/{fail-payment,stripe-payment-audit}.ts`, `workflows/operator/trigger-t30-kickoff.ts`, `scripts/*` poza `seed-entitlements.ts`.
++  summary: Runda fix 3 (2026-11-28) naprawia R-1/R-5/R-10. Nośniki wejść workflowów i medusa exec powstają przed acquire. Kompensacja i emit odtwarzają zapisany scope, WithinTx wymaga zgodnego istniejącego ALS. Tor pieniądza nie otrzymał wyjątku. Pure/no-op bez acquire wyliczono osobno; procesy utrzymania schematu ADR-252 należą do 3.6. Poprzednie odroczenie zostało odrzucone, a nie zaakceptowane jako dług.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/fix-round-3.json`, `evidence/populacje/sm-1-powierzchnie.d/vendor.json`; rzeczywiste testy entrypointów, oba rynki, odmowa bez źródła, kompensacja poza ALS.
++  owner: GP (Architect + Dev) — wejścia workflowów i skryptów, uzgodnienie z 3.5
++  status: resolved
++  target_release: v1.17.0
++  target_task: Wykonane: workflow-market-context, medusa-exec-market-context, granice PgPool/Knex oraz testy RED/GREEN. Żywe AC3/AC4 nadal tylko w DW-15-540.
++  reason_category: blast-radius
++  reintegration_plan: Kod i testy dostarczone w branch story 3.4; populacja nazw oczekuje wyłącznie GROW DW-15-542, bez odraczania implementacji nośników.
++  risk_acceptance: Nie stosowano odroczenia ani wyjątku dla toru pieniądza. Zamknięcie dotyczy kodu R-1/R-5/R-10, nie deklaruje PASS żywego stosu.
++- id: DW-15-540
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (AC3/AC4; R-2/R-12; implementacja R-7 ukończona w rundzie 3)
++  scope: Żywy gp-test :9002, fixture sprzedawców i produktów bonbeauty/testmarketb, uprząż vendor/hook-install, obserwacja mutanta, spec cross-vendor.
++  summary: NEEDS-LIVE-RUN zgodnie z instrukcją sesji głównej. Runda 3 dostarcza backfill-seller-markets.ts z jawnym planem fixture A/B, pomiarem missing_before/missing_after i odmową konfliktów; bootstrap jest naprawiony w kodzie. Pozostaje wykonanie backfillu i żywego pomiaru na wdrożonym commicie. DW-15-474/495 nadal otwarte do pomiaru; nie deklarowano sprawnego panelu na obecnym procesie :9002.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/fix-round-3.json`, `evidence/3-4/seller-market-plan-gp-test.json`, `evidence/3-4/fix-live-runbook.md` (dokładne polecenia).
++  owner: GP — sesja główna / Robert (PO), Dev odpowiada za fixture
++  status: open
++  target_release: v1.17.0
++  target_task: Sesja główna: wykonać dry-run i apply=true backfillu, zapisać pomiar braków, wdrożyć commit backendu i wykonać PG, vendor/hook-install, cross-vendor e2e oraz mutant z obserwacją. Polecenia w runbooku.
++  reason_category: deployment-safety
++  reintegration_plan: Po wdrożeniu rundy 3 wykonać runbook; dopiero po PASS i pomiarze mutanta zamknąć DW-15-474/495/540. Nie czeka na dodatkową implementację R-7/R-9.
++  risk_acceptance: Brak akceptacji ryzyka; brak pomiaru nie jest PASS. Zakaz uruchamiania żywego stosu pochodzi z instrukcji operatora rundy fix.
++- id: DW-15-541
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (R-9, bootstrap panelu)
++  scope: `GET/POST /vendor/sellers`, `POST /vendor/sellers/select`, upstream query.graph seller_member, `api/middlewares/vendor.ts`.
++  summary: R-9 naprawione w rundzie fix 3. Wczesne authenticate member obejmuje bootstrap. GET /vendor/sellers obsługuje członkostwa po jawnym rosterze instancji w kontekście każdego rynku; filtruje member_id i metadata rynku, agreguje przed paginacją. Lista zachowuje wszystkie własne członkostwa z rosteru także po wyborze salonu (header/session nie zawężają listy). POST /vendor/sellers/select ustanawia rynek celu z body przed oryginalnym query.graph Mercura, zachowując odmowę obcego członkostwa. GET listy i POST wyboru nie są już w bypassie; zachowano dotychczasowy kontrakt allowUnregistered dla odrębnego POST tworzenia sprzedawcy.
++  evidence: `GP/backend/packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts`; test rzeczywistego handlera select pod prawdziwym hookiem, obu rynków i odmowy obcego membera; `evidence/3-4/fix-round-3.json`.
++  owner: GP (Architect + Dev) — kontrakt bootstrapu member
++  status: resolved
++  target_release: v1.17.0
++  target_task: Wykonane: carrier bootstrapu i strażnik, brak rosteru = 409 przed query, oba rynki, membership authorization, agregacja paginacji.
++  reason_category: blast-radius
++  reintegration_plan: Kod zintegrować przez commit story; żywy cały login i izolacja pozostają pomiarem sesji głównej DW-15-540.
++  risk_acceptance: Nie rozszerzono wyjątków ADR-241/250 i nie odroczono defektu bootstrapu. Testy offline nie zastępują żywego smoke.
++- id: DW-15-542
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (R-14, R-17)
++  scope: Uprząż GROW, `CONTEXT_CARRIERS`, semantyka właściciela fragmentów, 175 nazw route:* vendor w startowy.json.
++  summary: Cztery wpisy fragmentu vendor nadal pending; template nie jest dyspozycją. Złożenie potwierdza zgodność artefaktu, nie zamknięcie populacji. Zmiana fragmentu startowy jest zabroniona instrukcją rundy, a obecna uprząż odrzuca duplikat nazwy we własnym vendor.json. Potrzebne uzgodnienie semantyki GROW i rejestracji nośnika, zgodnie z DW-15-493; nie można przedstawić tego jako AC1 met w populacji ani jako gotowego wejścia 3.7.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/vendor.json`, `evidence/3-4/population-assemble.txt`.
++  owner: GROW (Architect + Dev), konsument GP Story 3.7
++  status: open
++  target_release: v1.17.0
++  target_task: Kontrolowane zastępowanie pending z fragmentu bazowego przez właściciela klasy i rejestracja vendor-request-market-context; test konfliktu właściciela, duplikatu i brakującej dyspozycji. Następnie faktyczne dyspozycje per nazwa złożone wyłącznie narzędziem.
++  reason_category: blast-radius
++  reintegration_plan: Uzgodnić zmianę kontraktu GROW, wdrożyć z mutantem, zmienić wyłącznie własny fragment vendor, złożyć populację, sprawdzić zbiór 175 nazw, zamknąć DW-15-493/542.
++  risk_acceptance: Brak akceptacji ryzyka; pending pozostaje widoczne dla 3.7, bez fałszywego PASS.
++- id: DW-15-543
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku.md` (R-19 LOW)
++  scope: `VENDOR_NO_SELLER_ROUTES` i Mercur scanUnauthenticatedRoutes.
++  summary: Statyczna lista pięciu wyjątków jest dziś zgodna z Mercur; przyszła AUTHENTICATE=false pozostanie fail-closed. Automatyczne skopiowanie skanowanych tras do bypassu carrier/guard rozszerzałoby klasę wejść bez rynku samą flagą autoryzacji, bez decyzji o źródle rynku, dlatego nie dodano takiego automatyzmu. Kontrakt publiczności trasy nie zastępuje kontraktu acquire.
++  evidence: `GP/backend/packages/api/src/api/middlewares/vendor.ts`, `GP/backend/node_modules/@mercurjs/core/.medusa/server/src/api/vendor/middlewares.js`.
++  owner: GP (Architect + Dev) — onboarding i inwentarz wyjątków
++  status: open
++  target_release: v1.17.0
++  target_task: Kontrola parytetu skanowanej listy i jawnej dyspozycji rynku; nowa trasa publiczna wymaga nazwanej dyspozycji nośnika albo wyjątku ADR, a mutant AUTHENTICATE=false bez dyspozycji czerwieni kontrolę.
++  reason_category: deployment-safety
++  reintegration_plan: Uzgodnić z bootstrapem DW-15-541, dodać kontrolę parytetu z testem nowej trasy i dyspozycją per nazwa; dopiero potem synchronizować listę.
++  risk_acceptance: Brak akceptacji ryzyka; LOW, zachowanie fail-closed. Odroczenie nie rozszerza bypassu.
++
++Runda fix 3 (2026-11-28): DW-15-542/543 pozostają otwarte w dotychczasowym zakresie; nie należą do pięciu findingów klucza `3.4-r3`. Nie utworzono nowych DW. DW-15-539 i DW-15-541 rozwiązano kodem; DW-15-540 ograniczono do wykonania żywego przez sesję główną.
+@@ -7584 +7689,2 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
+-  status: open
++  status: resolved
++  resolution: "2026-11-29, runda 2 Story 5.1: poprawka i testy w GP/backend, szczegóły i pomiary evidence/5-1/fix-r2-disposition.md. Profil PG na gp_mercur_pg_test/gp_core_pg_test; niezależny odbiór i proces live pozostają w sesji głównej."
+@@ -7597 +7703,2 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
+-  status: open
++  status: resolved
++  resolution: "2026-11-29, runda 2 Story 5.1: poprawka i testy w GP/backend, szczegóły i pomiary evidence/5-1/fix-r2-disposition.md. Profil PG na gp_mercur_pg_test/gp_core_pg_test; niezależny odbiór i proces live pozostają w sesji głównej."
+@@ -7610 +7717,2 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
+-  status: open
++  status: resolved
++  resolution: "2026-11-29, runda 2 Story 5.1: poprawka i testy w GP/backend, szczegóły i pomiary evidence/5-1/fix-r2-disposition.md. Profil PG na gp_mercur_pg_test/gp_core_pg_test; niezależny odbiór i proces live pozostają w sesji głównej."
+@@ -7623 +7731,2 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
+-  status: open
++  status: resolved
++  resolution: "2026-11-29, runda 2 Story 5.1: poprawka i testy w GP/backend, szczegóły i pomiary evidence/5-1/fix-r2-disposition.md. Profil PG na gp_mercur_pg_test/gp_core_pg_test; niezależny odbiór i proces live pozostają w sesji głównej."
+@@ -7641,0 +7751,159 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
++## Story 3.3 v1.17.0 — runda fix 3: wzbogacenie JWT o role RBAC (2026-11-29)
++
++- id: DW-15-728
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/3-3-powierzchnie-rdzenia-bez-zrodla-rynku.md` AC2, runda 3, R-3
++  scope: Natywny `generateJwtTokenForAuthIdentity` przy MEDUSA_FF_RBAC=true czyta query.graph entity=user/seller fields=[rbac_roles.id] po odczycie auth_identity_lookup; acquire bez rynku jest odrzucony. Generator przechwytuje błąd i zwraca 200/token bez app_metadata.roles. Connection ended unexpectedly jest następstwem zniszczenia odrzuconego połączenia, a nie dowodem poprawnego wzbogacenia tokenu.
++  summary: FIXED w rundzie 4 (3.3-r4 R-2) — odczyt ról i wzbogacenie natywnego JWT dostarczone nazwanym wyjątkiem auth_user_rbac_roles_lookup. Historycznie R-3 DEFERRED; brak ról nigdy nie został uznany za nieszkodliwy.
++  evidence: `evidence/3-3/r3-focused.json`, test auth-identity-login.unit.spec.ts R3 RBAC JWT enrichment is denied and swallowed by native generator (DW); natywny @medusajs/medusa/dist/api/auth/utils/generate-jwt-token.js oraz żywy log sesji głównej r2-backend-live-sprint-879e6d777.log (commit super 8a0215b1f). Test uruchamia natywną trasę, provider i generator JWT z włączonym RBAC oraz zainstalowanym hookiem, sprawdza kształt graph, odrzucenie acquire, 200, brak roles i destroy połączenia.
++  owner: GP backend (Dev) + Architect (nazwany wyjątek odczytu przypisań ról)
++  status: resolved
++  resolution: "2026-11-29, Story 3.3 runda 4 R-2. Nazwany auth_user_rbac_roles_lookup (ADR-253 Audit 2026-11-29), stały SQL user → user_rbac_role → rbac_role, tylko uwierzytelniony user_id, soft-delete trzech tabel. Prefetch po poprawnym haśle, jednorazowy adapter QUERY w scope żądania i natywny generator JWT; błąd/niepoprawny wynik odczytu odmawia logowania. Test auth-identity-login.unit.spec.ts zachowuje role w tokenie; mutant bez adaptera czerwony (token bez roles). Evidence: evidence/3-3/r4-red.json, r4-focused.json, r4-mutant-rbac.json, r4-verification.json. Defekt zamknięty kodem. Żywe potwierdzenie na gp-test i integration-tests/manual/story-3-3-r4-rbac-pg.cjs pozostają NEEDS-LIVE-RUN sesji głównej w istniejącym zakresie DW-15-490/DW-15-515; bez deklaracji żywego PASS i bez zamknięcia całego AC2."
++  target_release: v1.17.0
++  target_task: Zamknięty odczyt przypisań ról RBAC tożsamości user/seller, nazwany wyjątek stałego SQL z nośnikiem ADR i testami braku eskalacji, ról dodatnich, złego aktora, soft-delete, niedozwolonego SQL i ponownego acquire; żywy pomiar loginu z rolami na gp-test.
++  reason_category: governance-signoff
++  debt_kind: needs-classification
++  reintegration_plan: Architect określa stały SQL i siedzibę adaptera generatora JWT z zachowaniem natywnej autoryzacji; Dev wdraża i porównuje zbiory nazw pełnego test:unit; sesja główna przebudowuje gp-test, mierzy obecność przydzielonych ról i brak błędu acquire; następnie zamknięcie tego DW oraz odpowiedniego zakresu AC2.
++  risk_acceptance: Brak akceptacji agenta; AC2 pozostaje partial. 200 nie dowodzi kompletności tokenu; brak ról może ograniczać dostęp lub zmieniać zachowanie RBAC, więc nie klasyfikować jako nieszkodliwe. Numer 728 = max(main, worktree) 708 +20, pomiar 2026-11-29.
++## Story 4.3 v1.17.0 — emisja zdarzeń stanu kompletna (2026-11-29)
++
++- id: DW-15-709
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` AC2 (FR-7 T1, AD-59, ADR-269 T3-A)
++  scope: Koperty producentów z zakresu 4.3, które NADAL idą bezpośrednio na szynę po commit (poza wierszem outboxu 4.2) — `gp.entitlements.entitlement_redeemed.v1` (`redeem-entitlement.ts`), `entitlement_lost_code_reissued.v1` (`reissue-lost-code.ts`), `entitlement_retention_issued.v1` (`issue-retention.ts`), bogata koperta refundu `ENTITLEMENT_REFUNDED_EVENT_TYPE` (`refund-entitlement.ts`), `entitlement_issued.v1` i genesis-ACTIVE (`stripe-payment-audit.ts`, `on-order-placed-stripe-retry.ts` — okablowanie bez `appendOutbox`, sink audytu poza klientem tx) oraz `gp.payments.*` (poza wzorcem outboxu `gp.entitlements.*`). Przez outbox w transakcji idą wyłącznie koperty `entitlement_state_changed` z okablowania tranzycji (refund/expire/redeem/redeem-partial; transfer przekazuje `appendOutbox` callera).
++  summary: AC2 4.3 partial w części „zapis jako wiersz outboxu” — `scope.instance_id` jest runtime u WSZYSTKICH producentów (inwentarz 0×`ent.id`/0×`gp-dev`), ale nie każda koperta jest wierszem outboxu. Wiersz o zakresie instancji (AD-78) zapisywany w `voucher_event` (`id = instance:<idempotency_key>`) bez osobnej tabeli i bez odczytu kontekstem operatorskim w trasie.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/producer-inventory.json` (`named_limitation`), `GP/backend/packages/api/src/modules/voucher/state-event-producer.ts`. Id nadane przez `grow_allocate_id.py --kind dw --owner "4-3-emisja-zdarzen-stanu-kompletna"`.
++  owner: GP (backend tor pieniądza, wykonanie Dev Story 4.4); decyzja zakresu Robert (PO)
++  status: resolved
++  resolution: "FIXED — backend eebf9086d1f15490fefca671ec1433a7940acd4b, runda fix 1 4.3, decyzja PO pkt 41 (2026-11-29). Każda istniejąca koperta wymieniona w scope jest w outboxie transakcji skutku. Postgres Tx + testy producentów, niezależne mutanty i PG pod hookiem: integration-tests/evidence/story-4-3-r1. Geneza przepięta w istniejących producentach; scalenie tras pozostaje 4.4. Nowa migracja 1779024000000 — db:migrate na żywym gp-test wykonuje sesja główna."
++  target_release: v1.17.0
++  target_task: Story 4.4 (jeden mutator genezy i tranzycji) — wszystkie koperty `gp.entitlements.*` z zakresu jako wiersz outboxu w tx mutatora (z `payload.entitlement_id`), bez bezpośredniego emitu; decyzja o `gp.payments.*` (rozszerzenie wzorca outboxu = zmiana ADR-269) i o nośniku wiersza o zakresie instancji (tabela + odczyt operatorski).
++  reason_category: blast-radius
++  debt_kind: needs-classification
++  reintegration_plan: 4.4 przepina pozostałe emisje na `appendOutboxEvent` w tx; człon `state-event-producer-scope` rozszerza `OUTBOX_TRANSITION_PRODUCERS` o te pliki (mutant bez outboxu = FAIL); inwentarz `LEGACY_EMISSIONS` bramki `transactional-outbox` schodzi o przepięte wywołania; zamknięcie pozycji.
++  risk_acceptance: Brak akceptacji agenta; do decyzji PO. Ryzyko nazwane: te koperty są best-effort po commit (zastany stan sprzed 4.3), tożsamość instancji i rynek są już poprawne.
++
++- id: DW-15-710
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` AC5 (KU-59.6) + DoD (NFR-2 smoke uprzężą 2.3)
++  scope: (a) KU-59.6 w części „`GP_INSTANCE_ID` ≠ `instance_id` z konfiguracji GP” — strażnik startu (`lib/boot/instance-identity-guard.ts`, Story 1.3) porównuje wyłącznie `gp_meta.stack_marker.instance_id`; porównania z assembled `gp-ops/config` nie ma. (b) smoke pod hookiem uprzężą 2.3 dla jobów i subscriberów producentów (zapis outboxu pod RLS `app.gp_market_id` na żywym backendzie gp-test) — NEEDS-LIVE-RUN: wymaga żywego `medusa start` na stacku gp-test (55432/59000) z `GP_INSTANCE_ID=gp-test`, czego subagent DEV nie uruchamia.
++  summary: Stan pierwotny AC5 partial: KU-59.5 domknięte (fabryki odmawiają z `GP_STATE_EVENT_PRODUCER_BUS_UNRESOLVED`), KU-59.6 domknięte dla znacznika bazy, nie dla konfiguracji GP; smoke NFR-2 nieuruchomiony. Zapis koperty producenta w outboxie pod rolą `medusa_store` z GUC instancji/rynku zmierzony na realnym PG (`story-4-3-state-event-outbox-pg`), nie na żywym procesie.
++  evidence: `GP/backend/packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts`, `GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts`, `evidence/4-3/baseline-after.json`. Id nadane przez `grow_allocate_id.py --kind dw --owner "4-3-emisja-zdarzen-stanu-kompletna"`.
++  owner: GP (backend boot + uprząż smoke, wykonanie Dev); przebieg żywy sesja główna
++  status: open
++  target_release: v1.17.0
++  implementation_update: "Runda fix 1: porównanie konfiguracji GP z env oraz gp_meta jest FIXED (boot-summary.json). Test realnego Expire/Postgres Tx pod hookiem PASS (pg-summary.json). Otwarta pozostaje wyłącznie obserwacja procesu gp-test / uprząż smoke przez sesję główną; nie uruchamiano procesu9002."
++  target_task: (a) rozszerzyć strażnik startu o `instance_id` z assembled config GP (jeśli nośnik istnieje — decyzja Architect, czy to człon AD-75 czy AD-59) z testem rozjazdu; (b) smoke uprzężą 2.3 na żywym gp-test: expire sweep + refund + redeem pod hookiem, odczyt `domain_event_outbox` (`instance_id = gp-test`, rynek z rosteru) do evidence/4-3.
++  reason_category: deployment-safety
++  debt_kind: needs-classification
++  reintegration_plan: sesja główna uruchamia smoke 2.3 i zapisuje evidence; Architect rozstrzyga (a); człon `state-event-producer-scope` dostaje regułę `boot_identity_config` z mutantem; zamknięcie pozycji.
++  risk_acceptance: Brak akceptacji agenta. Ryzyko ograniczone: rozjazd instancji z bazą jest już odmową startu (1.3), a producenci odmawiają emisji bez `GP_INSTANCE_ID`.
++
++- id: DW-15-711
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` hardening „czerwony przebieg mutanta mierzy sesja/subagent inny niż autor (NFR-1)”
++  scope: Czerwone przebiegi mutantów KU-59.1..KU-59.6 i DW-15-183 (walidatory, TS, PG) zmierzył subagent DEV — autor zmiany. NFR-1 wymaga drugiego pomiaru przez sesję inną niż autor.
++  summary: Evidence czerwonych przebiegów istnieje i jest śledzone (`evidence/4-3/red-run-evidence-*.json`), ale nie spełnia warunku niezależności pomiaru.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/red-run-evidence-state-event-producer-scope.json`, `.../red-run-evidence-market-sentinel-ban.json` (`nfr1_note`). Id nadane przez `grow_allocate_id.py --kind dw --owner "4-3-emisja-zdarzen-stanu-kompletna"`.
++  owner: GP (Reviewer etapu review Story 4.3)
++  status: open
++  target_release: v1.17.0
++  target_task: Etap review 4.3: powtórzyć mutanty z evidence (komendy w plikach) i dopisać `independent_rerun` z wynikiem.
++  reason_category: governance-signoff
++  debt_kind: process
++  reintegration_plan: review uruchamia mutanty, dopisuje wynik do obu plików evidence; zamknięcie pozycji.
++  risk_acceptance: Brak akceptacji agenta; zamyka review.
++
++## Story 4.3 — runda fix 1, pozycje LOW poza naprawą R-0 (2026-11-28)
++
++- id: DW-15-748
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` Runda fix (codex, 2026-11-28), L-1
++  scope: Osiągalność strażnika braku trigger w realnym subscriberze dostawy (AC1).
++  summary: Strażnik pozostaje testowany bezpośrednio; oba istniejące wejścia zawsze konstruują trigger. Nie zmieniamy kontraktu wejścia dostawy przy naprawie trwałości kopert R-0.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r1/dispositions.json`; review story 4.3, klucz 4.3-r1 s1r6-fixfindings-2026-11-28.json. Alokacja po odczycie maksimum 728 w głównym checkoucie i 711 w worktree, baza +20 = 748.
++  owner: Dev — dostawa voucherów
++  status: open
++  target_release: v1.17.0
++  target_task: Wyprowadzić walidację trigger przed dereferencją danych na realnym wejściu subscribera i jobu, dodać kontrolę ujemną i dodatnią przez wejścia.
++  reason_category: blast-radius
++  debt_kind: test-gap
++  reintegration_plan: Wyprowadzić walidację trigger przed dereferencją danych na realnym wejściu subscribera i jobu, dodać kontrolę ujemną i dodatnią przez wejścia.
++  risk_acceptance: Brak akceptacji agenta; LOW poza zakresem fixu zgodnie z dyspozycją E-c. Story pozostaje do checkpointu PO.
++
++- id: DW-15-749
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` Runda fix (codex, 2026-11-28), L-4
++  scope: NFR-1: pełny niezależny pomiar starych mutantów AC1/fabryki i semantyki odcięcia przed flipem wszystkich nośników 4.3.
++  summary: Runda ma niezależne mutanty 9 miejsc producentów, strażnika startu i PG kolejności/RLS; nie nazywa tego pomiarem każdego starego KU. Nośniki tej story wróciły do required, więc stary autorski pomiar nie poświadcza existing. Uzupełnia DW-15-711.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r1/dispositions.json`; review story 4.3, klucz 4.3-r1 s1r6-fixfindings-2026-11-28.json. Alokacja po odczycie maksimum 728 w głównym checkoucie i 711 w worktree, baza +20 = 748.
++  owner: Reviewer etapu review 4.3
++  status: open
++  target_release: v1.17.0
++  target_task: Reviewer powtarza wszystkie KU-59.1..6 i DW-15-183 na finalnym commicie, zapisuje independent_rerun w evidence, dopiero potem zmienia required na existing.
++  reason_category: governance-signoff
++  debt_kind: process
++  reintegration_plan: Reviewer powtarza wszystkie KU-59.1..6 i DW-15-183 na finalnym commicie, zapisuje independent_rerun w evidence, dopiero potem zmienia required na existing.
++  risk_acceptance: Brak akceptacji agenta; LOW poza zakresem fixu zgodnie z dyspozycją E-c. Story pozostaje do checkpointu PO.
++
++- id: DW-15-750
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/4-3-emisja-zdarzen-stanu-kompletna.md` Runda fix (codex, 2026-11-28), L-6
++  scope: Replay historycznego refundu bez rynku i bez oryginalnej koperty.
++  summary: Kontrakt DsarCarryForward wymaga rynku; oryginalnego wyniku nie da się odtworzyć z brakujących danych bez fabrykowania scope. Runda outboxu nie zmienia polityki historycznego backfillu ani kontraktu DSAR. Odmowa GP_STATE_EVENT_MARKET_REQUIRED pozostaje nazwana.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r1/dispositions.json`; review story 4.3, klucz 4.3-r1 s1r6-fixfindings-2026-11-28.json. Alokacja po odczycie maksimum 728 w głównym checkoucie i 711 w worktree, baza +20 = 748.
++  owner: PO + Architect (dyspozycja danych), Dev
++  status: open
++  target_release: v1.17.0
++  target_task: Uzgodnić dyspozycję dla historycznego braku koperty/rynku, backfill z dowodem albo wersjonowany wynik niedostępności; test replay bez skutków i bez fabrykowania rynku.
++  reason_category: contract-semver
++  debt_kind: needs-classification
++  reintegration_plan: Uzgodnić dyspozycję dla historycznego braku koperty/rynku, backfill z dowodem albo wersjonowany wynik niedostępności; test replay bez skutków i bez fabrykowania rynku.
++  risk_acceptance: Brak akceptacji agenta; LOW poza zakresem fixu zgodnie z dyspozycją E-c. Story pozostaje do checkpointu PO.
++
++## Story 5.1 — runda fix 2, dyspozycje pozostałości (2026-11-29)
++
++- id: DW-15-948
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — LOW R-6 / DW-15-928
++  scope: 5.1 odbiór LOW i KU-63.2 na prawdziwym postingu
++  summary: LOW pozostawione poza rundą fix zgodnie z E-c; odczyt null snapshotPolicy, stan ACTIVE podczas recovery mostu oraz mutant prawdziwego postingu pozostają ograniczeniami. Kwestia pustego rynku w refund context również nie jest deklarowana zamknięta. Nowa dyspozycja odsyła do pełnego katalogu składowych DW-15-928; nie zamyka starszego nośnika przez przenumerowanie.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r2-disposition.md`; inwentarz źródeł i review r2. Alokacja max(main, worktree)=928, pierwszy numer +20, następne co 20.
++  owner: GP Dev 5.1 + sesja główna (niezależny pomiar PG)
++  status: open
++  target_release: v1.17.0
++  target_task: 5.1 odbiór LOW i KU-63.2 na prawdziwym postingu
++  reason_category: deployment-safety
++  reintegration_plan: Odtworzyć przypadek nazwanym testem czerwonym, naprawić na realnej ścieżce i wykonać pełny unit zbiorami nazw, tsc oraz walidatory właściwe dla właściciela.
++  risk_acceptance: Brak akceptacji ryzyka i brak zgody agenta na rollout; rejestr zachowuje niewykonany zakres.
++
++- id: DW-15-968
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — review r2 / zastany kontrakt 4.3
++  scope: 4.4 spójność kompensacji z outboxem 4.3
++  summary: Kompensacja stripe-payment-audit usuwa skutek/dedup po COMMIT, lecz pozostawia opublikowalne koperty outboxu; problem pochodzi ze scalanej 4.3, nie z walidacji kwot. Nie przywrócono emisji po COMMIT ani nie usunięto dowodów z outboxu. Potrzebna kompensacja zdarzeniem forward albo atomowe anulowanie wyłącznie nieopublikowanych wpisów, wraz z retry i testem przekaźnika.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r2-disposition.md`; inwentarz źródeł i review r2. Alokacja max(main, worktree)=928, pierwszy numer +20, następne co 20.
++  owner: GP Dev 4.3/4.4 + Architect outboxu
++  status: open
++  target_release: v1.17.0
++  target_task: 4.4 spójność kompensacji z outboxem 4.3
++  reason_category: deployment-safety
++  reintegration_plan: Odtworzyć przypadek nazwanym testem czerwonym, naprawić na realnej ścieżce i wykonać pełny unit zbiorami nazw, tsc oraz walidatory właściwe dla właściciela.
++  risk_acceptance: Brak akceptacji ryzyka i brak zgody agenta na rollout; rejestr zachowuje niewykonany zakres.
++
++- id: DW-15-988
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — review r2 / zastany market-sentinel-ban 4.3
++  scope: 4.3 scope.market_id assignment mutant
++  summary: Walidator market-sentinel-ban ze scalanej 4.3 nie wykrywa późniejszego przypisania scope.market_id do literału. Nie jest to człon AD-63 naprawiany przez 5.1; odroczenie obejmuje AST przypisań właściwości i mutant przypisania po zbudowaniu koperty.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r2-disposition.md`; inwentarz źródeł i review r2. Alokacja max(main, worktree)=928, pierwszy numer +20, następne co 20.
++  owner: GP Dev 4.3 — walidator zakresu kopert
++  status: open
++  target_release: v1.17.0
++  target_task: 4.3 scope.market_id assignment mutant
++  reason_category: deployment-safety
++  reintegration_plan: Odtworzyć przypadek nazwanym testem czerwonym, naprawić na realnej ścieżce i wykonać pełny unit zbiorami nazw, tsc oraz walidatory właściwe dla właściciela.
++  risk_acceptance: Brak akceptacji ryzyka i brak zgody agenta na rollout; rejestr zachowuje niewykonany zakres.
++
++- id: DW-15-1008
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — review r2 / operatorskie zamknięcie DLQ instancji
++  scope: 11.3 dwukrokowe zamknięcie instance-scoped DLQ
++  summary: Odmowy charge.refunded są trwale zapisane i dostępne przez GET /admin/operator/refund-recovery pod kontekstem operatora instancji, z alarmem istniejącego kanału 8.1. Istniejący dwukrokowy propose/approve 11.3 wymaga rynku; nie dodano bocznego endpointu zamykającego rekord bez tego kontraktu. Ops rozstrzyga skutki ręcznie, a rozszerzenie dwukrokowego zamknięcia nośnika instancji wymaga jawnego kontraktu i testu. AC4 ACK/recovery/alarm jest wykonane; automatyczne zamykanie nie jest deklarowane.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r2-disposition.md`; inwentarz źródeł i review r2. Alokacja max(main, worktree)=928, pierwszy numer +20, następne co 20.
++  owner: GP Dev 11.3/11.4 + Architect recovery
++  status: open
++  target_release: v1.17.0
++  target_task: 11.3 dwukrokowe zamknięcie instance-scoped DLQ
++  reason_category: deployment-safety
++  reintegration_plan: Odtworzyć przypadek nazwanym testem czerwonym, naprawić na realnej ścieżce i wykonać pełny unit zbiorami nazw, tsc oraz walidatory właściwe dla właściciela.
++  risk_acceptance: Brak akceptacji ryzyka i brak zgody agenta na rollout; rejestr zachowuje niewykonany zakres.
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/story-5-1-money.json b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/story-5-1-money.json
+index 87f3808ac..98597eb83 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/story-5-1-money.json
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/story-5-1-money.json
+@@ -7 +7 @@
+-    "note": "AD-63 / ADR-263: podpisany ingress zwrotu oraz read-only pomiar brakujących mostów. Nośniki systemowe biorą roster instancji; brak rynku nigdy nie otwiera połączenia."
++    "note": "AD-63/ADR-263: rynek przez roster; deterministyczna odmowa bez rynku przez nazwany INSERT-only wyjątek ADR-253 §3. Odczyt recovery wyłącznie operator instancji."
+@@ -39,0 +40,28 @@
++    },
++    {
++      "name": "workflow:gp:stripe-refund-recovery-insert",
++      "class": "workflow",
++      "disposition": {
++        "kind": "adr_exception",
++        "adr": "ADR-253"
++      },
++      "detail": {
++        "file": "gp:packages/api/src/lib/rls-pool-hook.ts",
++        "exception": "stripe_refund_recovery_insert",
++        "reason": "Jeden stały statement INSERT-only bez RETURNING: istniejący DLQ + alert_delivery, bez odczytu domeny; jedna sesja medusa_store, RLS instancji, GUC transakcyjny."
++      }
++    },
++    {
++      "name": "operator:gp:refund-recovery",
++      "class": "operator",
++      "disposition": {
++        "kind": "adr_exception",
++        "adr": "ADR-268"
++      },
++      "detail": {
++        "file": "gp:packages/api/src/api/admin/operator/refund-recovery/route.ts",
++        "reason": "GET /admin/operator/refund-recovery, zweryfikowany admin z middleware operator, audyt przed pracą, medusa_market_ops, RLS własnej instancji.",
++        "carriers_called": [
++          "runOperatorRoute"
++        ]
++      }
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
+index 78bbcbbd7..1738880f3 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
+@@ -7 +7 @@
+-      "sha256": "ea7df5e9370f88ad5e91c4471ba1236dec9b05c2f77dea8f2e68035f2ee33181",
++      "sha256": "27199eb39566a7078b2cda048f1e60852ea8e410e9c627e7ce2b1b09bd69fd25",
+@@ -33,2 +33,2 @@
+-      "class": "job",
+-      "name": "money-path-outbox",
++      "class": "route-admin",
++      "name": "money-path-outbox-smoke",
+@@ -36 +36 @@
+-      "sha256": "6a640675bcb109ff68468b7797beafcb51ad29012db3f10e8f8a90b92406d5a2",
++      "sha256": "bdb0f0949e5d7b24818a91a92842d68c828f28e6656a2c486b82235582124794",
+@@ -50,2 +50,2 @@
+-      "sha256": "8ee09e13909bcc42b69803d6a6f695d513ca029fa56298b425700d54803045aa",
+-      "surfaces": 1235
++      "sha256": "a6eaf4c81d3aa35d76de0832d799659122efa2dcc864dc2068261b2afc7086c5",
++      "surfaces": 1236
+@@ -57,2 +57,2 @@
+-      "sha256": "e35c9879e6cbef6b455f1b58b11fb45478b7bcc4b8a9067ff8a1e094a82cece6",
+-      "surfaces": 2
++      "sha256": "6fa94195dcdefa6532ff4865c04a242e70d671eb953b7ad1cefb4b00a16f4021",
++      "surfaces": 4
+@@ -65,0 +66,7 @@
++    },
++    {
++      "class": "vendor",
++      "name": "vendor",
++      "owner_story": "3.4",
++      "sha256": "4db803fe323d2b2fc5578dfd5d04b6ceb3fe4f711fbc616151f330eff1d2dbcd",
++      "surfaces": 5
+@@ -70 +77 @@
+-  "surface_count": 1258,
++  "surface_count": 1266,
+@@ -91 +98,7 @@
+-        "role": "medusa_store"
++        "query_scope": "active rows of the bound actor only; capability or super-admin for a single check",
++        "role": "medusa_store",
++        "shared_consumers": [
++          "GP/backend/packages/api/src/lib/capability-grants-repo.ts:findActiveGrant",
++          "GP/backend/packages/api/src/lib/capability-grants-repo.ts:listActiveGrantsForActor",
++          "GP/backend/packages/api/src/lib/admin-market-context.ts:resolveAdminMarketContext"
++        ]
+@@ -352,0 +366,16 @@
++            "jwt_roles": {
++              "consumer": "request-scoped one-shot QUERY.graph adapter; native JWT generator",
++              "live_status": "NEEDS-LIVE-RUN (DW-15-490, DW-15-515)",
++              "named_exception": "auth_user_rbac_roles_lookup",
++              "on_error": "authentication denied; no roleless JWT",
++              "one_query_per_grant": true,
++              "role": "medusa_store",
++              "soft_delete_filters": [
++                "user",
++                "user_rbac_role",
++                "rbac_role"
++              ],
++              "source": "authenticated authIdentity.app_metadata.user_id after successful emailpass verification",
++              "sql_constant": "AUTH_USER_RBAC_ROLES_SQL",
++              "status": "implemented"
++            },
+@@ -592,0 +622 @@
++        "moved_from_fragment": "money-path-outbox (Story 4.2; przeniesione 2026-11-29 zgodnie z meta.note fragmentu)",
+@@ -601 +631 @@
+-      "fragment": "money-path-outbox",
++      "fragment": "startowy",
+@@ -1028,0 +1059,16 @@
++    {
++      "class": "operator",
++      "detail": {
++        "carriers_called": [
++          "runOperatorRoute"
++        ],
++        "file": "gp:packages/api/src/api/admin/operator/refund-recovery/route.ts",
++        "reason": "GET /admin/operator/refund-recovery, zweryfikowany admin z middleware operator, audyt przed pracą, medusa_market_ops, RLS własnej instancji."
++      },
++      "disposition": {
++        "adr": "ADR-268",
++        "kind": "adr_exception"
++      },
++      "fragment": "story-5-1-money",
++      "name": "operator:gp:refund-recovery"
++    },
+@@ -9910,0 +9957,19 @@
++    {
++      "class": "route-admin",
++      "detail": {
++        "files": [
++          "gp:packages/api/src/api/admin/operator/smoke/jobs/domain-event-outbox-relay/tick/route.ts"
++        ],
++        "producers": [
++          "gp"
++        ]
++      },
++      "disposition": {
++        "adr": "ADR-273",
++        "kind": "adr_exception",
++        "reason": "Wyłącznie delegacja do istniejącego joba z nośnikiem rynku; brak acquire/emisji w trasie."
++      },
++      "fragment": "money-path-outbox-smoke",
++      "name": "route:POST /admin/operator/smoke/jobs/domain-event-outbox-relay/tick",
++      "source": "static_inventory"
++    },
+@@ -15070,0 +15136,13 @@
++    {
++      "class": "medusa-exec-script",
++      "detail": {
++        "note": "Jawny plan instancji i przypisań sprzedawca -> rynek, runInSystemMarketContext przed odczytem i transakcją, pomiar braków before/after. Test realnego script entry dry-run/apply; live NEEDS-LIVE-RUN."
++      },
++      "disposition": {
++        "carrier": "medusa-exec-with-context",
++        "kind": "context_carrier"
++      },
++      "fragment": "vendor",
++      "name": "script:backfill-seller-markets",
++      "source": "GP/backend/packages/api/src/scripts/backfill-seller-markets.ts"
++    },
+@@ -16096,0 +16175,505 @@
++    {
++      "class": "vendor",
++      "disposition": {
++        "assigned_to": "DW-15-493",
++        "kind": "pending"
++      },
++      "fragment": "vendor",
++      "name": "vendor",
++      "template": {
++        "carrier": "vendor-request-market-context (api/middlewares/vendor.ts: vendorMarketContextMiddleware na matcherze /vendor + vendorMarketGuardMiddleware na /vendor/*)",
++        "covers_startowy_names": [
++          "route:DELETE /vendor/campaigns/:id",
++          "route:DELETE /vendor/fulfillment-sets/:id",
++          "route:DELETE /vendor/fulfillment-sets/:id/service-zones/:zone_id",
++          "route:DELETE /vendor/inventory-items/:id",
++          "route:DELETE /vendor/inventory-items/:id/location-levels/:location_id",
++          "route:DELETE /vendor/price-lists/:id",
++          "route:DELETE /vendor/products/:id",
++          "route:DELETE /vendor/products/:id/attributes/:attribute_id",
++          "route:DELETE /vendor/products/:id/options/:option_id",
++          "route:DELETE /vendor/products/:id/variants/:variant_id",
++          "route:DELETE /vendor/promotions/:id",
++          "route:DELETE /vendor/returns/:id/dismiss-items/:action_id",
++          "route:DELETE /vendor/returns/:id/receive",
++          "route:DELETE /vendor/returns/:id/receive-items/:action_id",
++          "route:DELETE /vendor/returns/:id/request",
++          "route:DELETE /vendor/returns/:id/request-items/:action_id",
++          "route:DELETE /vendor/returns/:id/shipping-method/:action_id",
++          "route:DELETE /vendor/sellers/:id/members/:member_id",
++          "route:DELETE /vendor/sellers/:id/professional-details",
++          "route:DELETE /vendor/shipping-options/:id",
++          "route:DELETE /vendor/shipping-profiles/:id",
++          "route:DELETE /vendor/stock-locations/:id",
++          "route:GET /vendor/attributes",
++          "route:GET /vendor/auth/sessions",
++          "route:GET /vendor/campaigns",
++          "route:GET /vendor/campaigns/:id",
++          "route:GET /vendor/collections",
++          "route:GET /vendor/collections/:id",
++          "route:GET /vendor/competitive-insights",
++          "route:GET /vendor/currencies",
++          "route:GET /vendor/currencies/:code",
++          "route:GET /vendor/customers",
++          "route:GET /vendor/customers/:id",
++          "route:GET /vendor/fulfillment-providers",
++          "route:GET /vendor/fulfillment-sets/:id/service-zones/:zone_id",
++          "route:GET /vendor/inventory-items",
++          "route:GET /vendor/inventory-items/:id",
++          "route:GET /vendor/inventory-items/:id/location-levels",
++          "route:GET /vendor/members/me",
++          "route:GET /vendor/orders",
++          "route:GET /vendor/orders/:id",
++          "route:GET /vendor/orders/:id/changes",
++          "route:GET /vendor/orders/:id/preview",
++          "route:GET /vendor/payments",
++          "route:GET /vendor/payments/:id",
++          "route:GET /vendor/payments/payment-providers",
++          "route:GET /vendor/payout-accounts",
++          "route:GET /vendor/payout-accounts/:id",
++          "route:GET /vendor/payouts",
++          "route:GET /vendor/payouts/:id",
++          "route:GET /vendor/price-lists",
++          "route:GET /vendor/price-lists/:id",
++          "route:GET /vendor/price-lists/:id/prices",
++          "route:GET /vendor/price-preferences",
++          "route:GET /vendor/price-preferences/:id",
++          "route:GET /vendor/product-categories",
++          "route:GET /vendor/product-categories/:id",
++          "route:GET /vendor/product-tags",
++          "route:GET /vendor/product-tags/:id",
++          "route:GET /vendor/product-types",
++          "route:GET /vendor/product-types/:id",
++          "route:GET /vendor/product-variants",
++          "route:GET /vendor/products",
++          "route:GET /vendor/products/:id",
++          "route:GET /vendor/products/:id/variants",
++          "route:GET /vendor/products/:id/variants/:variant_id",
++          "route:GET /vendor/promotions",
++          "route:GET /vendor/promotions/:id",
++          "route:GET /vendor/promotions/:id/:rule_type",
++          "route:GET /vendor/promotions/rule-attribute-options/:rule_type",
++          "route:GET /vendor/promotions/rule-value-options/:rule_type/:rule_attribute_id",
++          "route:GET /vendor/refund-reasons",
++          "route:GET /vendor/refund-reasons/:id",
++          "route:GET /vendor/regions",
++          "route:GET /vendor/regions/:id",
++          "route:GET /vendor/return-reasons",
++          "route:GET /vendor/return-reasons/:id",
++          "route:GET /vendor/returns",
++          "route:GET /vendor/returns/:id",
++          "route:GET /vendor/sales-channels",
++          "route:GET /vendor/sales-channels/:id",
++          "route:GET /vendor/sellers/:id",
++          "route:GET /vendor/sellers/:id/members",
++          "route:GET /vendor/sellers/:id/members/invites",
++          "route:GET /vendor/sellers/:id/members/me",
++          "route:GET /vendor/sellers/me",
++          "route:GET /vendor/shipping-option-types",
++          "route:GET /vendor/shipping-option-types/:id",
++          "route:GET /vendor/shipping-options",
++          "route:GET /vendor/shipping-options/:id",
++          "route:GET /vendor/shipping-profiles",
++          "route:GET /vendor/shipping-profiles/:id",
++          "route:GET /vendor/stock-locations",
++          "route:GET /vendor/stock-locations/:id",
++          "route:GET /vendor/subscription",
++          "route:GET /vendor/vouchers/:code/lookup",
++          "route:POST /vendor/campaigns",
++          "route:POST /vendor/campaigns/:id",
++          "route:POST /vendor/campaigns/:id/promotions",
++          "route:POST /vendor/collections/:id/products",
++          "route:POST /vendor/fulfillment-sets/:id/service-zones",
++          "route:POST /vendor/fulfillment-sets/:id/service-zones/:zone_id",
++          "route:POST /vendor/inventory-items",
++          "route:POST /vendor/inventory-items/:id",
++          "route:POST /vendor/inventory-items/:id/location-levels",
++          "route:POST /vendor/inventory-items/:id/location-levels/:location_id",
++          "route:POST /vendor/inventory-items/:id/location-levels/batch",
++          "route:POST /vendor/inventory-items/location-levels/batch",
++          "route:POST /vendor/magic-links/:jti/revoke",
++          "route:POST /vendor/members/me",
++          "route:POST /vendor/orders/:id/cancel",
++          "route:POST /vendor/orders/:id/complete",
++          "route:POST /vendor/orders/:id/fulfillments",
++          "route:POST /vendor/orders/:id/fulfillments/:fulfillment_id/cancel",
++          "route:POST /vendor/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered",
++          "route:POST /vendor/orders/:id/fulfillments/:fulfillment_id/shipments",
++          "route:POST /vendor/payments/:id/capture",
++          "route:POST /vendor/payments/:id/refund",
++          "route:POST /vendor/payout-accounts",
++          "route:POST /vendor/payout-accounts/:id/onboarding",
++          "route:POST /vendor/price-lists",
++          "route:POST /vendor/price-lists/:id",
++          "route:POST /vendor/price-lists/:id/prices/batch",
++          "route:POST /vendor/price-lists/:id/products",
++          "route:POST /vendor/product-categories/:id/products",
++          "route:POST /vendor/products",
++          "route:POST /vendor/products/:id",
++          "route:POST /vendor/products/:id/attributes",
++          "route:POST /vendor/products/:id/attributes/:attribute_id",
++          "route:POST /vendor/products/:id/options",
++          "route:POST /vendor/products/:id/options/:option_id",
++          "route:POST /vendor/products/:id/variants",
++          "route:POST /vendor/products/:id/variants/:variant_id",
++          "route:POST /vendor/products/:id/variants/:variant_id/media",
++          "route:POST /vendor/promotions",
++          "route:POST /vendor/promotions/:id",
++          "route:POST /vendor/promotions/:id/buy-rules/batch",
++          "route:POST /vendor/promotions/:id/rules/batch",
++          "route:POST /vendor/promotions/:id/target-rules/batch",
++          "route:POST /vendor/returns",
++          "route:POST /vendor/returns/:id",
++          "route:POST /vendor/returns/:id/cancel",
++          "route:POST /vendor/returns/:id/dismiss-items",
++          "route:POST /vendor/returns/:id/dismiss-items/:action_id",
++          "route:POST /vendor/returns/:id/receive",
++          "route:POST /vendor/returns/:id/receive-items",
++          "route:POST /vendor/returns/:id/receive-items/:action_id",
++          "route:POST /vendor/returns/:id/receive/confirm",
++          "route:POST /vendor/returns/:id/request",
++          "route:POST /vendor/returns/:id/request-items",
++          "route:POST /vendor/returns/:id/request-items/:action_id",
++          "route:POST /vendor/returns/:id/shipping-method",
++          "route:POST /vendor/returns/:id/shipping-method/:action_id",
++          "route:POST /vendor/sales-channels/:id/products",
++          "route:POST /vendor/sellers/:id",
++          "route:POST /vendor/sellers/:id/address",
++          "route:POST /vendor/sellers/:id/members",
++          "route:POST /vendor/sellers/:id/members/:member_id",
++          "route:POST /vendor/sellers/:id/payment-details",
++          "route:POST /vendor/sellers/:id/professional-details",
++          "route:POST /vendor/sellers/me",
++          "route:POST /vendor/shipping-options",
++          "route:POST /vendor/shipping-options/:id",
++          "route:POST /vendor/shipping-options/:id/rules/batch",
++          "route:POST /vendor/shipping-profiles",
++          "route:POST /vendor/shipping-profiles/:id",
++          "route:POST /vendor/stock-locations",
++          "route:POST /vendor/stock-locations/:id",
++          "route:POST /vendor/stock-locations/:id/fulfillment-providers",
++          "route:POST /vendor/stock-locations/:id/fulfillment-sets",
++          "route:POST /vendor/stock-locations/:id/sales-channels",
++          "route:POST /vendor/training-cert/upload",
++          "route:POST /vendor/uploads",
++          "route:POST /vendor/vouchers/:code/redeem",
++          "route:POST /vendor/vouchers/:code/reverse-redemption"
++        ],
++        "gp_routes": [
++          "route:GET /vendor/auth/sessions",
++          "route:GET /vendor/competitive-insights",
++          "route:GET /vendor/vouchers/:code/lookup",
++          "route:POST /vendor/magic-links/:jti/revoke",
++          "route:POST /vendor/training-cert/upload",
++          "route:POST /vendor/vouchers/:code/redeem",
++          "route:POST /vendor/vouchers/:code/reverse-redemption"
++        ],
++        "market_source": "x-seller-id (albo session.seller_id, kolejność Mercura) -> seller.metadata.gp.market_id przez nazwany wyjątek ADR-241 (resolveSellerMarketId)",
++        "order": "matcher /vendor (gałąź root sortera) przed Mercur /vendor/* (authenticate member + ensureSellerMiddleware)",
++        "proof": [
++          "GP/backend/packages/api/src/api/middlewares/__tests__/vendor.unit.spec.ts",
++          "GP/backend/packages/api/src/__tests__/integration/story-3-4-vendor-market-context-pg.integration.test.ts"
++        ],
++        "refusal": {
++          "code": "GP_VENDOR_MARKET_CONTEXT_REQUIRED",
++          "status": 409
++        }
++      }
++    },
++    {
++      "class": "medusa-exec-script",
++      "disposition": {
++        "assigned_to": "DW-15-542",
++        "kind": "pending"
++      },
++      "fragment": "vendor",
++      "name": "vendor:medusa-exec-scripts",
++      "template": {
++        "excluded": {
++          "script:seed-entitlements": "3.6"
++        },
++        "per_name_dispositions": [
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:backfill-mor-snapshot",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:collect-sm2-live-window",
++            "note": "przeniesiony z standalone do medusa exec; PG_CONNECTION zamiast własnego połączenia",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:commission-smoke",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:data-export-recipient",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-backfill-seller-columns",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:gp-config-content-bar",
++            "reason": "wyłącznie filesystem/crypto/helper, bez dostępu DB; nie nadano fałszywego nośnika"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:gp-config-content-bar-standalone",
++            "reason": "wyłącznie filesystem/crypto/helper, bez dostępu DB; nie nadano fałszywego nośnika"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-accounts",
++            "note": "Grupy market_accounts/vendor_accounts i customer.markets filtrowane do bieżącego rynku; rzeczywisty default test mixed accounts.yaml w obu rynkach, brak obcych lookupów i mutacji.",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:gp-config-sync-blog",
++            "reason": "default entrypoint jest jawnym no-op z warning; syncBlog jest funkcją biblioteczną z usługą przekazaną przez caller, nie wejściem medusa exec"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-catalog",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-i18n-content",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-market-runtime",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-media",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-orchestrator",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-payments",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-reviews",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-shipping",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-translations",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:gp-config-sync-vendors",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "adr": "ADR-252",
++            "disposition": "outside_medusa_process",
++            "name": "script:gp-fix-legacy-commission-schema",
++            "reason": "ADR-252; ts-node script gp-fix-legacy-commission-schema w package.json, klasyfikacja allowlisty należy do 3.6"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:gp-sync-dry-run",
++            "reason": "wyłącznie filesystem/crypto/helper, bez dostępu DB; nie nadano fałszywego nośnika"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:materialize-gp-config-signing-artifact",
++            "reason": "wyłącznie filesystem/crypto/helper, bez dostępu DB; nie nadano fałszywego nośnika"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:migrate-jca-txt-to-pdf",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "adr": "ADR-252",
++            "disposition": "outside_medusa_process",
++            "name": "script:run-app-migrations",
++            "reason": "ADR-252; runner schematu MikroORM (package.json db:migrate:app / db:migrate:legacy-base), brak handlera medusa exec; utrzymanie schematu, nie operacja rynku"
++          },
++          {
++            "carrier": "withSeedMarkets -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:seed",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:seed-gp-core",
++            "note": "własne pule modułu gp-core/service.ts są osobną allowlistą 3.6; wrapper ich nie deklaruje jako naprawionych",
++            "source": "jawna lista rynków w załadowanym instance.yaml; osobna transakcja per rynek przed service.withTransaction"
++          },
++          {
++            "carrier": "withSeedMarkets -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:seed-products",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:seed-smoke",
++            "note": "",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "carrier": "withMedusaExecMarketContext -> runInSystemMarketContext",
++            "disposition": "carrier",
++            "name": "script:story-1-10-voucher-delivery-proof",
++            "note": "przeniesiony z standalone do medusa exec; PG_CONNECTION zamiast własnego połączenia",
++            "source": "jawne args/env; brak źródła odmawia przed wejściem do skryptu"
++          },
++          {
++            "disposition": "no_acquire",
++            "name": "script:verify-gp-config-signature",
++            "reason": "wyłącznie filesystem/crypto/helper, bez dostępu DB; nie nadano fałszywego nośnika"
++          }
++        ],
++        "startowy_names": [
++          "script:backfill-mor-snapshot",
++          "script:collect-sm2-live-window",
++          "script:commission-smoke",
++          "script:data-export-recipient",
++          "script:gp-config-backfill-seller-columns",
++          "script:gp-config-content-bar",
++          "script:gp-config-content-bar-standalone",
++          "script:gp-config-sync-accounts",
++          "script:gp-config-sync-blog",
++          "script:gp-config-sync-catalog",
++          "script:gp-config-sync-i18n-content",
++          "script:gp-config-sync-market-runtime",
++          "script:gp-config-sync-media",
++          "script:gp-config-sync-orchestrator",
++          "script:gp-config-sync-payments",
++          "script:gp-config-sync-reviews",
++          "script:gp-config-sync-shipping",
++          "script:gp-config-sync-translations",
++          "script:gp-config-sync-vendors",
++          "script:gp-fix-legacy-commission-schema",
++          "script:gp-sync-dry-run",
++          "script:materialize-gp-config-signing-artifact",
++          "script:migrate-jca-txt-to-pdf",
++          "script:run-app-migrations",
++          "script:seed",
++          "script:seed-gp-core",
++          "script:seed-products",
++          "script:seed-smoke",
++          "script:story-1-10-voucher-delivery-proof",
++          "script:verify-gp-config-signature"
++        ],
++        "state": "Wszystkie wejścia medusa exec pobierające DB mają nośnik; pure/no-op nie mają acquire, utrzymanie schematu poza procesem Medusy jest nazwaną klasą ADR-252 (właściciel 3.6)."
++      }
++    },
++    {
++      "class": "vendor",
++      "disposition": {
++        "assigned_to": "DW-15-494",
++        "kind": "pending"
++      },
++      "fragment": "vendor",
++      "name": "vendor:no-seller-routes",
++      "template": {
++        "reason": "Bootstrap GET /vendor/sellers: uwierzytelniony member, lista członkostw per jawny roster z nośnikiem; Lista zachowuje wszystkie własne członkostwa rosteru również z nagłówkiem/session aktywnego salonu. POST /vendor/sellers/select: kontekst z seller_id w body przed upstream membership query. POST tworzenia sprzedawcy zachowuje wcześniejszy kontrakt allowUnregistered; pozostałe trasy onboardingu nadal bez źródła rynku; hook/guard odmawia acquire, nie dodano wyjątku.",
++        "scoped_bootstrap_names": [
++          "route:GET /vendor/sellers",
++          "route:POST /vendor/sellers/select"
++        ],
++        "startowy_names": [
++          "route:GET /vendor/feature-flags",
++          "route:GET /vendor/sellers",
++          "route:GET /vendor/stores",
++          "route:POST /vendor/members/invites/accept",
++          "route:POST /vendor/sellers",
++          "route:POST /vendor/sellers/select"
++        ]
++      }
++    },
++    {
++      "class": "workflow",
++      "disposition": {
++        "assigned_to": "DW-15-542",
++        "kind": "pending"
++      },
++      "fragment": "vendor",
++      "name": "vendor:workflows-gp",
++      "template": {
++        "additional_entries": [
++          "workflows/entitlements/live-issue-from-payment-intent.ts",
++          "workflows/operator/trigger-t30-kickoff.ts"
++        ],
++        "adoption_evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/adoption.txt",
++        "code_evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/fix-round-3.json",
++        "money_path": [
++          "workflow:gp-fail-payment-workflow",
++          "workflow:gp-issue-entitlement-workflow",
++          "workflow:gp-stripe-payment-audit-workflow"
++        ],
++        "startowy_names": [
++          "workflow:gp-fail-payment-workflow",
++          "workflow:gp-issue-entitlement-workflow",
++          "workflow:gp-stripe-payment-audit-workflow"
++        ],
++        "state": "Nośniki wdrożone w fix 3. runInWorkflowMarketContext -> runInSystemMarketContext PRZED connect/transaction; zapis i odtworzenie scope kompensacji. WithinTx wymaga zgodnego ALS i nigdy nie udaje naprawy już otwartego acquire. Trigger kickoff używa jawnego rynku albo zweryfikowanego nośnika operatora ADR-268."
++      }
++    },
+@@ -20408,0 +20992,14 @@
++    {
++      "class": "workflow",
++      "detail": {
++        "exception": "stripe_refund_recovery_insert",
++        "file": "gp:packages/api/src/lib/rls-pool-hook.ts",
++        "reason": "Jeden stały statement INSERT-only bez RETURNING: istniejący DLQ + alert_delivery, bez odczytu domeny; jedna sesja medusa_store, RLS instancji, GUC transakcyjny."
++      },
++      "disposition": {
++        "adr": "ADR-253",
++        "kind": "adr_exception"
++      },
++      "fragment": "story-5-1-money",
++      "name": "workflow:gp:stripe-refund-recovery-insert"
++    },
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/review-5-1-jeden-typ-kwotowy-i-zero-float.md b/_bmad-output/releases/v1.17.0/implementation-artifacts/review-5-1-jeden-typ-kwotowy-i-zero-float.md
+index 0fadad8e0..c89e6f316 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/review-5-1-jeden-typ-kwotowy-i-zero-float.md
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/review-5-1-jeden-typ-kwotowy-i-zero-float.md
+@@ -51,0 +52,4 @@ Commit backendu rundy fix: `6db60feb4e3dbe1acd7135a9c627beacdd291668`; super-rep
++
++## Runda fix 2 (codex, 2026-11-29)
++
++Lista 5.1-r2: 5 FIXED / 1 DEFERRED (DW-15-948). M-0: fe4447dde86c908a0b570468ffa35fe23a8ba060. DW-15-848/868/888/908 resolved. To zapis Dev; triage trzech warstw review i dowody: [fix-r2-disposition.md](evidence/5-1/fix-r2-disposition.md). Niezależny pomiar i live: NEEDS-LIVE-RUN; AD-63 required. Dodatkowe uwagi: DW-15-968/988/1008. Nie przywracano emisji po commit ani nie omijano dwukrokowego kontraktu 11.3.
+diff --git a/_grow/VALIDATORS.md b/_grow/VALIDATORS.md
+index 847ab04e3..86ab5642d 100644
+--- a/_grow/VALIDATORS.md
++++ b/_grow/VALIDATORS.md
+@@ -155 +155 @@ python3 _grow/tools/validate_db_connection_pool_allowlist.py --root .  # R3 ADR-
+-python3 _grow/tools/validate_system_market_context_adoption.py --root .  # **v1.17.0 Story 3.5 (FR-2 T0, AD-53, DW-15-382, change-ref DW-15-382): zbior odniesienia = populacja SM-1 `<impl_dir>/evidence/populacje/sm-1-powierzchnie.json` (inwentarz w kodzie z terminem USUNIETY); skan odczytow i zapisow plikow powierzchni ze wszystkich katalogow `packages/api/src` (+3 importy); 5 nosnikow `runPerRosterMarket`/`runInSingleMarketContext`/`runInOperatorContext`/`runInSystemMarketContext`/`requireMarketContext`; `context_carrier` bez wywolania = FAIL (KU-53.1/.2), job/subscriber/workflow bez wpisu = FAIL (R-23, także z nośnikiem); job/subscriber `pending` ze `startowy` = FAIL, `adr_exception` przechodzi, `pending` tras/workflowow raportowany z wlascicielem; mutanty KU-53.1/.2/.3 w `evidence/3-5/`.** Historia: v1.15.0 Story 2.1 / AC1 (FR-14d, AD-21, ADR-177; review-fix MEDIUM-7): nowy zapis w `subscribers/**`, `jobs/**` albo `workflows/**` BEZ zadeklarowanego rynku (`runInSystemMarketContext` / `requireMarketContext`) = FAIL z nazwanym plikiem. Fail-closed jest wlasnoscia CALL-SITE'ow, nie warstwy bazy — hook RLS przy braku kontekstu zwraca polaczenie NIETKNIETE, wiec zapis bez nosnika idzie bez izolacji. 16 zastanych powierzchni jest w JAWNYM inwentarzu z terminem (v1.17.0), a termin jest EGZEKWOWANY wzgledem aktywnego wydania z `_bmad/bmm/config.yaml`. SKIP z powodem przy niezaczekoutowanym GP/backend. Status: **pre-push** przez `_grow/gate-registry.yaml` (bramki `vendor-panel-voucher-i18n` + `vendor-panel-voucher-i18n-tests`, `profiles: [full, pre-push]`) — od Story 1.3 rejestr jest JEDYNYM zrodlem zakresu, a linia `# GP-GATE:` w hooku jest komentarzem bez skutku (review-fix cyklu 1, HIGH-1); wrapper `.husky/_` jest od v1.15.0 SLEDZONY, wiec hook odpala sie takze w swiezym klonie i w worktree runnera (dowod z wykonania: `_grow/tools/test_husky_hooks_fire_in_worktree.py`). Wylaczniki, ktore nadal dzialaja bez `--no-verify`, sa nazwane w sekcji "Egzekwowanie hookow" nizej
++python3 _grow/tools/validate_system_market_context_adoption.py --root .  # v1.17.0 Story 3.5 (FR-2 T0, AD-53, DW-15-382): zbiór odniesienia = populacja SM-1 `<impl_dir>/evidence/populacje/sm-1-powierzchnie.json`, bez inwentarza w kodzie i terminów. Skan odczytów/zapisów (+3 importy) we wszystkich plikach populacji oraz rekurencyjnie jobs/subscribers/workflows; powierzchnia bez wpisu = FAIL także z nośnikiem; context_carrier bez WYWOŁANIA = FAIL, job/subscriber pending ze startowy = FAIL, pending workflowów/tras raportowane z właścicielem. Story 3.4 fix 5: sześć nośników (runPerRosterMarket, runInSingleMarketContext, runInOperatorContext, runInSystemMarketContext, runInWorkflowMarketContext, requireMarketContext), nazwana delegacja fail-payment → persistStripePaymentAuditStep tylko z rzeczywistym wywołaniem, importem z konkretnego modułu i wywołaniem nośnika w celu; błędny detail/detail.files populacji = nazwany FAIL bez tracebacka. Komentarz/import nie zalicza adopcji. Testy i mutanty: test_validate_system_market_context_adoption.py, evidence/3-5/ oraz evidence/3-4/fix-round-5.json. Status: pre-push/full, istniejąca bramka system-market-context-adoption w _grow/gate-registry.yaml.
+@@ -2217 +2217 @@ Pattern reference: architecture.md PAT-1 (validator severity = match feature fla
+-| `validate_market_isolation_on_pr.py` | PRD Step 5 S-3 + edit-hybrid-d Sprint 0 deliverable #22 + **Story cleanup-8 baseline mode 2026-05-04** | Scan każdy nowy `/store/*` route dla `market_id` ALS guard + każdą nową encję dla `market_id` FK. **ERROR** (strict default); blokuje PR gdy nowe violations. **Baseline mode (cleanup-8)**: baseline `_grow/tools/.market-isolation-baseline.json` auto-loaded (110 grandfathered findings: 89 FP + 3 suppressed + 18 real-issues deferred v1.7.0); NEW violations above baseline fail. FP breakdown: migrations/scripts/doc-comments nie potrzebują per-row market_id; admin routes są cross-market by design. Real-issues v1.7.0 backlog: `gp-core/service.ts` (9), `vendor-offer.service.ts` (4), `sellers/pause route` (3), `voucher-pii.service.ts` (1). | CI on PR when touching `GP/backend/src/api/store/**` or `GP/backend/src/modules/**`. Run: `python3 _grow/tools/validate_market_isolation_on_pr.py --root . [--strict|--warn|--baseline <path>|--json]`. |
++| `validate_market_isolation_on_pr.py` | PRD Step 5 S-3 + edit-hybrid-d Sprint 0 deliverable #22 + **Story cleanup-8 baseline mode 2026-05-04** | Scan każdy nowy `/store/*` route dla `market_id` ALS guard + każdą nową encję dla `market_id` FK. AD-78 (Story 4.3): INSERT wyłącznie do `instance_state_event_record` przechodzi z jawną kolumną `instance_id` i bindingiem w KAŻDYM wierszu VALUES (FORCE RLS instancji); literal/NULL/DEFAULT, UPDATE/DELETE i inne tabele nadal podlegają zwykłej kontroli rynku. **ERROR** (strict default); blokuje PR gdy nowe violations. **Baseline mode (cleanup-8)**: baseline `_grow/tools/.market-isolation-baseline.json` auto-loaded (110 grandfathered findings: 89 FP + 3 suppressed + 18 real-issues deferred v1.7.0); NEW violations above baseline fail. FP breakdown: migrations/scripts/doc-comments nie potrzebują per-row market_id; admin routes są cross-market by design. Real-issues v1.7.0 backlog: `gp-core/service.ts` (9), `vendor-offer.service.ts` (4), `sellers/pause route` (3), `voucher-pii.service.ts` (1). | CI on PR when touching `GP/backend/src/api/store/**` or `GP/backend/src/modules/**`. Run: `python3 _grow/tools/validate_market_isolation_on_pr.py --root . [--strict|--warn|--baseline <path>|--json]`. |
+@@ -4285,0 +4286,12 @@ dołączane obok raportu; żadnych sekretów ani URI z hasłem.
++
++
++Story 5.1 fix r2: zakres minor-units-boundary-ast obejmuje także provider payment-stripe-multi-market
++i voucher-delivery. Math.round/trunc/floor/ceil (także alias i destrukturyzacja), gross/net,
++operacje bitowe i ich przypisania na kwocie dają FAIL. Jawny limit analizy
++unresolved_dynamic_amount_key: Number/parseFloat/Math na row[k], którego klucz nie jest
++stałą, daje FAIL zamiast milczącego PASS. Rozstrzygnij klucz albo przenieś odczyt do ścisłej
++granicy numeric-minor; zwykłe liczniki ze stałym kluczem i zaokrąglanie stóp pozostają dozwolone.
++Kontrole: python3 -m pytest -q _grow/tools/test_validate_money_path_symbol_inventory.py.
++Nie dodano nowego walidatora; istniejący człon jest już w gate-registry przed exclusions.
++
++Story 5.1 r2 / operator-context-carrier: dwa zamknięte warianty polityki ADR-253/269. Tabela instance_state_event_record wymaga CHECK wiążącego record.scope.instance_id i market_id NULL oraz braku kolumny rynku; refund_ingress_operator_read wymaga dokładnie NULL market, własnej instancji, global i źródła stripe-refund-ingress. Mutanty roli, komendy, instancji, scope i CHECK muszą zawieść. Istniejąca bramka i jej testy pozostają w rejestrze.
+diff --git a/_grow/tools/money_path_ast.cjs b/_grow/tools/money_path_ast.cjs
+index a9474303c..4146c3e04 100644
+--- a/_grow/tools/money_path_ast.cjs
++++ b/_grow/tools/money_path_ast.cjs
+@@ -23 +23 @@ const minorReturns = new Set()
+-const amountName = n => /amount|minor|price/i.test(n)
++const amountName = n => /amount|minor|price|^(gross|net)$/i.test(n)
+@@ -91 +91,13 @@ function conversion(n) {
+-    || (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "Number" && ["parseFloat", "parseInt"].includes(n.name.text)))
++    || ((ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) && ts.isIdentifier(n.expression) &&
++      ((n.expression.text === "Number" && ["parseFloat", "parseInt"].includes(member(n))) ||
++       (n.expression.text === "Math" && ["round", "trunc", "floor", "ceil"].includes(member(n))))))
++}
++// Limit analizy: klucz bez stałej nie dowodzi, że wartość jest licznikiem.
++// W miejscu konwersji odmawiamy z nazwą, zamiast po cichu uznać PASS.
++function unresolvedDynamicKey(n) {
++  if (!n || ts.isFunctionLike(n)) return false
++  if (ts.isElementAccessExpression(n) && constantText(n.argumentExpression) === undefined &&
++      !ts.isNumericLiteral(unparen(n.argumentExpression))) return true
++  let found = false
++  ts.forEachChild(n, c => { if (unresolvedDynamicKey(c)) found = true })
++  return found
+@@ -115,0 +128,8 @@ for (const n of nodes) {
++for (const n of nodes) {
++  if (ts.isBindingElement(n) && ts.isIdentifier(n.name)) {
++    const source = n.parent?.parent?.initializer
++    const key = n.propertyName ? n.propertyName.getText().replace(/["']/g, "") : n.name.text
++    if (source && ts.isIdentifier(source) && source.text === "Math" &&
++        ["round", "trunc", "floor", "ceil"].includes(key)) add(conversionSymbols, n.name)
++  }
++}
+@@ -193,0 +214 @@ for (const n of nodes) {
++    if (ts.isPrefixUnaryExpression(n) && n.operator === ts.SyntaxKind.TildeToken && amount(n.operand)) kind = "bitwise_money"
+@@ -197,0 +219,7 @@ for (const n of nodes) {
++    if (ts.isBinaryExpression(n) && [ts.SyntaxKind.BarToken, ts.SyntaxKind.AmpersandToken,
++      ts.SyntaxKind.CaretToken, ts.SyntaxKind.LessThanLessThanToken,
++      ts.SyntaxKind.GreaterThanGreaterThanToken, ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken,
++      ts.SyntaxKind.BarEqualsToken, ts.SyntaxKind.AmpersandEqualsToken, ts.SyntaxKind.CaretEqualsToken,
++      ts.SyntaxKind.LessThanLessThanEqualsToken, ts.SyntaxKind.GreaterThanGreaterThanEqualsToken,
++      ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken].includes(n.operatorToken.kind)
++      && (amount(n.left) || amount(n.right))) kind = "bitwise_money"
+@@ -201,0 +230 @@ for (const n of nodes) {
++      if (conversion(callee) && n.arguments.some(a => unresolvedDynamicKey(a))) kind = "unresolved_dynamic_amount_key"
+diff --git a/_grow/tools/test_validate_money_path_pg_profile.py b/_grow/tools/test_validate_money_path_pg_profile.py
+index bf1f3f757..5f76a9dc6 100644
+--- a/_grow/tools/test_validate_money_path_pg_profile.py
++++ b/_grow/tools/test_validate_money_path_pg_profile.py
+@@ -10,0 +11,2 @@ import sys
++
++import re
+@@ -95,0 +98,9 @@ def test_copied_tree_with_full_declaration_passes(tree: Path):
++def test_retention_v2_is_named_subject_dispatch_not_direct_emission(tree: Path):
++    assert vmpp.run(tree)["verdict"] == "PASS"
++    path = tree / vmpp.SRC / vmpp.API
++    text = path.read_text()
++    assert "gp.entitlements.entitlement_retention_issued.v2" in text
++    path.write_text(text.replace("gp.entitlements.entitlement_retention_issued.v2", "gp.entitlements.entitlement_retention_issued.v3"))
++    assert vmpp.run(tree)["verdict"] == "FAIL"
++
++
+@@ -564,0 +576,139 @@ def test_fix_r1_failed_new_measurement_invalidates_old_green_reports(tmp_path, m
++
++# ── v1.17.0 Story 4.3: check state-event-producer-scope (KU-59.1/.2/.3/.5/.6) ─────────
++SCOPE_NEEDED = sorted({*vmpp.STATE_EVENT_PRODUCERS, *vmpp.OUTBOX_TRANSITION_PRODUCERS, *vmpp.FACTORY_PRODUCERS,
++                       vmpp.WIRING, vmpp.PRODUCER_HELPER, vmpp.IDENTITY, vmpp.BOOT_GUARD, vmpp.DELIVERY})
++
++
++@pytest.fixture
++def scope_tree(tmp_path: Path) -> Path:
++    for rel in SCOPE_NEEDED:
++        dst = tmp_path / vmpp.SRC / rel
++        dst.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(SRC / rel, dst)
++    instr = tmp_path / vmpp.INSTRUMENTATION
++    instr.parent.mkdir(parents=True, exist_ok=True)
++    shutil.copyfile(ROOT / vmpp.INSTRUMENTATION, instr)
++    return tmp_path
++
++
++def scope_reasons(root: Path) -> set[tuple[str, str]]:
++    return {(f["check"], f["reason"]) for f in vmpp.run_scope(root)["findings"]}
++
++
++def test_scope_real_tree_passes():
++    out = vmpp.run_scope(ROOT)
++    assert out["verdict"] == "PASS", out["findings"]
++
++
++def test_scope_copied_tree_passes(scope_tree: Path):
++    assert vmpp.run_scope(scope_tree)["verdict"] == "PASS"
++
++
++@pytest.mark.parametrize("rel,old,new", [
++    ("modules/voucher/workflows/refund-entitlement.ts", 'instance_id: requireRuntimeInstanceId("refund-entitlement"),', "instance_id: ent.id,"),
++    ("modules/voucher/workflows/redeem-partial-entitlement.ts", 'instance_id: requireRuntimeInstanceId("redeem-partial-entitlement"),', "instance_id: ent.id,"),
++    ("workflows/payment/stripe-payment-audit.ts", 'instance_id: requireRuntimeInstanceId("stripe-payment-audit"),', 'instance_id: "gp-dev",'),
++    ("modules/voucher/workflows/reissue-lost-code.ts", "instance_id: runtimeInstanceId,\n      market_id: marketId as string,", "instance_id: args.old.id,\n      market_id: marketId as string,"),
++])
++def test_ku_59_2_restored_entity_or_gp_dev_instance_fails(scope_tree: Path, rel: str, old: str, new: str):
++    edit(scope_tree, rel, old, new)
++    got = scope_reasons(scope_tree)
++    assert ("producer_instance", "instance_id_from_entity_id") in got or ("producer_instance", "instance_id_gp_dev_literal") in got
++
++
++def test_ku_59_1_removed_outbox_emission_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.WIRING, "await deps.appendOutbox(event)", "void event")
++    assert ("producer_outbox", "missing_wiring_append_outbox") in scope_reasons(scope_tree)
++
++
++def test_ku_59_1_producer_without_outbox_dep_fails(scope_tree: Path):
++    p = scope_tree / vmpp.SRC / "modules/voucher/workflows/expire-entitlement.ts"
++    text = p.read_text(encoding="utf-8")
++    text, changed = re.subn(r"appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)", "removed: true", text)
++    assert changed == 1
++    p.write_text(text, encoding="utf-8")
++    assert ("producer_outbox", "missing_deps_append_outbox") in scope_reasons(scope_tree)
++
++
++def test_ku_59_1_later_correct_object_cannot_cover_earlier_missing_dependency():
++    code = """
++    const wiringDeps = { appendAudit: tx.appendAudit.bind(tx) }
++    await wireEntitlementTransitionPersisted(wiringDeps, {})
++    const unrelated = { appendOutbox: tx.appendOutbox.bind(tx) }
++    await wireEntitlementTransitionPersisted(unrelated, {})
++    """
++    sites = list(vmpp._transition_dependency_sites(code))
++    assert len(sites) == 2
++    assert not vmpp.OUTBOX_DEP_RE.search(sites[0][1])
++    assert vmpp.OUTBOX_DEP_RE.search(sites[1][1])
++
++
++@pytest.mark.parametrize("rel,site", [
++    ("modules/voucher/workflows/redeem-entitlement.ts", 0),
++    ("modules/voucher/workflows/redeem-entitlement.ts", 1),
++    ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
++    ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
++    ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
++])
++def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
++    p = scope_tree / vmpp.SRC / rel
++    text = p.read_text(encoding="utf-8")
++    marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
++    positions = list(marker.finditer(text))
++    assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
++    hit = positions[site]
++    p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
++    findings = vmpp.run_scope(scope_tree)["findings"]
++    assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
++               and f.get("line", 0) > 0 for f in findings), findings
++
++
++def test_ku_59_1_double_emit_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.WIRING, "if (OUTBOXED_TRANSITION_EVENTS.has(event)) return false", "")
++    assert ("producer_outbox", "missing_wiring_no_double_emit") in scope_reasons(scope_tree)
++
++
++def test_ku_59_3_moved_cutoff_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.IDENTITY, '"2026-11-15T00:00:00.000Z"', '"2027-01-01T00:00:00.000Z"')
++    assert ("legacy_cutoff", "missing_cutoff_unchanged") in scope_reasons(scope_tree)
++
++
++def test_ku_59_3_window_without_occurred_at_guard_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.IDENTITY, "isWithinLegacyCompatibilityWindow(input.occurred_at)", "true")
++    assert ("legacy_cutoff", "missing_window_guard") in scope_reasons(scope_tree)
++
++
++def test_ku_59_5_swallowed_event_bus_fails(scope_tree: Path):
++    edit(scope_tree, "modules/voucher/workflows/refund-entitlement.ts",
++         'const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "refund-entitlement")',
++         "let eventBus: EventBusLike | undefined\n  try {\n    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike\n  } catch {\n    eventBus = undefined\n  }")
++    got = scope_reasons(scope_tree)
++    assert ("factory_bus", "event_bus_swallowed") in got
++    assert ("factory_bus", "missing_resolve_producer_event_bus") in got
++
++
++def test_ku_59_6_boot_guard_without_compare_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.BOOT_GUARD, "read.instance_id !== null && read.instance_id !== instance", "false")
++    assert ("boot_identity", "missing_marker_compare") in scope_reasons(scope_tree)
++
++
++def test_ku_59_6_boot_guard_not_wired_fails(scope_tree: Path):
++    p = scope_tree / vmpp.INSTRUMENTATION
++    p.write_text(p.read_text(encoding="utf-8").replace("enforceBootInstanceIdentity(", "noop("), encoding="utf-8")
++    assert ("boot_identity", "boot_guard_not_wired") in scope_reasons(scope_tree)
++
++
++def test_dw_15_183_trigger_not_passed_fails(scope_tree: Path):
++    edit(scope_tree, vmpp.DELIVERY, "resolveDeliveryMeasurementContext(deps.env, trigger)", "resolveDeliveryMeasurementContext(deps.env, {} as never)")
++    assert ("delivery_trigger", "missing_trigger_passed") in scope_reasons(scope_tree)
++
++
++def test_scope_absent_producer_fails(scope_tree: Path):
++    (scope_tree / vmpp.SRC / "modules/voucher/entitlement-transfer.ts").unlink()
++    assert ("producer_instance", "file_missing") in scope_reasons(scope_tree)
++
++
++def test_scope_cli_exit_codes(scope_tree: Path):
++    assert vmpp.main(["--root", str(scope_tree), "--check", "state-event-producer-scope"]) == 0
++    edit(scope_tree, "modules/voucher/workflows/refund-entitlement.ts", 'instance_id: requireRuntimeInstanceId("refund-entitlement"),', "instance_id: ent.id,")
++    assert vmpp.main(["--root", str(scope_tree), "--check", "state-event-producer-scope"]) == 1
+diff --git a/_grow/tools/test_validate_money_path_symbol_inventory.py b/_grow/tools/test_validate_money_path_symbol_inventory.py
+index 388997d23..b6697de99 100644
+--- a/_grow/tools/test_validate_money_path_symbol_inventory.py
++++ b/_grow/tools/test_validate_money_path_symbol_inventory.py
+@@ -457,0 +458,115 @@ def test_fix_r1_additional_accumulation_forms(tmp_path, body):
++
++# ── v1.17.0 Story 4.3: market-sentinel-ban (KU-59.4, KU-68.9, AD-78) ──────────
++import shutil  # noqa: E402
++
++import pytest  # noqa: E402
++
++REAL_SRC = REPO / "GP/backend/packages/api/src"
++
++
++def _producer_tree(tmp_path: Path) -> Path:
++    for rel in v.STATE_EVENT_PRODUCERS:
++        dst = tmp_path / rel
++        dst.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(REAL_SRC / rel, dst)
++    return tmp_path
++
++
++def _sentinel_findings(src: Path) -> set[str]:
++    return {f["finding"] for f in v.scan_market_sentinel_ban(src)["findings"]}
++
++
++def test_market_sentinel_ban_real_tree_passes():
++    res = v.scan_market_sentinel_ban(REAL_SRC)
++    assert res["verdict"] == "PASS", res["findings"]
++
++
++@pytest.mark.parametrize("rel,old,new,finding", [
++    ("modules/voucher/workflows/reissue-lost-code.ts", "market_id: marketId as string,", 'market_id: marketId ?? GP_PLATFORM_SCOPE_SENTINEL,', "platform_scope_sentinel"),
++    ("modules/voucher/workflows/issue-retention.ts", "market_id: marketId as string,", 'market_id: args.market_id ?? "platform",', "market_sentinel_in_scope"),
++    ("workflows/payment/stripe-payment-audit.ts", "market_id: genesisMarketId,", 'market_id: payload.market_id ?? "unknown",', "market_sentinel_in_scope"),
++    ("workflows/payment/stripe-payment-audit.ts", 'const marketId = requireEnvelopeMarketId(payload.market_id, "stripe-payment-audit")', 'const marketId = payload.market_id ?? "unknown"', "market_sentinel_fallback"),
++    ("subscribers/on-order-placed-stripe-retry.ts", "market_id: genesisMarketId,", 'market_id: "bonbeauty",', "market_sentinel_in_scope"),
++])
++def test_ku_59_4_sentinel_or_foreign_market_mutants_fail(tmp_path: Path, rel: str, old: str, new: str, finding: str):
++    src = _producer_tree(tmp_path)
++    p = src / rel
++    text = p.read_text(encoding="utf-8")
++    assert old in text, (rel, old)
++    p.write_text(text.replace(old, new, 1), encoding="utf-8")
++    assert finding in _sentinel_findings(src)
++
++
++def test_market_sentinel_comment_is_not_a_hit(tmp_path: Path):
++    src = _producer_tree(tmp_path)
++    p = src / v.STATE_EVENT_PRODUCERS[0]
++    p.write_text(p.read_text(encoding="utf-8") + '\n// market_id: "platform" GP_PLATFORM_SCOPE_SENTINEL\n', encoding="utf-8")
++    assert v.scan_market_sentinel_ban(src)["verdict"] == "PASS"
++
++
++@pytest.mark.parametrize("declaration,reference", [
++    ('const injectedMarket = "foreign-market"', "injectedMarket"),
++    ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
++    ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
++    ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
++    ('const injectedMarket = `foreign-market`', "injectedMarket"),
++    ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
++])
++def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
++    src = _producer_tree(tmp_path)
++    p = src / "modules/voucher/workflows/reissue-lost-code.ts"
++    text = p.read_text(encoding="utf-8")
++    old = "const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)"
++    assert old in text
++    p.write_text(text.replace(old, declaration + f"\n  const marketId = {reference}", 1), encoding="utf-8")
++    assert "market_literal_via_variable" in _sentinel_findings(src)
++
++
++def test_market_variable_from_domain_keeps_passing(tmp_path: Path):
++    src = _producer_tree(tmp_path)
++    p = src / "modules/voucher/workflows/reissue-lost-code.ts"
++    text = p.read_text(encoding="utf-8")
++    p.write_text(text.replace(
++        "const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)",
++        "const domainAlias = args.market_id\n  const marketId = domainAlias", 1), encoding="utf-8")
++    assert v.scan_market_sentinel_ban(src)["verdict"] == "PASS"
++
++
++def test_market_sentinel_absent_producer_fails(tmp_path: Path):
++    src = _producer_tree(tmp_path)
++    (src / v.STATE_EVENT_PRODUCERS[-1]).unlink()
++    assert "producer_file_absent" in _sentinel_findings(src)
++
++
++def test_market_sentinel_cli_exit_codes(tmp_path: Path):
++    src = _producer_tree(tmp_path / "src")
++    assert v.main(["--root", str(tmp_path), "--src", "src", "--check", "market-sentinel-ban"]) == 0
++    p = src / "modules/voucher/workflows/issue-retention.ts"
++    p.write_text(p.read_text(encoding="utf-8").replace("market_id: marketId as string,", 'market_id: "unknown",', 1), encoding="utf-8")
++    assert v.main(["--root", str(tmp_path), "--src", "src", "--check", "market-sentinel-ban"]) == 1
++@pytest.mark.parametrize("body", [
++    "Number(row.gross)", "parseFloat(row.net)",
++    "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
++    "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
++    "row.amount_minor |= 0", "~~row.amount_minor",
++    "const {round:r}=Math; r(row.amount_minor)",
++    "const {trunc}=Math; trunc(row.amount_minor)",
++    "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
++    "const r=Math['trunc']; r(row.amount_minor)",
++])
++def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
++    src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
++    assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
++
++
++def test_fix_r2_dynamic_key_has_named_analysis_limit(tmp_path):
++    src = _tree(tmp_path, {"workflows/payment/mutant.ts": "function f(row,k){ return Number(row[k]) }"})
++    report = v.scan_minor_units_boundary(src)
++    assert report["verdict"] == "FAIL"
++    assert any(f["kind"] == "unresolved_dynamic_amount_key" for f in report["findings"])
++
++
++def test_fix_r2_nonmonetary_rounding_and_resolved_count_key_pass(tmp_path):
++    src = _tree(tmp_path, {"workflows/payment/count.ts": "const key='count'; Math.floor(row[key]); Number(row[key]); Math.round(rate)"})
++    assert v.scan_minor_units_boundary(src)["verdict"] == "PASS"
++
+diff --git a/_grow/tools/test_validate_platform_boot_guards.py b/_grow/tools/test_validate_platform_boot_guards.py
+index a203e7bfb..65a82e352 100644
+--- a/_grow/tools/test_validate_platform_boot_guards.py
++++ b/_grow/tools/test_validate_platform_boot_guards.py
+@@ -509,0 +510,16 @@ def test_fix_s1r5_quoted_role_with_template_passes():
++@pytest.mark.parametrize("stamp", ["1779024000000_complete_state_event_outbox", "1779026000000_refund_ingress_instance_dlq"])
++def test_r2_named_instance_policies_are_proven_by_shape(stamp):
++    rel = f"GP/backend/packages/api/src/modules/voucher/migrations/{stamp}.ts"
++    text = (REPO / rel).read_text()
++    assert gate.policy_findings(rel, text) == []
++    for old, new in [("instance_id = current_setting", "instance_id <> current_setting"),
++                     ("= 'global'", "= 'foreign'"),
++                     ("FOR SELECT TO medusa_market_ops", "FOR ALL TO medusa_market_ops")]:
++        assert old in text
++        assert gate.policy_findings(rel, text.replace(old, new))
++    if stamp.startswith("1779024000"):
++        assert gate.policy_findings(rel, text.replace("record->'scope'->'market_id' = 'null'::jsonb", "true"))
++    else:
++        assert gate.policy_findings(rel, text.replace("market_id IS NULL AND source_job = 'stripe-refund-ingress'", "true"))
++
++
+@@ -635 +651 @@ def test_admin_core_not_registered_fails(core_tree):
+-    _sub(core_tree, gate.CLASSES_TS, "observationRoutes, adminCoreRoutes]", "observationRoutes]")
++    _sub(core_tree, gate.CLASSES_TS, "observationRoutes, adminCoreRoutes,", "observationRoutes,")
+diff --git a/_grow/tools/validate_money_path_pg_profile.py b/_grow/tools/validate_money_path_pg_profile.py
+index eb68f5f35..f632e8b28 100644
+--- a/_grow/tools/validate_money_path_pg_profile.py
++++ b/_grow/tools/validate_money_path_pg_profile.py
+@@ -39,0 +40,20 @@ Kontrole (statyczne, deterministyczne, na drzewie `GP/backend/packages/api/src`)
++v1.17.0 Story 4.3 (AD-59, ADR-269 T3-A, FR-7 T1, DW-15-308/DW-15-319/DW-15-183), check
++`state-event-producer-scope` (`--check state-event-producer-scope`), statycznie na tym samym drzewie:
++ - `producer_instance` (KU-59.2): zbior zamkniety producentow (`STATE_EVENT_PRODUCERS`) — zero
++   `instance_id: ent.id|row.id|args.old.id` i `instance_id: "gp-dev"`; kazdy wola
++   `requireRuntimeInstanceId(`. Brak pliku = FAIL.
++ - `producer_outbox` (KU-59.1): okablowanie zapisuje koperte przez `deps.appendOutbox(event)` w tx
++   i nie emituje drugi raz koperty z outboxu; producenci tranzycji (refund/expire/redeem/
++   redeem-partial) przekazuja `appendOutbox: tx.appendOutbox` W KAZDYM wywolaniu
++   (inline lub przez lokalny obiekt zaleznosci), nie tylko raz na plik, i zapisuja przez
++   `appendStateEventOnClient(this.client`.
++ - `legacy_cutoff` (KU-59.3): `LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT = "2026-11-15T00:00:00.000Z"`
++   bez zmian, a klasyfikacja konczy sie `mismatch` poza oknem.
++ - `factory_bus` (KU-59.5): fabryka producenta nie polyka braku `Modules.EVENT_BUS`
++   (`eventBus = undefined` w `catch`) — wola `resolveProducerEventBus(scope, ...)` z kodem
++   `GP_STATE_EVENT_PRODUCER_BUS_UNRESOLVED`.
++ - `boot_identity` (KU-59.6): straznik startu porownuje `gp_meta.stack_marker.instance_id` z
++   `GP_INSTANCE_ID` (`BOOT_INSTANCE_IDENTITY_MISMATCH`) i jest wolany z `instrumentation.ts`.
++ - `delivery_trigger` (DW-15-183): `resolveDeliveryMeasurementContext(deps.env, trigger)` odrzuca
++   koperte bez wyzwalacza nazwanym kodem.
++
+@@ -93 +113 @@ LEGACY_EMISSIONS: dict[str, int] = {
+-    "modules/voucher/entitlement-transfer.ts": 1,
++    "modules/voucher/entitlement-transfer.ts": 0,
+@@ -96,6 +116,6 @@ LEGACY_EMISSIONS: dict[str, int] = {
+-    "modules/voucher/workflows/expire-entitlement.ts": 3,
+-    "modules/voucher/workflows/issue-retention.ts": 2,
+-    "modules/voucher/workflows/redeem-entitlement.ts": 3,
+-    "modules/voucher/workflows/redeem-partial-entitlement.ts": 4,
+-    "modules/voucher/workflows/refund-entitlement.ts": 4,
+-    "modules/voucher/workflows/reissue-lost-code.ts": 2,
++    "modules/voucher/workflows/expire-entitlement.ts": 2,
++    "modules/voucher/workflows/issue-retention.ts": 1,
++    "modules/voucher/workflows/redeem-entitlement.ts": 1,
++    "modules/voucher/workflows/redeem-partial-entitlement.ts": 1,
++    "modules/voucher/workflows/refund-entitlement.ts": 2,
++    "modules/voucher/workflows/reissue-lost-code.ts": 1,
+@@ -118,0 +139,8 @@ LEGACY_EVENT_NAMES: dict[str, int] = {
++# R-0: validation of existing payload variants in the outbox API is not a
++# producer. This permits only those exact comparisons, no emission call.
++OUTBOX_VALIDATION_EVENT_NAMES = {
++    "gp.entitlements.entitlement_retention_issued.v2": 1,
++    "gp.entitlements.entitlement_refunded.v1": 1,
++    "gp.entitlements.entitlement_lost_code_reissued.v1": 1,
++    "gp.entitlements.entitlement_retention_issued.v1": 1,
++}
+@@ -226 +254,7 @@ def emission_inventory(src: Path) -> list[dict]:
+-        if k > LEGACY_EVENT_NAMES.get(rel, 0):
++        limit = LEGACY_EVENT_NAMES.get(rel, 0)
++        if rel == API:
++            code = strip_comments((src / rel).read_text(encoding="utf-8", errors="replace"))
++            observed = Counter(EVENT_NAME_RE.findall(code))
++            if all(count <= OUTBOX_VALIDATION_EVENT_NAMES.get(name, 0) for name, count in observed.items()):
++                limit = sum(OUTBOX_VALIDATION_EVENT_NAMES.values())
++        if k > limit:
+@@ -228 +262 @@ def emission_inventory(src: Path) -> list[dict]:
+-                             "file": f"{SRC}/{rel}", "count": k, "allowed": LEGACY_EVENT_NAMES.get(rel, 0)})
++                             "file": f"{SRC}/{rel}", "count": k, "allowed": limit})
+@@ -536,0 +571,170 @@ def money_reports_measured(doc: dict, evidence_dir: Path) -> bool:
++# ── v1.17.0 Story 4.3: state-event-producer-scope ─────────────────────────
++CHECK_SCOPE = "state-event-producer-scope"
++SCOPE_DEFERRED_REF = "DW-15-308"
++STATE_EVENT_PRODUCERS = (
++    "modules/voucher/workflows/refund-entitlement.ts",
++    "modules/voucher/workflows/redeem-entitlement.ts",
++    "modules/voucher/workflows/redeem-partial-entitlement.ts",
++    "modules/voucher/workflows/expire-entitlement.ts",
++    "modules/voucher/workflows/reissue-lost-code.ts",
++    "modules/voucher/workflows/issue-retention.ts",
++    "modules/voucher/entitlement-transfer.ts",
++    "workflows/payment/stripe-payment-audit.ts",
++)
++OUTBOX_TRANSITION_PRODUCERS = (
++    "modules/voucher/workflows/refund-entitlement.ts",
++    "modules/voucher/workflows/redeem-entitlement.ts",
++    "modules/voucher/workflows/redeem-partial-entitlement.ts",
++    "modules/voucher/workflows/expire-entitlement.ts",
++)
++FACTORY_PRODUCERS = (
++    "modules/voucher/workflows/refund-entitlement.ts",
++    "modules/voucher/workflows/redeem-entitlement.ts",
++    "modules/voucher/workflows/redeem-partial-entitlement.ts",
++    "modules/voucher/workflows/expire-entitlement.ts",
++    "modules/voucher/workflows/reissue-lost-code.ts",
++    "modules/voucher/workflows/issue-retention.ts",
++    "workflows/payment/stripe-payment-audit.ts",
++)
++WIRING = "modules/voucher/entitlement-transition-wiring.ts"
++PRODUCER_HELPER = "modules/voucher/state-event-producer.ts"
++IDENTITY = "lib/runtime-instance-identity.ts"
++BOOT_GUARD = "lib/boot/instance-identity-guard.ts"
++DELIVERY = "subscribers/voucher-purchase-delivery.ts"
++INSTRUMENTATION = "GP/backend/instrumentation.ts"
++ENTITY_INSTANCE_RE = re.compile(r"\binstance_id\s*:\s*(?:ent|row|args\.old|input\.old)\.id\b")
++GP_DEV_INSTANCE_RE = re.compile(r"\binstance_id\s*:\s*[\"'`]gp-dev[\"'`]")
++SWALLOWED_BUS_RE = re.compile(r"catch\s*(?:\([^)]*\))?\s*\{\s*eventBus\s*=\s*undefined")
++TRANSITION_CALL_RE = re.compile(r"\bwireEntitlementTransitionPersisted\s*\(")
++OUTBOX_DEP_RE = re.compile(r"\bappendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)")
++
++
++def _first_argument(code: str, start: int) -> str:
++    """Read a TS argument with balanced delimiters, ignoring quoted delimiters."""
++    depth = 0
++    quote = None
++    escaped = False
++    for pos in range(start, len(code)):
++        ch = code[pos]
++        if quote:
++            if escaped:
++                escaped = False
++            elif ch == "\\":
++                escaped = True
++            elif ch == quote:
++                quote = None
++            continue
++        if ch in ('"', "'", "`"):
++            quote = ch
++        elif ch in "({[":
++            depth += 1
++        elif ch in ")}]":
++            if depth == 0:
++                return code[start:pos].strip()
++            depth -= 1
++            if depth == 0 and code[start:].lstrip().startswith("{"):
++                return code[start:pos + 1].strip()
++        elif ch == "," and depth == 0:
++            return code[start:pos].strip()
++    return code[start:].strip()
++
++
++def _transition_dependency_sites(code: str):
++    """Resolve every call's own first argument, including reused wiringDeps objects."""
++    for call in TRANSITION_CALL_RE.finditer(code):
++        arg = _first_argument(code, call.end())
++        if re.fullmatch(r"[A-Za-z_$][\w$]*", arg):
++            declarations = list(re.finditer(
++                r"\b(?:const|let)\s+" + re.escape(arg) + r"\s*=\s*(?=\{)", code[:call.start()]
++            ))
++            arg = _first_argument(code, declarations[-1].end()) if declarations else ""
++        yield call.start(), arg
++
++
++def state_event_producer_scope(root: Path) -> list[dict]:
++    src = root / SRC
++    f: list[dict] = []
++
++    def need(rel: str, check: str) -> str | None:
++        text = read(src, rel, f, check)
++        return strip_comments(text) if text is not None else None
++
++    for rel in STATE_EVENT_PRODUCERS:
++        code = need(rel, "producer_instance")
++        if code is None:
++            continue
++        for rx, reason in ((ENTITY_INSTANCE_RE, "instance_id_from_entity_id"), (GP_DEV_INSTANCE_RE, "instance_id_gp_dev_literal")):
++            for m in rx.finditer(code):
++                f.append({"check": "producer_instance", "reason": reason, "file": f"{SRC}/{rel}",
++                          "line": code[: m.start()].count("\n") + 1, "ku": "KU-59.2"})
++        if "requireRuntimeInstanceId(" not in code:
++            f.append({"check": "producer_instance", "reason": "missing_require_runtime_instance_id",
++                      "file": f"{SRC}/{rel}", "ku": "KU-59.2"})
++    wiring = need(WIRING, "producer_outbox")
++    if wiring is not None:
++        for name, pat in (("wiring_append_outbox", r"await deps\.appendOutbox\(event\)"),
++                          ("wiring_no_double_emit", r"if \(OUTBOXED_TRANSITION_EVENTS\.has\(event\)\) return false")):
++            if not re.search(pat, wiring):
++                f.append({"check": "producer_outbox", "reason": f"missing_{name}", "file": f"{SRC}/{WIRING}", "ku": "KU-59.1"})
++    for rel in OUTBOX_TRANSITION_PRODUCERS:
++        code = need(rel, "producer_outbox")
++        if code is None:
++            continue
++        for name, pat in (("tx_append_outbox", r"appendStateEventOnClient\(this\.client,"),):
++            if not re.search(pat, code):
++                f.append({"check": "producer_outbox", "reason": f"missing_{name}", "file": f"{SRC}/{rel}", "ku": "KU-59.1"})
++        sites = list(_transition_dependency_sites(code))
++        if not sites:
++            f.append({"check": "producer_outbox", "reason": "missing_transition_wiring", "file": f"{SRC}/{rel}", "ku": "KU-59.1"})
++        for pos, deps in sites:
++            if not OUTBOX_DEP_RE.search(deps):
++                f.append({"check": "producer_outbox", "reason": "missing_deps_append_outbox",
++                          "file": f"{SRC}/{rel}", "line": code.count("\n", 0, pos) + 1, "ku": "KU-59.1"})
++    ident = need(IDENTITY, "legacy_cutoff")
++    if ident is not None:
++        for name, pat in (("cutoff_unchanged", r'LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT = "2026-11-15T00:00:00\.000Z"'),
++                          ("window_guard", r"isWithinLegacyCompatibilityWindow\(input\.occurred_at\)"),
++                          ("mismatch_verdict", r'return "mismatch"'),
++                          ("absent_occurred_at_fail_closed", r'if \(typeof occurredAt !== "string" \|\| !occurredAt\.trim\(\)\) return false')):
++            if not re.search(pat, ident):
++                f.append({"check": "legacy_cutoff", "reason": f"missing_{name}", "file": f"{SRC}/{IDENTITY}", "ku": "KU-59.3"})
++    for rel in FACTORY_PRODUCERS:
++        code = need(rel, "factory_bus")
++        if code is None:
++            continue
++        if SWALLOWED_BUS_RE.search(code):
++            f.append({"check": "factory_bus", "reason": "event_bus_swallowed", "file": f"{SRC}/{rel}", "ku": "KU-59.5"})
++        if "resolveProducerEventBus(scope," not in code:
++            f.append({"check": "factory_bus", "reason": "missing_resolve_producer_event_bus", "file": f"{SRC}/{rel}", "ku": "KU-59.5"})
++    helper = need(PRODUCER_HELPER, "factory_bus")
++    if helper is not None:
++        if "GP_STATE_EVENT_PRODUCER_BUS_UNRESOLVED" not in helper:
++            f.append({"check": "factory_bus", "reason": "missing_error_code", "file": f"{SRC}/{PRODUCER_HELPER}", "ku": "KU-59.5"})
++        if SILENT_CATCH_RE.search(helper) or re.search(r"new\s+(?:pg\.)?(?:Pool|Client)\s*\(", helper):
++            f.append({"check": "factory_bus", "reason": "silent_catch_or_own_pool", "file": f"{SRC}/{PRODUCER_HELPER}", "ku": "KU-59.5"})
++    guard = need(BOOT_GUARD, "boot_identity")
++    if guard is not None:
++        for name, pat in (("mismatch_code", r'code: "BOOT_INSTANCE_IDENTITY_MISMATCH"'),
++                          ("marker_compare", r"read\.instance_id !== null && read\.instance_id !== instance")):
++            if not re.search(pat, guard):
++                f.append({"check": "boot_identity", "reason": f"missing_{name}", "file": f"{SRC}/{BOOT_GUARD}", "ku": "KU-59.6"})
++    instr = root / INSTRUMENTATION
++    if not instr.is_file() or "enforceBootInstanceIdentity(" not in strip_comments(instr.read_text(encoding="utf-8", errors="replace")):
++        f.append({"check": "boot_identity", "reason": "boot_guard_not_wired", "file": INSTRUMENTATION, "ku": "KU-59.6"})
++    deliv = need(DELIVERY, "delivery_trigger")
++    if deliv is not None:
++        for name, pat in (("trigger_passed", r"resolveDeliveryMeasurementContext\(deps\.env, trigger\)"),
++                          ("trigger_required", r"throw new DeliveryMeasurementTriggerRequiredError\(\)")):
++            if not re.search(pat, deliv):
++                f.append({"check": "delivery_trigger", "reason": f"missing_{name}", "file": f"{SRC}/{DELIVERY}", "ku": "DW-15-183"})
++    return f
++
++
++def run_scope(root: Path) -> dict:
++    if not (root / SRC).is_dir():
++        return {"verdict": "FAIL", "check": CHECK_SCOPE, "findings": [{"check": "tree", "reason": "src_missing", "file": SRC}]}
++    findings = state_event_producer_scope(root)
++    return {"tool": "validate_money_path_pg_profile", "check": CHECK_SCOPE, "deferred_ref": SCOPE_DEFERRED_REF,
++            "verdict": "FAIL" if findings else "PASS", "findings": findings, "warnings": [],
++            "producers": list(STATE_EVENT_PRODUCERS)}
++
+@@ -541 +745 @@ def main(argv: list[str] | None = None) -> int:
+-    ap.add_argument("--check", default=CHECK, choices=[CHECK, MONEY_CHECK])
++    ap.add_argument("--check", default=CHECK, choices=[CHECK, MONEY_CHECK, CHECK_SCOPE])
+@@ -547 +751 @@ def main(argv: list[str] | None = None) -> int:
+-           if args.check == MONEY_CHECK else run(root))
++           if args.check == MONEY_CHECK else run_scope(root) if args.check == CHECK_SCOPE else run(root))
+@@ -559,2 +763,2 @@ def main(argv: list[str] | None = None) -> int:
+-        print(f"[INFO] data_class_declaration: {out['data_class_declaration']['status']}")
+-        print(f"money-path-pg-profile/{CHECK}: {out['verdict']}")
++        print(f"[INFO] data_class_declaration: {out.get('data_class_declaration', {}).get('status', 'not_applicable')}")
++        print(f"money-path-pg-profile/{args.check}: {out['verdict']}")
+diff --git a/_grow/tools/validate_money_path_symbol_inventory.py b/_grow/tools/validate_money_path_symbol_inventory.py
+index cbbb25e6c..b2eea3434 100644
+--- a/_grow/tools/validate_money_path_symbol_inventory.py
++++ b/_grow/tools/validate_money_path_symbol_inventory.py
+@@ -48,0 +49,15 @@ jednego typu kwotowego `MinorUnits` (modul granicy `lib/payment/numeric-minor.ts
++v1.17.0 Story 4.3 (AD-59/AD-78, FR-7/FR-20, DW-15-308), check `market-sentinel-ban`
++(KU-59.4, KU-68.9): producent zmiany stanu nie ustawia `scope.market_id` koperty na
++wartownika ani na rynek spoza danych domenowych. Zbior zamkniety plikow producentow
++(`STATE_EVENT_PRODUCERS`); w kazdym (kod bez komentarzy):
++ - `GP_PLATFORM_SCOPE_SENTINEL` (symbol) = FAIL `platform_scope_sentinel`;
++ - w bloku `scope: { ... }` wpis `market_id` z literalem (`"platform"`, `"unknown"`
++   albo dowolnym literalem rynku — rynek spoza rosteru instancji) lub z
++   `?? "<literal>"`/`|| "<literal>"` = FAIL `market_sentinel_in_scope`;
++ - `marketId = ... ?? "platform"|"unknown"` = FAIL `market_sentinel_fallback`;
++ - literal rynku przeniesiony przez zmienne, aliasy albo przypisanie do
++   `scope.market_id` = FAIL `market_literal_via_variable`. Żaden literal (także nazwa
++   istniejącego rynku) nie dowodzi przynależności do runtime rosteru instancji;
++ - plik z listy nieobecny = FAIL `producer_file_absent` (inwentarz nie gubi sie po cichu).
++Producent wiersza bez rynku zapisuje wiersz o zakresie instancji (AD-78), nie koperte rynku.
++
+@@ -486,0 +502,2 @@ BOUNDARY_SCOPE_PREFIXES: tuple[str, ...] = MONEY_PATH_PREFIXES + (
++    "modules/payment-stripe-multi-market/",
++    "modules/voucher-delivery/",
+@@ -534,0 +552,106 @@ def scan_envelope_amount_sum_ban(src_root: Path) -> dict:
++# ── v1.17.0 Story 4.3: market-sentinel-ban (KU-59.4, KU-68.9, AD-78) ─────────
++CHECK_SENTINEL = "market-sentinel-ban"
++STATE_EVENT_PRODUCERS: tuple[str, ...] = (
++    "modules/voucher/workflows/refund-entitlement.ts",
++    "modules/voucher/workflows/redeem-entitlement.ts",
++    "modules/voucher/workflows/redeem-partial-entitlement.ts",
++    "modules/voucher/workflows/expire-entitlement.ts",
++    "modules/voucher/workflows/reissue-lost-code.ts",
++    "modules/voucher/workflows/issue-retention.ts",
++    "modules/voucher/entitlement-transfer.ts",
++    "workflows/payment/stripe-payment-audit.ts",
++    "subscribers/on-order-placed-stripe-retry.ts",
++)
++SENTINEL_SYMBOL_RE = re.compile(r"\bGP_PLATFORM_SCOPE_SENTINEL\b")
++SCOPE_OPEN_RE = re.compile(r"\bscope\s*[:=]\s*\{")
++SCOPE_MARKET_LITERAL_RE = re.compile(
++    r"\bmarket_id\s*:\s*(?:[^,\n}]*?(?:\?\?|\|\|)\s*)?([\"'`])[^\"'`]*\1"
++)
++MARKET_FALLBACK_RE = re.compile(
++    r"\b(?:market_id|marketId)\s*[:=][^;\n]*(?:\?\?|\|\|)\s*([\"'`])(?:platform|unknown)\1"
++)
++MARKET_VALUE_RE = re.compile(r"\bmarket_id\s*:\s*([^,\n}]+)")
++LOCAL_ASSIGNMENT_RE = re.compile(
++    r"(?<![\w.$])(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)"
++    r"(?:\s*:\s*[^=\n;]+)?\s*=(?!=|>)\s*([^\n;]+)"
++)
++STRING_TOKEN_RE = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`''')
++VALUE_IDENTIFIER_RE = re.compile(r"(?<![\w.$])[A-Za-z_$][\w$]*")
++
++
++def _literal_market_variables(code: str) -> set[str]:
++    """Conservative local value flow, including aliases and later reassignment.
++
++    Runtime/domain expressions remain allowed. A string value or string fallback
++    cannot become a runtime roster lookup merely by moving it into a variable.
++    Track all assignments (not just market-named variables), then propagate the
++    literal provenance to aliases until a fixed point. Strings used as function
++    arguments (e.g. a producer error label) are not values of those assignments.
++    """
++    assignments = [(m.group(1), m.group(2).strip()) for m in LOCAL_ASSIGNMENT_RE.finditer(code)]
++    tainted = {
++        name for name, value in assignments
++        if value.startswith(('"', "'", "`"))
++        or re.search(r'''(?:\?\?|\|\|)\s*["'`]''', value)
++    }
++    changed = True
++    while changed:
++        changed = False
++        for name, value in assignments:
++            identifiers = set(VALUE_IDENTIFIER_RE.findall(STRING_TOKEN_RE.sub("", value)))
++            if name not in tainted and identifiers & tainted:
++                tainted.add(name)
++                changed = True
++    return tainted
++
++
++def _scope_blocks(code: str):
++    for m in SCOPE_OPEN_RE.finditer(code):
++        depth, i = 1, m.end()
++        while i < len(code) and depth:
++            if code[i] == "{":
++                depth += 1
++            elif code[i] == "}":
++                depth -= 1
++            i += 1
++        yield m.end(), code[m.end():i - 1]
++
++
++def scan_market_sentinel_ban(src_root: Path) -> dict:
++    findings: list[dict] = []
++    sites: list[dict] = []
++    for rel in STATE_EVENT_PRODUCERS:
++        path = src_root / rel
++        if not path.is_file():
++            findings.append({"file": rel, "line": 0, "finding": "producer_file_absent", "ku": "KU-59.4"})
++            continue
++        code = _strip_comments(path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n"))
++        line_of = lambda pos: code.count("\n", 0, pos) + 1  # noqa: E731
++        sites.append({"file": rel})
++        for m in SENTINEL_SYMBOL_RE.finditer(code):
++            findings.append({"file": rel, "line": line_of(m.start()), "symbol": "GP_PLATFORM_SCOPE_SENTINEL",
++                             "finding": "platform_scope_sentinel", "ku": "KU-59.4"})
++        seen: set[int] = set()
++        literal_variables = _literal_market_variables(code)
++        for start, body in _scope_blocks(code):
++            for m in SCOPE_MARKET_LITERAL_RE.finditer(body):
++                ln = line_of(start + m.start())
++                seen.add(ln)
++                findings.append({"file": rel, "line": ln, "symbol": " ".join(m.group(0).split()),
++                                 "finding": "market_sentinel_in_scope", "ku": "KU-59.4"})
++            for m in MARKET_VALUE_RE.finditer(body):
++                identifiers = set(VALUE_IDENTIFIER_RE.findall(STRING_TOKEN_RE.sub("", m.group(1))))
++                aliases = sorted(identifiers & literal_variables)
++                if aliases:
++                    findings.append({"file": rel, "line": line_of(start + m.start()),
++                                     "symbol": " ".join(m.group(0).split()), "variables": aliases,
++                                     "finding": "market_literal_via_variable", "ku": "KU-59.4"})
++        for m in MARKET_FALLBACK_RE.finditer(code):
++            ln = line_of(m.start())
++            if ln in seen:
++                continue
++            findings.append({"file": rel, "line": ln, "symbol": " ".join(m.group(0).split()),
++                             "finding": "market_sentinel_fallback", "ku": "KU-59.4"})
++    return {"check": CHECK_SENTINEL, "verdict": "FAIL" if findings else "PASS", "sites": sites, "findings": findings}
++
++
+@@ -539 +662 @@ def main(argv: list[str] | None = None) -> int:
+-    p.add_argument("--check", default=CHECK, choices=[CHECK, CHECK_PG, CHECK_BOUNDARY, CHECK_PARSER, CHECK_SUM])
++    p.add_argument("--check", default=CHECK, choices=[CHECK, CHECK_PG, CHECK_BOUNDARY, CHECK_PARSER, CHECK_SUM, CHECK_SENTINEL])
+@@ -547 +670 @@ def main(argv: list[str] | None = None) -> int:
+-                CHECK_PARSER: scan_set_type_parser_ban, CHECK_SUM: scan_envelope_amount_sum_ban}
++                CHECK_PARSER: scan_set_type_parser_ban, CHECK_SUM: scan_envelope_amount_sum_ban, CHECK_SENTINEL: scan_market_sentinel_ban}
+diff --git a/_grow/tools/validate_platform_boot_guards.py b/_grow/tools/validate_platform_boot_guards.py
+index ce8aab24b..b1c67ddf5 100644
+--- a/_grow/tools/validate_platform_boot_guards.py
++++ b/_grow/tools/validate_platform_boot_guards.py
+@@ -522 +522,23 @@ def policy_findings(rel: str, text: str) -> list[str]:
+-        if pred is None or _norm_sql(pred) != OPERATOR_TEMPLATE_PREDICATE:
++        accepted = {OPERATOR_TEMPLATE_PREDICATE}
++        # ADR-269: ta tabela w całości ma zakres instancji; brak kolumny rynku.
++        # Równoważność ADR-268 wynika ze sprawdzanego CHECK na record.scope.
++        if (rel.endswith("modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts")
++                and table == "instance_state_event_record" and name == "operator_instance_read"
++                and re.search(r"\bfor select\b", nbody)):
++            ddl = re.search(r"create table if not exists instance_state_event_record\s*\(", _norm_sql(text))
++            shape = _balanced(_norm_sql(text), ddl.end() - 1) if ddl else None
++            if (shape and "record jsonb not null check" in shape
++                    and "record->'scope'->>'instance_id' = instance_id" in shape
++                    and "record->'scope'->'market_id' = 'null'::jsonb) is true" in shape
++                    and not re.search(r"\bmarket_id\s+(text|uuid)\b", shape)):
++                accepted.add("instance_id = current_setting('app.gp_instance_id', true) "
++                             "and current_setting('app.gp_operator_scope', true) = 'global'")
++        # ADR-253 §3: dokładnie nazwany odczyt jest WĘŻSZY od szablonu:
++        # NULL market + własna instancja + global + tylko źródło refundu.
++        if (rel.endswith("modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts")
++                and table == "mor_policy_dlq_entry" and name == "refund_ingress_operator_read"
++                and re.search(r"\bfor select\b", nbody)):
++            accepted.add("market_id is null and source_job = 'stripe-refund-ingress' "
++                         "and instance_id = current_setting('app.gp_instance_id', true) "
++                         "and current_setting('app.gp_operator_scope', true) = 'global'")
++        if pred is None or _norm_sql(pred) not in accepted:
+diff --git a/specs/contracts/events/event-catalog.md b/specs/contracts/events/event-catalog.md
+index 2f99e515e..bd4f10b41 100644
+--- a/specs/contracts/events/event-catalog.md
++++ b/specs/contracts/events/event-catalog.md
+@@ -30,0 +31 @@
++| `gp.entitlements.entitlement_retention_issued.v2` | entitlements | `instance_id`, `market_id`, `vendor_id?`, `location_id?` | ADR-263: retencja w outboxie w transakcji mutacji. Zastepuje producenta v1; schemat v1 zachowany. MUST: original_entitlement_id, retention_entitlement_id, reason, amount_minor (integer minor), currency (ISO 4217), admin_user_id, issued_at. Waluta z vouchera albo snapshotu; brak = odmowa przed mutacja. Idempotencja entitlement:old_id:retention. Brak subskrypcji GP v1 (inwentarz r2). | schema+example |
+diff --git a/specs/releases/v1.17.0/manifest.yaml b/specs/releases/v1.17.0/manifest.yaml
+index 76364afcb..6b9047567 100644
+--- a/specs/releases/v1.17.0/manifest.yaml
++++ b/specs/releases/v1.17.0/manifest.yaml
+@@ -50 +50 @@ scope_inputs:
+-    measured_open: 439
++    measured_open: 450
+diff --git a/specs/releases/v1.17.0/migration-registry.yaml b/specs/releases/v1.17.0/migration-registry.yaml
+index 5936d361b..d36937932 100644
+--- a/specs/releases/v1.17.0/migration-registry.yaml
++++ b/specs/releases/v1.17.0/migration-registry.yaml
+@@ -277,0 +278,9 @@ entries:
++  - stamp: "1779024000000"
++    story_id: "4.3"
++    story_title: "Każdy producent zmiany stanu emituje kopertę z instance_id runtime"
++    requirement: FR-7
++    module: voucher
++    target_path: GP/backend/packages/api/src/modules/voucher/migrations
++    status: applied
++    owner: "Codex (Dev)"
++    purpose: "ADR-269 / AD-78: gp.payments.* w outboxie, append_seq dla remisu occurred_at, instance_state_event_record z INSERT per instancja i SELECT operatora tej instancji; forward-only. Następny stempel modułu po 1779022000000. NEEDS-LIVE-RUN db:migrate przez sesję główną."
+@@ -349,0 +359,10 @@ entries:
++
++  - stamp: "1779026000000"
++    story_id: "5.1"
++    story_title: "Jeden typ kwotowy i zero float — recovery ingressu"
++    requirement: FR-12
++    module: voucher
++    target_path: GP/backend/packages/api/src/modules/voucher/migrations
++    status: applied
++    owner: "Codex (Dev)"
++    purpose: "ADR-253 §3 / ADR-263 §4, PO pkt 43: istniejący mor_policy_dlq_entry dopuszcza NULL market tylko dla zamkniętej klasy odmów stripe-refund-ingress, payload_ref, polityka INSERT instancji i SELECT operatora swojej instancji. Atomowy stały INSERT DLQ+alert_delivery. PG 12/12 na gp_mercur_pg_test; db:migrate runtime gp-test NEEDS-LIVE-RUN sesji głównej."

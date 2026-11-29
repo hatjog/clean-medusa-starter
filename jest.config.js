@@ -281,6 +281,7 @@ if (process.env.TEST_TYPE === "integration:http") {
   // N=2 linie z NUMERIC jako string, kwota linii w entitlement_issued.v1. Baza `*_test`.
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/money-single-integer-type-pg.integration.test.[jt]s",
+    "**/packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.[jt]s",
   ];
 } else if (process.env.TEST_TYPE === "story-8-7-rls-hook-pg") {
   // v1.16.0 Story 8.7 (DW-15-370, DW-15-374) — hook RLS na realnym PG: wyczerpanie

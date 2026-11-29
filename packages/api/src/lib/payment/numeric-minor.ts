@@ -203,8 +203,10 @@ export function tryFromPgNumeric(value: unknown): MinorUnits | null {
   }
 }
 
-export function fromMedusaBigNumber(value: { readonly raw?: { readonly value: string } }): MinorUnits {
-  return fromPgNumeric(value.raw?.value)
+export function fromMedusaBigNumber(value: unknown): MinorUnits {
+  if (value === null || typeof value !== "object") return fromPgNumeric(value)
+  const object = value as { readonly raw?: { readonly value?: unknown }; readonly value?: unknown }
+  return fromPgNumeric(object.raw?.value ?? object.value)
 }
 
 /**
@@ -253,4 +255,65 @@ export function addMinorUnits(left: MinorUnits, right: MinorUnits): MinorUnits {
 
 export function subtractMinorUnits(left: MinorUnits, right: MinorUnits): MinorUnits {
   return unwrap(fromBigIntExact(BigInt(left) - BigInt(right)), "difference")
+}
+
+/** Dokładny zapis major według ISO: dzielenie wyłącznie na cyfrach. */
+export function minorUnitsToMajorDecimal(amount: MinorUnits, currency: string): string {
+  const exponent = currencyMinorExponent(currency)
+  const value = BigInt(minorUnits(amount))
+  const negative = value < 0n
+  const digits = (negative ? -value : value).toString().padStart(exponent + 1, "0")
+  return (negative ? "-" : "") + (exponent ? digits.slice(0, -exponent) + "." + digits.slice(-exponent) : digits)
+}
+
+/** Procent dziesiętny, zaokrąglenie połówek minor w górę; brak float kwoty. */
+export function percentageMinorUnits(amount: MinorUnits, percent: number): MinorUnits {
+  minorUnits(amount)
+  const ratio = decimalRatio(percent)
+  if (amount < 0) throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", amount)
+  const numerator = BigInt(amount) * ratio.numerator
+  const denominator = 100n * ratio.denominator
+  return unwrap(fromBigIntExact((2n * numerator + denominator) / (2n * denominator)), "percentage")
+}
+
+/** Lokalizacja bez konwersji kwoty na float, także blisko MAX_SAFE_INTEGER. */
+export function formatMinorUnitsLocalized(
+  amount: MinorUnits, currency: string, locale: string,
+  options: { currencyStyle?: boolean; trimWhole?: boolean } = {}
+): string {
+  const decimal = minorUnitsToMajorDecimal(amount, currency)
+  const [whole, fraction = ""] = decimal.split(".")
+  const digits = options.trimWhole && /^0*$/.test(fraction) ? 0 : currencyMinorExponent(currency)
+  const formatter = new Intl.NumberFormat(locale, {
+    ...(options.currencyStyle ? { style: "currency", currency } : {}),
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  })
+  const integer = BigInt(whole)
+  const parts = formatter.formatToParts(integer === 0n && decimal.startsWith("-") ? -0 : integer)
+  return parts.map(part => part.type === "fraction" ? fraction : part.value).join("")
+}
+
+/** Dokładny mnożnik dziesiętny (FX/progi); jawne zaokrąglenie. */
+export function multiplyMinorUnitsDecimal(
+  amount: MinorUnits, rate: number, rounding: "half-up" | "ceil" = "half-up"
+): MinorUnits {
+  minorUnits(amount)
+  const ratio = decimalRatio(rate)
+  if (amount < 0) throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", amount)
+  const numerator = BigInt(amount) * ratio.numerator
+  const denominator = ratio.denominator
+  const result = rounding === "ceil" ? (numerator + denominator - 1n) / denominator
+    : (2n * numerator + denominator) / (2n * denominator)
+  return unwrap(fromBigIntExact(result), "decimal product")
+}
+
+function decimalRatio(value: number): { numerator: bigint; denominator: bigint } {
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value))
+  if (!match) throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", value)
+  const fraction = match[2] ?? ""
+  const exponent = Number(match[3] ?? 0) - fraction.length
+  const digits = BigInt(match[1] + fraction)
+  return exponent >= 0
+    ? { numerator: digits * 10n ** BigInt(exponent), denominator: 1n }
+    : { numerator: digits, denominator: 10n ** BigInt(-exponent) }
 }

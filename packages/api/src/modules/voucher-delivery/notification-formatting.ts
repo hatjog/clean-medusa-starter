@@ -1,3 +1,4 @@
+import { fromPgNumeric, minorUnitsToMajorDecimal, MinorUnitsRefusalError } from "../../lib/payment/numeric-minor"
 /**
  * notification-formatting.ts — deterministyczne formatowanie wartości maili
  * voucherowych (Story 5.7, AC3/AC4).
@@ -58,23 +59,15 @@ export function formatDateForLocale(
 export function formatMinorAmountForLocale(
   minor: unknown,
   locale: string,
+  currency = "PLN",
 ): string | null {
-  const numeric =
-    typeof minor === "number"
-      ? minor
-      : typeof minor === "string" && minor.trim().length > 0
-        ? Number(minor)
-        : Number.NaN
-
-  if (!Number.isFinite(numeric)) return null
-
-  const negative = numeric < 0
-  const absolute = Math.abs(Math.round(numeric))
-  const units = Math.floor(absolute / 100)
-  const cents = String(absolute % 100).padStart(2, "0")
-  const separator = COMMA_DECIMAL_LOCALES.has(localeRoot(locale)) ? "," : "."
-
-  return `${negative ? "-" : ""}${units}${separator}${cents}`
+  try {
+    const decimal = minorUnitsToMajorDecimal(fromPgNumeric(minor), currency)
+    return COMMA_DECIMAL_LOCALES.has(localeRoot(locale)) ? decimal.replace(".", ",") : decimal
+  } catch (error) {
+    if (error instanceof MinorUnitsRefusalError) return null
+    throw error
+  }
 }
 
 /** Składniki adresu salonu, tak jak leżą w `seller_address`. */

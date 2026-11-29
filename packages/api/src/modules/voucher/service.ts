@@ -1,4 +1,4 @@
-import { fromPgNumeric } from "../../lib/payment/numeric-minor"
+import { fromPgNumeric, percentageMinorUnits } from "../../lib/payment/numeric-minor"
 /**
  * VoucherService — Medusa 2 module service.
  *
@@ -1619,7 +1619,7 @@ export class VoucherService {
           cancellation.cutoff_hours
         )
       ) {
-        const feeAmount = Math.round((baseAmount * cancellation.fee_pct) / 100)
+        const feeAmount = percentageMinorUnits(fromPgNumeric(baseAmount), cancellation.fee_pct)
         if (feeAmount > 0) {
           if (cancellation.deduct_method === "forfeit_credit") {
             remainingAmount = Math.max(0, (current.remaining_amount ?? baseAmount) - feeAmount)
@@ -1858,7 +1858,7 @@ export class VoucherService {
         case "charge_partial": {
           // fee = round(base_amount * charge_pct / 100); remaining preserved (clamp >= 0)
           const pct = snapshotChargePct
-          feeAmount = Math.round((baseAmount * pct) / 100)
+          feeAmount = percentageMinorUnits(fromPgNumeric(baseAmount), pct)
           const currentRemaining = current.remaining_amount ?? baseAmount
           newRemainingAmount = Math.max(0, currentRemaining - feeAmount)
           newState = current.state // state stays (voucher still usable)

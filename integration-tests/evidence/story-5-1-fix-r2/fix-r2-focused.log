@@ -1,0 +1,28 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'story-5-1|stripe-refund-ingress|payment-stripe|issue-retention|entitlement-extend|entitlement-refund|notification-formatting|multi-vendor-pdf|cancellation|no-show|telemetry|stripe-payment-intent-event|notification-payload-contract|entitlement-state-changed-instance-identity' --json --outputFile=/tmp/fix51-focused-reviewed.json
+
+PASS packages/api/src/__tests__/modules/payment-stripe-amount-normalization.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts
+PASS packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-extend.test.ts
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/notification-formatting.test.ts
+PASS packages/api/src/__tests__/modules/payment-stripe-multi-market.unit.spec.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/notification-payload-contract.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/multi-vendor-pdf.test.ts
+PASS packages/api/src/modules/voucher/__tests__/telemetry.test.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-multi-vendor-pdf.unit.spec.ts
+PASS packages/wallet/src/__tests__/telemetry.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-no-show.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-cancellation.test.ts
+PASS packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+
+Test Suites: 17 passed, 17 total
+Tests:       374 passed, 374 total
+Snapshots:   0 total
+Time:        13.43 s, estimated 26 s
+Test results written to: ../../../../../../../../../tmp/fix51-focused-reviewed.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

@@ -68,6 +68,12 @@ runOrSkip("Story 5.1 AC1 — jeden typ kwotowy MinorUnits na realnym PG", () => 
     await tx?.rollback()
     tx = await db.transaction()
     const statements = [
+      `CREATE TEMP TABLE domain_event_outbox (
+        outbox_id text PRIMARY KEY, instance_id text NOT NULL, market_id text NOT NULL,
+        entitlement_id text NOT NULL, event_type text NOT NULL, contract_version text NOT NULL,
+        idempotency_key text NOT NULL, envelope jsonb NOT NULL, occurred_at timestamptz NOT NULL,
+        append_seq bigint GENERATED ALWAYS AS IDENTITY
+      ) ON COMMIT DROP`,
       `CREATE TEMP TABLE webhook_event_processed (
          event_id text NOT NULL, provider text NOT NULL, market_id text,
          envelope jsonb NOT NULL, received_at timestamptz NOT NULL,
@@ -217,7 +223,10 @@ runOrSkip("Story 5.1 AC1 — jeden typ kwotowy MinorUnits na realnym PG", () => 
     const result = await workflow().process("payment.captured", payload(), new Date("2026-11-28T12:00:00.000Z"))
     expect(result.entitlements_all).toHaveLength(2)
     expect(result.entitlements_all?.map((r) => r.line_amount_minor)).toEqual([420, 150])
-    const events = emitted.filter((e) => e.name === "gp.entitlements.entitlement_issued.v1")
+    expect(emitted).toEqual([])
+    const events = (await client.query<{ data: unknown }>(
+      "SELECT envelope AS data FROM domain_event_outbox WHERE event_type = 'gp.entitlements.entitlement_issued.v1' ORDER BY append_seq"
+    )).rows
     expect(events).toHaveLength(2)
     for (const event of events) {
       expect(event.data).toMatchObject({
@@ -315,7 +324,7 @@ runOrSkip("Story 5.1 AC1 — jeden typ kwotowy MinorUnits na realnym PG", () => 
     await seedMissingBridge()
     await client.query("ALTER TABLE alert_delivery ADD CONSTRAINT reject_refund_alarm CHECK (false)")
     await expect(workflow().process("payment.refunded", {
-      ...payload("evt_5_1_refund_storage_fail"), refund_id: "re_5_1",
+      ...payload("evt_5_1_refund_storage_fail"), refund_id: "re_5_1", refund_amount: PI_AMOUNT_MINOR,
     })).rejects.toThrow()
     expect((await client.query("SELECT dlq_entry_id FROM mor_policy_dlq_entry")).rows).toHaveLength(0)
     expect((await client.query("SELECT event_id FROM webhook_event_processed")).rows).toHaveLength(0)

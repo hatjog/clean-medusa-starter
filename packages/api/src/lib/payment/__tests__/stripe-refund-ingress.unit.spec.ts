@@ -1,3 +1,4 @@
+import { handleStateOutboxSql } from "../../../__tests__/helpers/state-event-outbox-fake"
 import { createHmac } from "node:crypto"
 import { POST } from "../../../api/webhooks/stripe/payment-intent/route"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
@@ -29,6 +30,8 @@ function fixture(failAlarm = false, orderIds = ["order_refund_a"]) {
     release() { leased = false },
     async query(sql: string, values: readonly unknown[] = []) {
       queries.push(sql)
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       const result = (items: unknown[]) => ({ rows: items, rowCount: items.length })
       if (sql === "BEGIN") {
         snapshot = { audit: new Set(rows.audit), recovery: new Set(rows.recovery), alarms: new Set(rows.alarms) }
@@ -132,11 +135,11 @@ describe("Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez reco
     expect(f.acquired()).toBe(0)
   })
 
-  it("zwrot częściowy jest nazwanym 422, bez anulowania całych uprawnień", async () => {
+  it("brak writera trwałego recovery daje 500, bez anulowania całych uprawnień", async () => {
     const f = fixture()
     const response = await post(f, event({ amount_refunded: 150 }))
-    expect(response.statusCode).toBe(422)
-    expect(response.body.reason).toBe("partial_refund_unsupported")
+    expect(response.statusCode).toBe(500)
+    expect(response.body.reason).toBe("refund_recovery_store_unavailable")
     expect(f.acquired()).toBe(0)
   })
 

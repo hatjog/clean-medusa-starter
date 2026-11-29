@@ -1,0 +1,207 @@
+FFFFFFFFFF.                                                              [100%]
+=================================== FAILURES ===================================
+________ test_fix_r2_math_and_bitwise_money_mutants[Number(row.gross)] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m0')
+body = 'Number(row.gross)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_______ test_fix_r2_math_and_bitwise_money_mutants[parseFloat(row.net)] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m1')
+body = 'parseFloat(row.net)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_ test_fix_r2_math_and_bitwise_money_mutants[Math.round(row.amount_minor * rate)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m2')
+body = 'Math.round(row.amount_minor * rate)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+___ test_fix_r2_math_and_bitwise_money_mutants[Math.trunc(row.amount_minor)] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m3')
+body = 'Math.trunc(row.amount_minor)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+___ test_fix_r2_math_and_bitwise_money_mutants[Math.floor(row.amount_minor)] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m4')
+body = 'Math.floor(row.amount_minor)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+___ test_fix_r2_math_and_bitwise_money_mutants[Math.ceil(row.amount_minor)] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m5')
+body = 'Math.ceil(row.amount_minor)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_______ test_fix_r2_math_and_bitwise_money_mutants[row.amount_minor | 0] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m6')
+body = 'row.amount_minor | 0'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_ test_fix_r2_math_and_bitwise_money_mutants[const r=Math.round; r(row.amount_minor)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m7')
+body = 'const r=Math.round; r(row.amount_minor)'
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_ test_fix_r2_math_and_bitwise_money_mutants[const r=Math['trunc']; r(row.amount_minor)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_math_and_bitwise_m8')
+body = "const r=Math['trunc']; r(row.amount_minor)"
+
+    @pytest.mark.parametrize("body", [
+        "Number(row.gross)", "parseFloat(row.net)",
+        "Math.round(row.amount_minor * rate)", "Math.trunc(row.amount_minor)",
+        "Math.floor(row.amount_minor)", "Math.ceil(row.amount_minor)",
+        "row.amount_minor | 0", "const r=Math.round; r(row.amount_minor)",
+        "const r=Math['trunc']; r(row.amount_minor)",
+    ])
+    def test_fix_r2_math_and_bitwise_money_mutants(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": body})
+>       assert v.scan_minor_units_boundary(src)["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:556: AssertionError
+_______________ test_fix_r2_dynamic_key_has_named_analysis_limit _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-881/test_fix_r2_dynamic_key_has_na0')
+
+    def test_fix_r2_dynamic_key_has_named_analysis_limit(tmp_path):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": "function f(row,k){ return Number(row[k]) }"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:562: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[Number(row.gross)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[parseFloat(row.net)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[Math.round(row.amount_minor * rate)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[Math.trunc(row.amount_minor)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[Math.floor(row.amount_minor)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[Math.ceil(row.amount_minor)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[row.amount_minor | 0]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[const r=Math.round; r(row.amount_minor)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_math_and_bitwise_money_mutants[const r=Math['trunc']; r(row.amount_minor)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r2_dynamic_key_has_named_analysis_limit
+10 failed, 1 passed, 101 deselected in 3.24s

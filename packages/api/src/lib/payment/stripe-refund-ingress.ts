@@ -1,3 +1,8 @@
+import { createHash } from "node:crypto"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { writeStripeRefundRecoveryWithoutMarketContext } from "../rls-pool-hook"
+import { REFUND_INGRESS_RECOVERY_REASONS, REFUND_INGRESS_RECOVERY_SOURCE } from "./refund-ingress-recovery-sql"
+import { alertIdOf } from "../alert-delivery-durable"
 import { resolveRuntimeInstanceId } from "../market-context"
 import { currencyMinorExponent, fromPgInt8, MinorUnitsRefusalError } from "./numeric-minor"
 import { resolvePaymentIntentLink, type ResolvedPaymentIntentOrder } from "./stripe-payment-intent-link"
@@ -78,7 +83,7 @@ export async function handleStripeRefundIngress(
         }
       })
     }
-    if (orders.size === 0) throw new RefundIngressRefusal(503, "refund_link_unresolved")
+    if (orders.size === 0) throw new RefundIngressRefusal(422, "refund_link_unresolved")
     const details = object(charge.payment_method_details)
     const refunds = object(charge.refunds).data
     const singleRefund = Array.isArray(refunds) && refunds.length === 1 ? object(refunds[0]) : {}
@@ -111,7 +116,46 @@ export async function handleStripeRefundIngress(
       ? error : error instanceof MinorUnitsRefusalError
         ? new RefundIngressRefusal(422, "refund_amount_or_currency_invalid")
         : new RefundIngressRefusal(500, "refund_processing_failed")
+    if ((REFUND_INGRESS_RECOVERY_REASONS as readonly string[]).includes(refusal.reason)) {
+      try {
+        await recordIngressRefusal(scope, input, refusal.reason)
+        return { status: 200, body: { received: true, refund_processed: false, recovery_recorded: true, reason: refusal.reason } }
+      } catch {
+        logger.error("[stripe-refund-ingress] refund_recovery_store_unavailable")
+        return { status: 500, body: { type: "refund_refused", reason: "refund_recovery_store_unavailable" } }
+      }
+    }
     logger.error("[stripe-refund-ingress] " + refusal.reason)
     return { status: refusal.status, body: { type: "refund_refused", reason: refusal.reason } }
   }
+}
+
+async function recordIngressRefusal(scope: Scope, input: unknown, reason: string): Promise<void> {
+  const instanceId = resolveRuntimeInstanceId()
+  if (!instanceId) throw new Error("gp_instance_id_missing")
+  const event = object(input), charge = object(object(event.data).object)
+  const eventId = canonicalId(event.id, "stripe_event_id_invalid")
+  const paymentIntentId = canonicalId(typeof charge.payment_intent === "string"
+    ? charge.payment_intent : object(charge.payment_intent).id, "refund_payment_intent_id_missing")
+  const safeRaw = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value) : null
+  let minor: number | null = null
+  try { minor = fromPgInt8(charge.amount_refunded) } catch (error) {
+    if (!(error instanceof MinorUnitsRefusalError)) throw error
+  }
+  const payload = {
+    stripe_event_id: eventId, payment_intent_id: paymentIntentId,
+    charge_id: typeof charge.id === "string" ? charge.id : null,
+    refund_ids: Array.isArray(object(charge.refunds).data)
+      ? (object(charge.refunds).data as unknown[]).map(value => object(value).id).filter(value => typeof value === "string") : [],
+    amount_minor: minor, amount_minor_raw: safeRaw(charge.amount_refunded),
+    charged_amount_minor_raw: safeRaw(charge.amount), currency: typeof charge.currency === "string" ? charge.currency.toUpperCase() : null,
+    reason,
+  }
+  const id = "refund_ingress_" + createHash("sha256").update(instanceId + "\0" + eventId).digest("hex")
+  const now = new Date()
+  const alertId = alertIdOf({ source: REFUND_INGRESS_RECOVERY_SOURCE, market_id: null, dedup_key: id }, "1970-01-01")
+  const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Parameters<typeof writeStripeRefundRecoveryWithoutMarketContext>[0]
+  if (!db || typeof db.raw !== "function") throw new Error("refund_recovery_pg_connection_required")
+  await writeStripeRefundRecoveryWithoutMarketContext(db, [id, instanceId, eventId, paymentIntentId, reason,
+    JSON.stringify(payload), now.toISOString(), alertId])
 }

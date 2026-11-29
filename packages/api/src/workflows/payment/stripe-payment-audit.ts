@@ -307,6 +307,7 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
     // AD-63: odmowa braku/ułamka kwoty przed kontekstem, acquire i mutacją.
     if (eventType === "payment.captured") fromPgNumeric(payload.amount_minor)
     if (eventType === "payment.refunded") fromPgNumeric(payload.refund_amount)
@@ -315,7 +316,6 @@ export class StripePaymentAuditWorkflow {
     // AD-53 (PO pkt 40) i outbox (PO pkt 41): każda koperta wymaga
     // instancji producenta, także captured bez order_id. Ambient RLS nie
     // zastępuje GP_INSTANCE_ID; odmowa musi poprzedzać acquire i dedup.
-    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
       if (scope.instance_id !== runtimeInstanceId) {
         throw new WorkflowMarketContextError("gp-stripe-payment-audit-workflow", "producer and RLS instances conflict")

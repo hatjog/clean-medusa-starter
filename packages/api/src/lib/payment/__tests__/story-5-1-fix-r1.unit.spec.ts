@@ -1,3 +1,4 @@
+import { handleStateOutboxSql, outboxEvents } from "../../../__tests__/helpers/state-event-outbox-fake"
 import { StripePaymentAuditWorkflow, buildPaymentRefundedContractEvent } from "../../../workflows/payment/stripe-payment-audit"
 import { MinorUnitsRefusalError } from "../numeric-minor"
 
@@ -34,20 +35,27 @@ describe("Story 5.1 fix R-3/R-7 — odmowa przed mutacją i jednostka refundu", 
     expect(build("order_b").payload).toMatchObject({ order_id: "order_b" })
   })
 
-  it("R-3: konsument deduplikujący odbiera obie emitowane koperty wspólnego refundu", async () => {
-    const received = new Map<string, Record<string, unknown>>()
-    const workflow = new StripePaymentAuditWorkflow({ connect: async () => { throw new Error("emit nie otwiera transakcji") } }, { emit: async event => {
-      if (event.name === "gp.payments.payment_refunded.v1") {
-        const data = event.data as Record<string, unknown>
-        if (!received.has(data.idempotency_key as string)) received.set(data.idempotency_key as string, data)
-      }
-    } })
-    for (const [index, order_id] of ["order_a", "order_b", "order_a", "order_b"].entries()) {
-      await workflow.emit({ event_id: "evt_" + index, deduplicated: false,
+  it("R-3: konsument deduplikujący odbiera obie koperty wspólnego refundu z outboxu", async () => {
+    const client = { query: async (sql: string, values: readonly unknown[] = []) =>
+      handleStateOutboxSql(client, sql, values) ?? { rows: [], rowCount: 0 } }
+    const bus = { emit: jest.fn(async () => undefined) }
+    const workflow = new StripePaymentAuditWorkflow({ connect: async () => { throw new Error("outbox używa transakcji wołającego") } }, bus)
+    const now = new Date("2026-11-29T00:00:00Z")
+    for (const order_id of ["order_a", "order_b"]) {
+      const result = { event_id: "evt_" + order_id, deduplicated: false,
         envelope: { event_type: "payment.refunded", outcome: "refunded", currency: "PLN" },
         refundRevocation: { revoked_entitlement_ids: ["ent_" + order_id] },
-      } as Parameters<typeof workflow.emit>[0], { ...payload, order_id, refund_id: "re_shared", refund_amount: 570 })
+      } as Parameters<typeof workflow.emit>[0]
+      const input = { ...payload, order_id, refund_id: "re_shared", refund_amount: 570 }
+      await (workflow as any).appendContractEvents(client, result, input, now)
+      await workflow.emit(result, input, now)
     }
+    const received = new Map<string, any>()
+    for (const event of [...outboxEvents(client), ...outboxEvents(client)]) {
+      const data = event as any
+      if (!received.has(data.idempotency_key)) received.set(data.idempotency_key, data)
+    }
+    expect(bus.emit).not.toHaveBeenCalled()
     expect(received.size).toBe(2)
     expect([...received.values()].map(event => event.payload)).toEqual([
       expect.objectContaining({ order_id: "order_a", revoked_entitlement_ids: ["ent_order_a"] }),

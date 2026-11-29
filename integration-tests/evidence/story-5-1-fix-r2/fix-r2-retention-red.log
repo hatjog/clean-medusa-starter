@@ -1,0 +1,54 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit issue-retention -t 'Story 5.1 r2'
+
+FAIL packages/api/src/modules/voucher/__tests__/issue-retention.test.ts (5.084 s)
+  ● Story 5.1 r2 DW-15-908 — retention v2 w transakcyjnym outboxie › niesie amount_minor i walutę źródła bez starego pola amount
+
+    VoucherCodeBridgeMissingError: invalidateVoucherCode: most kod → uprawnienie nie zadziałał dla entitlement_id=ent_original_001 (voucher_code=brak): uprawnienie typu VOUCHER_AMOUNT nie ma 'voucher_code' w policy_snapshot — kodu do unieważnienia nie da się wskazać
+
+      351 |     const type = (input.entitlement_type ?? "").trim()
+      352 |     if (VOUCHER_BACKED_ENTITLEMENT_TYPES.has(type)) {
+    > 353 |       throw new VoucherCodeBridgeMissingError(
+          |             ^
+      354 |         input.entitlement_id,
+      355 |         null,
+      356 |         `uprawnienie typu ${type} nie ma 'voucher_code' w policy_snapshot — ` +
+
+      at decideVoucherCodeInvalidation (packages/api/src/modules/voucher/voucher-code-state.ts:353:13)
+      at InMemoryIssueRetentionTx.invalidateVoucherCode (packages/api/src/modules/voucher/workflows/issue-retention.ts:918:51)
+      at invalidateVoucherCode (packages/api/src/modules/voucher/workflows/issue-retention.ts:324:16)
+      at InMemoryIssueRetentionStore.withTransaction (packages/api/src/modules/voucher/workflows/issue-retention.ts:884:14)
+      at IssueRetentionWorkflow.issueRetention (packages/api/src/modules/voucher/workflows/issue-retention.ts:271:20)
+      at Object.<anonymous> (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:66:5)
+
+  ● Story 5.1 r2 DW-15-908 — retention v2 w transakcyjnym outboxie › brak waluty odmawia przed mutacją źródła
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "MINOR_UNITS_UNKNOWN_CURRENCY"
+    Received message:   "invalidateVoucherCode: most kod → uprawnienie nie zadziałał dla entitlement_id=ent_original_001 (voucher_code=brak): uprawnienie typu VOUCHER_AMOUNT nie ma 'voucher_code' w policy_snapshot — kodu do unieważnienia nie da się wskazać"
+
+          351 |     const type = (input.entitlement_type ?? "").trim()
+          352 |     if (VOUCHER_BACKED_ENTITLEMENT_TYPES.has(type)) {
+        > 353 |       throw new VoucherCodeBridgeMissingError(
+              |             ^
+          354 |         input.entitlement_id,
+          355 |         null,
+          356 |         `uprawnienie typu ${type} nie ma 'voucher_code' w policy_snapshot — ` +
+
+      at decideVoucherCodeInvalidation (packages/api/src/modules/voucher/voucher-code-state.ts:353:13)
+      at InMemoryIssueRetentionTx.invalidateVoucherCode (packages/api/src/modules/voucher/workflows/issue-retention.ts:918:51)
+      at invalidateVoucherCode (packages/api/src/modules/voucher/workflows/issue-retention.ts:324:16)
+      at InMemoryIssueRetentionStore.withTransaction (packages/api/src/modules/voucher/workflows/issue-retention.ts:884:14)
+      at IssueRetentionWorkflow.issueRetention (packages/api/src/modules/voucher/workflows/issue-retention.ts:271:20)
+      at Object.<anonymous> (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:76:5)
+      at Object.toThrow (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at Object.toThrow (packages/api/src/modules/voucher/__tests__/issue-retention.test.ts:76:140)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 28 skipped, 30 total
+Snapshots:   0 total
+Time:        5.31 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.
