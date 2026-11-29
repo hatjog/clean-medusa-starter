@@ -15,7 +15,7 @@ PASS packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.inte
 Test Suites: 2 passed, 2 total
 Tests:       20 passed, 20 total
 Snapshots:   0 total
-Time:        2.499 s, estimated 15 s
+Time:        2.916 s, estimated 15 s
 Ran all test suites.
 Test results written to: integration-tests/evidence/story-4-3-r2/pg.json
 Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
