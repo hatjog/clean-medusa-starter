@@ -28,6 +28,8 @@ module.exports = {
   // @noble/ed25519 v2 jest ESM-only i nie przechodzi przez require() w Jest CJS.
   // Mapujemy go na reczny mock CJS oparty o Node crypto tylko w test env.
   moduleNameMapper: {
+    // Worktree testuje własną projekcję rejestru, nie symlink node_modules głównego checkoutu.
+    "^@gp/messaging$": "<rootDir>/packages/messaging/src/index.ts",
     "^@noble/ed25519$": "<rootDir>/__mocks__/@noble/ed25519.js",
     // Node16/NodeNext ESM source uses explicit `.js` extensions on relative imports
     // (e.g. `import x from "../foo.js"`), but the files are authored as `.ts` and Just
@@ -207,6 +209,17 @@ if (process.env.TEST_TYPE === "integration:http") {
     "**/packages/api/src/__tests__/integration/voucher-service-redeem-atomicity.integration.spec.[jt]s",
     "**/packages/api/src/__tests__/integration/voucher-redeem-branch-disjointness.integration.spec.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-8-3-split-orders-reversal-pg") {
+  // Story 8.3: real Medusa application, Mercur split-orders saga and payment module.
+  // The launcher DATABASE_URL must carry pg_profile; the runner owns a separate *_test DB.
+  module.exports.testMatch = [
+    "**/integration-tests/story-8-3-split-orders-reversal.pg.spec.[jt]s",
+  ];
+} else if (process.env.TEST_TYPE === "story-8-3-compensation-alarm-pg") {
+  // v1.17.0 Story 8.3 (ADR-270) — wiersz alarmu i deliverAlert wrappera kompensacji autoryzacji; DB *_pg_test.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/story-8-3-compensation-alarm.pg.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-8-1-alert-delivery-pg") {
   // v1.17.0 Story 8.1 — trwały wiersz alarmu i deduplikacja w bazie (KU-72.4); DB *_test.
   module.exports.testMatch = [
@@ -222,6 +235,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   // realnym PostgreSQL; suita DROP-uje i odtwarza tabele populacji (DB *_test).
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-11-3-recovery-actions-pg.integration.test.[jt]s",
+  ];
+} else if (process.env.TEST_TYPE === "transactional-outbox-pg") {
+  // v1.17.0 Story 4.2 — transakcyjny outbox toru pieniądza (AD-80, ADR-269 T3-A) na realnym
+  // PostgreSQL pod medusa_store; wyłącznie własna suita (DATABASE_URL = izolowana DB *_test).
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.[jt]s",
   ];
 } else if (process.env.TEST_TYPE === "story-4-6-dlq-pg") {
   // v1.16.0 Story 4.6 — nośnik DLQ (mor_policy_dlq_entry) pod RLS na realnym
@@ -301,6 +320,8 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/rls-observation-mode-guard-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-6-1-return-recovery-pg") {
+  module.exports.testMatch = ["**/packages/api/src/__tests__/integration/story-6-1-return-recovery-pg.integration.test.[jt]s"];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",

@@ -303,7 +303,7 @@ export function installRlsPoolHook(
         throw error;
       }
       installFixedQueryGuard(connection, grant.allowedSql);
-      logger?.info?.("RLS pool hook named exception", {
+      logger?.info?.(`RLS pool hook named exception exception=${grant.exception ?? SELLER_MARKET_LOOKUP_EXCEPTION}`, {
         exception: grant.exception ?? SELLER_MARKET_LOOKUP_EXCEPTION,
       });
       return connection;
