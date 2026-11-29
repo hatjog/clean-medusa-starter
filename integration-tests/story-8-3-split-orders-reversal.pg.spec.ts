@@ -51,6 +51,10 @@ medusaIntegrationTestRunner({
     let sent: Array<{ code: string }>
 
     beforeAll(async () => {
+      // test-utils 2.14.2 exposes a lazy Knex proxy and a lazy app container.
+      // Both exist only after the runner finishes migrations and app startup.
+      expect(getContainer()).not.toBeNull()
+      expect(typeof dbConnection.raw).toBe("function")
       const installedMain = require.resolve("@medusajs/core-flows", { paths: [require.resolve("@medusajs/medusa")] })
       const installedStep = fs.readFileSync(path.join(path.dirname(installedMain), "payment/steps/authorize-payment-session.js"), "utf8")
       expect(installedStep).toContain("captured payment cannot be cancelled")
@@ -114,7 +118,7 @@ medusaIntegrationTestRunner({
       const key = await container.resolve<any>(Modules.API_KEY).createApiKeys({
         title: "story83", type: "publishable", created_by: "story83-test",
       })
-      await link.create({ [Modules.API_KEY]: { api_key_id: key.id }, [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id } })
+      await link.create({ [Modules.API_KEY]: { publishable_key_id: key.id }, [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id } })
       return { cart, session, collection, headers: { "x-publishable-api-key": key.token } }
     }
 
@@ -188,7 +192,9 @@ medusaIntegrationTestRunner({
       const f = await fixture("requires_capture")
       probe.failAfterAuthorization = probe.failCancel = true
       const execution = await run(f.cart.id)
-      expect(execution.errors).toEqual(expect.arrayContaining([
+      // run().errors includes INVOKE only in SDK 2.14.2. Inspect the real
+      // transaction for compensate errors, including propagated provider errors.
+      expect(execution.transaction.getErrors()).toEqual(expect.arrayContaining([
         expect.objectContaining({ handlerType: "compensate", action: expect.stringContaining("authorize-payment-session") }),
       ]))
       // idempotent:false creates a second failed completion. The uncanceled
@@ -241,7 +247,9 @@ medusaIntegrationTestRunner({
       const f = await fixture("succeeded")
       probe.failAfterAuthorization = probe.failRefund = true
       const execution = await run(f.cart.id)
-      expect(execution.errors).toEqual(expect.arrayContaining([
+      // run().errors includes INVOKE only in SDK 2.14.2. Inspect the real
+      // transaction for compensate errors, including propagated provider errors.
+      expect(execution.transaction.getErrors()).toEqual(expect.arrayContaining([
         expect.objectContaining({ handlerType: "compensate", action: expect.stringContaining("beforePaymentAuthorization") }),
       ]))
       expect(probe.refund).toEqual([{ id: f.session.data.id, amount: 100 }])

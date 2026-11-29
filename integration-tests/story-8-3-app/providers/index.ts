@@ -1,4 +1,4 @@
-import { AbstractPaymentProvider, ModuleProvider, Modules, PaymentSessionStatus } from "@medusajs/framework/utils"
+import { AbstractPaymentProvider, ModuleProvider, Modules, PaymentSessionStatus, MathBN } from "@medusajs/framework/utils"
 
 type IntentStatus = "requires_action" | "requires_capture" | "succeeded" | "canceled"
 
@@ -64,7 +64,7 @@ export class Story83StripeProvider extends AbstractPaymentProvider {
   }
 
   async refundPayment({ data, amount }: any): Promise<any> {
-    stripeReversalProbe.refund.push({ id: data.id, amount: Number(amount) })
+    stripeReversalProbe.refund.push({ id: data.id, amount: MathBN.convert(amount).toNumber() })
     if (stripeReversalProbe.failRefund) throw new Error("story83 provider refund failure")
     return { data }
   }
