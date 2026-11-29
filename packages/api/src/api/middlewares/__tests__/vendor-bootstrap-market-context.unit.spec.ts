@@ -89,6 +89,25 @@ describe("Story 3.4 R-9 bootstrap real handler paths under hook", () => {
     expect(f.res.body.count).toBe(1)
     expect(f.acquisitions).toEqual(["bonbeauty"])
   })
+  it.each(["bonbeauty", "testmarketb"])("failed roster market %s refuses the whole listing after attempting both markets", async (failedMarket) => {
+    const f = fixture()
+    const read = f.graph.getMockImplementation()!
+    f.graph.mockImplementation(async (arg) => {
+      if (marketContextStorage.getStore()?.market_id === failedMarket) {
+        throw new Error("membership query failed")
+      }
+      return read(arg)
+    })
+    const next = jest.fn()
+    await vendorMarketContextMiddleware(f.req, f.res as never, next)
+    expect(f.graph).toHaveBeenCalledTimes(2)
+    expect(f.res.statusCode).toBe(409)
+    expect(f.res.body.code).toBe("GP_VENDOR_MARKET_CONTEXT_REQUIRED")
+    expect(f.res.body).not.toHaveProperty("seller_members")
+    expect(f.res.body).not.toHaveProperty("count")
+    expect(next).not.toHaveBeenCalled()
+    expect(marketContextStorage.getStore()).toBeUndefined()
+  })
   it("POST seller onboarding retains upstream allowUnregistered auth; GET and select do not bypass", async () => {
     const f = fixture(); f.req.method = "POST"; f.req.auth_context = undefined
     const next = jest.fn()

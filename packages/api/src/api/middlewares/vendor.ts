@@ -214,10 +214,18 @@ async function listMemberSellers(req: MedusaRequest, res: MedusaResponse): Promi
     })
     return data.filter((row: any) => row.seller?.metadata?.gp?.market_id === marketId)
   }
-  let groups: any[][]
+  const groups: any[][] = []
   try {
-    groups = await runPerRosterMarket(req.scope, { surface: "workflow", name: "vendor-member-bootstrap" },
+    const outcomes = await runPerRosterMarket(req.scope, { surface: "workflow", name: "vendor-member-bootstrap" },
       { error: (m, meta) => logger?.error?.(m, meta) }, read)
+    for (const outcome of outcomes) {
+      // Story 3.5 isolates failures and still attempts every roster market.
+      // An incomplete membership list must never look like a complete login.
+      if (outcome.status === "failed") {
+        return refuse(res, "member bootstrap could not read every configured market")
+      }
+      groups.push(outcome.value)
+    }
   } catch (error) {
     if (error instanceof HttpMarketContextError || ["GP_SYSTEM_MARKET_ROSTER_EMPTY", "GP_SYSTEM_MARKET_CONTEXT_DENIED"].includes((error as { error_code?: string }).error_code ?? "")) {
       return refuse(res, "member bootstrap requires configured markets and declared seller markets")
