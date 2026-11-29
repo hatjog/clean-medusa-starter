@@ -29,7 +29,7 @@ export type RecoveryPopulationQuery = <T = Record<string, unknown>>(
 ) => Promise<{ rows: T[] }>
 
 export type RecoveryPopulationRow = {
-  contract_version: typeof RECOVERY_CONTRACT_VERSION
+  contract_version: typeof RECOVERY_CONTRACT_VERSION | "1.1.0"
   population_type: RecoveryPopulationType
   population_id: string
   instance_id: string
@@ -124,7 +124,8 @@ function base(population: RecoveryPopulationType, r: Raw, payload: Record<string
   }
   try {
     return {
-      contract_version: RECOVERY_CONTRACT_VERSION,
+      contract_version: population === "deferred_issuance_trace" && r.deferral_reason === "charged_without_order"
+        ? "1.1.0" : RECOVERY_CONTRACT_VERSION,
       population_type: population,
       population_id: id,
       instance_id: String(r.instance_id),

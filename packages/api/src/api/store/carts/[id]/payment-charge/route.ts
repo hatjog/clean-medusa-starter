@@ -1,7 +1,7 @@
 /**
  * GET /store/carts/:id/payment-charge — v1.16.0 Story 8.3 (FR-15, AD-18, ADR-233).
  *
- * Read-only answer to "was the money taken?" for an interrupted 3DS return.
+ * Server-authoritative answer to "was the money taken?" for an interrupted 3DS return.
  * The PaymentIntents of the cart are read from Stripe on the backend; the
  * storefront never decides this from `redirect_status`. A failed read is
  * `charge: "unknown"` (HTTP 200 with a named reason), never `not_charged`.
@@ -10,7 +10,14 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
 import { marketContextStorage } from "../../../../../lib/market-context"
+import { ensurePaymentReturnRecovery, withPaymentReturnRecoveryFence } from "../../../../../lib/payment/payment-return-recovery"
 import { classifyPaymentCharge } from "../../../../../lib/payment/payment-charge-fact"
+import {
+  backendReturnRow,
+  buyerMailDispositionFor,
+  PAYMENT_RETURN_STATE_TABLE,
+  type BuyerMailDisposition,
+} from "../../../../../lib/payment/payment-return-state-table"
 import {
   CART_HAS_ORDER_SQL,
   CART_STRIPE_PAYMENT_INTENTS_SQL,
@@ -84,12 +91,34 @@ export async function handlePaymentChargeRead(
     statuses = null
   }
   const { charge, reason } = classifyPaymentCharge(statuses)
+  // Story 6.1 (AD-67, AA-10): row of the closed return-state table known to
+  // the backend, its recovery population and the buyer-mail dispatch row.
+  let returnRow = backendReturnRow(charge, orderExists)
+  let buyerMail: BuyerMailDisposition | null = null
+  if (returnRow === "charged_without_order") {
+    try {
+      await withPaymentReturnRecoveryFence(req.scope, cartId, async () => {
+        // Completion mogło zakończyć się podczas sieciowego odczytu Stripe.
+        orderExists = (await deps.readQuery(req.scope, CART_HAS_ORDER_SQL, [cartId])).length > 0
+        returnRow = backendReturnRow(charge, orderExists)
+        if (!orderExists) buyerMail = await ensurePaymentReturnRecovery(req.scope, deps.readQuery, {
+          cartId, marketId, intentIds,
+        })
+      })
+    } catch {
+      // Fakt PSP pozostaje prawdziwy także przy awarii zapisu/dostawy.
+      resolveLogger(req).warn(`[payment-charge] return_recovery_failed cart=${cartId}`)
+    }
+  }
   res.status(200).json({
     cart_id: cartId,
     charge,
     reason,
     order_exists: orderExists,
     payment_intent_ids: intentIds,
+    return_row: returnRow,
+    recovery_population: returnRow ? PAYMENT_RETURN_STATE_TABLE[returnRow].recovery_population : null,
+    buyer_mail: buyerMailDispositionFor(returnRow, buyerMail),
   })
 }
 

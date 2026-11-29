@@ -28,6 +28,8 @@ module.exports = {
   // @noble/ed25519 v2 jest ESM-only i nie przechodzi przez require() w Jest CJS.
   // Mapujemy go na reczny mock CJS oparty o Node crypto tylko w test env.
   moduleNameMapper: {
+    // Worktree testuje własną projekcję rejestru, nie symlink node_modules głównego checkoutu.
+    "^@gp/messaging$": "<rootDir>/packages/messaging/src/index.ts",
     "^@noble/ed25519$": "<rootDir>/__mocks__/@noble/ed25519.js",
     // Node16/NodeNext ESM source uses explicit `.js` extensions on relative imports
     // (e.g. `import x from "../foo.js"`), but the files are authored as `.ts` and Just
@@ -318,6 +320,8 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/rls-observation-mode-guard-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-6-1-return-recovery-pg") {
+  module.exports.testMatch = ["**/packages/api/src/__tests__/integration/story-6-1-return-recovery-pg.integration.test.[jt]s"];
 } else if (process.env.TEST_TYPE === "unit") {
   module.exports.testMatch = [
     "**/packages/api/src/**/__tests__/**/*.unit.spec.[jt]s",
