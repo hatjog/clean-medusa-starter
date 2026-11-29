@@ -11,7 +11,7 @@
  *
  * Follows the class-based workflow pattern established by reissue-lost-code.ts
  * (same deviation note M1: hand-rolled BEGIN/COMMIT gives a single transaction
- * scope; event emit is post-COMMIT with one retry for best-effort durability).
+ * scope; every envelope is persisted before COMMIT and published by the outbox relay).
  */
 
 import { createHash } from "node:crypto"
@@ -28,7 +28,6 @@ import {
 } from "../entitlement-boundary"
 import {
   ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
-  emitTransitionEventAfterCommit,
   wireEntitlementTransitionPersisted,
   type TransitionAuditEnvelope,
   type TransitionEventEnvelope,
@@ -130,7 +129,7 @@ export interface RedeemEntitlementStore {
 
 export interface RedeemEntitlementTx {
   /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
-  appendOutbox?(event: TransitionEventEnvelope): Promise<unknown>
+  appendOutbox(event: TransitionEventEnvelope | RedeemEventEnvelope): Promise<unknown>
   getEntitlementForUpdate(id: string): Promise<RedeemableEntitlement | null>
   appendAudit(audit: TransitionAuditEnvelope): Promise<void>
   updateEntitlementState(
@@ -209,7 +208,7 @@ export class RedeemEntitlementWorkflow {
         const { event } = await wireEntitlementTransitionPersisted(
           {
             appendAudit: tx.appendAudit.bind(tx),
-            ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
+            appendOutbox: tx.appendOutbox.bind(tx),
             clock: () => now,
           },
           {
@@ -243,7 +242,7 @@ export class RedeemEntitlementWorkflow {
       const { event } = await wireEntitlementTransitionPersisted(
         {
             appendAudit: tx.appendAudit.bind(tx),
-            ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
+            appendOutbox: tx.appendOutbox.bind(tx),
             clock: () => now,
           },
         {
@@ -265,46 +264,15 @@ export class RedeemEntitlementWorkflow {
       )
       transitionEvents.push(event)
 
+      const result = buildResult(ent, input, now, idempotencyKey, false)
+      await tx.appendOutbox(result.event)
       return {
-        result: buildResult(ent, input, now, idempotencyKey, false),
+        result,
         shouldEmit: true,
         transitionEvents,
       }
     })
 
-    if (result.shouldEmit) {
-      // Post-COMMIT emit (cross-cut #3). Transition events use the shared
-      // best-effort helper, so a double emit failure never creates a phantom
-      // pre-commit event and does not roll back the committed state.
-      for (const event of result.transitionEvents ?? []) {
-        await emitTransitionEventAfterCommit(this.events.emit, event)
-      }
-
-      // Legacy redeemed event remains observable for existing subscribers.
-      // Best-effort retry; propagates on
-      // second failure so the caller observes the error (observable > silent drop).
-      let emitError: unknown
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.events.emit(result.result.event)
-          emitError = undefined
-          break
-        } catch (err) {
-          emitError = err
-        }
-      }
-      if (emitError !== undefined) {
-        throw Object.assign(
-          new Error(
-            `Auto-redeem committed but event emit failed for ` +
-              `idempotency_key=${result.result.event.idempotency_key} — ` +
-              `state is mutated; retry the emit or check event bus. ` +
-              `Underlying: ${emitError instanceof Error ? emitError.message : String(emitError)}`
-          ),
-          { cause: emitError }
-        )
-      }
-    }
 
     return result.result
   }
@@ -477,7 +445,7 @@ class PostgresRedeemEntitlementTx implements RedeemEntitlementTx {
     }
   }
 
-  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+  async appendOutbox(event: TransitionEventEnvelope | RedeemEventEnvelope): Promise<unknown> {
     return appendStateEventOnClient(this.client, event)
   }
 
@@ -502,6 +470,7 @@ class PostgresRedeemEntitlementTx implements RedeemEntitlementTx {
 // ---------------------------------------------------------------------------
 
 export class InMemoryRedeemEntitlementStore implements RedeemEntitlementStore {
+  readonly outbox: Array<TransitionEventEnvelope | RedeemEventEnvelope> = []
   private rows: Map<string, RedeemableEntitlement>
   private audits: TransitionAuditEnvelope[]
 
@@ -525,20 +494,28 @@ export class InMemoryRedeemEntitlementStore implements RedeemEntitlementStore {
       [...this.rows.entries()].map(([id, r]) => [id, { ...r }])
     )
     const auditsLen = this.audits.length
+    const outboxLength = this.outbox.length
     try {
-      return await fn(new InMemoryRedeemEntitlementTx(this.rows, this.audits))
+      return await fn(new InMemoryRedeemEntitlementTx(this.rows, this.audits, this.outbox))
     } catch (err) {
       this.rows = snapshot
       this.audits.length = auditsLen
+      this.outbox.length = outboxLength
       throw err
     }
   }
 }
 
 class InMemoryRedeemEntitlementTx implements RedeemEntitlementTx {
+  async appendOutbox(event: TransitionEventEnvelope | RedeemEventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, RedeemableEntitlement>,
-    private readonly audits: TransitionAuditEnvelope[]
+    private readonly audits: TransitionAuditEnvelope[],
+    private readonly outbox: Array<TransitionEventEnvelope | RedeemEventEnvelope> = []
   ) {}
 
   async getEntitlementForUpdate(

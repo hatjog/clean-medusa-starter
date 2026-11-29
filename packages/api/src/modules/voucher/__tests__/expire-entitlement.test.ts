@@ -124,11 +124,11 @@ function makeOp(opts?: {
   fake: ReturnType<typeof makeFakePool>
 } {
   const store = new InMemoryExpireEntitlementStore(opts?.rows ?? [makeEntitlement()])
-  const events: TransitionEventEnvelope[] = []
+  const events = store.outbox
   const fake = makeFakePool()
   const op = new ExpireEntitlementOperation({
     store,
-    events: { emit: async (e) => void events.push(e) },
+    events: { emit: async () => { throw new Error("producer published outside the outbox relay") } },
     ...(opts?.wireWriter
       ? { ledgerWriter: new VoucherLedgerWriter(fake.pool) }
       : {}),
@@ -438,6 +438,7 @@ describe("Story 4.2 AI-Review-5 — cross-walidacja net+vat vs issued_gross", ()
             getEntitlementForUpdate: tx.getEntitlementForUpdate.bind(tx),
             updateEntitlementState: tx.updateEntitlementState.bind(tx),
             appendAudit: tx.appendAudit.bind(tx),
+            appendOutbox: tx.appendOutbox.bind(tx),
             // v1.15.0 Story 5.9: `Tx` niesie też producenta stanu kodu —
             // przekazujemy oryginał, bo nadpisujemy WYŁĄCZNIE `findIssuedGross`.
             invalidateVoucherCode: tx.invalidateVoucherCode.bind(tx),
@@ -448,10 +449,10 @@ describe("Story 4.2 AI-Review-5 — cross-walidacja net+vat vs issued_gross", ()
       }
     }
     const store = new PatchedStore(rows ?? [makeEntitlement()])
-    const events: TransitionEventEnvelope[] = []
+    const events = store.outbox
     const op = new ExpireEntitlementOperation({
       store,
-      events: { emit: async (e) => void events.push(e) },
+      events: { emit: async () => { throw new Error("producer published outside the outbox relay") } },
       clock: () => FIXED_NOW,
     })
     return { op, store: store as unknown as InMemoryExpireEntitlementStore }

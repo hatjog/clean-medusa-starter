@@ -32,6 +32,7 @@ import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity
 import {
   appendInstanceScopedRecordOnClient,
   resolveEnvelopeMarketId,
+  appendStateEventOnClient,
   resolveProducerEventBus,
   type InstanceScopedRecord,
 } from "../state-event-producer"
@@ -166,6 +167,7 @@ export interface IssueRetentionStore {
 }
 
 export interface IssueRetentionTx {
+  appendOutbox(event: RetentionEventEnvelope): Promise<unknown>
   /** Story 4.3 (AD-78): wiersz o zakresie instancji w TEJ tx (operacja bez rynku). */
   appendInstanceScopedRecord?(record: InstanceScopedRecord): Promise<void>
   getEntitlementForUpdate(id: string): Promise<RetentionEntitlement | null>
@@ -234,7 +236,7 @@ export type RetentionEventEmitter = {
  *
  * Atomicity: void(old) + issue(new) in a single DB transaction; ROLLBACK
  * on any step failure compensates automatically (no orphaned VOIDED instance).
- * Event emitted post-COMMIT with best-effort retry (mirrors Story 2.5 M2).
+ * Event persisted in the same transaction; only the outbox relay publishes it.
  *
  * Key differences vs lost-code reissue (per Dev Notes):
  *   1. No 30-day window check — retention is not time-gated.
@@ -416,30 +418,6 @@ export class IssueRetentionWorkflow {
       }
     })
 
-    if (result.shouldEmit && result.result.event) {
-      // Post-COMMIT emit (mirrors Story 2.5 M2 best-effort pattern).
-      let emitError: unknown
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.events.emit(result.result.event)
-          emitError = undefined
-          break
-        } catch (err) {
-          emitError = err
-        }
-      }
-      if (emitError) {
-        throw Object.assign(
-          new Error(
-            `Retention issue committed but audit event emit failed for ` +
-              `idempotency_key=${result.result.event?.idempotency_key} — ` +
-              `state is mutated; retry the emit or check event bus. ` +
-              `Underlying: ${emitError instanceof Error ? emitError.message : String(emitError)}`
-          ),
-          { cause: emitError }
-        )
-      }
-    }
 
     return result.result
   }
@@ -499,6 +477,7 @@ async function withInstanceScopedRecord(
   if (result.instance_scoped_record && tx.appendInstanceScopedRecord) {
     await tx.appendInstanceScopedRecord(result.instance_scoped_record)
   }
+  if (result.event) await tx.appendOutbox(result.event)
   return result
 }
 
@@ -623,6 +602,10 @@ const OPTIONAL_RETENTION_COLUMNS = [
 ] as const
 
 class PostgresIssueRetentionTx implements IssueRetentionTx {
+  async appendOutbox(event: RetentionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   private optionalColumns: Set<string> | null = null
 
   constructor(private readonly client: PgClient) {}
@@ -851,6 +834,7 @@ class PostgresIssueRetentionTx implements IssueRetentionTx {
 // ---------------------------------------------------------------------------
 
 export class InMemoryIssueRetentionStore implements IssueRetentionStore {
+  readonly outbox: RetentionEventEnvelope[] = []
   /** Story 4.3 (AD-78): wiersze o zakresie instancji zapisane w tx. */
   readonly instanceScopedRecords: InstanceScopedRecord[] = []
 
@@ -894,21 +878,31 @@ export class InMemoryIssueRetentionStore implements IssueRetentionStore {
     )
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku.
     const codesSnapshot = new Map(this.codes)
+    const outboxLength = this.outbox.length
+    const instanceRecordsLength = this.instanceScopedRecords.length
     try {
-      return await fn(new InMemoryIssueRetentionTx(this.rows, this.codes, this.instanceScopedRecords))
+      return await fn(new InMemoryIssueRetentionTx(this.rows, this.codes, this.instanceScopedRecords, this.outbox))
     } catch (err) {
       this.rows = snapshot
       this.codes = codesSnapshot
+      this.outbox.length = outboxLength
+      this.instanceScopedRecords.length = instanceRecordsLength
       throw err
     }
   }
 }
 
 class InMemoryIssueRetentionTx implements IssueRetentionTx {
+  async appendOutbox(event: RetentionEventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, RetentionEntitlement>,
     private readonly codes: Map<string, VoucherStatus>,
-    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = []
+    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = [],
+    private readonly outbox: RetentionEventEnvelope[] = []
   ) {}
 
   /** v1.15.0 Story 5.9: mirror semantyki producenta (ta sama reguła co PG). */

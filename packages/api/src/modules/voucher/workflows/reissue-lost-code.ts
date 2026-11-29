@@ -23,6 +23,7 @@ import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity
 import {
   appendInstanceScopedRecordOnClient,
   resolveEnvelopeMarketId,
+  appendStateEventOnClient,
   resolveProducerEventBus,
   type InstanceScopedRecord,
 } from "../state-event-producer"
@@ -172,6 +173,7 @@ export interface ReissueLostCodeStore {
 }
 
 export interface ReissueLostCodeTx {
+  appendOutbox(event: EventEnvelope): Promise<unknown>
   /** Story 4.3 (AD-78): wiersz o zakresie instancji w TEJ tx (operacja bez rynku). */
   appendInstanceScopedRecord?(record: InstanceScopedRecord): Promise<void>
   getEntitlementForUpdate(id: string): Promise<ReissuableEntitlement | null>
@@ -249,8 +251,8 @@ export type EntitlementEventEmitter = {
  * justified because:
  *   (a) `__pg_pool__` direct access gives a single transaction scope that
  *       Medusa's distributed step runner cannot guarantee across services;
- *   (b) the only side-effect (event emit) is post-COMMIT and guarded by
- *       `shouldEmit`, so compensation does not need to undo an event;
+ *   (b) the event is persisted with the business changes in the same transaction;
+ *       publication belongs exclusively to the outbox relay;
  *   (c) no external side-effects (email/MinIO) are present in v1.8.0 scope
  *       (per Dev Notes and architecture.md §scope).
  * A future story targeting the full Medusa workflow pattern should migrate this
@@ -381,38 +383,6 @@ export class ReissueLostCodeWorkflow {
       }
     })
 
-    if (result.shouldEmit && result.result.event) {
-      // M2 durability note: event is emitted post-COMMIT (correct ordering per
-      // architecture §Communication Patterns cross-cut #3). A true at-least-once
-      // outbox would require a migration (not in scope for BE-4). As a best-
-      // effort mitigation we attempt one retry on emit failure and propagate the
-      // error to the caller so the route returns 500 (observable) rather than
-      // silently dropping the evidence trail. The idempotency_key on the event
-      // allows downstream consumers to dedupe if the emit is eventually retried
-      // by the caller. A full transactional outbox is recorded as a named_retry
-      // slot for v1.9.0+ (same scope as customer-initiated UI).
-      let emitError: unknown
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.events.emit(result.result.event)
-          emitError = undefined
-          break
-        } catch (err) {
-          emitError = err
-        }
-      }
-      if (emitError) {
-        throw Object.assign(
-          new Error(
-            `Lost-code reissue committed but audit event emit failed for ` +
-              `idempotency_key=${result.result.event?.idempotency_key} — ` +
-              `state is mutated; retry the emit or check event bus. ` +
-              `Underlying: ${emitError instanceof Error ? emitError.message : String(emitError)}`
-          ),
-          { cause: emitError }
-        )
-      }
-    }
 
     return result.result
   }
@@ -457,6 +427,7 @@ async function withInstanceScopedRecord(
   if (result.instance_scoped_record && tx.appendInstanceScopedRecord) {
     await tx.appendInstanceScopedRecord(result.instance_scoped_record)
   }
+  if (result.event) await tx.appendOutbox(result.event)
   return result
 }
 
@@ -560,6 +531,10 @@ export class PostgresReissueLostCodeStore implements ReissueLostCodeStore {
 }
 
 class PostgresReissueLostCodeTx implements ReissueLostCodeTx {
+  async appendOutbox(event: EventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   private optionalColumns: Set<string> | null = null
 
   constructor(private readonly client: PgClient) {}
@@ -787,6 +762,7 @@ const OPTIONAL_ENTITLEMENT_COLUMNS = [
 ] as const
 
 export class InMemoryReissueLostCodeStore implements ReissueLostCodeStore {
+  readonly outbox: EventEnvelope[] = []
   /** Story 4.3 (AD-78): wiersze o zakresie instancji zapisane w tx. */
   readonly instanceScopedRecords: InstanceScopedRecord[] = []
 
@@ -836,21 +812,31 @@ export class InMemoryReissueLostCodeStore implements ReissueLostCodeStore {
     )
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku.
     const codesSnapshot = new Map(this.codes)
+    const outboxLength = this.outbox.length
+    const instanceRecordsLength = this.instanceScopedRecords.length
     try {
-      return await fn(new InMemoryReissueLostCodeTx(this.rows, this.codes, this.instanceScopedRecords))
+      return await fn(new InMemoryReissueLostCodeTx(this.rows, this.codes, this.instanceScopedRecords, this.outbox))
     } catch (err) {
       this.rows = snapshot
       this.codes = codesSnapshot
+      this.outbox.length = outboxLength
+      this.instanceScopedRecords.length = instanceRecordsLength
       throw err
     }
   }
 }
 
 class InMemoryReissueLostCodeTx implements ReissueLostCodeTx {
+  async appendOutbox(event: EventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, ReissuableEntitlement>,
     private readonly codes: Map<string, VoucherStatus>,
-    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = []
+    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = [],
+    private readonly outbox: EventEnvelope[] = []
   ) {}
 
   /** v1.15.0 Story 5.9: mirror semantyki producenta (ta sama reguła co PG). */

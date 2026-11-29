@@ -1,0 +1,30 @@
+{
+  "finding": "4.3-r1/R-7",
+  "backend_base": "2dfbe0f17b873fbe300822b4ae96ea1e70f89092",
+  "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit '(runtime-instance-identity-boot|instance-identity-guard)'",
+  "before": {
+    "tests": 7,
+    "passed": 4,
+    "failed": 3,
+    "evidence": "boot-before.log",
+    "red_names": [
+      "env = DB = gp-test, konfiguracja = gp-dev ⇒ BOOT_INSTANCE_IDENTITY_MISMATCH",
+      "jawna konfiguracja bez instance_id albo niepoprawny YAML ⇒ nazwana odmowa",
+      "rzeczywiste wejście enforce odmawia przed odczytem DB i kończy proces rc=1"
+    ]
+  },
+  "after": {
+    "tests": 19,
+    "passed": 19,
+    "failed": 0,
+    "evidence": "boot-after.log"
+  },
+  "behavior": "Before reading database markers, the real boot enforcement checks instance_id from GP_CONFIG_ROOT/<GP_INSTANCE_ID>/instance.yaml, using the runtime roster default ../config. Mismatch refuses rc=1 (BOOT_INSTANCE_IDENTITY_MISMATCH). An explicitly configured root that cannot be read, malformed YAML or missing instance_id refuses BOOT_INSTANCE_CONFIG_UNREADABLE. An absent implicit developer projection preserves the existing developer start contract.",
+  "independent_mutant": {
+    "measuring_session": "/root/validators",
+    "result": "RED",
+    "failed": 3,
+    "log": "boot-independent-mutant.log",
+    "restored": true
+  }
+}

@@ -97,13 +97,13 @@ function makeOp(
   emitted: Array<TransitionEventEnvelope | RefundLifecycleEnvelope>
   deferralAlarms: number
 } {
-  const emitted: Array<TransitionEventEnvelope | RefundLifecycleEnvelope> = []
+  const emitted = store.outbox
   let deferralAlarms = 0
   const deps: RefundEntitlementDeps = {
     store,
     events: {
       async emit(event) {
-        emitted.push(event)
+        throw new Error("producer published outside the outbox relay")
       },
     },
     clock: () => NOW,

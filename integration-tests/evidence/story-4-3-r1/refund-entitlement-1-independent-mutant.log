@@ -1,0 +1,28 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit refund-entitlement.test
+
+FAIL packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts
+  ● Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REFUNDED › każda koperta refundu niesie scope.instance_id === GP_INSTANCE_ID (nie id uprawnienia)
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 3
+    Received:    1
+
+      724 |     const { op, emitted } = makeOp(store)
+      725 |     await op.refund({ entitlement_id: "ent_refund_001", refund_id: "rf_43", mechanism: "withdrawal", currency: "PLN" })
+    > 726 |     expect(emitted.length).toBeGreaterThanOrEqual(3)
+          |                            ^
+      727 |     for (const e of emitted) {
+      728 |       expect(e.scope.instance_id).toBe("gp-test-4-3")
+      729 |       expect(e.scope.instance_id).not.toBe("ent_refund_001")
+
+      at Object.toBeGreaterThanOrEqual (packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts:726:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 30 passed, 31 total
+Snapshots:   0 total
+Time:        1.749 s, estimated 7 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

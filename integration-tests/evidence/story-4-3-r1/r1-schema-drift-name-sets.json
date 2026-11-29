@@ -1,0 +1,342 @@
+{
+  "schema": "gp.story-fix.schema-drift-name-sets/1",
+  "base": "0d673db050069e19be6c6d68cbc5753c19d00121",
+  "method": "In-memory scans of git show baseline and current changed source files; original scanners, same path allowlist; no repository copy. Baseline uses the allowlist before this fix.",
+  "files": [
+    "jest.config.js",
+    "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts",
+    "packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts",
+    "packages/api/src/__tests__/contracts/entitlement-state-changed-envelope-contract.unit.spec.ts",
+    "packages/api/src/__tests__/helpers/state-event-outbox-fake.ts",
+    "packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+    "packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+    "packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts",
+    "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts",
+    "packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts",
+    "packages/api/src/__tests__/subscribers/voucher-purchase-delivery-instance-guard.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/owed-unit-barrier-fake.ts",
+    "packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/state-event-producer-factory.unit.spec.ts",
+    "packages/api/src/lib/boot/instance-identity-guard.ts",
+    "packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts",
+    "packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts",
+    "packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts",
+    "packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts",
+    "packages/api/src/modules/voucher/__tests__/issue-retention.test.ts",
+    "packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts",
+    "packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts",
+    "packages/api/src/modules/voucher/__tests__/redeem-state-gate-before-projection.test.ts",
+    "packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts",
+    "packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts",
+    "packages/api/src/modules/voucher/__tests__/state-event-outbox-r1.unit.test.ts",
+    "packages/api/src/modules/voucher/domain-event-outbox.ts",
+    "packages/api/src/modules/voucher/entitlement-transfer.ts",
+    "packages/api/src/modules/voucher/entitlement-transition-wiring.ts",
+    "packages/api/src/modules/voucher/index.ts",
+    "packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts",
+    "packages/api/src/modules/voucher/state-event-producer.ts",
+    "packages/api/src/modules/voucher/workflows/__tests__/pg-connection-factories.unit.spec.ts",
+    "packages/api/src/modules/voucher/workflows/expire-entitlement.ts",
+    "packages/api/src/modules/voucher/workflows/issue-retention.ts",
+    "packages/api/src/modules/voucher/workflows/redeem-entitlement.ts",
+    "packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts",
+    "packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+    "packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+    "packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts",
+    "packages/api/src/subscribers/on-order-placed-stripe-retry.ts",
+    "packages/api/src/subscribers/voucher-live-issue.ts",
+    "packages/api/src/subscribers/voucher-purchase-delivery.ts",
+    "packages/api/src/workflows/payment/stripe-payment-audit.ts"
+  ],
+  "before_names": [
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox_consumption"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "mor_policy_dlq_entry"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "pg_class"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "story_4_2_effect_probe"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "story_4_2_state_probe"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/owed-unit-barrier-fake.ts",
+      "unknown_table_in_sql",
+      "owed_unit_effect_barrier"
+    ],
+    [
+      "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts",
+      "unknown_table_in_sql",
+      "stack_marker"
+    ],
+    [
+      "GP/backend/packages/api/src/modules/voucher/__tests__/issue-retention.test.ts",
+      "mercur15_stale_enum",
+      "ACTIVE"
+    ]
+  ],
+  "after_names": [
+    [
+      "GP/backend/packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/helpers/state-event-outbox-fake.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox_consumption"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "mor_policy_dlq_entry"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "pg_class"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "story_4_2_effect_probe"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "story_4_2_state_probe"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/owed-unit-barrier-fake.ts",
+      "unknown_table_in_sql",
+      "owed_unit_effect_barrier"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts",
+      "unknown_table_in_sql",
+      "stack_marker"
+    ],
+    [
+      "GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/modules/voucher/__tests__/issue-retention.test.ts",
+      "mercur15_stale_enum",
+      "ACTIVE"
+    ],
+    [
+      "GP/backend/packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ]
+  ],
+  "new_names": [
+    [
+      "GP/backend/packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/helpers/state-event-outbox-fake.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "GP/backend/packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts",
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ]
+  ],
+  "removed_names": [],
+  "instance_record_before_allowlist_fix": [
+    {
+      "path": "GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    },
+    {
+      "path": "GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    },
+    {
+      "path": "GP/backend/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    },
+    {
+      "path": "GP/backend/packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    },
+    {
+      "path": "GP/backend/packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    },
+    {
+      "path": "GP/backend/packages/api/src/modules/voucher/state-event-producer.ts",
+      "rule": "unknown_table_in_sql",
+      "match": "instance_state_event_record"
+    }
+  ],
+  "instance_record_after_allowlist_fix": [],
+  "before_rule_match_names": [
+    [
+      "mercur15_stale_enum",
+      "ACTIVE"
+    ],
+    [
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "unknown_table_in_sql",
+      "domain_event_outbox_consumption"
+    ],
+    [
+      "unknown_table_in_sql",
+      "mor_policy_dlq_entry"
+    ],
+    [
+      "unknown_table_in_sql",
+      "owed_unit_effect_barrier"
+    ],
+    [
+      "unknown_table_in_sql",
+      "pg_class"
+    ],
+    [
+      "unknown_table_in_sql",
+      "stack_marker"
+    ],
+    [
+      "unknown_table_in_sql",
+      "story_4_2_effect_probe"
+    ],
+    [
+      "unknown_table_in_sql",
+      "story_4_2_state_probe"
+    ]
+  ],
+  "after_rule_match_names": [
+    [
+      "mercur15_stale_enum",
+      "ACTIVE"
+    ],
+    [
+      "unknown_table_in_sql",
+      "domain_event_outbox"
+    ],
+    [
+      "unknown_table_in_sql",
+      "domain_event_outbox_consumption"
+    ],
+    [
+      "unknown_table_in_sql",
+      "mor_policy_dlq_entry"
+    ],
+    [
+      "unknown_table_in_sql",
+      "owed_unit_effect_barrier"
+    ],
+    [
+      "unknown_table_in_sql",
+      "pg_class"
+    ],
+    [
+      "unknown_table_in_sql",
+      "stack_marker"
+    ],
+    [
+      "unknown_table_in_sql",
+      "story_4_2_effect_probe"
+    ],
+    [
+      "unknown_table_in_sql",
+      "story_4_2_state_probe"
+    ]
+  ],
+  "new_rule_match_names": [],
+  "note": "Eight added file-level occurrences all reference domain_event_outbox, already present in baseline findings. Only instance_state_event_record was added to the table allowlist; no old table exception was broadened."
+}

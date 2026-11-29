@@ -1,0 +1,31 @@
+
+> @gp/api@0.0.1 test:integration:transactional-outbox-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> GP_RUN_MIGRATION_INTEGRATION=1 TEST_TYPE=transactional-outbox-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit -t 'CHECK NULL'
+
+FAIL packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts
+  ● Story 4.3 — real producer under RLS and instance records (PostgreSQL) › R-6: instance record rejects missing JSON scope instead of accepting CHECK NULL
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: [{"RowCtor": null, "_parsers": undefined, "_prebuiltEmptyResultObject": null, "_types": {"_types": {"arrayParser": {"create": [Function create]}, "builtins": {"ABSTIME": 702, "ACLITEM": 1033, "BIT": 1560, "BOOL": 16, "BPCHAR": 1042, "BYTEA": 17, "CHAR": 18, "CID": 29, "CIDR": 650, "CIRCLE": 718, "DATE": 1082, "FLOAT4": 700, "FLOAT8": 701, "GTSVECTOR": 3642, "INET": 869, "INT2": 21, "INT4": 23, "INT8": 20, "INTERVAL": 1186, "JSON": 114, "JSONB": 3802, "MACADDR": 829, "MACADDR8": 774, "MONEY": 790, "NUMERIC": 1700, "OID": 26, "PATH": 602, "PG_DEPENDENCIES": 3402, "PG_LSN": 3220, "PG_NDISTINCT": 3361, "PG_NODE_TREE": 194, "POLYGON": 604, "REFCURSOR": 1790, "REGCLASS": 2205, "REGCONFIG": 3734, "REGDICTIONARY": 3769, "REGNAMESPACE": 4089, "REGOPER": 2203, "REGOPERATOR": 2204, "REGPROC": 24, "REGPROCEDURE": 2202, "REGROLE": 4096, "REGTYPE": 2206, "RELTIME": 703, "SMGR": 210, "TEXT": 25, "TID": 27, "TIME": 1083, "TIMESTAMP": 1114, "TIMESTAMPTZ": 1184, "TIMETZ": 1266, "TINTERVAL": 704, "TSQUERY": 3615, "TSVECTOR": 3614, "TXID_SNAPSHOT": 2970, "UUID": 2950, "VARBIT": 1562, "VARCHAR": 1043, "XID": 28, "XML": 142}, "getTypeParser": [Function getTypeParser], "setTypeParser": [Function setTypeParser]}, "binary": {}, "text": {}}, "command": "INSERT", "fields": [], "oid": 0, "rowAsArray": false, "rowCount": 1, "rows": []}]
+
+      147 |
+      148 |   it("R-6: instance record rejects missing JSON scope instead of accepting CHECK NULL", async () => {
+    > 149 |     await expect(inMarket(async () => await runtime.raw(`INSERT INTO instance_state_event_record
+          |                 ^
+      150 |       (id, instance_id, entitlement_id, event_type, record, occurred_at)
+      151 |       VALUES (?, ?, ?, 'gp.entitlements.entitlement_issued.v1', '{}'::jsonb, now())`,
+      152 |     [`${RUN}_malformed`, INSTANCE, `${RUN}_malformed`])))
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.<anonymous> (packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts:149:17)
+
+
+Test Suites: 1 failed, 1 skipped, 1 of 2 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        2.994 s, estimated 12 s
+Ran all test suites with tests matching "CHECK NULL".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

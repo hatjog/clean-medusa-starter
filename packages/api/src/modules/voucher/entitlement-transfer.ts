@@ -59,7 +59,6 @@ import {
   type EntitlementPolicySnapshot,
 } from "./models/entitlement"
 import {
-  emitTransitionEventAfterCommit,
   wireEntitlementTransitionPersisted,
   type TransitionActor,
   type TransitionAuditEnvelope,
@@ -695,7 +694,7 @@ export function buildClaimTransitionInput(
  *     krawędź ISSUED→ACTIVE legalna, D-5) ⇒ (1) append-only audit (kto obdarował / kto
  *     zclaimował / scope) atomowo w tx callera + (2) posting hook AUDIT-ONLY (brak payloadu
  *     ⇒ `attempted:false`, no-op derecognition, runtime_enabled=false). Następnie (3) event
- *     do outboxu emitowany best-effort PO COMMIT (`emitTransitionEventAfterCommit`).
+ *     zapisany w outboxie TEJ SAMEJ transakcji callera; publikuje go tylko przekaźnik.
  *   - Replay (`idempotent_replay`): NIE woła wiring — NIE re-aktywuje, NIE podwaja bindingu,
  *     NIE emituje drugiego eventu (idempotencja claim po tokenie, AC2).
  *
@@ -708,7 +707,9 @@ export async function buildClaimWiring(
     TransitionWiringDeps,
     "appendAudit" | "ledgerWriter" | "postingActivation" | "clock" | "appendOutbox"
   > & {
-    /** Best-effort emit eventu (post-COMMIT). Fail NIE blokuje (kompletność = reconciliation 2.6). */
+    /** Required transaction carrier: claim cannot commit without its event. */
+    appendOutbox: (event: TransitionEventEnvelope) => Promise<unknown>
+    /** Legacy injection retained for source compatibility; publication is relay-only. */
     emitEvent?: (event: TransitionEventEnvelope) => Promise<void>
   },
   input: BuildClaimWiringInput
@@ -765,7 +766,7 @@ export async function buildClaimWiring(
   const { event, audit, posting } = await wireEntitlementTransitionPersisted(
     {
       appendAudit: deps.appendAudit,
-      ...(deps.appendOutbox ? { appendOutbox: deps.appendOutbox } : {}),
+      appendOutbox: deps.appendOutbox,
       ...(deps.ledgerWriter ? { ledgerWriter: deps.ledgerWriter } : {}),
       ...(deps.postingActivation
         ? { postingActivation: deps.postingActivation }
@@ -775,11 +776,7 @@ export async function buildClaimWiring(
     transitionInputFinal
   )
 
-  // Event best-effort PO COMMIT (caller woła po commit zmiany stanu; tu deleguje seam).
-  let emitFailed = false
-  if (deps.emitEvent) {
-    emitFailed = await emitTransitionEventAfterCommit(deps.emitEvent, event)
-  }
+  const emitFailed = false // Publication belongs to the outbox relay.
 
   return {
     outcome: "claimed",

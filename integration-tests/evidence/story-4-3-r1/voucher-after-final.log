@@ -1,0 +1,33 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(reissue-lost-code|issue-retention|entitlement-transfer|redeem-replay-after-correction|redeem-partial-entitlement).test'
+
+PASS packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts
+FAIL packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts
+  ● C2-HIGH-2 — odwrócenie realizacji domyka też stan kodu vouchera › odwrócenie PEŁNE (Σ REVERSAL == Σ REDEMPTION) ⇒ REFUNDED i kod `refunded`
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: "REDEMPTION_REVERSED"
+    Received array: ["REDEMPTION_REQUESTED", "REDEEMED_FULL", "REFUND_REQUESTED", "REFUNDED"]
+
+      1057 |       currency: "PLN",
+      1058 |     })
+    > 1059 |     expect(store.outbox.map((event) => event.payload.to_state)).toContain("REDEMPTION_REVERSED")
+           |                                                                 ^
+      1060 |
+      1061 |     expect(res.fully_reversed).toBe(true)
+      1062 |     expect(res.entitlement_state_after).toBe("REFUNDED")
+
+      at Object.toContain (packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts:1059:65)
+
+PASS packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts
+
+Test Suites: 1 failed, 4 passed, 5 total
+Tests:       1 failed, 160 passed, 161 total
+Snapshots:   0 total
+Time:        4.083 s, estimated 21 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

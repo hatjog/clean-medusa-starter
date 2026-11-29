@@ -145,16 +145,17 @@ describe("RedeemEntitlementWorkflow — case (a) happy path", () => {
     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
 
     // Transition events are emitted post-COMMIT before the legacy redeemed event.
-    expect(emitFn).toHaveBeenCalledTimes(3)
-    const emitted = (emitFn as jest.MockedFunction<typeof emitFn>).mock.calls.map(
-      ([event]) => event.event_type
-    )
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(3)
+    const emitted = store.outbox.map((event) => event.event_type)
     expect(emitted).toEqual([
       "gp.entitlements.entitlement_state_changed.v1",
       "gp.entitlements.entitlement_state_changed.v1",
       "gp.entitlements.entitlement_redeemed.v1",
     ])
     expect(store.listAudits()).toHaveLength(2)
+    expect(store.outbox).toHaveLength(3)
+    expect(store.outbox.map((e) => "to_state" in e.payload ? e.payload.to_state : undefined)).toEqual(["REDEMPTION_REQUESTED", "REDEEMED_FULL", undefined])
   })
 })
 
@@ -168,7 +169,8 @@ describe("RedeemEntitlementWorkflow — case (e) idempotency", () => {
 
     const first = await workflow.redeem(BASE_INPUT)
     expect(first.idempotent).toBe(false)
-    expect(emitFn).toHaveBeenCalledTimes(3)
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(3)
 
     // Second call — entitlement is now REDEEMED_FULL
     const second = await workflow.redeem(BASE_INPUT)
@@ -176,7 +178,8 @@ describe("RedeemEntitlementWorkflow — case (e) idempotency", () => {
     expect(second.new_state).toBe(EntitlementInstanceState.REDEEMED_FULL)
 
     // No second event emitted
-    expect(emitFn).toHaveBeenCalledTimes(3)
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(3)
 
     // State unchanged
     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
@@ -314,17 +317,18 @@ describe("Integration/lifecycle simulation — full redemption cycle", () => {
     const r1 = await workflow.redeem(bookingEvent)
     expect(r1.idempotent).toBe(false)
     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
-    expect(emitFn).toHaveBeenCalledTimes(3)
-    const emittedEvent = emitFn.mock.calls
-      .map(([event]) => event)
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(3)
+    const emittedEvent = store.outbox
       .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1")
-    expect(emittedEvent?.payload.new_status).toBe("REDEEMED")
-    expect(emittedEvent?.payload.remaining_minor_after).toBe(0)
+    expect((emittedEvent as import("../workflows/redeem-entitlement").RedeemEventEnvelope | undefined)?.payload.new_status).toBe("REDEEMED")
+    expect((emittedEvent as import("../workflows/redeem-entitlement").RedeemEventEnvelope | undefined)?.payload.remaining_minor_after).toBe(0)
 
     // Second delivery (replay) → idempotent no-op
     const r2 = await workflow.redeem(bookingEvent)
     expect(r2.idempotent).toBe(true)
-    expect(emitFn).toHaveBeenCalledTimes(3) // still 3, no second emit
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(3) // still 3, no second emit
 
     // State unchanged
     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
@@ -342,7 +346,8 @@ describe("Integration/lifecycle simulation — full redemption cycle", () => {
     const result = await workflow.redeem(BASE_INPUT)
     expect(result.idempotent).toBe(false)
     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
-    expect(emitFn).toHaveBeenCalledTimes(2)
+    expect(emitFn).not.toHaveBeenCalled()
+    expect(store.outbox).toHaveLength(2)
   })
 })
 
@@ -353,13 +358,12 @@ describe("Integration/lifecycle simulation — full redemption cycle", () => {
 describe("RedeemEntitlementWorkflow — event envelope shape", () => {
   it("emits correct entitlement_redeemed.v1 envelope structure", async () => {
     const emitFn = jest.fn<RedeemEntitlementEventEmitter["emit"]>().mockResolvedValue(undefined)
-    const { workflow } = makeWorkflow([makeEntitlement()], emitFn)
+    const { workflow, store } = makeWorkflow([makeEntitlement()], emitFn)
 
     await workflow.redeem(BASE_INPUT)
 
-    const envelope = emitFn.mock.calls
-      .map(([event]) => event)
-      .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1")
+    const envelope = store.outbox
+      .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1") as import("../workflows/redeem-entitlement").RedeemEventEnvelope | undefined
     expect(envelope).toMatchObject({
       schema_version: "1",
       event_type: "gp.entitlements.entitlement_redeemed.v1",

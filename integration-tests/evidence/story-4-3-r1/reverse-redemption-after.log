@@ -1,0 +1,12 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(vouchers-reverse-redemption.unit.spec|entitlement-auto-redeem-postgres.test)'
+
+PASS packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        2.362 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

@@ -1,0 +1,71 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit runtime-instance-identity-boot
+
+FAIL packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts
+  ● Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › env = DB = gp-test, konfiguracja = gp-dev ⇒ BOOT_INSTANCE_IDENTITY_MISMATCH
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: {"GP_CONFIG_ROOT": "/tmp/gp-boot-config-tpU4fR", "GP_INSTANCE_ID": "gp-test"}
+
+      56 |     const read = jest.fn(marker)
+      57 |     const verdict = checkBootInstanceIdentity(configuration("instance_id: gp-dev\n"), read)
+    > 58 |     expect(read).not.toHaveBeenCalled()
+         |                      ^
+      59 |     expect(verdict).toMatchObject({ allowed: false, code: "BOOT_INSTANCE_IDENTITY_MISMATCH" })
+      60 |     expect((verdict as { detail: string }).detail).toContain("instance.yaml")
+      61 |   })
+
+      at Object.toHaveBeenCalled (packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts:58:22)
+
+  ● Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › jawna konfiguracja bez instance_id albo niepoprawny YAML ⇒ nazwana odmowa
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "allowed": false,
+    -   "code": "BOOT_INSTANCE_CONFIG_UNREADABLE",
+    +   "allowed": true,
+      }
+
+      67 |   it("jawna konfiguracja bez instance_id albo niepoprawny YAML ⇒ nazwana odmowa", () => {
+      68 |     for (const document of ["markets: []\n", "instance_id: [\n"]) {
+    > 69 |       expect(checkBootInstanceIdentity(configuration(document), marker)).toMatchObject({
+         |                                                                          ^
+      70 |         allowed: false, code: "BOOT_INSTANCE_CONFIG_UNREADABLE",
+      71 |       })
+      72 |     }
+
+      at Object.toMatchObject (packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts:69:74)
+
+  ● Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › rzeczywiste wejście enforce odmawia przed odczytem DB i kończy proces rc=1
+
+    expect(received).toThrow(expected)
+
+    Expected message: "boot stopped"
+
+    Received function did not throw
+
+      78 |     const stopped = new Error("boot stopped")
+      79 |     const exit = jest.fn((): never => { throw stopped })
+    > 80 |     expect(() => enforceBootInstanceIdentity(env, exit, { write: (s) => err.push(s) })).toThrow(stopped)
+         |                                                                                         ^
+      81 |     expect(exit).toHaveBeenCalledWith(1)
+      82 |     expect(err.join("")).toContain("backend start REFUSED [BOOT_INSTANCE_IDENTITY_MISMATCH]")
+      83 |   })
+
+      at Object.toThrow (packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts:80:89)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 4 passed, 7 total
+Snapshots:   0 total
+Time:        0.402 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

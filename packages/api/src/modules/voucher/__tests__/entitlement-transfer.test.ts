@@ -394,7 +394,7 @@ describe("buildClaimWiring — pierwszy claim przez jednolity punkt (AC2)", () =
         appendAudit: async (a) => {
           audits.push(a)
         },
-        emitEvent: async (e) => {
+        appendOutbox: async (e) => {
           events.push(e)
         },
         clock: () => new Date("2026-06-02T12:00:00.000Z"),
@@ -437,6 +437,7 @@ describe("buildClaimWiring — pierwszy claim przez jednolity punkt (AC2)", () =
   it("bearer claimed: actor_hint koduje okaziciela (claimed_by=bearer)", async () => {
     const res = await buildClaimWiring(
       {
+        appendOutbox: async () => {},
         appendAudit: async () => {},
         clock: () => new Date("2026-06-02T12:00:00.000Z"),
       },
@@ -468,7 +469,7 @@ describe("buildClaimWiring — idempotencja claim (replay ⇒ no-op) (AC2)", () 
         appendAudit: async (a) => {
           audits.push(a)
         },
-        emitEvent: async (e) => {
+        appendOutbox: async (e) => {
           events.push(e)
         },
       },
@@ -498,6 +499,7 @@ describe("buildClaimWiring — idempotencja claim (replay ⇒ no-op) (AC2)", () 
     await expect(
       buildClaimWiring(
         {
+        appendOutbox: async () => {},
           appendAudit: async (a) => {
             audits.push(a)
           },
@@ -571,6 +573,7 @@ describe("AC3 — transfer/claim = binding-only, posting GATED, taksonomia niezm
     let writes = 0
     const res = await buildClaimWiring(
       {
+        appendOutbox: async () => {},
         appendAudit: async () => {},
         // writer podpięty, ale brak payloadu ⇒ hook go NIE woła (no-op derecognition)
         ledgerWriter: {
@@ -742,6 +745,7 @@ describe("[L1] Integracja — buildTransferGrant + buildClaimWiring jako seamy w
   it("buildClaimWiring zwraca wiring result (integracja: caller musi zaktualizować state + persystować binding)", async () => {
     const result = await buildClaimWiring(
       {
+        appendOutbox: async () => {},
         appendAudit: async () => {},
         clock: () => new Date("2026-06-02T12:00:00.000Z"),
       },
@@ -825,6 +829,7 @@ describe("[L3] buildClaimWiring — hybrid mismatch: soft_flag w actor_hint audy
     const audits: TransitionAuditEnvelope[] = []
     const res = await buildClaimWiring(
       {
+        appendOutbox: async () => {},
         appendAudit: async (a) => {
           audits.push(a)
         },
@@ -853,6 +858,7 @@ describe("[L3] buildClaimWiring — hybrid mismatch: soft_flag w actor_hint audy
   it("hybrid match (softFlag=false) → actor_hint NIE zawiera soft_flag (brak fałszywych sygnałów)", async () => {
     const res = await buildClaimWiring(
       {
+        appendOutbox: async () => {},
         appendAudit: async () => {},
         clock: () => new Date("2026-06-02T12:00:00.000Z"),
       },
@@ -968,7 +974,8 @@ afterAll(() => {
 describe("Story 4.3 (DW-15-319, KU-59.2) — producent claim/transfer", () => {
   it("koperta ISSUED→ACTIVE niesie instancję runtime, nie scope callera", async () => {
     const res = await buildClaimWiring(
-      { appendAudit: async () => {}, clock: () => new Date("2026-06-02T12:00:00.000Z") },
+      {
+        appendOutbox: async () => {}, appendAudit: async () => {}, clock: () => new Date("2026-06-02T12:00:00.000Z") },
       {
         entitlement_id: "ent_transfer_001",
         scope: SCOPE,

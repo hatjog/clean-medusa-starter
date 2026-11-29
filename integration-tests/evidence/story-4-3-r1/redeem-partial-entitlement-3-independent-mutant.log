@@ -1,0 +1,35 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'redeem-partial-entitlement.test|redeem-replay-after-correction.test'
+
+PASS packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts
+FAIL packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts
+  ● Story 5.8 DW-15-359 p.1 — replay pierwotnej realizacji po korekcie › po korekcie replay tego samego klucza ⇒ nazwana odmowa REDEMPTION_REVERSED, zero skutku
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "REDEMPTION_REQUESTED",
+        "REDEEMED_FULL",
+    -   "REDEMPTION_REVERSED",
+      ]
+
+      73 |       EntitlementInstanceState.REDEMPTION_REVERSED
+      74 |     )
+    > 75 |     expect(store.outbox.map((event) => event.payload.to_state)).toEqual([
+         |                                                                 ^
+      76 |       "REDEMPTION_REQUESTED", "REDEEMED_FULL", "REDEMPTION_REVERSED",
+      77 |     ])
+      78 |     const rowsAfterCorrection = store.listRedemptions().length
+
+      at Object.toEqual (packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts:75:65)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 62 passed, 63 total
+Snapshots:   0 total
+Time:        2.699 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

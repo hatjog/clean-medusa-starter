@@ -1,3 +1,4 @@
+import { handleStateOutboxSql } from "../../helpers/state-event-outbox-fake"
 /**
  * Story 3.4 (DW-15-318) — wspólna obsługa SQL wspólnej bariery skutku dla
  * fałszywych klientów PG testów `stripe-payment-audit*`. Trasa natywna
@@ -32,6 +33,8 @@ export function handleOwedUnitBarrierSql(
   sql: string,
   params: ReadonlyArray<unknown>
 ): { rows: never[]; rowCount: number } | null {
+  const outbox = handleStateOutboxSql(owner, sql, params)
+  if (outbox) return outbox
   const text = sql.trim()
   const state = stateFor(owner)
   if (text.includes("INSERT INTO owed_unit_effect_barrier")) {

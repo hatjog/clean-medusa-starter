@@ -1,3 +1,4 @@
+import { outboxEvents } from "../../helpers/state-event-outbox-fake"
 /**
  * v1.9.0 wf5 — refund → entitlement state transition tests
  * (closes Epic-1 H-3 + CC-1 F-CC1-002/016/018 P0_FINANCIAL_EXPOSURE).
@@ -588,7 +589,7 @@ describe("v1.9.0 wf5 H-3 / F-CC1-002 — refund path → entitlement REFUNDED", 
     expect(client.voucherStatus).toBe("refunded")
     // Story 4.3 (ADR-269 T3-A): koperta tranzycji jest WIERSZEM outboxu w tej
     // samej transakcji; publikuje ją przekaźnik 4.2, nie bezpośredni emit.
-    expect([...client.outboxRows.values()]).toContain(
+    expect(outboxEvents(client).map((e) => e.event_type)).toContain(
       "gp.entitlements.entitlement_state_changed.v1"
     )
     expect(eventBus.emit).not.toHaveBeenCalledWith(
@@ -860,19 +861,16 @@ describe("v1.9.0 wf5 H-3 / F-CC1-002 — refund path → entitlement REFUNDED", 
 
     await workflow.process("payment.refunded", refundPayload())
 
-    expect(eventBus.emit).toHaveBeenCalledWith(
+    expect(outboxEvents(client)).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        name: "gp.payments.payment_refunded.v1",
-        data: expect.objectContaining({
           event_type: "gp.payments.payment_refunded.v1",
           payload: expect.objectContaining({
             provider_id: "stripe",
             revoked_entitlement_ids: ["ent_x"],
             revoked_entitlement_count: 1,
           }),
-        }),
-      })
-    )
+        })
+    ]))
   })
 })
 
@@ -908,19 +906,16 @@ describe("v1.9.0 wf5 H-1 — gp.payments.payment_paid.v1 producer wiring", () =>
 
     await workflow.process("payment.captured", capturedPayload())
 
-    expect(eventBus.emit).toHaveBeenCalledWith(
+    expect(outboxEvents(client)).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        name: "gp.payments.payment_paid.v1",
-        data: expect.objectContaining({
           event_type: "gp.payments.payment_paid.v1",
           payload: expect.objectContaining({
             provider_id: "stripe",
             currency: "PLN",
             paid_amount_minor: 19900,
           }),
-        }),
-      })
-    )
+        })
+    ]))
   })
 
   it("builds payment_paid contract with schema-required fields", () => {

@@ -139,11 +139,11 @@ function makeOp(opts?: {
     opts?.rows ?? [makeEntitlement()],
     opts?.choiceSetItems ?? []
   )
-  const events: TransitionEventEnvelope[] = []
+  const events = store.outbox
   const fake = makeFakePool()
   const op = new RedeemPartialEntitlementOperation({
     store,
-    events: { emit: async (e) => void events.push(e) },
+    events: { emit: async () => { throw new Error("producer published outside the outbox relay") } },
     ...(opts?.wireWriter
       ? { ledgerWriter: new VoucherLedgerWriter(fake.pool) }
       : {}),
@@ -1056,6 +1056,7 @@ describe("C2-HIGH-2 — odwrócenie realizacji domyka też stan kodu vouchera", 
       voucher_vat_minor: 56,
       currency: "PLN",
     })
+    expect(store.outbox.slice(-2).map((event) => event.payload.to_state)).toEqual(["REFUND_REQUESTED", "REFUNDED"])
 
     expect(res.fully_reversed).toBe(true)
     expect(res.entitlement_state_after).toBe("REFUNDED")

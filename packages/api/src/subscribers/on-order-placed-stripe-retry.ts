@@ -1,3 +1,4 @@
+import { appendStateEventOnClient } from "../modules/voucher/state-event-producer"
 /**
  * on-order-placed-stripe-retry.ts — ODZYSK wystawienia po przegranym wyścigu
  * `payment_intent.succeeded` × `completeCart`.
@@ -78,7 +79,6 @@ import {
 import {
   buildGenesisActiveTransition,
   buildGenesisIssuedTransition,
-  emitTransitionEventAfterCommit,
   wireEntitlementTransitionPersisted,
   ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
   type TransitionAuditEnvelope,
@@ -959,7 +959,7 @@ export default async function onOrderPlacedStripeRetry({
               for (const issued of result.issued) {
                 if (!issued.created) continue
                 const { event } = await wireEntitlementTransitionPersisted(
-                  { appendAudit, clock: () => issuedAt },
+                  { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => issuedAt },
                   buildGenesisIssuedTransition({
                     entitlement_id: issued.entitlement_id,
                     scope: {
@@ -991,7 +991,7 @@ export default async function onOrderPlacedStripeRetry({
                 }
                 const { event: activatedEvent } =
                   await wireEntitlementTransitionPersisted(
-                    { appendAudit, clock: () => issuedAt },
+                    { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => issuedAt },
                     buildGenesisActiveTransition({
                       entitlement_id: issued.entitlement_id,
                       scope: {
@@ -1075,7 +1075,7 @@ export default async function onOrderPlacedStripeRetry({
                 continue
               }
               const { event } = await wireEntitlementTransitionPersisted(
-                { appendAudit, clock: () => issuedAt },
+                { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => issuedAt },
                 buildGenesisActiveTransition({
                   entitlement_id: issued.entitlement_id,
                   scope: {
@@ -1269,32 +1269,8 @@ export default async function onOrderPlacedStripeRetry({
       continue
     }
 
-    // POST-COMMIT. Emit jest best-effort i NIGDY nie failuje transakcji
-    // biznesowej (AD-7) — kompletność domyka sweep rekonsyliacyjny. Zysk jest
-    // w CZASIE: mail idzie od razu, zamiast czekać do ~45 minut na siatkę.
-    if (transitionEvents.length === 0) continue
-    let emitFailures = 0
-    for (const event of transitionEvents) {
-      const failed = await emitTransitionEventAfterCommit(async (envelope) => {
-        if (!eventBus) {
-          throw new Error(
-            "event bus niedostępny (emit best-effort — dogonienie: reconciliation sweep)"
-          )
-        }
-        await eventBus.emit({
-          name: ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
-          data: envelope,
-        })
-      }, event)
-      if (failed) emitFailures += 1
-    }
-    if (emitFailures > 0) {
-      logger.warn?.(
-        `[on-order-placed-stripe-retry] order_id=${orderId} ` +
-          `entitlement_state_changed emit_failed=${emitFailures}/${transitionEvents.length} ` +
-          `(best-effort; dogonienie = reconciliation sweep)`
-      )
-    }
+    // Koperty genezy są w outboxie transakcji; publikuje wyłącznie przekaźnik 4.2.
+
   }
 
   if (dlqWriteFailures.length > 0) {

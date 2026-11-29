@@ -72,6 +72,9 @@ describe("Story 5.8 DW-15-359 p.1 — replay pierwotnej realizacji po korekcie",
     expect(corrected.entitlement_state_after).toBe(
       EntitlementInstanceState.REDEMPTION_REVERSED
     )
+    expect(store.outbox.map((event) => event.payload.to_state)).toEqual([
+      "REDEMPTION_REQUESTED", "REDEEMED_FULL", "REDEMPTION_REVERSED",
+    ])
     const rowsAfterCorrection = store.listRedemptions().length
 
     const err = await redeemWith("s58-key-1").then(

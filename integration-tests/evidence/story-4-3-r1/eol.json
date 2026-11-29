@@ -1,0 +1,96 @@
+{
+  "baseline": "4a53c44cb7ae162acacdf719a46c516325c1943f",
+  "files": [
+    {
+      "file": "jest.config.js",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF, LF line terminators",
+      "baseline_crlf": 253,
+      "baseline_lf": 92,
+      "current_crlf": 347,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 384,
+      "baseline_lf": 0,
+      "current_crlf": 399,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 955,
+      "baseline_lf": 0,
+      "current_crlf": 994,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 577,
+      "baseline_lf": 0,
+      "current_crlf": 599,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 708,
+      "baseline_lf": 0,
+      "current_crlf": 735,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/entitlement-transfer.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 784,
+      "baseline_lf": 0,
+      "current_crlf": 791,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/entitlement-transition-wiring.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 851,
+      "baseline_lf": 0,
+      "current_crlf": 880,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/workflows/redeem-entitlement.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 592,
+      "baseline_lf": 0,
+      "current_crlf": 579,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF line terminators",
+      "baseline_crlf": 1120,
+      "baseline_lf": 0,
+      "current_crlf": 1127,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF, LF line terminators",
+      "baseline_crlf": 385,
+      "baseline_lf": 51,
+      "current_crlf": 449,
+      "current_lf": 0
+    },
+    {
+      "file": "packages/api/src/subscribers/voucher-live-issue.ts",
+      "baseline_file": "/dev/stdin: JavaScript source, Unicode text, UTF-8 text, with CRLF, LF line terminators",
+      "baseline_crlf": 589,
+      "baseline_lf": 70,
+      "current_crlf": 644,
+      "current_lf": 0
+    }
+  ],
+  "all_original_crlf_files_have_no_lone_lf": true,
+  "stat": " .../evidence/story-8-3-r2/architecture.log         |   2 +\n .../evidence/story-8-3-r2/baseline.json            |   1 +\n .../evidence/story-8-3-r2/baseline.log             | 756 ++++++++++++++++\n .../evidence/story-8-3-r2/deferred.log             | 475 ++++++++++\n .../evidence/story-8-3-r2/git-and-eol.json         |  39 +\n .../evidence/story-8-3-r2/patch-guard-pytest.log   |   3 +\n .../evidence/story-8-3-r2/platform.log             |   7 +\n .../evidence/story-8-3-r2/red-name-sets.json       |  63 ++\n integration-tests/evidence/story-8-3-r2/runbook.md |  48 +\n .../evidence/story-8-3-r2/saga-mutants/M1.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M1.log      | 804 +++++++++++++++++\n .../evidence/story-8-3-r2/saga-mutants/M2.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M2.log      | 792 +++++++++++++++++\n .../evidence/story-8-3-r2/saga-mutants/M3.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M3.log      | 975 +++++++++++++++++++++\n .../story-8-3-r2/saga-mutants/control-before.json  |   1 +\n .../story-8-3-r2/saga-mutants/control-before.log   | 759 ++++++++++++++++\n .../saga-mutants/control-restored.json             |   1 +\n .../story-8-3-r2/saga-mutants/control-restored.log | 759 ++++++++++++++++\n .../saga-mutants/reversal-mutants-red-runs.txt     |  27 +\n .../evidence/story-8-3-r2/sha256.json              |  33 +\n .../evidence/story-8-3-r2/sm1-after.log            |   2 +\n .../evidence/story-8-3-r2/sm1-assemble.log         |   1 +\n .../evidence/story-8-3-r2/sm1-baseline.log         |   2 +\n .../evidence/story-8-3-r2/sm1-pytest-after.log     |   2 +\n .../evidence/story-8-3-r2/sm1-pytest-baseline.log  |  15 +\n .../evidence/story-8-3-r2/sm1-red-name-sets.json   |  23 +\n .../evidence/story-8-3-r2/summary.json             |  76 ++\n .../evidence/story-8-3-r2/test-db-isolation.log    |   3 +\n .../evidence/story-8-3-r2/typecheck.log            |   2 +\n .../evidence/story-8-3-r2/unit-after.json          |   1 +\n .../evidence/story-8-3-r2/unit-after.log           |  34 +\n integration-tests/story-8-3-app/event-bus/index.ts |   9 +\n integration-tests/story-8-3-app/medusa-config.ts   |   1 +\n integration-tests/story-8-3-app/providers/index.ts |   4 +-\n .../story-8-3-split-orders-reversal.pg.spec.ts     |  14 +-\n jest.config.js                                     | 186 ++--\n .../api/vendor/vouchers-redeem.unit.spec.ts        |   4 +\n ...nt-state-changed-envelope-contract.unit.spec.ts | 101 +++\n ...4-2-transactional-outbox-pg.integration.test.ts |   2 +\n ...y-4-3-state-event-outbox-pg.integration.test.ts | 174 ++++\n .../runtime-instance-identity-boot.unit.spec.ts    |  84 ++\n .../src/__tests__/migration-discovery.unit.spec.ts |  37 +\n ...nt-state-changed-instance-identity.unit.spec.ts |  22 +\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  48 +-\n ...r-purchase-delivery-instance-guard.unit.spec.ts |  29 +\n .../workflows/payment/owed-unit-barrier-fake.ts    |   3 +\n .../stripe-payment-audit-active-emit.unit.spec.ts  |  45 +-\n .../stripe-payment-audit-refund.unit.spec.ts       |  42 +-\n .../payment/stripe-payment-audit.unit.spec.ts      |  24 +-\n .../state-event-producer-factory.unit.spec.ts      |  77 ++\n .../__tests__/outbox-relay-trigger.unit.spec.ts    |  86 ++\n .../jobs/domain-event-outbox-relay/tick/route.ts   |  23 +\n .../api/src/lib/boot/instance-identity-guard.ts    |  52 +-\n .../api/src/lib/domain-event-outbox-columns.ts     |   8 +\n packages/api/src/lib/smoke-job-triggers.ts         |  12 +\n .../__tests__/entitlement-auto-redeem.test.ts      |  53 +-\n .../voucher/__tests__/entitlement-transfer.test.ts |  45 +-\n .../voucher/__tests__/expire-entitlement.test.ts   |  32 +-\n .../voucher/__tests__/issue-retention.test.ts      |  96 +-\n .../__tests__/redeem-partial-entitlement.test.ts   |  30 +-\n .../redeem-replay-after-correction.test.ts         |  16 +-\n .../redeem-state-gate-before-projection.test.ts    |  13 +-\n .../voucher/__tests__/refund-entitlement.test.ts   |  33 +-\n .../voucher/__tests__/reissue-lost-code.test.ts    |  98 ++-\n .../api/src/modules/voucher/domain-event-outbox.ts |  29 +-\n .../src/modules/voucher/entitlement-transfer.ts    |  27 +-\n .../voucher/entitlement-transition-wiring.ts       |  29 +\n packages/api/src/modules/voucher/index.ts          |   1 -\n .../1779022000000_create_domain_event_outbox.ts    |   9 +-\n .../src/modules/voucher/state-event-producer.ts    | 146 +++\n .../__tests__/pg-connection-factories.unit.spec.ts |   5 +-\n .../voucher/workflows/expire-entitlement.ts        |  46 +-\n .../modules/voucher/workflows/issue-retention.ts   | 121 ++-\n .../voucher/workflows/redeem-entitlement.ts        |  85 +-\n .../workflows/redeem-partial-entitlement.ts        |  68 +-\n .../voucher/workflows/refund-entitlement.ts        |  61 +-\n .../modules/voucher/workflows/reissue-lost-code.ts | 148 ++--\n .../__tests__/voucher-live-issue.test.ts           | 149 ++--\n .../subscribers/on-order-placed-stripe-retry.ts    |  58 +-\n packages/api/src/subscribers/voucher-live-issue.ts | 163 ++--\n .../src/subscribers/voucher-purchase-delivery.ts   |  22 +-\n .../src/workflows/payment/stripe-payment-audit.ts  | 167 ++--\n scripts/test-story-8-3-reversal-mutants.py         |  43 +-\n 84 files changed, 7785 insertions(+), 804 deletions(-)\n",
+  "stat_ignore_cr_at_eol": " .../evidence/story-8-3-r2/architecture.log         |   2 +\n .../evidence/story-8-3-r2/baseline.json            |   1 +\n .../evidence/story-8-3-r2/baseline.log             | 756 ++++++++++++++++\n .../evidence/story-8-3-r2/deferred.log             | 475 ++++++++++\n .../evidence/story-8-3-r2/git-and-eol.json         |  39 +\n .../evidence/story-8-3-r2/patch-guard-pytest.log   |   3 +\n .../evidence/story-8-3-r2/platform.log             |   7 +\n .../evidence/story-8-3-r2/red-name-sets.json       |  63 ++\n integration-tests/evidence/story-8-3-r2/runbook.md |  48 +\n .../evidence/story-8-3-r2/saga-mutants/M1.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M1.log      | 804 +++++++++++++++++\n .../evidence/story-8-3-r2/saga-mutants/M2.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M2.log      | 792 +++++++++++++++++\n .../evidence/story-8-3-r2/saga-mutants/M3.json     |   1 +\n .../evidence/story-8-3-r2/saga-mutants/M3.log      | 975 +++++++++++++++++++++\n .../story-8-3-r2/saga-mutants/control-before.json  |   1 +\n .../story-8-3-r2/saga-mutants/control-before.log   | 759 ++++++++++++++++\n .../saga-mutants/control-restored.json             |   1 +\n .../story-8-3-r2/saga-mutants/control-restored.log | 759 ++++++++++++++++\n .../saga-mutants/reversal-mutants-red-runs.txt     |  27 +\n .../evidence/story-8-3-r2/sha256.json              |  33 +\n .../evidence/story-8-3-r2/sm1-after.log            |   2 +\n .../evidence/story-8-3-r2/sm1-assemble.log         |   1 +\n .../evidence/story-8-3-r2/sm1-baseline.log         |   2 +\n .../evidence/story-8-3-r2/sm1-pytest-after.log     |   2 +\n .../evidence/story-8-3-r2/sm1-pytest-baseline.log  |  15 +\n .../evidence/story-8-3-r2/sm1-red-name-sets.json   |  23 +\n .../evidence/story-8-3-r2/summary.json             |  76 ++\n .../evidence/story-8-3-r2/test-db-isolation.log    |   3 +\n .../evidence/story-8-3-r2/typecheck.log            |   2 +\n .../evidence/story-8-3-r2/unit-after.json          |   1 +\n .../evidence/story-8-3-r2/unit-after.log           |  34 +\n integration-tests/story-8-3-app/event-bus/index.ts |   9 +\n integration-tests/story-8-3-app/medusa-config.ts   |   1 +\n integration-tests/story-8-3-app/providers/index.ts |   4 +-\n .../story-8-3-split-orders-reversal.pg.spec.ts     |  14 +-\n jest.config.js                                     |   2 +\n .../api/vendor/vouchers-redeem.unit.spec.ts        |   4 +\n ...nt-state-changed-envelope-contract.unit.spec.ts | 101 +++\n ...4-2-transactional-outbox-pg.integration.test.ts |   2 +\n ...y-4-3-state-event-outbox-pg.integration.test.ts | 174 ++++\n .../runtime-instance-identity-boot.unit.spec.ts    |  84 ++\n .../src/__tests__/migration-discovery.unit.spec.ts |  37 +\n ...nt-state-changed-instance-identity.unit.spec.ts |  22 +\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  48 +-\n ...r-purchase-delivery-instance-guard.unit.spec.ts |  29 +\n .../workflows/payment/owed-unit-barrier-fake.ts    |   3 +\n .../stripe-payment-audit-active-emit.unit.spec.ts  |  45 +-\n .../stripe-payment-audit-refund.unit.spec.ts       |  42 +-\n .../payment/stripe-payment-audit.unit.spec.ts      |  24 +-\n .../state-event-producer-factory.unit.spec.ts      |  77 ++\n .../__tests__/outbox-relay-trigger.unit.spec.ts    |  86 ++\n .../jobs/domain-event-outbox-relay/tick/route.ts   |  23 +\n .../api/src/lib/boot/instance-identity-guard.ts    |  52 +-\n .../api/src/lib/domain-event-outbox-columns.ts     |   8 +\n packages/api/src/lib/smoke-job-triggers.ts         |  12 +\n .../__tests__/entitlement-auto-redeem.test.ts      |  53 +-\n .../voucher/__tests__/entitlement-transfer.test.ts |  45 +-\n .../voucher/__tests__/expire-entitlement.test.ts   |  32 +-\n .../voucher/__tests__/issue-retention.test.ts      |  96 +-\n .../__tests__/redeem-partial-entitlement.test.ts   |  30 +-\n .../redeem-replay-after-correction.test.ts         |  16 +-\n .../redeem-state-gate-before-projection.test.ts    |  13 +-\n .../voucher/__tests__/refund-entitlement.test.ts   |  33 +-\n .../voucher/__tests__/reissue-lost-code.test.ts    |  98 ++-\n .../api/src/modules/voucher/domain-event-outbox.ts |  29 +-\n .../src/modules/voucher/entitlement-transfer.ts    |  27 +-\n .../voucher/entitlement-transition-wiring.ts       |  29 +\n packages/api/src/modules/voucher/index.ts          |   1 -\n .../1779022000000_create_domain_event_outbox.ts    |   9 +-\n .../src/modules/voucher/state-event-producer.ts    | 146 +++\n .../__tests__/pg-connection-factories.unit.spec.ts |   5 +-\n .../voucher/workflows/expire-entitlement.ts        |  46 +-\n .../modules/voucher/workflows/issue-retention.ts   | 121 ++-\n .../voucher/workflows/redeem-entitlement.ts        |  85 +-\n .../workflows/redeem-partial-entitlement.ts        |  68 +-\n .../voucher/workflows/refund-entitlement.ts        |  61 +-\n .../modules/voucher/workflows/reissue-lost-code.ts | 148 ++--\n .../__tests__/voucher-live-issue.test.ts           |  49 +-\n .../subscribers/on-order-placed-stripe-retry.ts    |  58 +-\n packages/api/src/subscribers/voucher-live-issue.ts |  23 +-\n .../src/subscribers/voucher-purchase-delivery.ts   |  22 +-\n .../src/workflows/payment/stripe-payment-audit.ts  | 167 ++--\n scripts/test-story-8-3-reversal-mutants.py         |  43 +-\n 84 files changed, 7573 insertions(+), 592 deletions(-)\n"
+}

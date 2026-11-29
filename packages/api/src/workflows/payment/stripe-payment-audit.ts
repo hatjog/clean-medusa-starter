@@ -32,19 +32,17 @@ import {
 import type { EntitlementType } from "../../modules/voucher/models/entitlement"
 import {
   buildGenesisActiveTransition,
-  emitTransitionEventAfterCommit,
   wireEntitlementTransitionPersisted,
-  ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
   type TransitionAuditEnvelope,
   type TransitionEventEnvelope,
 } from "../../modules/voucher/entitlement-transition-wiring"
 import { redactFailureCode } from "../../lib/payment/failure-classification"
 import {
-  isRuntimeInstanceIdentityError,
   requireRuntimeInstanceId,
 } from "../../lib/runtime-instance-identity"
 import {
   appendInstanceScopedRecordOnClient,
+  appendStateEventOnClient,
   requireEnvelopeMarketId,
   resolveEnvelopeMarketId,
   resolveProducerEventBus,
@@ -278,10 +276,7 @@ export class StripePaymentAuditWorkflow {
     // (`RuntimeInstanceIdentityError`, GP_RUNTIME_INSTANCE_UNCONFIGURED) zanim
     // powstanie wiersz dedupe albo jakiekolwiek uprawnienie. Wywołujący
     // (subscriber `stripe-payment-audit`) rozpoznaje tę klasę osobno.
-    const runtimeInstanceId =
-      eventType === "payment.captured" && payload.order_id
-        ? requireRuntimeInstanceId("stripe-payment-audit")
-        : null
+    const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
 
     return this.withTransaction(async (client) => {
       let entitlement: IssueEntitlementResult | undefined
@@ -437,7 +432,7 @@ export class StripePaymentAuditWorkflow {
                 continue
               }
               const { event } = await wireEntitlementTransitionPersisted(
-                { appendAudit, clock: () => now },
+                { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => now },
                 buildGenesisActiveTransition({
                   entitlement_id: issued.entitlement_id,
                   scope: {
@@ -560,7 +555,7 @@ export class StripePaymentAuditWorkflow {
         )
       }
 
-      return {
+      const result: StripePaymentAuditResult = {
         event_id: eventId,
         envelope,
         deduplicated: false,
@@ -571,6 +566,8 @@ export class StripePaymentAuditWorkflow {
           ? { transition_events: transitionEvents }
           : {}),
       }
+      await this.appendContractEvents(client, result, payload, now)
+      return result
     })
   }
 
@@ -596,88 +593,34 @@ export class StripePaymentAuditWorkflow {
   ): Promise<void> {
     if (result.deduplicated) return
     emitAuditLog(this.logger, result.envelope)
-    await this.eventBus?.emit?.({
-      name: `payment_audit.${result.envelope.outcome}`,
-      data: result.envelope,
-    })
-    // Story 4.3 (KU-59.4, AD-78): koperta rynku wyłącznie z rynkiem z danych
-    // domenowych; bez rynku zostaje wiersz audytu o zakresie instancji.
-    // Brak GP_INSTANCE_ID: koperty kontraktu NIE powstają (bez domyślki `gp-dev`),
-    // a odmowa jest nazwana w logu — zdarzenia bez wystawienia nie są blokowane.
-    let instanceConfigured = true
-    try {
-      requireRuntimeInstanceId("stripe-payment-audit")
-    } catch (err) {
-      if (!isRuntimeInstanceIdentityError(err)) throw err
-      instanceConfigured = false
-      this.logger?.error?.(
-        `[stripe-payment-audit] error_code=${err.error_code} — koperty gp.payments.* / entitlement_issued.v1 nie zostały wyemitowane`
-      )
-    }
-    const hasMarket = instanceConfigured && resolveEnvelopeMarketId(payload.market_id) !== null
-    if (hasMarket && result.envelope.event_type === "payment.failed") {
-      await this.eventBus?.emit?.({
-        name: "gp.payments.payment_failed.v1",
-        data: buildPaymentFailedContractEvent(result, payload, now),
+    // Publikacja kopert należy wyłącznie do domain-event-outbox-relay (R-0).
+  }
+
+  /** Wszystkie koperty kontraktu powstają PRZED COMMIT dedupu i skutku biznesowego. */
+  private async appendContractEvents(
+    client: PgClient, result: StripePaymentAuditResult, payload: StripePaymentAuditPayload, now: Date
+  ): Promise<void> {
+    const marketId = resolveEnvelopeMarketId(payload.market_id)
+    const instanceId = requireRuntimeInstanceId("stripe-payment-audit")
+    if (!marketId) {
+      this.logger?.warn?.("GP_STATE_EVENT_INSTANCE_SCOPED: stripe-payment-audit bez rynku — trwały wiersz instancji")
+      await appendInstanceScopedRecordOnClient(client, {
+        scope: { instance_id: instanceId, market_id: null },
+        event_type: `payment_audit.${result.envelope.outcome}`,
+        occurred_at: now.toISOString(), idempotency_key: `payment-audit:${result.event_id}`,
+        entitlement_id: payload.payment_id ?? payload.payment_intent_id ?? result.event_id,
+        payload: { ...result.envelope },
       })
+      return
     }
-    // v1.9.0 wf5 H-1 fix: wire the canonical payment_paid producer (was a
-    // dead contract — schema validated but zero emit calls). Mirrors the
-    // payment_failed pattern. Closes Epic-1 HIGH H-1 (Story 1.3 AC9 / FR1.4
-    // traceability) so downstream consumers (MoR reconciliation, analytics
-    // warehouse) see captured events for BonBeauty paid orders.
-    if (hasMarket && result.envelope.event_type === "payment.captured") {
-      await this.eventBus?.emit?.({
-        name: "gp.payments.payment_paid.v1",
-        data: buildPaymentPaidContractEvent(result, payload, now),
-      })
-    }
-    // v1.9.0 wf5 (companion to H-3): emit canonical payment_refunded for the
-    // refund webhook so downstream consumers can audit revocation in tandem.
-    if (hasMarket && result.envelope.event_type === "payment.refunded") {
-      await this.eventBus?.emit?.({
-        name: "gp.payments.payment_refunded.v1",
-        data: buildPaymentRefundedContractEvent(result, payload, now),
-      })
-    }
-    // Story 2.1 (v1.14.0, AD-7): emit `entitlement_state_changed` genezy ACTIVE
-    // — post-commit (emit() biegnie PO processMutation/COMMIT), best-effort z
-    // 1 retry (`emitTransitionEventAfterCommit` NIE rzuca). Awaria emitu NIGDY
-    // nie failuje transakcji biznesowej; kompletność = reconciliation sweep (2.5).
-    if (result.transition_events?.length) {
-      const emitStateChanged = async (
-        event: TransitionEventEnvelope
-      ): Promise<void> => {
-        if (!this.eventBus?.emit) {
-          throw new Error(
-            "event bus niedostępny (emit best-effort — reconciliation 2.5)"
-          )
-        }
-        await this.eventBus.emit({
-          name: ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
-          data: event,
-        })
-      }
-      let emitFailures = 0
-      for (const event of result.transition_events) {
-        const failed = await emitTransitionEventAfterCommit(
-          emitStateChanged,
-          event
-        )
-        if (failed) emitFailures += 1
-      }
-      if (emitFailures > 0) {
-        this.logger?.warn?.(
-          `[stripe-payment-audit] entitlement_state_changed genesis-ACTIVE ` +
-            `emit_failed=${emitFailures}/${result.transition_events.length} ` +
-            `(best-effort; dogonienie = reconciliation sweep 2.5)`
-        )
-      }
-    }
-    if (hasMarket && result.entitlement && payload.market_id) {
-      await this.eventBus?.emit?.({
-        name: "gp.entitlements.entitlement_issued.v1",
-        data: {
+    const builder = result.envelope.event_type === "payment.failed" ? buildPaymentFailedContractEvent
+      : result.envelope.event_type === "payment.captured" ? buildPaymentPaidContractEvent
+      : result.envelope.event_type === "payment.refunded" ? buildPaymentRefundedContractEvent : null
+    if (builder) await appendStateEventOnClient(client, builder(result, payload, now))
+    // Geneza pozostaje w istniejących producentach (konsolidacja dopiero 4.4).
+    for (const issued of result.entitlements_all ?? (result.entitlement ? [result.entitlement] : [])) {
+      if (issued.idempotent) continue
+      await appendStateEventOnClient(client, {
           schema_version: "1",
           event_type: "gp.entitlements.entitlement_issued.v1",
           occurred_at: now.toISOString(),
@@ -688,9 +631,9 @@ export class StripePaymentAuditWorkflow {
             vendor_id: null,
             location_id: null,
           },
-          idempotency_key: `entitlement:${result.entitlement.entitlement_id}`,
+          idempotency_key: `entitlement:${issued.entitlement_id}`,
           payload: {
-            entitlement_id: result.entitlement.entitlement_id,
+            entitlement_id: issued.entitlement_id,
             order_id: payload.order_id,
             payment_id: payload.payment_id ?? payload.payment_intent_id,
             entitlement_type: payload.entitlement_profile?.entitlement_type,
@@ -699,8 +642,7 @@ export class StripePaymentAuditWorkflow {
               payload.entitlement_profile?.amount_minor ?? payload.amount_minor ?? 0,
             items_count: 1,
           },
-        },
-      })
+        })
     }
   }
 

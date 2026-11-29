@@ -1,3 +1,4 @@
+import { appendStateEventOnClient } from "../modules/voucher/state-event-producer"
 /**
  * voucher-live-issue.ts — Story 3.3 (v1.11.0 Epic 3) — Path Y `@MedusaSubscriber`
  * dla live-issue L4 ISSUED (ADR-118 / ADR-137 DEC pkt 2).
@@ -41,7 +42,6 @@ import {
 } from "../workflows/entitlements/live-issue-from-payment-intent"
 import {
   wireEntitlementTransitionPersisted,
-  emitTransitionEventAfterCommit,
   buildGenesisIssuedTransition,
   ENTITLEMENT_STATE_CHANGED_EVENT_TYPE,
   type TransitionEventEnvelope,
@@ -536,7 +536,7 @@ export default async function voucherLiveIssueSubscriber({
       for (const issuedRow of result.issued) {
         if (!issuedRow.created) continue
         const { event } = await wireEntitlementTransitionPersisted(
-          { appendAudit, clock: () => now },
+          { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => now },
           buildGenesisIssuedTransition({
             entitlement_id: issuedRow.entitlement_id,
             scope: {
@@ -580,23 +580,8 @@ export default async function voucherLiveIssueSubscriber({
       return
     }
 
-    // ── (C) EVENT best-effort POST-COMMIT (AI-Review-3 kontrakt atomowości) ───
-    // Emit DOPIERO po commicie tranzycji: rollback (B) ⇒ brak phantom-eventu.
-    // Fail emitu NIE blokuje (best-effort); kompletność = reconciliation 2.6
-    // (ADR-139 D2). Idempotencja powiadomień (finding L-3 z 3.3): outbox/event
-    // bus prowadzi własny dedupe — emit NIE polega na ponownym przejściu ścieżki.
-    const eventBus = resolveEventBus(scope)
-    const emit = async (event: TransitionEventEnvelope): Promise<void> => {
-      if (!eventBus) {
-        throw new Error("event bus niedostępny (emit best-effort — reconciliation 2.6)")
-      }
-      await eventBus.emit({ name: ENTITLEMENT_STATE_CHANGED_EVENT_TYPE, data: event })
-    }
-    let emitFailures = 0
-    for (const event of wired.events) {
-      const failed = await emitTransitionEventAfterCommit(emit, event)
-      if (failed) emitFailures += 1
-    }
+    // Koperty zapisano w outboxie TEJ transakcji; publikacja przez relay 4.2.
+    const emitFailures = 0
 
     const created = wired.result.issued.filter((e) => e.created).length
     const noop = wired.result.issued.length - created

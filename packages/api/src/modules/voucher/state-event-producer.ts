@@ -111,17 +111,18 @@ export function resolveEnvelopeMarketId(
   return null
 }
 
-/** Zapis wiersza o zakresie instancji w `voucher_event` (ta sama transakcja). */
+/** Zapis wiersza o zakresie instancji w `instance_state_event_record` (ta sama transakcja, RLS instancji). */
 export async function appendInstanceScopedRecordOnClient(
   client: PgQueryClient,
   record: InstanceScopedRecord
 ): Promise<void> {
   await client.query(
-    `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at)
-     VALUES ($1, NULL, $2, $3, $4::jsonb, $5, NOW())
+    `INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6)
      ON CONFLICT (id) DO NOTHING`,
     [
-      `instance:${record.idempotency_key}`,
+      `instance:${record.scope.instance_id}:${record.idempotency_key}`,
+      record.scope.instance_id,
       record.entitlement_id,
       record.event_type,
       JSON.stringify(record),
