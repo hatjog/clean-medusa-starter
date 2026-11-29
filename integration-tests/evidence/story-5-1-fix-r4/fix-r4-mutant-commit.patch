@@ -1,0 +1,11 @@
+--- a/packages/api/src/workflows/payment/stripe-payment-audit.ts
++++ b/packages/api/src/workflows/payment/stripe-payment-audit.ts
+@@ -778,7 +778,7 @@
+     // jest autorytetem. Po próbie COMMIT nie inicjujemy drugiego zakończenia.
+     await trx.commit()
+     const failure = await completion
+-    if (failure) throw failure.error
++    // MUTANT N5: ignoruj odrzucenie COMMIT
+     return result
+   }
+ }

@@ -11,9 +11,12 @@ function event(overrides: Record<string, unknown> = {}) {
       amount_refunded: 570, currency: "pln", refunds: { data: [{ id: "re_r2" }] }, ...overrides } } }
 }
 
-function harness(options: { noOrder?: boolean; outside?: boolean; failStore?: boolean; reversed?: boolean; transient?: boolean; invalidState?: boolean; priorMutation?: boolean; failRollback?: boolean; orderIds?: string[] } = {}) {
+function harness(options: { noOrder?: boolean; outside?: boolean; failStore?: boolean; reversed?: boolean; transient?: boolean; invalidState?: boolean; priorMutation?: boolean; failRollback?: boolean; timeoutRollback?: boolean; failCommit?: boolean; orderIds?: string[] } = {}) {
   const db = knex({ client: "pg" })
   const rows = new Map<string, any>(), alerts = new Map<string, any>(), queries: string[] = []
+  let acknowledgeRollback: (() => void) | undefined
+  let markRollbackStarted!: () => void
+  const rollbackStarted = new Promise<void>(resolve => { markRollbackStarted = resolve })
   const emit = jest.fn()
   const audit = new Set<string>()
   let snapshot = new Set<string>()
@@ -27,12 +30,26 @@ function harness(options: { noOrder?: boolean; outside?: boolean; failStore?: bo
     let error: Error | null = null
     if (/^BEGIN/i.test(text)) { snapshot = new Set(audit); domainSnapshot = new Map(domain) }
     else if (/^ROLLBACK/i.test(text)) {
+      if (options.timeoutRollback) {
+        markRollbackStarted()
+        // Prawdziwy Knex czeka 5000 ms; sterownik nie potwierdza ROLLBACK.
+        const cb = args.find(arg => typeof arg === "function")
+        return new Promise(resolve => {
+          acknowledgeRollback = () => {
+            audit.clear(); for (const id of snapshot) audit.add(id)
+            domain.clear(); for (const [id, state] of domainSnapshot) domain.set(id, state)
+            if (cb) cb(null, { command: "ROLLBACK", rows: [], rowCount: 0 })
+            resolve({ command: "ROLLBACK", rows: [], rowCount: 0 })
+          }
+        })
+      }
       if (options.failRollback) error = new Error("rollback connection lost")
       else {
         audit.clear(); for (const id of snapshot) audit.add(id)
         domain.clear(); for (const [id, state] of domainSnapshot) domain.set(id, state)
       }
     }
+    else if (/^COMMIT/i.test(text) && options.failCommit) error = new Error("commit connection lost")
     else if (text.includes("INSERT INTO webhook_event_processed")) {
       audit.add(values[0]); result = { command: "INSERT", rows: [{ event_id: values[0] }], rowCount: 1 }
     } else if (text.includes("SELECT id, state, entitlement_type FROM entitlement_instance")) {
@@ -44,7 +61,11 @@ function harness(options: { noOrder?: boolean; outside?: boolean; failStore?: bo
       if (options.transient) error = new Error("connection reset by peer")
       else if (options.reversed && values[0] !== "ent_prior") result.rows = [{ redemption_id: "red_r3", refund_reversed: true, corrected: false }]
     } else if (text.includes("UPDATE entitlement_instance")) {
-      domain.set(values[0], values[1])
+      // Adapter $n → Knex ? układa wiązania według kolejności w SQL:
+      // SET state = ?, updated_at = ? WHERE id = ?.
+      domain.set(values[2], values[0])
+    } else if (text.includes("INSERT INTO domain_event_outbox")) {
+      result = { command: "INSERT", rows: [{ outbox_id: values[0] }], rowCount: 1 }
     } else if (text.includes("INSERT INTO mor_policy_dlq_entry")) {
       if (options.failStore) error = new Error("alarm write failed; whole statement rolled back")
       else {
@@ -77,7 +98,7 @@ function harness(options: { noOrder?: boolean; outside?: boolean; failStore?: bo
     if (key === "logger") return { info() {}, warn() {}, error() {} }
     throw new Error("unexpected scope key: " + key)
   } }
-  return { db, scope, rows, alerts, queries, emit, audit, domain }
+  return { db, scope, rows, alerts, queries, emit, audit, domain, rollbackStarted, acknowledgeRollback: () => acknowledgeRollback?.() }
 }
 
 async function post(h: ReturnType<typeof harness>, input: ReturnType<typeof event>) {
@@ -185,12 +206,74 @@ describe("Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow", (
     expect(h.queries.findIndex(sql => sql.includes("INSERT INTO mor_policy_dlq_entry"))).toBeGreaterThan(rollback)
   })
 
-  it("nieudany rollback po trwałej odmowie ⇒ 500 i zero recovery/alarmu", async () => {
-    const h = harness({ reversed: true, failRollback: true })
+  it.each([{ reversed: true }, { invalidState: true }])("nieudany rollback po trwałej odmowie %p ⇒ 500 i zero recovery/alarmu", async options => {
+    const h = harness({ ...options, priorMutation: true, failRollback: true })
     expect((await post(h, event())).statusCode).toBe(500)
     expect(h.queries.some(sql => /^ROLLBACK/i.test(sql))).toBe(true)
+    expect(h.domain.get("ent_prior")).toBe("REFUNDED")
+    expect(h.audit.size).toBe(1)
     expect(h.rows.size).toBe(0)
     expect(h.alerts.size).toBe(0)
   })
+
+  it.each([false, true])("r4 N5: poprawny handler, failCommit=%p ⇒ wynik COMMIT wyznacza HTTP, bez recovery", async failCommit => {
+    const h = harness({ failCommit })
+    const response = await post(h, event())
+    expect(h.queries.some(sql => /^COMMIT/i.test(sql))).toBe(true)
+    expect(response.statusCode).toBe(failCommit ? 500 : 200)
+    expect(h.rows.size).toBe(0)
+    expect(h.alerts.size).toBe(0)
+    if (!failCommit) {
+      expect(response.body).toMatchObject({ refund_processed: true })
+      expect(h.domain.get("ent_r3")).toBe("REFUNDED")
+      expect(h.audit.size).toBe(1)
+    }
+  })
+
+  it.each([
+    ["refund_redemptions_reversed_nonterminal", { reversed: true }],
+    ["refund_entitlement_transition_invalid", { invalidState: true }],
+  ] as const)("r4 N5: %s czeka na ACK rollbacku przed recovery i 200", async (reason, options) => {
+    const h = harness({ ...options, priorMutation: true, timeoutRollback: true })
+    let responded = false
+    const pending = post(h, event()).then(response => { responded = true; return response })
+    await h.rollbackStarted
+    expect(h.domain.get("ent_prior")).toBe("REFUNDED")
+    expect(h.audit.size).toBe(1)
+    expect(h.rows.size).toBe(0)
+    expect(h.alerts.size).toBe(0)
+    expect(responded).toBe(false)
+    h.acknowledgeRollback()
+    const response = await pending
+    expect(response.statusCode).toBe(200)
+    expect(response.body).toMatchObject({ reason, recovery_recorded: true })
+    expect([...h.domain.values()]).toEqual(["ACTIVE", "ACTIVE"])
+    expect(h.audit.size).toBe(0)
+    expect(h.rows.size).toBe(1)
+    expect(h.alerts.size).toBe(1)
+  })
+
+  it.each([
+    ["refund_redemptions_reversed_nonterminal", { reversed: true }],
+    ["refund_entitlement_transition_invalid", { invalidState: true }],
+  ] as const)("r4 N5: %s i timeout ROLLBACK ⇒ 500 bez recovery/alarmu, także po spóźnionym ACK", async (_reason, options) => {
+    const h = harness({ ...options, priorMutation: true, timeoutRollback: true })
+    const response = await post(h, event())
+    expect(h.queries.some(sql => /^ROLLBACK/i.test(sql))).toBe(true)
+    // Wcześniejsza mutacja i audyt nadal istnieją przed potwierdzeniem.
+    expect(h.domain.get("ent_prior")).toBe("REFUNDED")
+    expect(h.audit.size).toBe(1)
+    const beforeLateAck = { status: response.statusCode, rows: h.rows.size, alerts: h.alerts.size,
+      recoverySql: h.queries.some(sql => sql.includes("INSERT INTO mor_policy_dlq_entry")) }
+    h.acknowledgeRollback()
+    await new Promise(resolve => setImmediate(resolve))
+    expect(h.domain.get("ent_prior")).toBe("ACTIVE")
+    expect(h.audit.size).toBe(0)
+    expect(beforeLateAck).toEqual({ status: 500, rows: 0, alerts: 0, recoverySql: false })
+    expect(response.body).toMatchObject({ reason: "refund_processing_failed" })
+    expect(h.rows.size).toBe(0)
+    expect(h.alerts.size).toBe(0)
+    expect(h.emit).not.toHaveBeenCalled()
+  }, 12000)
 
 })

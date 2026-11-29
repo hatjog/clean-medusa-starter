@@ -1,0 +1,19 @@
+{
+  "schema": "gp.story-fix.evidence-copy/1",
+  "story": "5.1",
+  "round": 4,
+  "files_sha256": {
+    "fix-r4-disposition.md": "0322fe6bdc04ee19b109bba8947866e0d2e45facd7a9e48ea7ce2dadf470805d",
+    "fix-r4-internal-review.json": "46930632fcc5b6d3b10998896ed964f33f2c714e7549bbfd80bf5672ec4d4b8b",
+    "fix-r4-live-runbook.md": "e416bc220a90db443880eeb454ac362b92f1da7a57ada7fce76753bd1da35b61",
+    "fix-r4-mutant-commit.json": "0fe8c86cf5e69d656332c65d61835af2066facd5aa61808373685537815a63ea",
+    "fix-r4-mutant-commit.patch": "10150d794f61d2f2c23d77788806e4e3663b281d41f52ce58221d6866bfa93dc",
+    "fix-r4-mutant-rollback.json": "70115f966650817846dac31462797dd3f44ec5dd25b5cbb71d73bcf30d68a7ef",
+    "fix-r4-mutant-rollback.patch": "32af5c8832d4437c4dbed626b46e10f91c507710bd93ade835b93f421cd928c0",
+    "fix-r4-red.json": "5f8d30c2487dcba99d578a3cdbd890363d0afacb6c3c3c30b905be19fd515cbe",
+    "fix-r4-red.txt": "8e86695c89e536f747ebe280deb3c1ac5802ce32a18cd505cd7bc83eac476a56",
+    "fix-r4-regression.json": "03128a41b1d0108303b7c5b3dd13fc30df6f1761b2cbe1454e1eb3758a5640e4",
+    "fix-r4-targeted.json": "9234ddb74d4a206b2d14b98e03423ec0edcf5144bb61f6460b53f425755d1376",
+    "fix-r4-validation.json": "788924f6465065970b195425141c8d124b24fef42eecdec67f88d38392e76a2f"
+  }
+}

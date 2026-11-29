@@ -264,7 +264,14 @@ type KnexLike = {
     sql: string,
     bindings?: ReadonlyArray<unknown>
   ) => Promise<{ rows?: unknown[]; rowCount?: number | null } | unknown[]>
-  transaction: <T>(handler: (trx: KnexLike) => Promise<T>) => Promise<T>
+  transaction<T>(handler: (trx: KnexLike) => Promise<T>): Promise<T>
+  transaction(): Promise<KnexTransactionLike>
+}
+
+type KnexTransactionLike = KnexLike & {
+  commit: () => Promise<unknown>
+  rollback: () => Promise<unknown>
+  executionPromise: Promise<unknown>
 }
 
 type EventBusLike = {
@@ -628,7 +635,7 @@ export class StripePaymentAuditWorkflow {
       }
       await this.appendContractEvents(client, result, payload, now)
       return result
-    })
+    }, eventType === "payment.refunded")
   }
 
   /**
@@ -705,7 +712,7 @@ export class StripePaymentAuditWorkflow {
     }), result.market_context)
   }
 
-  private async withTransaction<T>(handler: (client: PgClient) => Promise<T>): Promise<T> {
+  private async withTransaction<T>(handler: (client: PgClient) => Promise<T>, requireConfirmedRollback = false): Promise<T> {
     if (isPgPool(this.db)) {
       const client = await this.db.connect()
       try {
@@ -733,7 +740,46 @@ export class StripePaymentAuditWorkflow {
       }
     }
 
-    return this.db.transaction(async (trx) => handler(createKnexPgClient(trx)))
+    if (!requireConfirmedRollback) {
+      return this.db.transaction(async (trx) => handler(createKnexPgClient(trx)))
+    }
+    // Knex po 5000 ms timeoutu rollback(error) odrzuca transakcję tym samym
+    // błędem, nawet bez odpowiedzi PG. Nie przekazujemy mu odmowy biznesowej:
+    // jawny rollback bez argumentu rozwiązuje executionPromise tylko po ACK.
+    const trx = await this.db.transaction()
+    // Obserwujemy od razu, aby błąd SQL/timeout (także undefined) nie stał się
+    // nieobsłużonym odrzuceniem przed zakończeniem wywołania rollback().
+    const completion = trx.executionPromise.then(
+      () => null,
+      (error: unknown) => ({ error })
+    )
+    let result: T
+    try {
+      result = await handler(createKnexPgClient(trx))
+    } catch (err) {
+      try {
+        await trx.rollback()
+        const failure = await completion
+        if (failure) throw failure.error
+      } catch (rollbackErr) {
+        const joined = new Error(
+          "ROLLBACK po bledzie transakcji NIE zostal potwierdzony: " +
+            `${rollbackErr === undefined ? "Knex rollback timeout" : String(rollbackErr)}; ` +
+            `blad pierwotny: ${err instanceof Error ? err.message : String(err)}`
+        )
+        ;(joined as Error & { cause?: unknown }).cause = err
+        ;(joined as Error & { rollbackError?: unknown }).rollbackError = rollbackErr
+        throw joined
+      }
+      // Dopiero potwierdzony rollback pozwala ingressowi zapisać trwałą odmowę.
+      throw err
+    }
+    // COMMIT może rozwiązać własną obietnicę mimo błędu SQL; wynik transakcji
+    // jest autorytetem. Po próbie COMMIT nie inicjujemy drugiego zakończenia.
+    await trx.commit()
+    const failure = await completion
+    if (failure) throw failure.error
+    return result
   }
 }
 

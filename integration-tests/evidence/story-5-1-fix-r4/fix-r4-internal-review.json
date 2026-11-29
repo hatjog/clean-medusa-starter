@@ -1,0 +1,26 @@
+{
+  "schema": "gp.story-fix.internal-review/1",
+  "story": "5.1",
+  "round": 4,
+  "scope": "5.1-r4 N5; autorski triage, nie odbiór NFR-1",
+  "layers": ["blind-hunter", "edge-case-hunter", "verification-gap"],
+  "triage": [
+    {"claim": "Timeout i błąd SQL rollbacku nie potwierdzają cofnięcia skutków", "category": "patch", "disposition": "FIXED: rollback bez przekazania odmowy biznesowej; executionPromise musi się rozwiązać przed ponownym rzutem odmowy"},
+    {"claim": "Model UPDATE używa niewłaściwej kolejności wiązań SQL", "category": "patch", "disposition": "FIXED: id=values[2], state=values[0]; przed ACK wcześniejszy UPDATE jest widoczny, po ACK jest cofnięty"},
+    {"claim": "Brak kontroli oczekiwania na opóźniony poprawny ACK", "category": "patch", "disposition": "FIXED: obie odmowy, zero recovery i zero odpowiedzi przed ACK; 200 dopiero po cofnięciu UPDATE i audytu"},
+    {"claim": "Błąd SQL rollbacku bez wcześniejszej mutacji i tylko jednej odmowy", "category": "patch", "disposition": "FIXED: oba powody, wcześniejszy UPDATE i audyt pozostają, 500 bez recovery i alarmu"},
+    {"claim": "Brak kontroli executionPromise po COMMIT", "category": "patch", "disposition": "FIXED: kontrola COMMIT oraz dwa testy poprawnego handlera: sukces=200, błąd SQL=500; mutant ignorujący wynik COMMIT jest czerwony"},
+    {"claim": "Próba drugiego zakończenia po błędzie COMMIT", "category": "patch", "disposition": "FIXED: COMMIT poza catch handlera; po próbie zatwierdzenia nie inicjujemy rollbacku zakończonego uchwytu"},
+    {"claim": "Zmienione API transakcji na innych ścieżkach psuje callbackowe fixture subscribera", "category": "patch", "disposition": "FIXED: ręczne sterowanie tylko payment.refunded; callbackowy kontrakt pozostałych zdarzeń i kompensacji zachowany, 150 testów kandydata PASS"},
+    {"claim": "Wrapper traci błąd rollbacku i zbyt szeroko nazywa timeout", "category": "patch", "disposition": "FIXED: cause zachowuje pierwotny błąd, rollbackError zachowuje obiekt błędu SQL; tylko undefined z Knex nazywa timeout"},
+    {"claim": "Zastany releaseConnection może kolejką RESET za zawieszonym ROLLBACK utrzymywać zasób puli", "category": "defer", "disposition": "DW-15-1028; istniejący cykl życia puli, osobny od naprawionego N5"},
+    {"claim": "Fixture HTTP nie modeluje kolejkowania RESET rzeczywistego node-pg", "category": "defer", "disposition": "DW-15-1028 wymaga rzeczywistej puli; ograniczenie jawne w disposition i story, nie deklarujemy testu wyczerpania puli"},
+    {"claim": "Dodatkowy spóźniony błąd sterownika i powtórka po timeout", "category": "reject", "disposition": "Dodatkowe warianty poza zamkniętym wejściem N5. Zmieniona klasyfikacja ma test obu timeoutów, spóźnionego sukcesu, obu błędów SQL i istniejący replay; samo żądanie mnożenia wariantów nie wykazuje dalszego defektu"}
+  ],
+  "closure": {
+    "blind_hunter": "Nie znalazłem pozostałego potwierdzonego błędu poprawności w zakresie N5.",
+    "edge_case_hunter": [],
+    "verification_gap": "No verification gaps found."
+  },
+  "limitations": "Testy używają rzeczywistego Knex 3.2.8, podpisanego POST i sterownika z kontrolowanym callbackiem, bez żywego Postgresa. Nie dowodzą obsługi kolejki node-pg, odzyskania zasobów puli ani niezależnego pomiaru NFR-1."
+}
