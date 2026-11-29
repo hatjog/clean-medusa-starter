@@ -8,6 +8,7 @@ import knexFactory, { type Knex } from "knex"
 
 import { Migration1779022000000 } from "../../modules/voucher/migrations/1779022000000_create_domain_event_outbox"
 import { Migration1779024000000 } from "../../modules/voucher/migrations/1779024000000_complete_state_event_outbox"
+import { createStripePaymentAuditWorkflowFromScope } from "../../workflows/payment/stripe-payment-audit"
 import { createExpireEntitlementOperationFromScope } from "../../modules/voucher/workflows/expire-entitlement"
 import { appendInstanceScopedRecordOnClient } from "../../modules/voucher/state-event-producer"
 import { appendOutboxEvent, relayOutboxForMarket, outboxIdOf, type EnvelopeV1, type OutboxKnexLike } from "../../modules/voucher/domain-event-outbox"
@@ -58,13 +59,17 @@ describeOrSkip("Story 4.3 — real producer under RLS and instance records (Post
     await Migration1779024000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
     await admin.transaction(async (trx) => { for (const s of sql) await trx.raw(s) })
     await admin.raw(`CREATE TABLE entitlement_instance (
-      id text PRIMARY KEY, entitlement_type text NOT NULL, state text NOT NULL,
+      id text PRIMARY KEY, order_id text, entitlement_type text NOT NULL, state text NOT NULL,
       remaining_amount bigint, policy_snapshot jsonb NOT NULL, vat_classification text,
       expires_at timestamptz, market_id text, sales_channel_id text, updated_at timestamptz)`)
     await admin.raw("CREATE TABLE voucher (code text PRIMARY KEY, market_id text, status text NOT NULL, updated_at timestamptz)")
     await admin.raw(`CREATE TABLE voucher_event (id text PRIMARY KEY, voucher_code text, entitlement_id text,
       event_type text, payload jsonb, occurred_at timestamptz, created_at timestamptz)`)
-    for (const table of ["entitlement_instance", "voucher"]) {
+    await admin.raw(`CREATE TABLE webhook_event_processed (event_id text, provider text, market_id text,
+      envelope jsonb, received_at timestamptz, PRIMARY KEY (event_id, provider))`)
+    await admin.raw(`CREATE TABLE voucher_redemption (redemption_id text PRIMARY KEY, entitlement_id text,
+      market_id text, reverses_redemption_id text, kind text, resulting_state text, created_at timestamptz)`)
+    for (const table of ["entitlement_instance", "voucher", "webhook_event_processed", "voucher_redemption"]) {
       await admin.raw(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`)
       await admin.raw(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`)
       await admin.raw(`CREATE POLICY market_isolation ON ${table} TO medusa_store
@@ -117,6 +122,77 @@ describeOrSkip("Story 4.3 — real producer under RLS and instance records (Post
     expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "idle" }])
     expect((await admin.raw("SELECT id FROM voucher_event WHERE entitlement_id = ?", [id])).rows).toEqual([])
     expect((await admin.raw("SELECT outbox_id FROM domain_event_outbox WHERE entitlement_id = ?", [id])).rows).toEqual([])
+  })
+
+  function refundPayload(id: string) {
+    return {
+      event_id: `evt_${id}`, request_id: `req_${id}`, payment_intent_id: `pi_${id}`,
+      payment_id: `pay_${id}`, order_id: id, market_id: MARKET,
+      payment_method_type: "card", processing_country: "PL", currency: "PLN",
+      amount_minor: 1000, refund_id: `re_${id}`, refund_amount: 1000,
+      refund_reason: "customer_request",
+    }
+  }
+
+  it("R3/R-2: Stripe payment.refunded commits state, code, dedup and envelope in one PG transaction; replay is inert", async () => {
+    const id = `${RUN}_refund_commit`
+    await seed(id)
+    await admin.raw("UPDATE entitlement_instance SET order_id = ? WHERE id = ?", [id, id])
+    emitted.mockClear()
+    const workflow = createStripePaymentAuditWorkflowFromScope(scope)
+    // No manual ALS/GUC: the production workflow establishes its own context.
+    const result = await workflow.process("payment.refunded", refundPayload(id))
+    expect(result.refundRevocation?.revoked_entitlement_ids).toEqual([id])
+    const ent = (await admin.raw("SELECT state, xmin::text AS tx FROM entitlement_instance WHERE id = ?", [id])).rows[0]
+    const code = (await admin.raw("SELECT status, xmin::text AS tx FROM voucher WHERE code = ?", [id])).rows[0]
+    const audit = (await admin.raw("SELECT envelope, xmin::text AS tx FROM webhook_event_processed WHERE event_id = ?", [`evt_${id}`])).rows[0]
+    const rows = (await admin.raw(`SELECT event_type, envelope, instance_id, market_id, xmin::text AS tx
+      FROM domain_event_outbox WHERE envelope->'payload'->>'order_id' = ?`, [id])).rows
+    expect(ent.state).toBe("REFUNDED")
+    expect(code.status).toBe("refunded")
+    expect(audit.envelope.revoked_entitlement_ids).toEqual([id])
+    expect(rows).toEqual([expect.objectContaining({
+      event_type: "gp.payments.payment_refunded.v1", instance_id: INSTANCE, market_id: MARKET,
+      envelope: expect.objectContaining({
+        scope: expect.objectContaining({ instance_id: INSTANCE, market_id: MARKET }),
+        payload: expect.objectContaining({ order_id: id, refund_amount_minor: 1000, revoked_entitlement_ids: [id] }),
+      }),
+    })])
+    expect(new Set([ent.tx, code.tx, audit.tx, ...rows.map((r: { tx: string }) => r.tx)]).size).toBe(1)
+    expect(emitted).not.toHaveBeenCalled()
+    const replay = await workflow.process("payment.refunded", refundPayload(id))
+    expect(replay.deduplicated).toBe(true)
+    expect((await admin.raw("SELECT state, xmin::text AS tx FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([ent])
+    expect((await admin.raw("SELECT status, xmin::text AS tx FROM voucher WHERE code = ?", [id])).rows).toEqual([code])
+    expect((await admin.raw("SELECT envelope, xmin::text AS tx FROM webhook_event_processed WHERE event_id = ?", [`evt_${id}`])).rows).toEqual([audit])
+    expect((await admin.raw(`SELECT event_type, envelope, instance_id, market_id, xmin::text AS tx
+      FROM domain_event_outbox WHERE envelope->'payload'->>'order_id' = ?`, [id])).rows).toEqual(rows)
+    expect(emitted).not.toHaveBeenCalled()
+  })
+
+  it("R3/R-2: PG refusal of Stripe refund envelope rolls back entitlement, code and webhook dedup", async () => {
+    const id = `${RUN}_refund_rollback`
+    await seed(id)
+    await admin.raw("UPDATE entitlement_instance SET order_id = ? WHERE id = ?", [id, id])
+    await admin.raw(`ALTER TABLE domain_event_outbox ADD CONSTRAINT refund_test_refusal
+      CHECK (coalesce(envelope->'payload'->>'order_id', '') <> '${id}')`)
+    try {
+      const workflow = createStripePaymentAuditWorkflowFromScope(scope)
+      await expect(workflow.process("payment.refunded", refundPayload(id))).rejects.toThrow(/refund_test_refusal/)
+      expect((await admin.raw("SELECT state FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([{ state: "ACTIVE" }])
+      expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "idle" }])
+      expect((await admin.raw("SELECT event_id FROM webhook_event_processed WHERE event_id = ?", [`evt_${id}`])).rows).toEqual([])
+      expect((await admin.raw("SELECT outbox_id FROM domain_event_outbox WHERE envelope->'payload'->>'order_id' = ?", [id])).rows).toEqual([])
+    } finally {
+      await admin.raw("ALTER TABLE domain_event_outbox DROP CONSTRAINT refund_test_refusal")
+    }
+    const retry = await createStripePaymentAuditWorkflowFromScope(scope).process("payment.refunded", refundPayload(id))
+    expect(retry.deduplicated).toBe(false)
+    expect(retry.refundRevocation?.revoked_entitlement_ids).toEqual([id])
+    expect((await admin.raw("SELECT state FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([{ state: "REFUNDED" }])
+    expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "refunded" }])
+    expect((await admin.raw("SELECT count(*)::int AS n FROM webhook_event_processed WHERE event_id = ?", [`evt_${id}`])).rows).toEqual([{ n: 1 }])
+    expect((await admin.raw("SELECT count(*)::int AS n FROM domain_event_outbox WHERE envelope->'payload'->>'order_id' = ?", [id])).rows).toEqual([{ n: 1 }])
   })
 
   it("R-6: instance record without market is written under hook and read only by own instance operator", async () => {

@@ -1,0 +1,32 @@
+{
+  "profile": "pnpm run test:unit (pełny, bez wzorca)",
+  "before": {
+    "total": 5453,
+    "passed": 5412,
+    "failed": 2,
+    "skipped": 39,
+    "suites": 397,
+    "red_names": [
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "failed_suites_without_assertions": [],
+    "all_assertion_names_sha256": "e571af348fff845da3ab622bd34e3229ce62ce2a58950c533e26dfb6c0c8708a"
+  },
+  "after": {
+    "total": 5453,
+    "passed": 5412,
+    "failed": 2,
+    "skipped": 39,
+    "suites": 397,
+    "red_names": [
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "failed_suites_without_assertions": [],
+    "all_assertion_names_sha256": "e571af348fff845da3ab622bd34e3229ce62ce2a58950c533e26dfb6c0c8708a"
+  },
+  "new_red_names": [],
+  "resolved_red_names": [],
+  "new_failed_suites_without_assertions": []
+}

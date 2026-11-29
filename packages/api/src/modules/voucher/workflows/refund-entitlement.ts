@@ -1090,6 +1090,11 @@ export const REFUND_POSTING_DEFERRED_EVENT_TYPE =
   "gp.entitlements.refund_posting_deferred.v1" as const
 
 /**
+ * Adapter zachowany dla konsolidacji mutatorów w Story 4.4; obecnie brak
+ * produkcyjnego wywołującego. Webhook Stripe payment.refunded jest obsługiwany
+ * przez stripe-payment-audit → revokeEntitlementsOnRefund w transakcji audytu
+ * i outboxu. Nie podpinać tu drugiej obsługi tego samego webhooka.
+ *
  * Buduje operację refund z kontenera. KRYTYCZNE: refund NIE przekazuje payloadu
  * postingu (fail-closed ADR-139 §Granice) ⇒ posting hook jest audit-only/no-op
  * NIEZALEŻNIE od bramki; derecognition finansowy DEFEROWANY (wymaga osobnego ADR).

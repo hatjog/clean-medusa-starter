@@ -1,0 +1,70 @@
+
+> @gp/api@0.0.1 test:integration:transactional-outbox-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> GP_RUN_MIGRATION_INTEGRATION=1 TEST_TYPE=transactional-outbox-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit --testNamePattern=R3/R-2 --json --outputFile=integration-tests/evidence/story-4-3-r3/pg-mutant.json
+
+FAIL packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts (6.946 s)
+  ● Story 4.3 — real producer under RLS and instance records (PostgreSQL) › R3/R-2: Stripe payment.refunded commits state, code, dedup and envelope in one PG transaction; replay is inert
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 20
+    + Received  +  1
+
+    - Array [
+    -   ObjectContaining {
+    -     "envelope": ObjectContaining {
+    -       "payload": ObjectContaining {
+    -         "order_id": "s43_mx21wxqs_lx00_refund_commit",
+    -         "refund_amount_minor": 1000,
+    -         "revoked_entitlement_ids": Array [
+    -           "s43_mx21wxqs_lx00_refund_commit",
+    -         ],
+    -       },
+    -       "scope": ObjectContaining {
+    -         "instance_id": "gp-test",
+    -         "market_id": "bonbeauty",
+    -       },
+    -     },
+    -     "event_type": "gp.payments.payment_refunded.v1",
+    -     "instance_id": "gp-test",
+    -     "market_id": "bonbeauty",
+    -   },
+    - ]
+    + Array []
+
+      152 |     expect(code.status).toBe("refunded")
+      153 |     expect(audit.envelope.revoked_entitlement_ids).toEqual([id])
+    > 154 |     expect(rows).toEqual([expect.objectContaining({
+          |                  ^
+      155 |       event_type: "gp.payments.payment_refunded.v1", instance_id: INSTANCE, market_id: MARKET,
+      156 |       envelope: expect.objectContaining({
+      157 |         scope: expect.objectContaining({ instance_id: INSTANCE, market_id: MARKET }),
+
+      at Object.toEqual (packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts:154:18)
+
+  ● Story 4.3 — real producer under RLS and instance records (PostgreSQL) › R3/R-2: PG refusal of Stripe refund envelope rolls back entitlement, code and webhook dedup
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"deduplicated": false, "entitlement": undefined, "entitlements_all": undefined, "envelope": {"actor": "system", "already_terminal_entitlement_count": 0, "code_invalidation_skipped_count": 0, "currency": "PLN", "event_type": "payment.refunded", "level": "info", "lifecycle_status": "refunded", "outcome": "refunded", "payment_method_type": "card", "processing_country": "PL", "refund_amount": 1000, "refund_id": "re_s43_mx21wxqs_lx00_refund_rollback", "refund_reason": "customer_request", "request_id": "req_s43_mx21wxqs_lx00_refund_rollback", "revoked_entitlement_count": 1, "scope": "payment_intent:pi_s43_mx21wxqs_lx00_refund_rollback", "timestamp": "2026-11-29T16:26:17.234Z"}, "event_id": "evt_s43_mx21wxqs_lx00_refund_rollback", "market_context": {"instance_id": "gp-test", "market_id": "bonbeauty"}, "refundRevocation": {"already_terminal_entitlement_ids": [], "code_invalidation_outcomes": [{"entitlement_id": "s43_mx21wxqs_lx00_refund_rollback", "outcome": "invalidated"}], "code_invalidation_skipped_entitlement_ids": [], "reversal_redemption_ids": [], "revoked_entitlement_ids": ["s43_mx21wxqs_lx00_refund_rollback"], "transition_events": []}}
+
+      179 |     try {
+      180 |       const workflow = createStripePaymentAuditWorkflowFromScope(scope)
+    > 181 |       await expect(workflow.process("payment.refunded", refundPayload(id))).rejects.toThrow(/refund_test_refusal/)
+          |                   ^
+      182 |       expect((await admin.raw("SELECT state FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([{ state: "ACTIVE" }])
+      183 |       expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "idle" }])
+      184 |       expect((await admin.raw("SELECT event_id FROM webhook_event_processed WHERE event_id = ?", [`evt_${id}`])).rows).toEqual([])
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.<anonymous> (packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts:181:19)
+
+Test Suites: 1 failed, 1 skipped, 1 of 2 total
+Tests:       2 failed, 20 skipped, 22 total
+Snapshots:   0 total
+Time:        17.092 s
+Ran all test suites with tests matching "R3/R-2".
+Test results written to: integration-tests/evidence/story-4-3-r3/pg-mutant.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

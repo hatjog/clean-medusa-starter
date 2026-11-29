@@ -1,0 +1,24 @@
+{
+  "round": "4.3-r3",
+  "reviewers": ["r3_blind_review", "r3_edge_review", "r3_gap_review"],
+  "initial_verification_gap_result": "No verification gaps found",
+  "final_runbook_followup": "Wykryta i naprawiona luka pomiaru hydratacji kwoty oraz identyfikatorów refundu",
+  "applied": [
+    "Preflight przed refundem: Stripe test mode + most payment/PI/order/entitlement/voucher, stan ACTIVE/idle, rynek i brak wcześniejszych refundów",
+    "Kod vouchera tylko w pamięci: brak tokena realizacji w zapisywanym evidence",
+    "Snapshot w transakcji REPEATABLE READ; konkretny audit przez causation_id koperty",
+    "Fail dla dead_lettered; kontrola delivered dotyczy dokładnie outbox_id ze snapshotu, ma timeout i asercję delivered_at",
+    "Log serwera nazwany kontekstem, nie samodzielnym dowodem dostarczenia",
+    "PG replay porównuje wiersze i xmin stanu/kodu/audytu/outboxu oraz zero bezpośredniej emisji",
+    "PG po odmowie outboxu ponawia ten sam event_id i sprawdza kompletny pojedynczy commit",
+    "CLI probe kompiluje rzeczywisty instrumentation.ts, ma dodatnią kontrolę zgodnej konfiguracji",
+    "Końcowy przegląd modeli i hydratacji: koperta refundu musi zgadzać się z payment/PI/order/currency oraz kwotą native refund i przechwycenia Stripe; zerowa kwota po nieudanej hydratacji daje FAIL"
+  ],
+  "rejected": [
+    {
+      "claim": "Mapa nadal wskazuje stare ścieżki red_run_evidence",
+      "reason": "Dwa śledzone manifesty w tych ścieżkach zostały zaktualizowane niezależnym pomiarem rundy 3, stdout/rc mutantów, digestami i linkami do nowego katalogu. Review diff nie zawierał ich pełnej treści."
+    }
+  ],
+  "scope_note": "Runda fix istniejącej story; bez zmiany sprint-status i bez automatycznego zamykania szerszych zobowiązań DW-15-711/749."
+}
