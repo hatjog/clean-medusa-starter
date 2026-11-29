@@ -31,7 +31,10 @@ import {
   computeValidityEnd,
   issueVoucherCodeWithinTx,
 } from "./live-issue-from-payment-intent"
-import { readDatabaseMinorIntegerStrict } from "../../lib/payment/numeric-minor"
+import {
+  type MinorUnits,
+  tryFromPgNumeric,
+} from "../../lib/payment/numeric-minor"
 import {
   isSupportedVoucherLineQuantity,
   isVoucherLine,
@@ -93,6 +96,13 @@ export type IssueEntitlementResult = {
    * (FOR UPDATE lock ensures a single token per entitlement).
    */
   claim_token: string
+  /**
+   * v1.17.0 Story 5.1 (DW-15-310, KU-63.1): kwota TEJ linii zapisana w
+   * snapshocie nowo wystawionego wiersza — źródło `amount_minor` zdarzenia
+   * `entitlement_issued.v1` (nigdy kwota PaymentIntentu). Brak przy
+   * `idempotent: true` (wiersz wystawiony wcześniej; replay nie emituje).
+   */
+  line_amount_minor?: MinorUnits
 }
 
 export class MissingEntitlementProfileError extends Error {
@@ -532,9 +542,11 @@ export async function issueEntitlementsForAllLineItems(
     }
     // Story 3.5 (ADR-166 pkt 8): kwota vouchera = kwota profilu albo cena
     // TEJ linii (NUMERIC → dokładna liczba, bez float). Nigdy kwota koperty.
-    const lineAmountMinor =
-      extracted.amount_minor ??
-      readDatabaseMinorIntegerStrict(line.line_unit_price) ??
+    // Story 5.1 (ADR-263, KU-63.5): granica `MinorUnits` — ułamek ≠ 0 albo
+    // wartość poza bezpiecznym zakresem to brak kwoty (odmowa niżej), nie obcięcie.
+    const lineAmountMinor: MinorUnits | undefined =
+      tryFromPgNumeric(extracted.amount_minor) ??
+      tryFromPgNumeric(line.line_unit_price) ??
       undefined
     const profile: EntitlementProfilePayload = {
       ...extracted,
@@ -558,6 +570,18 @@ export async function issueEntitlementsForAllLineItems(
   }
 
   return { results, line_item_ids: lineItemIds }
+}
+
+/**
+ * v1.17.0 Story 5.1 (FR-12, AD-63 Rule 3, ADR-263): pola kwoty snapshotu
+ * polityki uprawnienia. Przyjmuje WYŁĄCZNIE `MinorUnits` — surowy `number`
+ * (np. kwota PaymentIntentu z payloadu) daje błąd `tsc`
+ * (`lib/payment/__tests__/minor-units-type-fixture.ts`).
+ */
+export function voucherAmountSnapshotFields(amountMinor: MinorUnits): {
+  amount_minor: MinorUnits
+} {
+  return { amount_minor: amountMinor }
 }
 
 /**
@@ -706,8 +730,9 @@ async function issueSingleEntitlementRow(
   // Story 3.5 (FR-13, ADR-166 pkt 6/8): `payload.amount_minor` to kwota
   // CAŁEGO PaymentIntenta — nie jest kwotą vouchera i nie jest fallbackiem.
   // Brak kwoty linii ⇒ odmowa przed zapisem (bez cichego zera).
-  const amountMinor = profile.amount_minor
-  if (typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor)) {
+  // Story 5.1 (ADR-263): kwota postingu to `MinorUnits` z modułu granicy.
+  const amountMinor = tryFromPgNumeric(profile.amount_minor)
+  if (amountMinor === null) {
     throw new MissingVoucherLineAmountError(payload.order_id, lineItemId)
   }
   const validityMonths = readNumber(profile.policy?.validity_months)
@@ -748,7 +773,7 @@ async function issueSingleEntitlementRow(
   const snapshot = snapshotPolicy({
     ...profile.policy,
     currency,
-    amount_minor: amountMinor,
+    ...voucherAmountSnapshotFields(amountMinor),
     ...(voucherCode ? { voucher_code: voucherCode } : {}),
     source_event_id: payload.event_id,
     line_item_id: lineItemId,
@@ -806,6 +831,7 @@ async function issueSingleEntitlementRow(
     entitlement_id: entitlementId,
     idempotent: false,
     claim_token: claimToken,
+    line_amount_minor: amountMinor,
   }
 }
 

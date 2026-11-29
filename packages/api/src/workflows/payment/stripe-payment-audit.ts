@@ -30,6 +30,7 @@ import {
   type RefundEntitlementRevocationResult,
 } from "../entitlements/issue-entitlement"
 import type { EntitlementType } from "../../modules/voucher/models/entitlement"
+import type { MinorUnits } from "../../lib/payment/numeric-minor"
 import {
   buildGenesisActiveTransition,
   emitTransitionEventAfterCommit,
@@ -177,6 +178,41 @@ export type StripeRefundReconcileResult = {
   skipped: boolean
   skipReason?: "not-a-refund-event" | "replay-deduplicated"
   degraded?: boolean
+}
+
+/**
+ * v1.17.0 Story 5.1 (FR-12, AD-63 Rule 3): koperta `entitlement_issued.v1`.
+ * Kwota przyjmowana WYŁĄCZNIE jako `MinorUnits` — surowy `number` (kwota PI
+ * z payloadu) daje błąd `tsc`.
+ */
+export function buildEntitlementIssuedEvent(
+  issued: IssueEntitlementResult,
+  lineAmountMinor: MinorUnits,
+  payload: StripePaymentAuditPayload,
+  now: Date
+) {
+  return {
+    schema_version: "1",
+    event_type: "gp.entitlements.entitlement_issued.v1",
+    occurred_at: now.toISOString(),
+    actor: "system",
+    scope: {
+      instance_id: "gp-dev",
+      market_id: payload.market_id ?? "unknown",
+      vendor_id: null,
+      location_id: null,
+    },
+    idempotency_key: `entitlement:${issued.entitlement_id}`,
+    payload: {
+      entitlement_id: issued.entitlement_id,
+      order_id: payload.order_id,
+      payment_id: payload.payment_id ?? payload.payment_intent_id,
+      entitlement_type: payload.entitlement_profile?.entitlement_type,
+      currency: payload.entitlement_profile?.currency ?? payload.currency ?? "PLN",
+      amount_minor: lineAmountMinor,
+      items_count: 1,
+    },
+  }
 }
 
 export type StripePaymentAuditResult = {
@@ -638,32 +674,22 @@ export class StripePaymentAuditWorkflow {
         )
       }
     }
-    if (result.entitlement) {
+    // v1.17.0 Story 5.1 (DW-15-310, AD-63, ADR-263): jedno zdarzenie na
+    // NOWO wystawioną linię, z kwotą TEJ linii (`line_amount_minor`,
+    // `MinorUnits` z modułu granicy). Wcześniej jedno zdarzenie niosło
+    // `entitlement_profile.amount_minor ?? payload.amount_minor ?? 0` — kwotę
+    // CAŁEGO PaymentIntentu albo ciche zero. Wiersz bez kwoty linii (replay,
+    // `idempotent: true`) nie emituje — nie ma tu kwoty, którą wolno podać.
+    const issuedLines = result.entitlements_all?.length
+      ? result.entitlements_all
+      : result.entitlement
+        ? [result.entitlement]
+        : []
+    for (const issued of issuedLines) {
+      if (issued.line_amount_minor === undefined) continue
       await this.eventBus?.emit?.({
         name: "gp.entitlements.entitlement_issued.v1",
-        data: {
-          schema_version: "1",
-          event_type: "gp.entitlements.entitlement_issued.v1",
-          occurred_at: now.toISOString(),
-          actor: "system",
-          scope: {
-            instance_id: "gp-dev",
-            market_id: payload.market_id ?? "unknown",
-            vendor_id: null,
-            location_id: null,
-          },
-          idempotency_key: `entitlement:${result.entitlement.entitlement_id}`,
-          payload: {
-            entitlement_id: result.entitlement.entitlement_id,
-            order_id: payload.order_id,
-            payment_id: payload.payment_id ?? payload.payment_intent_id,
-            entitlement_type: payload.entitlement_profile?.entitlement_type,
-            currency: payload.entitlement_profile?.currency ?? payload.currency ?? "PLN",
-            amount_minor:
-              payload.entitlement_profile?.amount_minor ?? payload.amount_minor ?? 0,
-            items_count: 1,
-          },
-        },
+        data: buildEntitlementIssuedEvent(issued, issued.line_amount_minor, payload, now),
       })
     }
   }

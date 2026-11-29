@@ -27,10 +27,10 @@ describe("numeric-minor (Story 3.5 AC1)", () => {
 
   it("dokładna zamiana: obcięcie ułamka na łańcuchu, odmowa poza bezpiecznym zakresem", () => {
     expect(numericMinorStringToSafeInteger("12345.00")).toBe(12345)
-    expect(numericMinorStringToSafeInteger("25000.5")).toBe(25000)
+    expect(numericMinorStringToSafeInteger("25000.5")).toBeNull() // Story 5.1: odmowa, nie obcięcie
     expect(numericMinorStringToSafeInteger("9007199254740991")).toBe(9007199254740991)
     expect(numericMinorStringToSafeInteger("9007199254740993")).toBeNull()
-    expect(numericMinorStringToSafeInteger("-0.5")).toBe(0)
+    expect(numericMinorStringToSafeInteger("-0.5")).toBeNull() // Story 5.1
     expect(readDatabaseMinorInteger(" 42 ")).toBe(42)
   })
 
