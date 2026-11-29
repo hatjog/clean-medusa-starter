@@ -1,0 +1,146 @@
+{
+  "schema": "gp.story-fix-evidence/1",
+  "story": "3.4",
+  "release": "v1.17.0",
+  "round": 4,
+  "date": "2026-11-29",
+  "requested_section_date": "2026-11-28",
+  "input_key": "3.4-r4",
+  "baseline": {
+    "super": "a3a08eca9d348b84912c12d3b6f96a8e1213abd1",
+    "backend": "d6d10116226542cd771a514a5a14d1829343b483"
+  },
+  "backend_sprint_merge": "eba5419b195588880c2971e0f4722e138c6ed578",
+  "sprint_backend": "931cc560acde9ecfccbb890e144f469e4430134a",
+  "dispositions": [
+    {
+      "finding": "R-1",
+      "status": "FIXED",
+      "summary": "Integracja kodu 3.5: roster instancji przed acquire; hydratacja natywnego {id} per jawny rynek pod rzeczywistym hookiem, workflow wyłącznie w pasującym rynku. Bez nowego wyjątku RLS.",
+      "test": "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts"
+    }
+  ],
+  "fixed": 1,
+  "deferred": 0,
+  "new_dw": [],
+  "market_source": {
+    "native_event": "{id} identyfikuje Medusa payment; nie zawiera rynku ani identyfikatora Stripe pi_.",
+    "metadata_writer": "lib/payment/stripe-payment-intent-metadata-stamp.ts stempluje Stripe PI order_id/market_id; natywne zdarzenie Medusy {id} ich nie zawiera.",
+    "reuse": "Istniejący runPerRosterMarket z 3.5 ustanawia rynek z gp-config/gp_market_loader przed KAŻDĄ hydratacją. Właściciela płatności potwierdza odczyt pod RLS. Nie używa seller-lookup ani nowej klasy wyjątków.",
+    "no_match": "GP_SYSTEM_ROW_OUTSIDE_ROSTER i zero workflowów."
+  },
+  "tests": {
+    "red_historical_subscriber": {
+      "total": 9,
+      "passed": 1,
+      "failed": 8,
+      "skipped": 0,
+      "red_names": [
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} bez widocznego rynku null odmawia bez wykonania workflowu",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} bez widocznego rynku outside_roster odmawia bez wykonania workflowu",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje bonbeauty / payment.captured wyłącznie pod hookiem",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje bonbeauty / payment.failed wyłącznie pod hookiem",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje bonbeauty / payment.refunded wyłącznie pod hookiem",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje testmarketb / payment.captured wyłącznie pod hookiem",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje testmarketb / payment.failed wyłącznie pod hookiem",
+        "packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts :: Story 3.4 r4 R-1 — native payment subscriber before first acquire {id} hydratuje i wykonuje testmarketb / payment.refunded wyłącznie pod hookiem"
+      ]
+    },
+    "green_integrated_subscriber": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "red_names": []
+    },
+    "merged_baseline": {
+      "total": 1491,
+      "passed": 1477,
+      "failed": 11,
+      "skipped": 3,
+      "red_names": [
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+        "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts :: Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)",
+        "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts :: Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID: transakcja odrzucona, zero emisji",
+        "packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts :: Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow issuance wejście z GP_INSTANCE_ID przechodzi przez realny workflow do dedupe z obiema osiami",
+        "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+        "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+      ]
+    },
+    "after": {
+      "total": 1500,
+      "passed": 1486,
+      "failed": 11,
+      "skipped": 3,
+      "red_names": [
+        "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+        "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts :: Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)",
+        "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts :: Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID: transakcja odrzucona, zero emisji",
+        "packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts :: Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow issuance wejście z GP_INSTANCE_ID przechodzi przez realny workflow do dedupe z obiema osiami",
+        "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+        "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+        "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+      ]
+    },
+    "new_red_after_adding_r1_test": [],
+    "bootstrap_original_roster_probe": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "red_names": []
+    },
+    "bootstrap_merge_regression_names": [
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count"
+    ],
+    "red_reproduction": "Subscriber z rewizji backend d6d10116226542cd771a514a5a14d1829343b483 podstawiony WYŁĄCZNIE przez --moduleNameMapper jako tymczasowy sibling __story34_before.ts: 8 FAIL, kontrola ujemna PASS. Target nie nadpisany, snapshot usunięty.",
+    "bootstrap_probe": "Niezmieniony test vendor-bootstrap z rosterem z d6d1011 podstawionym przez --moduleNameMapper: 10/10 PASS. Po merge ten sam test ma 5 PASS/5 FAIL. Snapshot usunięty. Vendor.ts i jego testy pozostały nietknięte."
+  },
+  "commands": {
+    "unit_environment": "cd GP/backend && set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test",
+    "focused": "pnpm run test:unit 'story-3-4-native-payment-market-context'",
+    "regression": "pnpm run test:unit '(api/vendor|api/middlewares|/workflows/|/scripts/|/subscribers/|rls-pool-hook|cross-vendor|market-context|system-market)'",
+    "red_mapper": "--moduleNameMapper={\"^../../subscribers/stripe-payment-audit$\":\"<rootDir>/packages/api/src/subscribers/__story34_before.ts\"}",
+    "bootstrap_mapper": "--moduleNameMapper={\"^.*/lib/system-market-roster$\":\"<rootDir>/packages/api/src/lib/__story34_roster_before.ts\"}"
+  },
+  "validation": {
+    "architecture_ad_carriers": "PASS",
+    "deferred_work_registry": "PASS: 417 total / 408 open / 9 resolved",
+    "typecheck": "FAIL vendor.ts:219 TS2322: PerRosterMarketOutcome<any[]>[] vs any[][] po merge. R-9 poza zakresem, zgodnie z zakazem bez zmian.",
+    "market_isolation": "PASS: dokładnie 1 plik subscribers/stripe-payment-audit.ts skanowany w diff backend d6d1011..HEAD, 0 findings.",
+    "adoption": "FAIL: voucher-consent-recorded.ts / voucher-withdrawal-immediate.ts z 3.5. Super nadal ma starą bramkę, bo merge super blokuje read-only gitdir. Bez ręcznego kopiowania plików 3.5 ani cudzych fragmentów populacji.",
+    "pytest_adoption": "16 PASS / 1 FAIL: _grow/tools/test_validate_system_market_context_adoption.py::TestRealRepository::test_repo_is_green"
+  },
+  "product_status": "partial / NEEDS-LIVE-RUN; R-1 FIXED, pozostałe AC i DW poprzednich rund bez deklaracji zamknięcia.",
+  "blockers": [
+    "Super gitdir /home/robsz/prj/GP/.git/worktrees/story-v1.17.0-3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku zamontowany read-only. Merge odmawia ORIG_HEAD.lock; brak możliwości merge/stage/commit super.",
+    "Wymagany merge backendu zmienia kontrakt runPerRosterMarket (3.5): pięć czerwonych testów i TS2322 w R-9. Użytkownik zabronił ruszać R-9. Nie poprawiano go ani nie liczono jako findingu tej rundy."
+  ],
+  "new_red_names_including_integration": [
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+    "_grow/tools/test_validate_system_market_context_adoption.py::TestRealRepository::test_repo_is_green"
+  ],
+  "live_run": "NEEDS-LIVE-RUN — dokładne polecenia w story i fix-live-runbook.md; bez przebiegów gp-test i bez restartu :9002.",
+  "eol": {
+    "merge_diff_numstat_equals_ignore_cr_at_eol": true,
+    "classes": "LF 10 -> 11 linii; zachowane adminCoreRoutes i vendorRoutes.",
+    "new_test": "LF jak sąsiednie testy."
+  }
+}
