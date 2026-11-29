@@ -82,7 +82,7 @@ describe("Story 5.4 fix — SELLER_MARKET_LOOKUP_EXCEPTION", () => {
     expect(h.queries).toEqual(["SET ROLE medusa_store", FIXED_SQL, "RESET ROLE"])
     expect(h.client.destroyRawConnection).not.toHaveBeenCalled()
     expect(h.logger.info).toHaveBeenCalledWith(
-      "RLS pool hook named exception",
+      `RLS pool hook named exception exception=${SELLER_MARKET_LOOKUP_EXCEPTION}`,
       { exception: SELLER_MARKET_LOOKUP_EXCEPTION }
     )
   })

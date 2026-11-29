@@ -303,7 +303,7 @@ export function installRlsPoolHook(
         throw error;
       }
       installFixedQueryGuard(connection, grant.allowedSql);
-      logger?.info?.("RLS pool hook named exception", {
+      logger?.info?.(`RLS pool hook named exception exception=${grant.exception ?? SELLER_MARKET_LOOKUP_EXCEPTION}`, {
         exception: grant.exception ?? SELLER_MARKET_LOOKUP_EXCEPTION,
       });
       return connection;
@@ -862,6 +862,23 @@ export async function readAdminMarketAssignmentWithoutMarketContext(
     db, ADMIN_MARKET_GRANT_SQL, [actorId, marketId], ADMIN_MARKET_ASSIGNMENT_EXCEPTION
   );
   return { is_super_admin: false, has_market_grant: Array.isArray(grant) && grant.length > 0 };
+}
+
+/** ADR-253 1(c): one connection, one fixed identity read, no marketless ORM scope. */
+export const AUTH_IDENTITY_LOOKUP_EXCEPTION = "auth_identity_lookup";
+export const AUTH_IDENTITY_LOOKUP_SQL =
+  "SELECT a.id, a.app_metadata, jsonb_agg(jsonb_build_object('id', p.id, 'provider', p.provider, 'entity_id', p.entity_id, 'provider_metadata', p.provider_metadata, 'user_metadata', p.user_metadata)) AS provider_identities " +
+  "FROM auth_identity a JOIN provider_identity p ON p.auth_identity_id = a.id " +
+  "WHERE p.entity_id = ? AND p.provider = ? AND a.deleted_at IS NULL AND p.deleted_at IS NULL " +
+  "GROUP BY a.id, a.app_metadata LIMIT 2";
+
+export async function readAuthIdentityWithoutMarketContext(db: RawWithBindings, entityId: string, provider: string) {
+  const rows = await runFixedReadWithoutMarketContext(
+    db, AUTH_IDENTITY_LOOKUP_SQL, [entityId, provider], AUTH_IDENTITY_LOOKUP_EXCEPTION
+  );
+  // No error/empty/multiple result can be interpreted as a successful login.
+  if (!rows || rows.length !== 1) return null;
+  return rows[0];
 }
 
 // ---------------------------------------------------------------------------

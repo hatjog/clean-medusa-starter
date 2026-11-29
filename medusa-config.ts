@@ -85,6 +85,9 @@ module.exports = withMercur({
               // per-provider here OR override per-request inside the wrapper.
               // apiKey + webhookSecret are intentionally NOT read here — the
               // wrapper resolves them via SecretsAdapter at first method call.
+              // ADR-270 amendment Accepted 2026-11-28: permanent automatic
+              // card capture. Changing it requires revising the reversal
+              // carrier and capture configuration regression test together.
               capture: true,
             },
           },
