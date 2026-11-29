@@ -1,0 +1,30 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit closed-core-subscribers --json --outputFile=integration-tests/evidence/story-3-3-r6/mutant-payout-open.json
+
+FAIL packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts (11.185 s)
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › dokładny POST /hooks/payout kończy 404 przed natywną emisją Redis
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: 404
+
+    Number of calls: 0
+
+      91 |     const res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+      92 |     await route.middlewares[0]({ scope: { resolve: () => ({ emit }) } } as never, res as never, next)
+    > 93 |     expect(res.status).toHaveBeenCalledWith(404)
+         |                        ^
+      94 |     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "GP_PAYOUT_WEBHOOK_DISABLED" }))
+      95 |     expect(next).not.toHaveBeenCalled()
+      96 |     expect(emit).not.toHaveBeenCalled()
+
+      at Object.toHaveBeenCalledWith (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:93:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 6 passed, 7 total
+Snapshots:   0 total
+Time:        11.364 s, estimated 13 s
+Test results written to: integration-tests/evidence/story-3-3-r6/mutant-payout-open.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

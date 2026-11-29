@@ -1,0 +1,77 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit closed-core-subscribers --json --outputFile=integration-tests/evidence/story-3-3-r6/mutant-filter-forward.json
+
+FAIL packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts (12.256 s)
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie shared
+
+    GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections
+
+      17 | const key = (id: string | undefined, event: string) => `${id ?? ""}:${event}`
+      18 | const closed = new Set(CLOSED_CORE_SUBSCRIBERS.map(p => key(p.subscriberId, p.event)))
+    > 19 | const refused = () => new Error("GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections")
+         |                       ^
+      20 |
+      21 | export function beginClosedCoreSubscriberFilter(bus: EventBus) {
+      22 |   if (active.has(bus) || !(bus.eventToSubscribersMap instanceof Map)) throw refused()
+
+      at refused (packages/api/src/lib/boot/closed-core-subscribers.ts:19:23)
+      at Object.refused [as finish] (packages/api/src/lib/boot/closed-core-subscribers.ts:55:111)
+      at finish (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:38:27)
+
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie server
+
+    GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections
+
+      17 | const key = (id: string | undefined, event: string) => `${id ?? ""}:${event}`
+      18 | const closed = new Set(CLOSED_CORE_SUBSCRIBERS.map(p => key(p.subscriberId, p.event)))
+    > 19 | const refused = () => new Error("GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections")
+         |                       ^
+      20 |
+      21 | export function beginClosedCoreSubscriberFilter(bus: EventBus) {
+      22 |   if (active.has(bus) || !(bus.eventToSubscribersMap instanceof Map)) throw refused()
+
+      at refused (packages/api/src/lib/boot/closed-core-subscribers.ts:19:23)
+      at Object.refused [as finish] (packages/api/src/lib/boot/closed-core-subscribers.ts:55:111)
+      at finish (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:38:27)
+
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie worker
+
+    GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections
+
+      17 | const key = (id: string | undefined, event: string) => `${id ?? ""}:${event}`
+      18 | const closed = new Set(CLOSED_CORE_SUBSCRIBERS.map(p => key(p.subscriberId, p.event)))
+    > 19 | const refused = () => new Error("GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections")
+         |                       ^
+      20 |
+      21 | export function beginClosedCoreSubscriberFilter(bus: EventBus) {
+      22 |   if (active.has(bus) || !(bus.eventToSubscribersMap instanceof Map)) throw refused()
+
+      at refused (packages/api/src/lib/boot/closed-core-subscribers.ts:19:23)
+      at Object.refused [as finish] (packages/api/src/lib/boot/closed-core-subscribers.ts:55:111)
+      at finish (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:38:27)
+
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odmawia przy brakującej parze, duplikacie, wcześniejszym wpisie i drugim filtrze
+
+    Subscriber with id payout-webhook-handler already exists
+
+      36 |       return this
+      37 |     }
+    > 38 |     return original.call(this, event, handler, context)
+         |                     ^
+      39 |   }
+      40 |   active.add(bus)
+      41 |   bus.subscribe = filtered
+
+      at AbstractEventBusModuleService.storeSubscribers (../../../../../GP/backend/node_modules/.pnpm/@medusajs+utils@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/utils/src/event-bus/index.ts:76:13)
+      at AbstractEventBusModuleService.subscribe (../../../../../GP/backend/node_modules/.pnpm/@medusajs+utils@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/utils/src/event-bus/index.ts:103:10)
+      at AbstractEventBusModuleService.call [as subscribe] (packages/api/src/lib/boot/closed-core-subscribers.ts:38:21)
+      at Object.subscribe (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:56:7)
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 3 passed, 7 total
+Snapshots:   0 total
+Time:        12.398 s
+Test results written to: integration-tests/evidence/story-3-3-r6/mutant-filter-forward.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.
