@@ -104,7 +104,16 @@ export async function runDomainEventOutboxRelay(container: MedusaContainer, deps
       }
     }
   )
-  const done = results.filter((r): r is RelayResult => r !== null)
+  // Kontrakt runPerRosterMarket (3.5): wynik per rynek jest NAZWANY — `failed`
+  // (np. nieudane ustanowienie kontekstu rynku) liczy się jak porażka przebiegu.
+  const done: RelayResult[] = []
+  for (const r of results) {
+    if (r.status === "failed") {
+      failures.push(`${r.market_id}:${r.cause_code ?? r.error_code}`)
+    } else if (r.value !== null) {
+      done.push(r.value)
+    }
+  }
   logger.info(
     `delivered=${done.reduce((n, r) => n + r.delivered.length, 0)} retried=${done.reduce((n, r) => n + r.retried.length, 0)} ` +
       `dead_lettered=${done.reduce((n, r) => n + r.dead_lettered.length, 0)} failures=${failures.length}`
