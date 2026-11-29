@@ -1,4 +1,5 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations"
+import { DOMAIN_EVENT_OUTBOX_DELIVERY_COLUMNS } from "../../../lib/domain-event-outbox-columns"
 
 /**
  * v1.17.0 Story 4.2 — transakcyjny outbox zdarzeń toru pieniądza (AD-80, ADR-269 wariant T3-A,
@@ -29,14 +30,6 @@ const MARKET_SETTING = "current_setting('app.gp_market_id', true)"
 const INSTANCE_SETTING = "current_setting('app.gp_instance_id', true)"
 const RUNTIME_ROLE = "medusa_store"
 const MIGRATION_ROLE = "gp_runtime_recovery_migrator"
-
-export const DOMAIN_EVENT_OUTBOX_DELIVERY_COLUMNS = [
-  "delivery_state",
-  "attempt_count",
-  "next_attempt_at",
-  "last_error_code",
-  "delivered_at",
-] as const
 
 export class Migration1779022000000 extends Migration {
   async up(): Promise<void> {
