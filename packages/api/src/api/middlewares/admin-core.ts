@@ -36,8 +36,8 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 import { collectRuntimeSurfaceRegistry, RUNTIME_REGISTRY_SCHEMA, RuntimeRegistryProducerError, type RouterLike, type EventBusLike } from "../../lib/runtime-surface-registry"
 import { asValue } from "awilix"
-import { Modules, MedusaError } from "@medusajs/framework/utils"
-import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { Modules, MedusaError, FeatureFlag } from "@medusajs/framework/utils"
+import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
 import { resolveSystemMarketRoster } from "../../lib/system-market-roster"
 
@@ -198,7 +198,7 @@ export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
 export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   captureAdminCoreRuntimeRegistry(req)
   const service = req.scope.resolve(Modules.AUTH) as unknown as {
-    authenticate: (provider: string, data: unknown) => Promise<unknown>
+    authenticate: (provider: string, data: unknown) => Promise<{ success?: boolean; error?: string; authIdentity?: { app_metadata?: Record<string, unknown> } }>
     getAuthIdentityProviderService: (provider: string) => Record<string, unknown>
   }
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as RawWithBindings
@@ -211,6 +211,36 @@ export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaRes
       if (!identity) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invalid email or password")
       return identity
     } }
+  }
+
+  // Prefetch after password verification: the native generator swallows graph
+  // errors, so a failed role read must fail authentication before JWT creation.
+  if (requestPath(req).toLowerCase().replace(/\/$/, "") === "/auth/user/emailpass") {
+    scopedService.authenticate = async (provider: string, data: unknown) => {
+      const result = await service.authenticate.call(scopedService, provider, data)
+      const userId = result.authIdentity?.app_metadata?.user_id
+      if (provider !== "emailpass" || !result.success || !FeatureFlag.isFeatureEnabled("rbac") || typeof userId !== "string" || !userId) return result
+      const roles = await readAuthUserRbacRolesWithoutMarketContext(db, userId)
+      if (roles === null) {
+        console.error("[auth] auth_user_rbac_roles_lookup_failed")
+        return { success: false, error: "Unable to resolve authentication roles" }
+      }
+      const query = req.scope.resolve(ContainerRegistrationKeys.QUERY) as { graph: (...args: unknown[]) => Promise<unknown> }
+      const scopedQuery = Object.create(query)
+      let available = true
+      scopedQuery.graph = (...args: unknown[]) => {
+        const q = args[0] as { entity?: string; fields?: unknown; filters?: { id?: string } } | undefined
+        if (available && args.length === 1 && q && Object.keys(q).length === 3 &&
+          q.entity === "user" && Array.isArray(q.fields) && q.fields.length === 1 && q.fields[0] === "rbac_roles.id" &&
+          q.filters && Object.keys(q.filters).length === 1 && q.filters.id === userId) {
+          available = false
+          return Promise.resolve({ data: [{ rbac_roles: roles.map(id => ({ id })) }] })
+        }
+        return query.graph(...args)
+      }
+      req.scope.register({ [ContainerRegistrationKeys.QUERY]: asValue(scopedQuery) })
+      return result
+    }
   }
   req.scope.register({ [Modules.AUTH]: asValue(scopedService) })
   return next()
