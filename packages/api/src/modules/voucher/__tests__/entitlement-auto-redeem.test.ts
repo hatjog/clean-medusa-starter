@@ -16,7 +16,7 @@
  * (mirror Story 2.1/2.5 authored-not-applied posture for live-DB tests).
  */
 
-import { describe, it, expect, jest } from "@jest/globals"
+import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -365,7 +365,7 @@ describe("RedeemEntitlementWorkflow — event envelope shape", () => {
       event_type: "gp.entitlements.entitlement_redeemed.v1",
       actor: "system",
       scope: {
-        instance_id: "ent-001",
+        instance_id: "gp-test-4-3", // Story 4.3: instancja runtime, nie id uprawnienia (DW-15-308)
         market_id: "bonbeauty",
       },
       payload: {
@@ -381,4 +381,15 @@ describe("RedeemEntitlementWorkflow — event envelope shape", () => {
     expect(typeof envelope?.payload.currency).toBe("string")
     expect(envelope?.payload.amount_minor).toBeGreaterThanOrEqual(1)
   })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
 })

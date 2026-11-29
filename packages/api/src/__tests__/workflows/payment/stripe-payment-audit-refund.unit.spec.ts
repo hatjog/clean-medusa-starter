@@ -110,6 +110,9 @@ class RefundFakeClient {
   /** v1.15.0 Story 5.9 review-fix: stan kodu jest STANEM fake'a, nie stałą. */
   voucherStatus = "idle"
 
+  /** Story 4.3: wiersze outboxu (outbox_id → event_type). */
+  readonly outboxRows = new Map<string, string>()
+
   async query<T = Record<string, unknown>>(
     sql: string,
     params: ReadonlyArray<unknown> = []
@@ -119,6 +122,12 @@ class RefundFakeClient {
     // Story 3.4 (DW-15-318): wspólna bariera skutku na trasie natywnej.
     const owedUnitBarrier = handleOwedUnitBarrierSql(this, sql, params)
     if (owedUnitBarrier) return owedUnitBarrier as unknown as { rows: T[]; rowCount: number }
+    // Story 4.3: koperta tranzycji jako wiersz outboxu w transakcji producenta.
+    if (sql.includes("INSERT INTO domain_event_outbox")) {
+      if (this.outboxRows.has(params[0] as string)) return { rows: [] as T[], rowCount: 0 }
+      this.outboxRows.set(params[0] as string, params[4] as string)
+      return { rows: [{ outbox_id: params[0] }] as unknown as T[], rowCount: 1 }
+    }
     if (sql.includes("INSERT INTO webhook_event_processed")) {
       const key = `${params[0]}:stripe`
       if (this.webhookRows.has(key)) return { rows: [] as T[], rowCount: 0 }
@@ -577,13 +586,13 @@ describe("v1.9.0 wf5 H-3 / F-CC1-002 — refund path → entitlement REFUNDED", 
     ])
     expect(client.entitlementRows.get("ent_redeemed")?.state).toBe("REFUNDED")
     expect(client.voucherStatus).toBe("refunded")
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "gp.entitlements.entitlement_state_changed.v1",
-        data: expect.objectContaining({
-          payload: expect.objectContaining({ entitlement_id: "ent_redeemed" }),
-        }),
-      })
+    // Story 4.3 (ADR-269 T3-A): koperta tranzycji jest WIERSZEM outboxu w tej
+    // samej transakcji; publikuje ją przekaźnik 4.2, nie bezpośredni emit.
+    expect([...client.outboxRows.values()]).toContain(
+      "gp.entitlements.entitlement_state_changed.v1"
+    )
+    expect(eventBus.emit).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: "gp.entitlements.entitlement_state_changed.v1" })
     )
   })
 

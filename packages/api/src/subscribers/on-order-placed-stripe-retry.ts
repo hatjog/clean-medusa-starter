@@ -105,6 +105,10 @@ import {
 import { DeadLetterRefusedError, isEventDeadLettered, recordEventDeadLetter } from "../lib/events/event-dead-letter"
 import { deliverAlert, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
 import { emitStructuredAlert, type StructuredAlertPayload } from "../lib/alert-emit"
+import {
+  appendInstanceScopedRecordOnClient,
+  resolveEnvelopeMarketId,
+} from "../modules/voucher/state-event-producer"
 
 /** `source_job` wierszy DLQ z tego konsumenta (Story 4.6, ADR-239). */
 export const STRIPE_RETRY_DLQ_SOURCE = "subscriber:on-order-placed-stripe-retry"
@@ -1054,17 +1058,29 @@ export default async function onOrderPlacedStripeRetry({
             // (`idempotent=false`) — powtórka nie re-audytuje i nie re-emituje.
             const appendAudit = makeTransitionAuditSink(logger)
             const issuedAt = new Date()
+            const genesisMarketId = resolveEnvelopeMarketId(row.market_id)
             for (const issued of result.results) {
               if (issued.idempotent) continue
+              if (genesisMarketId === null) {
+                // Story 4.3 (AD-78, KU-59.4): bez rynku NIE ma koperty rynku z
+                // wartownikiem — wiersz o zakresie instancji w tej transakcji.
+                await appendInstanceScopedRecordOnClient(client, {
+                  scope: { instance_id: runtimeInstanceId, market_id: null },
+                  event_type: "entitlement_genesis_active_without_market",
+                  occurred_at: issuedAt.toISOString(),
+                  idempotency_key: `genesis-active:${issued.entitlement_id}`,
+                  entitlement_id: issued.entitlement_id,
+                  payload: { order_id: orderId ?? null },
+                })
+                continue
+              }
               const { event } = await wireEntitlementTransitionPersisted(
                 { appendAudit, clock: () => issuedAt },
                 buildGenesisActiveTransition({
                   entitlement_id: issued.entitlement_id,
                   scope: {
                     instance_id: runtimeInstanceId,
-                    // Ten sam precedens defensywny co w ścieżce webhooka: brak
-                    // market_id nie może wywrócić transakcji biznesowej.
-                    market_id: row.market_id ?? "unknown",
+                    market_id: genesisMarketId,
                     sales_channel_id: null,
                     vendor_id: null,
                     location_id: null,

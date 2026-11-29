@@ -394,3 +394,25 @@ describe("Story 11.2 AC1 — VoucherService.refund_request (entitlement_refund_a
     expect(connect).not.toHaveBeenCalled()
   })
 })
+
+// ── v1.17.0 Story 4.3 AC3 (KU-59.3) ─────────────────────────────────────────
+import {
+  LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT as CUTOFF_4_3,
+  RUNTIME_INSTANCE_MISMATCH_ERROR_CODE as MISMATCH_4_3,
+  classifyEnvelopeInstance as classify43,
+} from "../../lib/runtime-instance-identity"
+
+describe("Story 4.3 AC3 (KU-59.3) — koperta zastana po punkcie odcięcia = mismatch", () => {
+  it("punkt odcięcia bez zmian (decyzja PO 2026-11-19)", () => {
+    expect(CUTOFF_4_3).toBe("2026-11-15T00:00:00.000Z")
+    expect(MISMATCH_4_3).toBe("GP_RUNTIME_INSTANCE_MISMATCH")
+  })
+
+  it("kształt zastany (instance_id = entitlement_id) po odcięciu ⇒ mismatch; przed ⇒ legacy", () => {
+    const base = { envelope_instance_id: "ent_legacy_43", entitlement_id: "ent_legacy_43", runtime_instance_id: "gp-test" }
+    expect(classify43({ ...base, occurred_at: "2026-11-15T00:00:00.000Z" })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: "2026-11-29T10:00:00.000Z" })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: null })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: "2026-11-14T23:59:59.999Z" })).toBe("legacy_entitlement_scoped")
+  })
+})

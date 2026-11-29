@@ -11,7 +11,7 @@
  *   AC3 — withdrawal (art. 38 pkt 1) gaśnie WYŁĄCZNIE przy REDEEMED_FULL.
  */
 
-import { describe, it, expect, jest } from "@jest/globals"
+import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals"
 import {
   EntitlementInstanceState,
   EntitlementType,
@@ -1323,5 +1323,28 @@ describe("Story 5.5 — RedeemEntitlementStateError dla prezentu ISSUED", () => 
     await expect(
       op.redeem(baseInput({ idempotency_key: "active-1" }))
     ).resolves.toBeDefined()
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REDEEMED_*", () => {
+  it("koperty redeem niosą scope.instance_id === GP_INSTANCE_ID", async () => {
+    const { op, events } = makeOp()
+    await op.redeem(baseInput({ idempotency_key: "redeem-4-3" }))
+    expect(events.length).toBeGreaterThanOrEqual(2)
+    for (const e of events) {
+      expect(e.scope.instance_id).toBe("gp-test-4-3")
+      expect(e.scope.instance_id).not.toBe("ent_amount_1")
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals"
+import { describe, expect, it, jest, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -227,7 +227,7 @@ describe("IssueRetentionWorkflow", () => {
     })
 
     // Event payload carries the body-override template id
-    expect(result.event.payload.retention_voucher_template_id).toBe(
+    expect(result.event!.payload.retention_voucher_template_id).toBe(
       "body-override-template"
     )
     // New entitlement exists and is ACTIVE
@@ -249,7 +249,7 @@ describe("IssueRetentionWorkflow", () => {
       // no retention_voucher_template_id in body
     })
 
-    expect(result.event.payload.retention_voucher_template_id).toBe(
+    expect(result.event!.payload.retention_voucher_template_id).toBe(
       "meta-template"
     )
   })
@@ -266,7 +266,7 @@ describe("IssueRetentionWorkflow", () => {
     })
 
     // No template id in event
-    expect(result.event.payload.retention_voucher_template_id).toBeUndefined()
+    expect(result.event!.payload.retention_voucher_template_id).toBeUndefined()
     // policy_snapshot is deep-equal to source but not the same reference
     const next = store.get(result.retention_entitlement_id)
     // v1.15.0 Story 5.9 review-fix (MEDIUM-1): snapshot następcy jest verbatim
@@ -589,5 +589,42 @@ describe("C2-MEDIUM-2 — brak cichego fallbacku do kodu unieważnionego w tej s
         admin_user_id: "user_admin_001",
       })
     ).rejects.toThrow(/most kod|VoucherCodeBridgeMissing|SuccessorVoucherCodeBridge/)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", () => {
+  it("koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji", async () => {
+    const withMarket = entitlement({ id: "ent_ret_43", market_id: "pl" })
+    const a = workflowWith([withMarket])
+    const r1 = await a.workflow.issueRetention({
+      entitlement_id: withMarket.id, amount: 550, reason: "Retention (4.3).",
+      admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
+      idempotency_key: "entitlement:ent_ret_43:retention",
+    })
+    expect(r1.event?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: "pl" })
+    expect(a.emit).toHaveBeenCalledTimes(1)
+
+    const noMarket = entitlement({ id: "ent_ret_44", market_id: null })
+    const b = workflowWith([noMarket])
+    const r2 = await b.workflow.issueRetention({
+      entitlement_id: noMarket.id, amount: 550, reason: "Retention (4.3, bez rynku).",
+      admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
+      idempotency_key: "entitlement:ent_ret_44:retention",
+    })
+    expect(r2.event).toBeNull()
+    expect(b.emit).not.toHaveBeenCalled()
+    expect(r2.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
+    expect(b.store.instanceScopedRecords).toHaveLength(1)
   })
 })

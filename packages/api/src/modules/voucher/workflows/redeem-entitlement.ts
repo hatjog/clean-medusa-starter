@@ -15,7 +15,6 @@
  */
 
 import { createHash } from "node:crypto"
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -36,6 +35,8 @@ import {
   type TransitionScope,
 } from "../entitlement-transition-wiring"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import { appendStateEventOnClient, resolveProducerEventBus } from "../state-event-producer"
 
 export const ENTITLEMENT_REDEEMED_EVENT_TYPE =
   "gp.entitlements.entitlement_redeemed.v1" as const
@@ -128,6 +129,8 @@ export interface RedeemEntitlementStore {
 }
 
 export interface RedeemEntitlementTx {
+  /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
+  appendOutbox?(event: TransitionEventEnvelope): Promise<unknown>
   getEntitlementForUpdate(id: string): Promise<RedeemableEntitlement | null>
   appendAudit(audit: TransitionAuditEnvelope): Promise<void>
   updateEntitlementState(
@@ -189,7 +192,7 @@ export class RedeemEntitlementWorkflow {
         )
       }
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("redeem-entitlement"),
         market_id: resolvedScopeMarketId,
         sales_channel_id: null,
         vendor_id: null,
@@ -204,7 +207,11 @@ export class RedeemEntitlementWorkflow {
           EntitlementInstanceState.REDEMPTION_REQUESTED
         )
         const { event } = await wireEntitlementTransitionPersisted(
-          { appendAudit: tx.appendAudit.bind(tx), clock: () => now },
+          {
+            appendAudit: tx.appendAudit.bind(tx),
+            ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
+            clock: () => now,
+          },
           {
             from: EntitlementInstanceState.ACTIVE,
             to: EntitlementInstanceState.REDEMPTION_REQUESTED,
@@ -234,7 +241,11 @@ export class RedeemEntitlementWorkflow {
         EntitlementInstanceState.REDEEMED_FULL
       )
       const { event } = await wireEntitlementTransitionPersisted(
-        { appendAudit: tx.appendAudit.bind(tx), clock: () => now },
+        {
+            appendAudit: tx.appendAudit.bind(tx),
+            ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
+            clock: () => now,
+          },
         {
           from: EntitlementInstanceState.REDEMPTION_REQUESTED,
           to: EntitlementInstanceState.REDEEMED_FULL,
@@ -342,7 +353,7 @@ function buildResult(
     // The actor_hint in payload carries the specific sub-actor identity.
     actor: "system",
     scope: {
-      instance_id: ent.id,
+      instance_id: requireRuntimeInstanceId("redeem-entitlement"),
       market_id: resolvedMarketId,
     },
     idempotency_key: idempotencyKey,
@@ -466,6 +477,10 @@ class PostgresRedeemEntitlementTx implements RedeemEntitlementTx {
     }
   }
 
+  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   async appendAudit(audit: TransitionAuditEnvelope): Promise<void> {
     await this.client.query(
       `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at)
@@ -569,12 +584,7 @@ export function createRedeemEntitlementWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): RedeemEntitlementWorkflow {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRedeemEntitlementWorkflowFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "redeem-entitlement")
   return new RedeemEntitlementWorkflow(
     new PostgresRedeemEntitlementStore(pool),
     {

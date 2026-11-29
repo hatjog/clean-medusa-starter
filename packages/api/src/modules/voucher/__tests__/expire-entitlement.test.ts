@@ -12,7 +12,7 @@
  *   NOTIFY — pre-expiry powiadomienie nie duplikuje (dedup per okno).
  */
 
-import { describe, it, expect, jest } from "@jest/globals"
+import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals"
 import {
   EntitlementInstanceState,
   EntitlementType,
@@ -573,5 +573,26 @@ describe("Story 4.2 AI-Review-2 — notifier send-then-record + fail-loud", () =
     })
     expect(later.sent).toBe(true)
     expect(sent).toHaveLength(2)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent EXPIRED", () => {
+  it("koperta EXPIRED niesie scope.instance_id === GP_INSTANCE_ID", async () => {
+    const { op, events } = makeOp()
+    await op.expire(baseInput())
+    expect(events.length).toBeGreaterThanOrEqual(1)
+    expect(events.map((e) => e.payload.to_state)).toContain("EXPIRED")
+    for (const e of events) expect(e.scope.instance_id).toBe("gp-test-4-3")
   })
 })

@@ -1,4 +1,4 @@
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createStep,
   createWorkflow,
@@ -39,7 +39,16 @@ import {
   type TransitionEventEnvelope,
 } from "../../modules/voucher/entitlement-transition-wiring"
 import { redactFailureCode } from "../../lib/payment/failure-classification"
-import { requireRuntimeInstanceId } from "../../lib/runtime-instance-identity"
+import {
+  isRuntimeInstanceIdentityError,
+  requireRuntimeInstanceId,
+} from "../../lib/runtime-instance-identity"
+import {
+  appendInstanceScopedRecordOnClient,
+  requireEnvelopeMarketId,
+  resolveEnvelopeMarketId,
+  resolveProducerEventBus,
+} from "../../modules/voucher/state-event-producer"
 import { buildOwedUnitEffectBarrierInsert } from "../../lib/payment/owed-unit-effect-barrier"
 
 /**
@@ -411,8 +420,22 @@ export class StripePaymentAuditWorkflow {
             // wierszy (`idempotent=false`) — replay nie re-audytuje / nie re-emituje.
             // Posting hook bez payloadu finansowego (attempted=false, no-op).
             const appendAudit = this.makeTransitionAuditSink()
+            const genesisMarketId = resolveEnvelopeMarketId(payload.market_id)
             for (const issued of multi.results) {
               if (issued.idempotent) continue
+              if (genesisMarketId === null) {
+                // Story 4.3 (AD-78, KU-59.4): bez rynku NIE ma koperty rynku z
+                // wartownikiem — wiersz o zakresie instancji w tej transakcji.
+                await appendInstanceScopedRecordOnClient(client, {
+                  scope: { instance_id: runtimeInstanceId as string, market_id: null },
+                  event_type: "entitlement_genesis_active_without_market",
+                  occurred_at: now.toISOString(),
+                  idempotency_key: `genesis-active:${issued.entitlement_id}`,
+                  entitlement_id: issued.entitlement_id,
+                  payload: { order_id: payload.order_id ?? null },
+                })
+                continue
+              }
               const { event } = await wireEntitlementTransitionPersisted(
                 { appendAudit, clock: () => now },
                 buildGenesisActiveTransition({
@@ -420,9 +443,7 @@ export class StripePaymentAuditWorkflow {
                   scope: {
                     // Story 11.2: ustalona przed tx (gałąź captured+order_id).
                     instance_id: runtimeInstanceId as string,
-                    // Precedens defensywny tego pliku (emit entitlement_issued.v1):
-                    // brak market_id NIE może failować transakcji biznesowej.
-                    market_id: payload.market_id ?? "unknown",
+                    market_id: genesisMarketId,
                     sales_channel_id: null,
                     vendor_id: null,
                     location_id: null,
@@ -579,7 +600,22 @@ export class StripePaymentAuditWorkflow {
       name: `payment_audit.${result.envelope.outcome}`,
       data: result.envelope,
     })
-    if (result.envelope.event_type === "payment.failed") {
+    // Story 4.3 (KU-59.4, AD-78): koperta rynku wyłącznie z rynkiem z danych
+    // domenowych; bez rynku zostaje wiersz audytu o zakresie instancji.
+    // Brak GP_INSTANCE_ID: koperty kontraktu NIE powstają (bez domyślki `gp-dev`),
+    // a odmowa jest nazwana w logu — zdarzenia bez wystawienia nie są blokowane.
+    let instanceConfigured = true
+    try {
+      requireRuntimeInstanceId("stripe-payment-audit")
+    } catch (err) {
+      if (!isRuntimeInstanceIdentityError(err)) throw err
+      instanceConfigured = false
+      this.logger?.error?.(
+        `[stripe-payment-audit] error_code=${err.error_code} — koperty gp.payments.* / entitlement_issued.v1 nie zostały wyemitowane`
+      )
+    }
+    const hasMarket = instanceConfigured && resolveEnvelopeMarketId(payload.market_id) !== null
+    if (hasMarket && result.envelope.event_type === "payment.failed") {
       await this.eventBus?.emit?.({
         name: "gp.payments.payment_failed.v1",
         data: buildPaymentFailedContractEvent(result, payload, now),
@@ -590,7 +626,7 @@ export class StripePaymentAuditWorkflow {
     // payment_failed pattern. Closes Epic-1 HIGH H-1 (Story 1.3 AC9 / FR1.4
     // traceability) so downstream consumers (MoR reconciliation, analytics
     // warehouse) see captured events for BonBeauty paid orders.
-    if (result.envelope.event_type === "payment.captured") {
+    if (hasMarket && result.envelope.event_type === "payment.captured") {
       await this.eventBus?.emit?.({
         name: "gp.payments.payment_paid.v1",
         data: buildPaymentPaidContractEvent(result, payload, now),
@@ -598,7 +634,7 @@ export class StripePaymentAuditWorkflow {
     }
     // v1.9.0 wf5 (companion to H-3): emit canonical payment_refunded for the
     // refund webhook so downstream consumers can audit revocation in tandem.
-    if (result.envelope.event_type === "payment.refunded") {
+    if (hasMarket && result.envelope.event_type === "payment.refunded") {
       await this.eventBus?.emit?.({
         name: "gp.payments.payment_refunded.v1",
         data: buildPaymentRefundedContractEvent(result, payload, now),
@@ -638,7 +674,7 @@ export class StripePaymentAuditWorkflow {
         )
       }
     }
-    if (result.entitlement) {
+    if (hasMarket && result.entitlement && payload.market_id) {
       await this.eventBus?.emit?.({
         name: "gp.entitlements.entitlement_issued.v1",
         data: {
@@ -647,8 +683,8 @@ export class StripePaymentAuditWorkflow {
           occurred_at: now.toISOString(),
           actor: "system",
           scope: {
-            instance_id: "gp-dev",
-            market_id: payload.market_id ?? "unknown",
+            instance_id: requireRuntimeInstanceId("stripe-payment-audit"),
+            market_id: payload.market_id,
             vendor_id: null,
             location_id: null,
           },
@@ -901,7 +937,7 @@ export function buildPaymentFailedContractEvent(
   now = new Date()
 ): Record<string, unknown> {
   const envelope = result.envelope
-  const marketId = payload.market_id ?? "unknown"
+  const marketId = requireEnvelopeMarketId(payload.market_id, "stripe-payment-audit")
   const paymentId = payload.payment_id ?? payload.payment_intent_id ?? "unknown"
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const failureCode = envelope.failure_code ?? redactFailureCode(payload.failure_code) ?? "unknown"
@@ -912,7 +948,7 @@ export function buildPaymentFailedContractEvent(
     occurred_at: now.toISOString(),
     actor: "system",
     scope: {
-      instance_id: "gp-dev",
+      instance_id: requireRuntimeInstanceId("stripe-payment-audit"),
       market_id: marketId,
       vendor_id: null,
       location_id: null,
@@ -951,7 +987,7 @@ export function buildPaymentPaidContractEvent(
   now = new Date()
 ): Record<string, unknown> {
   const envelope = result.envelope
-  const marketId = payload.market_id ?? "unknown"
+  const marketId = requireEnvelopeMarketId(payload.market_id, "stripe-payment-audit")
   const paymentId = payload.payment_id ?? payload.payment_intent_id ?? "unknown"
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
@@ -963,7 +999,7 @@ export function buildPaymentPaidContractEvent(
     occurred_at: now.toISOString(),
     actor: "system",
     scope: {
-      instance_id: "gp-dev",
+      instance_id: requireRuntimeInstanceId("stripe-payment-audit"),
       market_id: marketId,
       vendor_id: null,
       location_id: null,
@@ -1002,7 +1038,7 @@ export function buildPaymentRefundedContractEvent(
   now = new Date()
 ): Record<string, unknown> {
   const envelope = result.envelope
-  const marketId = payload.market_id ?? "unknown"
+  const marketId = requireEnvelopeMarketId(payload.market_id, "stripe-payment-audit")
   const paymentId = payload.payment_id ?? payload.payment_intent_id ?? "unknown"
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
@@ -1015,7 +1051,7 @@ export function buildPaymentRefundedContractEvent(
     occurred_at: now.toISOString(),
     actor: "system",
     scope: {
-      instance_id: "gp-dev",
+      instance_id: requireRuntimeInstanceId("stripe-payment-audit"),
       market_id: marketId,
       vendor_id: null,
       location_id: null,
@@ -1155,14 +1191,9 @@ export function createStripePaymentAuditWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): StripePaymentAuditWorkflow {
   const db = resolvePgDatabase(scope)
-  let eventBus: EventBusLike | undefined
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "stripe-payment-audit")
   let logger: LoggerLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
-  try {
+    try {
     logger = scope.resolve("logger") as LoggerLike
   } catch {
     logger = undefined

@@ -41,7 +41,6 @@
  * (separacja entitlement↔money), ADR-134/136 (hard-gate'y MPV/SUBSCRIPTION — off).
  */
 
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -83,6 +82,12 @@ import {
   type RefundPostingDeferral,
 } from "../entitlement-refund"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import {
+  appendStateEventOnClient,
+  requireEnvelopeMarketId,
+  resolveProducerEventBus,
+} from "../state-event-producer"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla ścieżki refund (z grafu, NIE hardcode)
@@ -235,6 +240,8 @@ export type RefundableEntitlement = {
 // ──────────────────────────────────────────────────────────────────────────
 
 export interface RefundEntitlementTx {
+  /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
+  appendOutbox?(event: TransitionEventEnvelope): Promise<unknown>
   getEntitlementForUpdate(id: string): Promise<RefundableEntitlement | null>
   /** Brutto emisji z `voucher_redemption` (po partial 4.1). Null ⇒ brak redempcji. */
   findIssuedGross(entitlementId: string): Promise<number | null>
@@ -429,7 +436,7 @@ export class RefundEntitlementOperation {
       })
 
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("refund-entitlement"),
         market_id: resolvedMarketId,
         sales_channel_id: input.sales_channel_id ?? ent.sales_channel_id ?? null,
         vendor_id: input.vendor_id ?? ent.vendor_id ?? null,
@@ -441,6 +448,7 @@ export class RefundEntitlementOperation {
 
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
         // v1.15.0 Story 5.9 (AC2): zapis stanu kodu na `client`-cie TEJ tx.
         invalidateVoucherCode: tx.invalidateVoucherCode.bind(tx),
         ...(this.deps.ledgerWriter
@@ -582,7 +590,10 @@ export class RefundEntitlementOperation {
       const origDsar =
         origEnv?.payload.dsar_carry_forward ??
         buildDsarCarryForward({
-          market_id: input.market_id ?? txOut.ent.market_id ?? "unknown",
+          market_id: requireEnvelopeMarketId(
+            input.market_id ?? txOut.ent.market_id,
+            "refund-entitlement"
+          ),
           sales_channel_id:
             input.sales_channel_id ?? txOut.ent.sales_channel_id ?? null,
         })
@@ -800,6 +811,10 @@ class PostgresRefundEntitlementTx implements RefundEntitlementTx {
           `${res.rowCount ?? 0} rows (expected 1)`
       )
     }
+  }
+
+  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
   }
 
   async appendAudit(audit: TransitionAuditEnvelope): Promise<void> {
@@ -1088,12 +1103,7 @@ export function createRefundEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): RefundEntitlementOperation {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRefundEntitlementOperationFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "refund-entitlement")
   return new RefundEntitlementOperation({
     store: new PostgresRefundEntitlementStore(pool),
     events: {

@@ -14,7 +14,7 @@
  *         ISSUED→ACTIVE niezmienne (D-5); brak zmiany salda.
  */
 
-import { describe, it, expect } from "@jest/globals"
+import { describe, it, expect, beforeAll, afterAll } from "@jest/globals"
 import {
   TRANSFER_POSTING_NOOP_REASON,
   CLAIM_IDENTITY_AUTH_CONTRACT,
@@ -951,5 +951,37 @@ describe("[L4] determineClaimOutcome — replay no-op na terminalach post-claim 
     })
     expect(d.outcome).toBe("idempotent_replay")
     expect(d.transition).toBe(false)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (DW-15-319, KU-59.2) — producent claim/transfer", () => {
+  it("koperta ISSUED→ACTIVE niesie instancję runtime, nie scope callera", async () => {
+    const res = await buildClaimWiring(
+      { appendAudit: async () => {}, clock: () => new Date("2026-06-02T12:00:00.000Z") },
+      {
+        entitlement_id: "ent_transfer_001",
+        scope: SCOPE,
+        provided_claim_token: "tok-1",
+        stored_claim_token: "tok-1",
+        state: EntitlementInstanceState.ISSUED,
+        bound_recipient_customer_id: null,
+        gifted_by_customer_id: "cus_buyer",
+        policy_snapshot: BEARER,
+        claim_seq: "claim-43",
+      }
+    )
+    expect(res.event?.scope.instance_id).toBe("gp-test-4-3")
+    expect(res.audit?.scope.instance_id).toBe("gp-test-4-3")
   })
 })

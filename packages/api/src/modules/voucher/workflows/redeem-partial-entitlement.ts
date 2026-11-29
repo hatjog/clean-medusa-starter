@@ -34,7 +34,6 @@
  */
 
 import { createHash } from "node:crypto"
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   canTransition,
@@ -71,6 +70,8 @@ import {
 } from "../voucher-code-state"
 import type { VoucherStatus } from "../models/types"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import { appendStateEventOnClient, resolveProducerEventBus } from "../state-event-producer"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany redeemowalne (źródło tranzycji) — voucher kwotowy z saldem
@@ -765,6 +766,8 @@ export type RedeemableChoiceSetItem = {
 // ──────────────────────────────────────────────────────────────────────────
 
 export interface RedeemPartialTx {
+  /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
+  appendOutbox?(event: TransitionEventEnvelope): Promise<unknown>
   getEntitlementForUpdate(
     id: string
   ): Promise<RedeemableAmountEntitlement | null>
@@ -1490,7 +1493,7 @@ export class RedeemPartialEntitlementOperation {
       // L4: scope postingu dziedziczy vendor_id/location_id z entitlement_instance
       // (nie tylko z inputu callera). Zapis entitlementu jest źródłem prawdy.
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("redeem-partial-entitlement"),
         market_id: markets.market_id,
         sales_channel_id: input.sales_channel_id ?? ent.sales_channel_id ?? null,
         vendor_id: input.vendor_id ?? ent.vendor_id ?? null,
@@ -1504,6 +1507,7 @@ export class RedeemPartialEntitlementOperation {
 
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
         ...(this.deps.ledgerWriter
           ? { ledgerWriter: this.deps.ledgerWriter }
           : {}),
@@ -1878,7 +1882,7 @@ export class RedeemPartialEntitlementOperation {
       }
 
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("redeem-partial-entitlement"),
         market_id: target.market_id,
         sales_channel_id: ent.sales_channel_id ?? null,
         vendor_id: ent.vendor_id ?? null,
@@ -1892,6 +1896,7 @@ export class RedeemPartialEntitlementOperation {
 
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
         // v1.15.0 Story 5.9 review-fix cyklu 2 (C2-HIGH-2): producent stanu
         // kodu MUSI tu być. `reversalTargetState` bywa `REFUNDED`, a
         // okablowanie fail-closuje PRZED jakimkolwiek efektem, gdy tranzycja
@@ -2130,7 +2135,7 @@ export class RedeemPartialEntitlementOperation {
         REDEMPTION_KIND_REVERSAL
       )
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("redeem-partial-entitlement"),
         market_id: target.market_id,
         sales_channel_id: ent.sales_channel_id ?? null,
         vendor_id: input.vendor_id ?? ent.vendor_id ?? null,
@@ -2138,6 +2143,7 @@ export class RedeemPartialEntitlementOperation {
       }
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        ...(tx.appendOutbox ? { appendOutbox: tx.appendOutbox.bind(tx) } : {}),
         clock: () => now,
       }
 
@@ -2610,6 +2616,10 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
     return this.client
   }
 
+  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   async appendAudit(audit: TransitionAuditEnvelope): Promise<void> {
     // Append-only audit envelope (niemutowalny ślad) do voucher_event, spójnie z
     // istniejącymi emiterami service.ts (id, voucher_code NULL, entitlement_id,
@@ -3042,12 +3052,7 @@ export function createRedeemPartialOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): RedeemPartialEntitlementOperation {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRedeemPartialOperationFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "redeem-partial-entitlement")
   return new RedeemPartialEntitlementOperation({
     store: new PostgresRedeemPartialStore(pool),
     events: {

@@ -328,12 +328,28 @@ type DeliveryMeasurementContext = {
 }
 
 class DeliveryMeasurementContextError extends Error {
-  readonly error_code = "VOUCHER_DELIVERY_MEASUREMENT_CONTEXT_REQUIRED"
+  readonly error_code: string = "VOUCHER_DELIVERY_MEASUREMENT_CONTEXT_REQUIRED"
 }
 
-function resolveDeliveryMeasurementContext(
+export const DELIVERY_MEASUREMENT_TRIGGER_REQUIRED =
+  "VOUCHER_DELIVERY_MEASUREMENT_TRIGGER_REQUIRED" as const
+
+/** v1.17.0 Story 4.3 (DW-15-183): pomiar dostawy bez wyzwalacza jest odrzucany. */
+export class DeliveryMeasurementTriggerRequiredError extends DeliveryMeasurementContextError {
+  override readonly error_code = DELIVERY_MEASUREMENT_TRIGGER_REQUIRED
+  constructor() {
+    super("koperta bez trigger — pomiar dostawy nie przyjmuje koperty bez wyzwalacza (DW-15-183)")
+    this.name = "DeliveryMeasurementTriggerRequiredError"
+  }
+}
+
+export function resolveDeliveryMeasurementContext(
   env: NodeJS.ProcessEnv | undefined,
+  trigger: PurchaseDeliveryTrigger | null | undefined,
 ): DeliveryMeasurementContext {
+  if (!trigger || typeof trigger !== "object") {
+    throw new DeliveryMeasurementTriggerRequiredError()
+  }
   const instanceId = nonEmpty(env?.GP_INSTANCE_ID)
   const rawEnvironment = nonEmpty(env?.GP_ENV) ?? nonEmpty(env?.NODE_ENV)
   const normalizedEnvironment =
@@ -604,7 +620,7 @@ export async function handleVoucherPurchaseDelivery(
 
   let measurementContext: DeliveryMeasurementContext
   try {
-    measurementContext = resolveDeliveryMeasurementContext(deps.env)
+    measurementContext = resolveDeliveryMeasurementContext(deps.env, trigger)
   } catch (error) {
     const errorCode = readErrorCode(
       error,

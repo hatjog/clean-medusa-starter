@@ -9,7 +9,7 @@
  * `entitlement_state = REDEMPTION_REVERSED`), bez drugiego skutku; realizacja
  * nowym kluczem przechodzi (D-36).
  */
-import { describe, expect, it } from "@jest/globals"
+import { describe, expect, it, beforeAll, afterAll } from "@jest/globals"
 import { EntitlementInstanceState, EntitlementType } from "../models/entitlement"
 import {
   InMemoryRedeemPartialStore,
@@ -96,4 +96,15 @@ describe("Story 5.8 DW-15-359 p.1 — replay pierwotnej realizacji po korekcie",
     expect(next.idempotent).toBe(false)
     expect(store.get("ent_5_8")!.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
   })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
 })

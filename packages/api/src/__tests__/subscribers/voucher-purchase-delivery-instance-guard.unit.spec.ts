@@ -226,3 +226,32 @@ describe("Story 11.2 AC2 — classifyEnvelopeInstance (reguła kompatybilności)
     expect(isWithinLegacyCompatibilityWindow(LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT)).toBe(false)
   })
 })
+
+// ── v1.17.0 Story 4.3 AC1 (DW-15-183) ───────────────────────────────────────
+import {
+  DELIVERY_MEASUREMENT_TRIGGER_REQUIRED,
+  extractPurchaseDeliveryTrigger,
+  resolveDeliveryMeasurementContext,
+} from "../../subscribers/voucher-purchase-delivery"
+
+describe("Story 4.3 AC1 (DW-15-183) — resolveDeliveryMeasurementContext wymaga wyzwalacza", () => {
+  const env = { GP_INSTANCE_ID: "gp-test", GP_ENV: "test" } as NodeJS.ProcessEnv
+
+  it("kontrola ujemna: koperta bez trigger ⇒ nazwany błąd", () => {
+    for (const missing of [undefined, null]) {
+      let caught: unknown
+      try {
+        resolveDeliveryMeasurementContext(env, missing)
+      } catch (err) {
+        caught = err
+      }
+      expect((caught as { error_code?: string }).error_code).toBe(DELIVERY_MEASUREMENT_TRIGGER_REQUIRED)
+      expect((caught as Error).name).toBe("DeliveryMeasurementTriggerRequiredError")
+    }
+  })
+
+  it("kontrola dodatnia: koperta z trigger jest przyjęta", () => {
+    const trigger = extractPurchaseDeliveryTrigger(envelopeFrom(env))
+    expect(resolveDeliveryMeasurementContext(env, trigger)).toEqual({ env: "test", instance_id: "gp-test" })
+  })
+})

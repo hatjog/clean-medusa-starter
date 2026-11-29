@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals"
+import { describe, expect, it, jest, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -321,5 +321,50 @@ describe("ReissueLostCodeWorkflow", () => {
     expect(second.new_entitlement_id).toBe(first.new_entitlement_id)
     expect(store.all().filter((r) => r.id !== activeEntitlement.id)).toHaveLength(1)
     expect(emit).toHaveBeenCalledTimes(1) // only on first reissue
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent reissue-lost-code", () => {
+  it("koperta rynku: instance_id runtime, market_id z danych domenowych", async () => {
+    const old = entitlement({ id: "ent_old_43", market_id: "pl" })
+    const { workflow, emit } = workflowWith([old])
+    const result = await workflow.reissue({
+      entitlement_id: old.id,
+      reason: "Lost code (4.3).",
+      admin_user_id: "user_admin_001",
+      now: new Date("2026-05-10T12:00:00Z"),
+      idempotency_key: "entitlement:ent_old_43:reissue",
+    })
+    expect(result.event?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: "pl" })
+    expect(result.instance_scoped_record).toBeNull()
+    expect(emit).toHaveBeenCalledTimes(1)
+  })
+
+  it("brak rynku ⇒ BEZ koperty rynku (żaden wartownik), wiersz o zakresie instancji w tej tx", async () => {
+    const old = entitlement({ id: "ent_old_44", market_id: null })
+    const { workflow, emit, store } = workflowWith([old])
+    const result = await workflow.reissue({
+      entitlement_id: old.id,
+      reason: "Lost code (4.3, bez rynku).",
+      admin_user_id: "user_admin_001",
+      now: new Date("2026-05-10T12:00:00Z"),
+      idempotency_key: "entitlement:ent_old_44:reissue",
+    })
+    expect(result.event).toBeNull()
+    expect(emit).not.toHaveBeenCalled()
+    expect(result.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
+    expect(store.instanceScopedRecords).toHaveLength(1)
+    expect(store.instanceScopedRecords[0]?.entitlement_id).toBe("ent_old_44")
   })
 })

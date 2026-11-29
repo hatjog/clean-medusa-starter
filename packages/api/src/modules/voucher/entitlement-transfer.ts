@@ -48,6 +48,7 @@
  * activation — flip = P6), ADR-133 (separacja entitlement↔money).
  */
 
+import { requireRuntimeInstanceId } from "../../lib/runtime-instance-identity"
 import {
   assertTransferabilityAllowed,
   TRANSFERABILITY_VALUES,
@@ -705,7 +706,7 @@ export function buildClaimTransitionInput(
 export async function buildClaimWiring(
   deps: Pick<
     TransitionWiringDeps,
-    "appendAudit" | "ledgerWriter" | "postingActivation" | "clock"
+    "appendAudit" | "ledgerWriter" | "postingActivation" | "clock" | "appendOutbox"
   > & {
     /** Best-effort emit eventu (post-COMMIT). Fail NIE blokuje (kompletność = reconciliation 2.6). */
     emitEvent?: (event: TransitionEventEnvelope) => Promise<void>
@@ -742,7 +743,15 @@ export async function buildClaimWiring(
   }
 
   // Pierwszy claim: tranzycja ISSUED → ACTIVE przez JEDNOLITY punkt (3.4).
-  const transitionInput = buildClaimTransitionInput(input)
+  // Story 4.3 (DW-15-319, DW-15-308): scope.instance_id = instancja runtime —
+  // NIE pole przekazane przez callera (które niosło id uprawnienia).
+  const transitionInput = {
+    ...buildClaimTransitionInput(input),
+    scope: {
+      ...input.scope,
+      instance_id: requireRuntimeInstanceId("entitlement-transfer"),
+    },
+  }
   // L3: hybrid soft-flag mismatch → zakoduj w koperty audytu (sygnał antyfraudowy nie może
   // być gubiony; ślad append-only musi być samowystarczalny forensicznie, AC2).
   const transitionInputFinal =
@@ -756,6 +765,7 @@ export async function buildClaimWiring(
   const { event, audit, posting } = await wireEntitlementTransitionPersisted(
     {
       appendAudit: deps.appendAudit,
+      ...(deps.appendOutbox ? { appendOutbox: deps.appendOutbox } : {}),
       ...(deps.ledgerWriter ? { ledgerWriter: deps.ledgerWriter } : {}),
       ...(deps.postingActivation
         ? { postingActivation: deps.postingActivation }
