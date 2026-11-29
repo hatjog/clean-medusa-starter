@@ -8,10 +8,8 @@
  * enforced by the `closed-state-tables-parity` gate
  * (`_grow/tools/validate_closed_state_tables_parity.py`).
  *
- * Mail dispatch (AA-10): the page reads the dispatch row state
- * (`queued`/`sent`/`deferred`) or declares nothing. No buyer-mail sender for
- * `charged_without_order` is wired yet, so the honest dispatch state is
- * `deferred` with a named reason — never `sent`.
+ * Mail dispatch (AA-10): payment-return-recovery persists and reads the
+ * disposition on the recovery row; a missing ledger never means sent.
  */
 import type { PaymentChargeFact } from "./payment-charge-fact"
 
@@ -58,7 +56,7 @@ export type BuyerMailDisposition = {
   /** The same content key as the page row (AA-10, KU-67.5). */
   content_key: string
   dispatch: BuyerMailDispatchState
-  reason: typeof BUYER_MAIL_NOT_WIRED_REASON
+  reason: string | null
 }
 
 /**
@@ -71,12 +69,8 @@ export function backendReturnRow(charge: PaymentChargeFact, orderExists: boolean
   return null
 }
 
-export function buyerMailDispositionFor(row: PaymentReturnRow | null): BuyerMailDisposition | null {
+export function buyerMailDispositionFor(row: PaymentReturnRow | null, persisted: BuyerMailDisposition | null = null): BuyerMailDisposition | null {
   if (!row || !PAYMENT_RETURN_STATE_TABLE[row].channels.includes("buyer_mail")) return null
-  return {
-    row,
-    content_key: PAYMENT_RETURN_STATE_TABLE[row].content_key,
-    dispatch: "deferred",
-    reason: BUYER_MAIL_NOT_WIRED_REASON,
-  }
+  return persisted?.row === row && persisted.content_key === PAYMENT_RETURN_STATE_TABLE[row].content_key
+    ? persisted : null
 }

@@ -47,12 +47,14 @@ describe("Story 6.1 — payment return state table (backend mirror)", () => {
   })
 
   it("AA-10: buyer mail reads the SAME content key as the page row and is never declared sent", () => {
-    const mail = buyerMailDispositionFor("charged_without_order")
+    const persisted = { row: "charged_without_order", content_key: "return_row_charged_without_order", dispatch: "deferred", reason: "money_path_brake_engaged" } as const
+    const mail = buyerMailDispositionFor("charged_without_order", persisted)
+    expect(buyerMailDispositionFor("charged_without_order")).toBeNull()
     expect(mail).toEqual({
       row: "charged_without_order",
       content_key: "return_row_charged_without_order",
       dispatch: "deferred",
-      reason: "buyer_mail_sender_not_wired",
+      reason: "money_path_brake_engaged",
     })
     expect(buyerMailDispositionFor("not_charged")).toBeNull()
     expect(buyerMailDispositionFor(null)).toBeNull()
@@ -67,7 +69,7 @@ describe("Story 6.1 — payment return state table (backend mirror)", () => {
       order_exists: false,
       return_row: "charged_without_order",
       recovery_population: "deferred_issuance_trace",
-      buyer_mail: { content_key: "return_row_charged_without_order", dispatch: "deferred" },
+      buyer_mail: null, // brak scope/ledgera nie może fabrykować dyspozycji
     })
   })
 
