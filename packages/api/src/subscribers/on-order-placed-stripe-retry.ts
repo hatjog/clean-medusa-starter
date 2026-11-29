@@ -797,12 +797,17 @@ async function runOrderRecoveryScoped(
   work: (marketFilter: string | null, roster: readonly string[] | null) => Promise<void>
 ): Promise<void> {
   if (isHookScoped(db)) {
-    await runPerRosterMarket(
+    const outcomes = await runPerRosterMarket(
       container,
       STRIPE_RETRY_ORIGIN,
       { error: (m, meta) => logger.error?.(m, meta) },
       (marketId, roster) => work(marketId, roster)
     )
+    // Story 3.5 (KU-53.10): porażka rynku nie wstrzymuje pozostałych rynków;
+    // pierwszy błąd wraca do wołającego po przebiegu wszystkich rynków, bo
+    // niesie przepływ DLQ / ponowienia (DeadLetterPendingError, transient_retry).
+    const failed = outcomes.find((o) => o.status === "failed")
+    if (failed && failed.status === "failed") throw failed.error
     return
   }
   await work(null, null)

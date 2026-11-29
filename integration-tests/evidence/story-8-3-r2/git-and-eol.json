@@ -1,0 +1,39 @@
+{
+  "baseline_super": "b4c27efa560df35e377e7e1f35efc30be658997b",
+  "backend_parent": "872d46cd650371e9acc67d3c71fd32991f37f0ae",
+  "branches": {
+    "GP/backend": "story/v1.17.0-8-3-latka-core-flows-cancel-na-requires-more",
+    "GP/admin-panel": "DETACHED (unchanged)",
+    "GP/storefront": "DETACHED (unchanged)",
+    "GP/vendor-panel": "DETACHED (unchanged)"
+  },
+  "diff_stat": "integration-tests/story-8-3-app/medusa-config.ts   |  1 +\n integration-tests/story-8-3-app/providers/index.ts |  4 +-\n .../story-8-3-split-orders-reversal.pg.spec.ts     | 14 +++++--\n scripts/test-story-8-3-reversal-mutants.py         | 43 ++++++++++++++++++----\n 4 files changed, 49 insertions(+), 13 deletions(-)",
+  "ignore_cr_diff_stat": "integration-tests/story-8-3-app/medusa-config.ts   |  1 +\n integration-tests/story-8-3-app/providers/index.ts |  4 +-\n .../story-8-3-split-orders-reversal.pg.spec.ts     | 14 +++++--\n scripts/test-story-8-3-reversal-mutants.py         | 43 ++++++++++++++++++----\n 4 files changed, 49 insertions(+), 13 deletions(-)",
+  "source_hook_restored": true,
+  "eol": {
+    "integration-tests/story-8-3-app/medusa-config.ts": {
+      "before_crlf": 0,
+      "before_lf": 28,
+      "after_crlf": 0,
+      "after_lf": 29
+    },
+    "integration-tests/story-8-3-app/providers/index.ts": {
+      "before_crlf": 0,
+      "before_lf": 87,
+      "after_crlf": 0,
+      "after_lf": 87
+    },
+    "integration-tests/story-8-3-split-orders-reversal.pg.spec.ts": {
+      "before_crlf": 0,
+      "before_lf": 257,
+      "after_crlf": 0,
+      "after_lf": 265
+    },
+    "scripts/test-story-8-3-reversal-mutants.py": {
+      "before_crlf": 0,
+      "before_lf": 52,
+      "after_crlf": 0,
+      "after_lf": 79
+    }
+  }
+}

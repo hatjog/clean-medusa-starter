@@ -113,15 +113,19 @@ export const INSERT_DEFERRED_ISSUANCE_TRACE_SQL = `
           now() + make_interval(secs => $6::double precision),
           0, 1, now(), 'not_closed', NULL,
           $7, $8, $9, $10, $11, $12::timestamptz, $13)
-  ON CONFLICT (trace_id) DO NOTHING
+  ON CONFLICT DO NOTHING
 `
 
 export type DeferredIssuanceTraceInput = {
-  stripe_event_id: string
+  stripe_event_id: string | null
+  trace_id?: string
+  provenance_kind?: "runtime_observed"
+  provenance_source?: string
+  deferral_reason?: string
   payment_intent_id: string
   instance_id: string
   market_id: string
-  psp_occurred_at: string
+  psp_occurred_at: string | null
   sla_seconds: number
 }
 
@@ -130,7 +134,7 @@ export async function recordDeferredIssuanceTrace(
   client: TraceQueryClient,
   input: DeferredIssuanceTraceInput
 ): Promise<boolean> {
-  if (input.stripe_event_id.endsWith(DEFERRED_ISSUANCE_EVENT_SUFFIX)) {
+  if (input.stripe_event_id?.endsWith(DEFERRED_ISSUANCE_EVENT_SUFFIX)) {
     throw new Error(
       `[deferred-issuance-trace] stripe_event_id "${input.stripe_event_id}" juz niesie sufiks sladu`
     )
@@ -139,17 +143,17 @@ export async function recordDeferredIssuanceTrace(
     throw new Error("[deferred-issuance-trace] sla_seconds musi byc dodatnia liczba calkowita")
   }
   const result = await client.query(INSERT_DEFERRED_ISSUANCE_TRACE_SQL, [
-    deferredIssuanceTraceId(input.stripe_event_id),
+    input.trace_id ?? deferredIssuanceTraceId(input.stripe_event_id!),
     input.instance_id,
     input.market_id,
     DEFERRED_ISSUANCE_TRACE_OWNER.owner_type,
     DEFERRED_ISSUANCE_TRACE_OWNER.owner_id,
     input.sla_seconds,
-    DEFERRED_ISSUANCE_TRACE_RUNTIME_PROVENANCE.kind,
-    DEFERRED_ISSUANCE_TRACE_RUNTIME_PROVENANCE.source,
+    input.provenance_kind ?? DEFERRED_ISSUANCE_TRACE_RUNTIME_PROVENANCE.kind,
+    input.provenance_source ?? DEFERRED_ISSUANCE_TRACE_RUNTIME_PROVENANCE.source,
     input.payment_intent_id,
     input.stripe_event_id,
-    DEFERRED_ISSUANCE_REASON,
+    input.deferral_reason ?? DEFERRED_ISSUANCE_REASON,
     input.psp_occurred_at,
     DEFERRED_ISSUANCE_AGE_SOURCE,
   ])
@@ -220,7 +224,7 @@ export const CLOSE_DEFERRED_ISSUANCE_TRACE_SQL = `
          END,
          state = 'issued_after_link',
          version = version + 1
-   WHERE trace_id = $1
+   WHERE (trace_id = $1 OR (provenance_source = 'return-resolver-psp-observation' AND payment_intent_id = $7))
      AND market_id = $5
      AND instance_id = $6
      AND (
@@ -267,6 +271,7 @@ export async function closeDeferredIssuanceTrace(
       input.order_id,
       input.market_id,
       input.instance_id,
+      input.evidence.payment_intent_id ?? null,
     ])
     return result.rows[0]?.version ?? null
   } finally {

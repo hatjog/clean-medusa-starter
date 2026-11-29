@@ -107,7 +107,7 @@ describe("Story 4.4 — kształt deferred_issuance_trace", () => {
 
   it("R-6: UPDATE domknięcia ma predykat rynku i instancji (obrona w głąb obok RLS)", () => {
     const flat = CLOSE_DEFERRED_ISSUANCE_TRACE_SQL.replace(/\s+/g, " ")
-    expect(flat).toContain("WHERE trace_id = $1 AND market_id = $5 AND instance_id = $6 AND")
+    expect(flat).toContain("WHERE (trace_id = $1 OR (provenance_source = 'return-resolver-psp-observation' AND payment_intent_id = $7)) AND market_id = $5 AND instance_id = $6 AND")
   })
 
   it("backfill wykonuje krok dit-backfill bez granic transakcji i pomija już zapisane rekordy", () => {

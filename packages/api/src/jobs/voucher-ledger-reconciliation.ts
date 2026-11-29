@@ -61,10 +61,23 @@ import {
   type LedgerPgPool,
   type VoucherLedgerWriteResult,
 } from "../modules/voucher/ledger-writer"
+import { withScopedRlsConnection } from "../lib/rls-scoped-connection"
+import {
+  type RlsConnectionSource,
+  resolveMoneyPathPgPool,
+} from "../lib/rls-connection-source"
+import { runPerRosterMarket } from "../lib/system-market-roster"
+import type { SystemExecutionOrigin } from "../lib/system-market-context"
 
 export const SCHEDULE_NAME = "voucher-ledger-reconciliation" as const
 /** Co 6h (defense-in-depth wobec best-effort event emit, ADR-139 D2). */
 export const SCHEDULE_CRON = "0 */6 * * *" as const
+
+/** Pochodzenie wykonania systemowego (AD-21) — nośnik `runInSystemMarketContext`. */
+export const RECONCILIATION_ORIGIN: SystemExecutionOrigin = {
+  surface: "job",
+  name: SCHEDULE_NAME,
+}
 
 export type ReconciliationLogger = {
   info: (msg: string) => void
@@ -594,26 +607,25 @@ export default async function voucherLedgerReconciliationJob(
     return
   }
 
-  const pool = (() => {
-    try {
-      const url = process.env.DATABASE_URL
-      if (!url) return undefined
-      // lazy require by uniknąć importu pg gdy job inert
-      const { Pool } = require("pg") as typeof import("pg")
-      return new Pool({ connectionString: url }) as unknown as LedgerPgPool
-    } catch {
-      return undefined
-    }
-  })()
-
-  if (!pool) {
-    logger.warn(`brak DATABASE_URL/pg — pomijam cykl (NIE alarm: brak stacku).`)
-    return
+  // v1.17.0 Story 3.6 (AD-53 pkt 6, AD-81, ADR-252): uchwyt bazy WYŁĄCZNIE przez
+  // PG_CONNECTION. Rola i GUC dotyczą wyłącznie połączenia cyklu danego rynku;
+  // globalna instalacja hooka przy boocie należy do Story 3.7 (ADR-251 pkt 7).
+  // Brak rejestracji = nazwany błąd (NFR-4), nie cichy pominięty cykl.
+  let pool: RlsConnectionSource
+  try {
+    pool = resolveMoneyPathPgPool<RlsConnectionSource>(
+      container as unknown as { resolve: (key: string) => unknown },
+      SCHEDULE_NAME
+    )
+  } catch (err) {
+    logger.error(
+      `PG_CONNECTION nierozwiązywalne — cykl reconciliation przerwany: ${
+        err instanceof Error ? err.message : String(err)
+      }`
+    )
+    throw err
   }
 
-  const writer = new VoucherLedgerWriter(pool)
-  const expected = createPgExpectedEventScanner(pool)
-  const refunded = createPgRefundedScanner(pool)
   const metrics = (() => {
     try {
       return resolve?.("voucherLedgerMetrics") as ReconciliationMetrics | undefined
@@ -633,15 +645,30 @@ export default async function voucherLedgerReconciliationJob(
     }
   })()
 
-  await runVoucherLedgerReconciliation({
-    expected,
-    refunded,
-    snapshots,
-    writer,
-    logger,
-    metrics,
-    runtimeEnabled,
-  })
+  // Każdy rynek trzyma jedno połączenie z jawną rolą i GUC aż do końca cyklu.
+  // Scannery i writer współdzielą je bez zwalniania między zapytaniami.
+  await runPerRosterMarket(
+    container as unknown as { resolve: (key: string) => unknown },
+    RECONCILIATION_ORIGIN,
+    { error: (m: string, meta?: unknown) => logger.error(m, meta) },
+    async () => withScopedRlsConnection(pool, async (client) => {
+      const scopedPool: LedgerPgPool = {
+        connect: async () => ({
+          query: (sql, params) => client.query(sql, params ? [...params] : undefined),
+          release: () => undefined,
+        }),
+      }
+      await runVoucherLedgerReconciliation({
+        expected: createPgExpectedEventScanner(scopedPool),
+        refunded: createPgRefundedScanner(scopedPool),
+        snapshots,
+        writer: new VoucherLedgerWriter(scopedPool),
+        logger,
+        metrics,
+        runtimeEnabled,
+      })
+    })
+  )
 }
 
 export const config = {

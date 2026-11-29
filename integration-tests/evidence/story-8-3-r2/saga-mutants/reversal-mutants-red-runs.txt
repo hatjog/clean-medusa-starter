@@ -1,0 +1,27 @@
+[
+  {
+    "mutant": "M1",
+    "rc": 1,
+    "red_names": [
+      " S3 HTTP: captured payment is refunded once, session replaced, and retry cannot order against the refunded payment",
+      " S4: provider refund failure is a hook compensate error with exactly one durable failure and deliverAlert"
+    ],
+    "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+  },
+  {
+    "mutant": "M2",
+    "rc": 1,
+    "red_names": [
+      " S4: provider refund failure is a hook compensate error with exactly one durable failure and deliverAlert"
+    ],
+    "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+  },
+  {
+    "mutant": "M3",
+    "rc": 1,
+    "red_names": [
+      " S1 HTTP: requires_more leaves PI untouched; retry after 3DS creates two orders with one capture"
+    ],
+    "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+  }
+]

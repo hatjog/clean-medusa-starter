@@ -85,12 +85,12 @@ type EventBusLike = {
 }
 
 type DurableClaimResult = ClaimRouteResponse & {
-  eventPayload?: { voucher_id: string; voucher_code: string; claimed_at: string }
+  eventPayload?: { voucher_id: string; voucher_code: string; claimed_at: string; market_id?: string }
 }
 
 async function emitVoucherClaimedEvent(
   req: MedusaRequest,
-  payload: { voucher_id: string; voucher_code: string; claimed_at: string },
+  payload: { voucher_id: string; voucher_code: string; claimed_at: string; market_id?: string },
 ): Promise<void> {
   try {
     const eventBus = req.scope?.resolve?.(Modules.EVENT_BUS) as EventBusLike | undefined
@@ -344,6 +344,9 @@ export async function POST(
         voucher_id: updatedVoucher.code,
         voucher_code: updatedVoucher.code,
         claimed_at: claimedAtIso,
+        // Story 3.5 fix: rynek z nośnika żądania — subscriber pod hookiem RLS
+        // nie zależy wtedy od dziedziczenia ALS przez event bus.
+        ...(market_id ? { market_id } : {}),
       },
     }
     await appendClaimAudit(client, auditRow({
@@ -473,6 +476,7 @@ export async function POST(
     voucher_id: updatedVoucher.code,
     voucher_code: updatedVoucher.code,
     claimed_at: claimedAtIso,
+    ...(market_id ? { market_id } : {}),
   })
 
   // AR45: response MUST NOT expose recipient PII.
