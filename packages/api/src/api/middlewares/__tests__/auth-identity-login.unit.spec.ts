@@ -7,7 +7,7 @@ import { _resetRlsPoolHook, installRlsPoolHook, RlsMarketContextRequiredError } 
 
 const AuthModuleService = require("@medusajs/auth").default.service
 const Emailpass = require("@medusajs/auth-emailpass").default.services[0]
-const { POST } = require(require("node:path").join(require("node:path").dirname(require.resolve("@medusajs/medusa/package.json")), "dist/api/auth/[actor_type]/[auth_provider]/route.js"))
+const { POST, GET } = require(require("node:path").join(require("node:path").dirname(require.resolve("@medusajs/medusa/package.json")), "dist/api/auth/[actor_type]/[auth_provider]/route.js"))
 
 // Real core handler + auth module + emailpass provider; only the pool driver is fake.
 // The original ORM lookup attempts acquire as it does in the measured failing path.
@@ -20,7 +20,7 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
 
   async function run(actor: string, useException = true, sentSql?: string, extraAcquire = false, rbac = false,
     options: { roles?: string[]; roleSql?: string; roleAcquire?: boolean; roleError?: boolean; password?: string;
-      roleResult?: unknown; rolePrepareError?: boolean; roleCompileError?: boolean } = {}) {
+      roleResult?: unknown; rolePrepareError?: boolean; roleCompileError?: boolean; method?: "GET" | "POST" } = {}) {
     jest.spyOn(FeatureFlag, "isFeatureEnabled").mockImplementation((key: string) => key === "rbac" && rbac)
     const queries: string[] = []
     const driver = { query: jest.fn(async (sql: any) => {
@@ -70,21 +70,25 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
     app.use((req: any, _res, next) => { req.scope = root.createScope(); next() })
     app.get("/store/regions", (_req, res) => { installRlsPoolHook(db); res.json({ regions: [] }) })
     if (useException) for (const route of adminCoreRoutes.routes) {
-      if (route.matcher.startsWith("/auth/")) app.post(route.matcher, ...route.middlewares as any)
+      if (route.matcher.startsWith("/auth/")) {
+        app.post(route.matcher, ...route.middlewares as any)
+        if ((route.method as string[] | undefined)?.includes("GET")) app.get(route.matcher, ...route.middlewares as any)
+      }
     }
     app.post("/auth/:actor_type/:auth_provider", (req, res, next) => POST(req, res).catch(next))
+    app.get("/auth/:actor_type/:auth_provider", (req, res, next) => GET(req, res).catch(next))
     app.use((err: any, _req: any, res: any, _next: any) => res.status(err.type === "unauthorized" ? 401 : 500).json({ error: err.message }))
     const server = app.listen(0, "127.0.0.1")
     await new Promise<void>(r => server.once("listening", r))
     const port = (server.address() as any).port
-    const request = (path: string, body?: object) => new Promise<{ status: number; body: any }>((resolve, reject) => {
-      const q = http.request({ hostname: "127.0.0.1", port, path, method: body ? "POST" : "GET", headers: { "content-type": "application/json" } }, s => {
+    const request = (path: string, body?: object, method?: string) => new Promise<{ status: number; body: any }>((resolve, reject) => {
+      const q = http.request({ hostname: "127.0.0.1", port, path, method: method ?? (body ? "POST" : "GET"), headers: { "content-type": "application/json", ...(body ? { "content-length": Buffer.byteLength(JSON.stringify(body)) } : {}) } }, s => {
         let data = ""; s.on("data", c => data += c); s.on("end", () => resolve({ status: s.statusCode!, body: JSON.parse(data) }))
       }); q.on("error", reject); q.end(body ? JSON.stringify(body) : undefined)
     })
     try {
       expect((await request("/store/regions")).status).toBe(200)
-      const login = await request(`/auth/${actor}/emailpass`, { email: "test@example.invalid", password: options.password ?? "test-only-password" })
+      const login = await request(`/auth/${actor}/emailpass`, { email: "test@example.invalid", password: options.password ?? "test-only-password" }, options.method)
       await expect(client.acquireConnection()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
       return { login, queries, client, graph }
     } finally { await new Promise<void>((r, reject) => server.close(e => e ? reject(e) : r())) }
@@ -97,6 +101,14 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
     expect(h.queries).toContain("SET ROLE medusa_store")
     expect(h.queries).toContain("RESET ROLE")
     expect(h.queries.some(q => q.includes("user_rbac_role"))).toBe(false)
+    expect(h.graph).not.toHaveBeenCalled()
+  })
+  it.each(["user", "seller"])("R5 native GET emailpass %s uses the same one-shot identity read", async actor => {
+    const h = await run(actor, true, undefined, false, actor === "user", { method: "GET" })
+    expect(h.login.status).toBe(200)
+    const payload = JSON.parse(Buffer.from(h.login.body.token.split(".")[1], "base64url").toString())
+    if (actor === "user") expect(payload.app_metadata.roles).toEqual(["role_test"])
+    else expect(h.queries.some(q => q.includes("user_rbac_role"))).toBe(false)
     expect(h.graph).not.toHaveBeenCalled()
   })
   it("mutant without the exception returns 401 after store", async () => {

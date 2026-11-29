@@ -21,6 +21,7 @@ const mockInstallRlsPoolHook = jest.fn();
 const RETIRED_SESSION_VAR = ["app", "market_id"].join(".");
 
 jest.mock("@medusajs/framework/utils", () => ({
+  Modules: { API_KEY: "api_key" },
   ContainerRegistrationKeys: {
     PG_CONNECTION: "__pg_connection__",
     LOGGER: "logger",
@@ -47,10 +48,12 @@ class RecordingMigration extends Migration20260609090000VoucherRecipientPiiGpMar
 
 function createMockContainer() {
   const logger = { error: jest.fn() };
+  const apiKey = { authenticate: jest.fn(async () => false) };
 
   mockResolve.mockImplementation((key: string) => {
     if (key === "__pg_connection__") return { raw: mockRaw };
     if (key === "logger") return logger;
+    if (key === "api_key") return apiKey;
     return undefined;
   });
 

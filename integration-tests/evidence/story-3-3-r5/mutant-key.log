@@ -1,0 +1,60 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit secret-api-key-authentication.unit.spec.ts '--testNamePattern=valid native secret key|redacted collision' --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r5/mutant-key.json
+
+FAIL packages/api/src/lib/__tests__/secret-api-key-authentication.unit.spec.ts
+  ● 3.3 R5 native authenticate secret API key after hook installation › valid native secret key authenticates with Basic encoded=false
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      69 |   it.each([false, true])("valid native secret key authenticates with Basic encoded=%s", async basicEncoded => {
+      70 |     const r = await run({ basicEncoded })
+    > 71 |     expect(r.next).toHaveBeenCalledTimes(1)
+         |                    ^
+      72 |     expect(r.req.auth_context).toMatchObject({ actor_id: "apk_test", actor_type: "api-key" })
+      73 |     expect(r.nativeAuthenticate).not.toHaveBeenCalled()
+      74 |     expect(r.statements).toContain("SET ROLE medusa_store")
+
+      at toHaveBeenCalledTimes (packages/api/src/lib/__tests__/secret-api-key-authentication.unit.spec.ts:71:20)
+
+  ● 3.3 R5 native authenticate secret API key after hook installation › valid native secret key authenticates with Basic encoded=true
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      69 |   it.each([false, true])("valid native secret key authenticates with Basic encoded=%s", async basicEncoded => {
+      70 |     const r = await run({ basicEncoded })
+    > 71 |     expect(r.next).toHaveBeenCalledTimes(1)
+         |                    ^
+      72 |     expect(r.req.auth_context).toMatchObject({ actor_id: "apk_test", actor_type: "api-key" })
+      73 |     expect(r.nativeAuthenticate).not.toHaveBeenCalled()
+      74 |     expect(r.statements).toContain("SET ROLE medusa_store")
+
+      at toHaveBeenCalledTimes (packages/api/src/lib/__tests__/secret-api-key-authentication.unit.spec.ts:71:20)
+
+  ● 3.3 R5 native authenticate secret API key after hook installation › redacted collision does not impersonate another key
+
+    TypeError: Cannot read properties of undefined (reading 'actor_id')
+
+      85 |   })
+      86 |   it("redacted collision does not impersonate another key", async () => {
+    > 87 |     expect((await run({ collisions: true })).req.auth_context.actor_id).toBe("apk_test")
+         |                                                               ^
+      88 |   })
+      89 |   it("mutant without the adapter refuses the valid key", async () => {
+      90 |     const r = await run({ useAdapter: false })
+
+      at Object.actor_id (packages/api/src/lib/__tests__/secret-api-key-authentication.unit.spec.ts:87:63)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 11 skipped, 14 total
+Snapshots:   0 total
+Time:        1.067 s
+Test results written to: integration-tests/evidence/story-3-3-r5/mutant-key.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

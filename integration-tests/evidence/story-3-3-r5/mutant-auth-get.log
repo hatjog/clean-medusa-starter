@@ -1,0 +1,46 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit auth-identity-login.unit.spec.ts '--testNamePattern=R5 native GET' --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r5/mutant-auth-get.json
+
+FAIL packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts
+  ● 3.3 R2 native emailpass login after store installs the hook › R5 native GET emailpass user uses the same one-shot identity read
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+      106 |   it.each(["user", "seller"])("R5 native GET emailpass %s uses the same one-shot identity read", async actor => {
+      107 |     const h = await run(actor, true, undefined, false, actor === "user", { method: "GET" })
+    > 108 |     expect(h.login.status).toBe(200)
+          |                            ^
+      109 |     const payload = JSON.parse(Buffer.from(h.login.body.token.split(".")[1], "base64url").toString())
+      110 |     if (actor === "user") expect(payload.app_metadata.roles).toEqual(["role_test"])
+      111 |     else expect(h.queries.some(q => q.includes("user_rbac_role"))).toBe(false)
+
+      at toBe (packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts:108:28)
+
+  ● 3.3 R2 native emailpass login after store installs the hook › R5 native GET emailpass seller uses the same one-shot identity read
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+      106 |   it.each(["user", "seller"])("R5 native GET emailpass %s uses the same one-shot identity read", async actor => {
+      107 |     const h = await run(actor, true, undefined, false, actor === "user", { method: "GET" })
+    > 108 |     expect(h.login.status).toBe(200)
+          |                            ^
+      109 |     const payload = JSON.parse(Buffer.from(h.login.body.token.split(".")[1], "base64url").toString())
+      110 |     if (actor === "user") expect(payload.app_metadata.roles).toEqual(["role_test"])
+      111 |     else expect(h.queries.some(q => q.includes("user_rbac_role"))).toBe(false)
+
+      at toBe (packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts:108:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 22 skipped, 24 total
+Snapshots:   0 total
+Time:        1.095 s, estimated 2 s
+Test results written to: integration-tests/evidence/story-3-3-r5/mutant-auth-get.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

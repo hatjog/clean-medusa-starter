@@ -1,0 +1,83 @@
+{
+  "schema": "gp.story-3.3.r5-review-triage/1",
+  "edge_case_review": [],
+  "findings": [
+    {
+      "id": "blind-1",
+      "disposition": "reject",
+      "reason": "Malformed candidate fails closed, as native authenticate does when hashing invalid salt. No privilege escalation or new regression; not changing corruption semantics."
+    },
+    {
+      "id": "blind-2",
+      "disposition": "reject",
+      "reason": "Prefix check preserves native getApiKeyInfo behavior. Additional token grammar is not required for fixed SQL or bounded HTTP headers."
+    },
+    {
+      "id": "blind-3",
+      "disposition": "reject",
+      "reason": "Dependency is pinned to 2.14.2; tests execute its native authenticate consumer and verify auth_context. Minimal id-only result and version-audit obligation are documented."
+    },
+    {
+      "id": "blind-4",
+      "disposition": "reject",
+      "reason": "No demonstrated interleaving defect; adapter delegates acquisition to existing one-shot ALS grant primitive and releases it before scrypt. No request-wide grant or shared graph mutation."
+    },
+    {
+      "id": "blind-5",
+      "disposition": "defer-covered",
+      "reason": "Admin grant and market assignment semantics are existing separate concerns (DW-15-491). Adapter explicitly does not grant a market. Live validation remains under open DW-15-515."
+    },
+    {
+      "id": "blind-6",
+      "disposition": "patch",
+      "reason": "DW-15-515 update_fix_round_5 now explicitly retains real api_key deployment-role privileges/policies and HTTP verification in addition to isolated-schema SQL probe."
+    },
+    {
+      "id": "blind-7",
+      "disposition": "patch",
+      "reason": "PG probe removes old result before parsing DATABASE_URL. Invalid-URL failure test confirms stale PASS removal without connecting to PG; probe-failure-check.json."
+    },
+    {
+      "id": "blind-8",
+      "disposition": "patch",
+      "reason": "Final verification/static-disposition reports are generated before completion; reviewer inspected intermediate state."
+    },
+    {
+      "id": "blind-9",
+      "disposition": "patch",
+      "reason": "DW-15-708 is code/test closure; open DW-15-515 explicitly carries required PG and HTTP validation. No live PASS is claimed."
+    },
+    {
+      "id": "blind-10",
+      "disposition": "patch",
+      "reason": "Customer carrier declaration changed to pending with DW-15-748. Gate now exposes 5 pending rows in 4 deferred scopes, including customer explicitly."
+    },
+    {
+      "id": "blind-11",
+      "disposition": "defer-covered",
+      "reason": "Unimplemented auth routes covered by DW-15-748; AC2 remains partial."
+    },
+    {
+      "id": "blind-12",
+      "disposition": "defer-covered",
+      "reason": "Subscriber effect and worker carrier covered by DW-15-749."
+    },
+    {
+      "id": "blind-13",
+      "disposition": "defer-covered",
+      "reason": "Workflow persistence/retry/restart/cleanup covered by DW-15-750."
+    },
+    {
+      "id": "blind-14",
+      "disposition": "defer-covered",
+      "reason": "Module reload/lifecycle carrier covered by DW-15-751."
+    },
+    {
+      "id": "verification-1",
+      "disposition": "defer-covered",
+      "reason": "Unit driver simulates filtered rows and does not prove SQL boolean semantics. Real isolated-schema probe includes active/revoked/deleted/type/future revocation; user reserves all PG live runs for main session. Required evidence is explicitly NEEDS-LIVE-RUN in open DW-15-515, not a claimed PASS."
+    }
+  ],
+  "no_source_change_after_full_unit_final_start": true,
+  "manual_probe_and_super_metadata_updated_after_start": true
+}

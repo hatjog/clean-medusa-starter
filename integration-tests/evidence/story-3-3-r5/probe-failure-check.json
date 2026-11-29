@@ -1,0 +1,6 @@
+{
+  "probe_rc": 1,
+  "stale_pass_removed": true,
+  "invalid_url_no_database_connection": true,
+  "stderr": "{\"verdict\":\"FAIL\",\"code\":\"ERR_INVALID_URL\",\"detail\":\"R5 secret-key PostgreSQL probe failed; credentials omitted\"}\n"
+}

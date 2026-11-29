@@ -9,6 +9,7 @@ const mockResolve = jest.fn();
 const mockInstallRlsPoolHook = jest.fn();
 
 jest.mock("@medusajs/framework/utils", () => ({
+  Modules: { API_KEY: "api_key" },
   ContainerRegistrationKeys: {
     PG_CONNECTION: "__pg_connection__",
     LOGGER: "logger",
@@ -31,10 +32,12 @@ jest.mock("../../lib/rls-pool-hook", () => ({
 
 function createMockContainer() {
   const logger = { error: jest.fn() };
+  const apiKey = { authenticate: jest.fn(async () => false) };
 
   mockResolve.mockImplementation((key: string) => {
     if (key === "__pg_connection__") return { raw: mockRaw };
     if (key === "logger") return logger;
+    if (key === "api_key") return apiKey;
     return undefined;
   });
   return { resolve: mockResolve, logger } as any;

@@ -1,0 +1,21 @@
+[
+  {
+    "mutant": "key",
+    "rc": 1,
+    "failed_test_names": [
+      "3.3 R5 native authenticate secret API key after hook installation valid native secret key authenticates with Basic encoded=false",
+      "3.3 R5 native authenticate secret API key after hook installation valid native secret key authenticates with Basic encoded=true",
+      "3.3 R5 native authenticate secret API key after hook installation redacted collision does not impersonate another key"
+    ],
+    "original_sha256": "efbf020a5449e4b2ee3e7acc3028d2876f83e43a3e3ea241e3ce8d0ad9a451b1"
+  },
+  {
+    "mutant": "auth-get",
+    "rc": 1,
+    "failed_test_names": [
+      "3.3 R2 native emailpass login after store installs the hook R5 native GET emailpass user uses the same one-shot identity read",
+      "3.3 R2 native emailpass login after store installs the hook R5 native GET emailpass seller uses the same one-shot identity read"
+    ],
+    "original_sha256": "5d91f70ef2357209d807a03b0095f9861c5775c3d069b4e6b8e8bdfd558a62de"
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "schema": "gp.story-3.3.r5-core-audit/1",
+  "live_status": "NEEDS-LIVE-RUN",
+  "source_files": [
+    {
+      "file": "@medusajs/medusa/dist/subscribers/configurable-notifications.js",
+      "sha256": "9c3c9f25f5ada782e2bc06fe839728f5807646d46a3f011d0d10a8f2d97a6cf2"
+    },
+    {
+      "file": "@mercurjs/core/.medusa/server/src/api/hooks/payout/route.js",
+      "sha256": "18d6b42bc61ea33552527b8032ff764ad5d7e12580f0535487342bf8b20495f0"
+    },
+    {
+      "file": "@mercurjs/core/.medusa/server/src/subscribers/payout-webhook.js",
+      "sha256": "2ea92c8dc44b71917a773fd1b812ae8dda400e1013b47be7622aace612d190ea"
+    },
+    {
+      "file": "@medusajs/workflow-engine-redis/dist/utils/workflow-orchestrator-storage.js",
+      "sha256": "578dd48eff7d45781d17b1311b4f033e44ec08e190b1b621d40cffbef6892fb3"
+    },
+    {
+      "file": "@medusajs/utils/dist/modules-sdk/loaders/mikro-orm-connection-loader.js",
+      "sha256": "f4685b0cd721c43aa8be95b44c9945c2ad6e81747d7f91ceabca28f3751cced9"
+    },
+    {
+      "file": "@medusajs/utils/dist/dal/mikro-orm/mikro-orm-create-connection.js",
+      "sha256": "ab387a626e306a20b38ae3ab1ec2426d925bb74e5e6af80fd1540705b581c23b"
+    }
+  ],
+  "characterization_test": "GP/backend/packages/api/src/lib/__tests__/core-pending-dispositions.unit.spec.ts",
+  "unit_result": "GP/backend/integration-tests/evidence/story-3-3-r5-core-audit.json",
+  "pending": [
+    {
+      "rule": "admin-core:route-auth.other_auth_routes",
+      "dw": "DW-15-748",
+      "reason": "read-only identity exception does not authorize writes, callback or token refresh; customer auth is outside /store hook"
+    },
+    {
+      "rule": "admin-core:core-payout-and-notifications",
+      "dw": "DW-15-749",
+      "reason": "HTTP payout only emits an unscoped Redis event; notifications catch/log missing_market_context; no durable worker carrier"
+    },
+    {
+      "rule": "admin-core:workflow-engine",
+      "dw": "DW-15-750",
+      "reason": "RedisDistributedTransactionStorage also deletes/upserts PG workflow_execution through workflowExecutionService; not Redis-only"
+    },
+    {
+      "rule": "admin-core:module-loaders",
+      "dw": "DW-15-751",
+      "reason": "native internal mikroOrmConnectionLoader passes shared PG_CONNECTION into ORM; initial startup order does not prove reload/lifecycle acquire safety"
+    }
+  ],
+  "R2": {
+    "disposition": "OBSERVED_OUT_OF_SCOPE",
+    "owner_story": "8.1",
+    "reason": "job uses explicit GP_ALERT_DELIVERY_MARKETS or COMPENSATION_FAILURE_RECOVERY_ALARM_MARKETS anchor; absent declarations yield markets_not_declared before acquire; not a core-surface disposition",
+    "production_modified": false,
+    "test": "GP/backend/packages/api/src/jobs/__tests__/alert-delivery-retry.unit.spec.ts"
+  }
+}

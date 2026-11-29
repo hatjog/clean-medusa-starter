@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/types";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import {
   installRlsPoolHook,
   isRlsPoolHookInstalled,
@@ -8,6 +8,7 @@ import {
 } from "../lib/rls-pool-hook";
 import { resolveProcessMode, assertHookInstallAllowed } from "../lib/boot/process-mode-table";
 import { emitStructuredAlert } from "../lib/alert-emit";
+import { registerSecretApiKeyAuthenticationAdapter } from "../lib/secret-api-key-authentication";
 
 export const TTL_MS = 60_000;
 
@@ -312,6 +313,8 @@ export default async function marketContextCacheLoader({
   });
   assertHookInstallAllowed(decision.mode, isRlsPoolHookInstalled(pgConnection));
   if (!decision.installsHook) return;
+  // Before the core router authenticates any /admin request. No request-wide grant.
+  registerSecretApiKeyAuthenticationAdapter(container.resolve(Modules.API_KEY), pgConnection);
   installRlsPoolHook(pgConnection, resolveLogger(container));
   await marketContextCache.ensureLoaded(container);
 }

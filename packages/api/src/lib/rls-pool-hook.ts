@@ -939,6 +939,22 @@ export async function readAuthIdentityWithoutMarketContext(db: RawWithBindings, 
   return rows[0];
 }
 
+/** ADR-253 1(d): one fixed read of active secret candidates, never the raw token. */
+export const AUTH_SECRET_API_KEY_LOOKUP_EXCEPTION = "auth_secret_api_key_lookup";
+export const AUTH_SECRET_API_KEY_LOOKUP_SQL =
+  "SELECT id, token, salt FROM api_key WHERE type = 'secret' AND redacted = ? " +
+  "AND deleted_at IS NULL AND (revoked_at IS NULL OR revoked_at > CURRENT_TIMESTAMP)";
+
+export async function readAuthSecretApiKeysWithoutMarketContext(db: RawWithBindings, redacted: string) {
+  try {
+    return await runFixedReadWithoutMarketContext(
+      db, AUTH_SECRET_API_KEY_LOOKUP_SQL, [redacted], AUTH_SECRET_API_KEY_LOOKUP_EXCEPTION
+    );
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // v1.17.0 Story 3.1 (FR-2, AD-53 rule 2, ADR-251, DW-15-382): observation mode.
 // ---------------------------------------------------------------------------

@@ -49,7 +49,7 @@ type Middleware = (
 
 export type AdminCoreRouteMiddleware = {
   matcher: string
-  method?: ["POST"]
+  method?: Array<"GET" | "POST">
   middlewares: Middleware[]
 }
 
@@ -249,8 +249,8 @@ export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaRes
 export function buildAdminCoreRouteMiddlewares(deps: AdminCoreDeps = {}): AdminCoreRouteMiddleware[] {
   return [
     { matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] },
-    { matcher: "/auth/user/emailpass", method: ["POST"], middlewares: [authIdentityLookupMiddleware] },
-    { matcher: "/auth/seller/emailpass", method: ["POST"], middlewares: [authIdentityLookupMiddleware] },
+    { matcher: "/auth/user/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },
+    { matcher: "/auth/seller/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },
   ]
 }
 
