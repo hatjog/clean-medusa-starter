@@ -1,0 +1,37 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'redeem-partial-entitlement.test|redeem-replay-after-correction.test'
+
+FAIL packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts
+  ● C2-HIGH-2 — odwrócenie realizacji domyka też stan kodu vouchera › odwrócenie PEŁNE (Σ REVERSAL == Σ REDEMPTION) ⇒ REFUNDED i kod `refunded`
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+    -   "REFUND_REQUESTED",
+    -   "REFUNDED",
+    +   "REDEMPTION_REQUESTED",
+    +   "REDEEMED_FULL",
+      ]
+
+      1057 |       currency: "PLN",
+      1058 |     })
+    > 1059 |     expect(store.outbox.slice(-2).map((event) => event.payload.to_state)).toEqual(["REFUND_REQUESTED", "REFUNDED"])
+           |                                                                           ^
+      1060 |
+      1061 |     expect(res.fully_reversed).toBe(true)
+      1062 |     expect(res.entitlement_state_after).toBe("REFUNDED")
+
+      at Object.toEqual (packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts:1059:75)
+
+PASS packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 62 passed, 63 total
+Snapshots:   0 total
+Time:        2.843 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

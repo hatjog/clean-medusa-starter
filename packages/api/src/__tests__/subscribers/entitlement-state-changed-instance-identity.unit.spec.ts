@@ -14,6 +14,7 @@
  * czerwieni przypadki „brak GP_INSTANCE_ID".
  */
 
+import { handleStateOutboxSql, outboxEvents } from "../helpers/state-event-outbox-fake"
 import { Modules } from "@medusajs/framework/utils"
 import { marketContextStorage } from "../../lib/market-context"
 import { installRlsPoolHook, _resetRlsPoolHook } from "../../lib/rls-pool-hook"
@@ -83,13 +84,10 @@ afterAll(() => {
   else process.env.GP_INSTANCE_ID = PREVIOUS
 })
 
-type Emitted = { name: string; data: unknown }
-
-function stateChanged(emit: jest.Mock): TransitionEventEnvelope[] {
-  return (emit.mock.calls as Array<[Emitted]>)
-    .map(([m]) => m)
-    .filter((m) => m.name === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE)
-    .map((m) => m.data as TransitionEventEnvelope)
+function stateChanged(client: object): TransitionEventEnvelope[] {
+  return outboxEvents(client)
+    .filter((event) => event.event_type === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE)
+    .map((event) => event as unknown as TransitionEventEnvelope)
 }
 
 function expectRuntimeIdentity(events: TransitionEventEnvelope[]): void {
@@ -113,12 +111,14 @@ function makeContainer(client: { query: jest.Mock; release: jest.Mock }) {
       throw new Error(`unexpected resolve(${key})`)
     },
   }
-  return { container, logger, eventBus }
+  return { container, client, logger, eventBus }
 }
 
 function genericClient(rows: unknown[] = []) {
-  return {
+  const client = {
     query: jest.fn(async (sql: string, values: unknown[] = []) => {
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       if (sql === FIND_DEFERRED_CAPTURES_SQL) return { rows, rowCount: rows.length }
       if (sql.includes("SET state = 'ACTIVE'")) return { rows: [{ id: values[0] }], rowCount: 1 }
       if (sql.includes("INSERT INTO webhook_event_processed")) return { rows: [], rowCount: 1 }
@@ -128,6 +128,7 @@ function genericClient(rows: unknown[] = []) {
     }),
     release: jest.fn(),
   }
+  return client
 }
 
 describe("Story 11.2 AC1 — źródło instancji producenta", () => {
@@ -176,8 +177,9 @@ describe("Story 11.2 AC1 — voucher-live-issue (geneza ISSUED Path Y live)", ()
       event: { name: "gp.stripe.payment_intent_succeeded.v1", data: envelope },
       container: h.container,
     } as never)
-    const events = stateChanged(h.eventBus.emit)
+    const events = stateChanged(h.client)
     expectRuntimeIdentity(events)
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
     expect(events[0].payload.to_state).toBe("ISSUED")
   })
 
@@ -222,9 +224,10 @@ describe("Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzy
       event: { data: { id: "order_1" } },
       container: h.container,
     })
-    const events = stateChanged(h.eventBus.emit)
+    const events = stateChanged(h.client)
     expect(events.map((e) => e.payload.to_state)).toEqual(["ISSUED", "ACTIVE"])
     expectRuntimeIdentity(events)
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("odzysk captured (stripe): geneza ACTIVE niesie instancję runtime", async () => {
@@ -236,7 +239,8 @@ describe("Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzy
       event: { data: { id: "order_1" } },
       container: h.container,
     })
-    expectRuntimeIdentity(stateChanged(h.eventBus.emit))
+    expectRuntimeIdentity(stateChanged(h.client))
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("odzysk captured bez GP_INSTANCE_ID: nazwana odmowa PRZED wystawieniem, wiersz nierozwiązany, zero eventów", async () => {
@@ -250,7 +254,7 @@ describe("Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzy
       event: { data: { id: "order_1" } },
       container: h.container,
     })
-    expect(stateChanged(h.eventBus.emit)).toHaveLength(0)
+    expect(stateChanged(h.client)).toHaveLength(0)
     // Review R-5: kontrola PRZED wystawieniem — zero uprawnień, zero
     // `markDeferredResolved`, a transakcja paczki dochodzi do COMMIT (klasa
     // obsłużona w pętli wierszy, nie wywrotka całej paczki).
@@ -298,7 +302,7 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     const eventBus = { emit: jest.fn().mockResolvedValue(undefined) }
     const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
     const connect = jest.fn(async () => {
-      expect(marketContextStorage.getStore()).toMatchObject({ market_id: "bonbeauty", instance_id: RUNTIME })
+      expect(marketContextStorage.getStore()).toMatchObject({ market_id: "bonbeauty", instance_id: process.env.GP_INSTANCE_ID })
       return client
     })
     const wf = new StripePaymentAuditWorkflow({ connect } as never, eventBus, logger)
@@ -309,9 +313,10 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     ;(issueEntitlementsForAllLineItems as jest.Mock).mockResolvedValueOnce({
       results: [{ entitlement_id: ENT, idempotent: false }],
     })
-    const { wf, eventBus } = workflow()
+    const { wf, eventBus, client } = workflow()
     await wf.process("payment.captured", payload() as never)
-    expectRuntimeIdentity(stateChanged(eventBus.emit))
+    expectRuntimeIdentity(stateChanged(client))
+    expect(eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("brak GP_INSTANCE_ID: transakcja odrzucona, zero emisji", async () => {
@@ -323,12 +328,37 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     await expect(wf.process("payment.captured", payload() as never)).rejects.toBeInstanceOf(
       RuntimeInstanceIdentityError
     )
-    expect(stateChanged(eventBus.emit)).toHaveLength(0)
+    expect(stateChanged(client)).toHaveLength(0)
     // Review R-5: odmowa PRZED transakcją — brak połączenia, brak wiersza
     // dedupe i brak wystawienia uprawnień (fail-closed zanim cokolwiek się zapisze).
     expect(connect).not.toHaveBeenCalled()
     expect(client.query).not.toHaveBeenCalled()
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
+  })
+
+  it("captured bez order_id z GP_INSTANCE_ID=gp-test zapisuje audit i payment_paid, bez wystawienia", async () => {
+    process.env.GP_INSTANCE_ID = "gp-test"
+    const { wf, connect, client, eventBus } = workflow()
+    await wf.process("payment.captured", { ...payload(), order_id: undefined } as never)
+    expect(connect).toHaveBeenCalledTimes(1)
+    expect(client.query.mock.calls.some(([sql]) => sql.includes("INSERT INTO webhook_event_processed"))).toBe(true)
+    expect(outboxEvents(client)).toContainEqual(expect.objectContaining({
+      event_type: "gp.payments.payment_paid.v1", scope: expect.objectContaining({ instance_id: "gp-test", market_id: "bonbeauty" }),
+    }))
+    expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
+    expect(eventBus.emit).not.toHaveBeenCalled()
+  })
+
+  it("brak GP_INSTANCE_ID także bez order_id: nazwana odmowa przed acquire i zero trwałych zdarzeń", async () => {
+    delete process.env.GP_INSTANCE_ID
+    const { wf, connect, client, eventBus } = workflow()
+    const noOrder = { ...payload(), order_id: undefined }
+    // AD-53 / Story 4.3 R-0: payment envelopes also require runtime identity.
+    await expect(wf.process("payment.captured", noOrder as never)).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+    expect(connect).not.toHaveBeenCalled()
+    expect(client.query).not.toHaveBeenCalled()
+    expect(outboxEvents(client)).toEqual([])
+    expect(eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("conflicting producer and ambient instances refuse before acquire", async () => {
@@ -350,11 +380,11 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     expect(connect).not.toHaveBeenCalled()
   })
 
-  it("audit-only event without runtime scope refuses before acquire", async () => {
+  it.each(stripeAudit.STRIPE_PAYMENT_EVENTS)("%s bez instancji producenta odmawia przed acquire także przy ambient RLS", async (eventType) => {
     delete process.env.GP_INSTANCE_ID
     const { wf, connect } = workflow()
-    await expect(wf.process("payment.captured", { ...payload(), order_id: undefined })).rejects.toMatchObject({
-      error_code: "GP_WORKFLOW_MARKET_CONTEXT_DENIED",
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+      await expect(wf.process(eventType, { ...payload(), order_id: undefined, failure_code: "declined" })).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
     })
     expect(connect).not.toHaveBeenCalled()
   })
@@ -403,11 +433,13 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
       if (sql === "RESET ROLE") role = undefined
       if (sql === "RESET app.gp_market_id") market = undefined
       if (sql === "RESET app.gp_instance_id") instance = undefined
-      if (/^(BEGIN|COMMIT)|FROM payment p|INSERT INTO webhook_event_processed|UPDATE webhook_event_processed/.test(sql)) {
+      if (/^(BEGIN|COMMIT)|FROM payment p|INSERT INTO (webhook_event_processed|domain_event_outbox)|UPDATE webhook_event_processed/.test(sql)) {
         // Każdy odczyt i zapis, w tym pierwszy BEGIN/hydratacja, dopiero po
         // ustawieniu roli i OBU zmiennych sesji przez rzeczywisty hook.
         expect({ role, market, instance }).toEqual({ role: "medusa_store", market: "bonbeauty", instance: "gp-test" })
       }
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       if (sql.includes("FROM payment p")) return { rows: [{
         payment_id: "pay_cap_1", amount_minor: 19900, currency_code: "pln",
         payment_data: { id: "pi_cap_1", payment_method_type: "card", processing_country: "PL" },
@@ -497,14 +529,16 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     ])
     expect(f.client.query).toHaveBeenCalledWith("COMMIT")
     expect(f.client.query).not.toHaveBeenCalledWith("ROLLBACK")
-    expect(f.eventBus.emit.mock.calls.map(([event]) => event.name)).toEqual(["payment_audit.captured", "gp.payments.payment_paid.v1"])
-    expect(f.eventBus.emit).toHaveBeenCalledWith({
-      name: "gp.payments.payment_paid.v1",
-      data: expect.objectContaining({
-        scope: expect.objectContaining({ market_id: "bonbeauty" }),
-        payload: expect.objectContaining({ payment_id: "pay_cap_1", provider_payment_id: "pi_cap_1" }),
-      }),
-    })
+    expect(f.eventBus.emit).not.toHaveBeenCalled()
+    expect(outboxEvents(f.client)).toContainEqual(expect.objectContaining({
+      event_type: "gp.payments.payment_paid.v1",
+      scope: expect.objectContaining({ market_id: "bonbeauty", instance_id: "gp-test" }),
+      payload: expect.objectContaining({ payment_id: "pay_cap_1", provider_payment_id: "pi_cap_1" }),
+    }))
+    const sqls = f.client.query.mock.calls.map(([sql]) => sql)
+    const outboxIndex = sqls.findIndex((sql) => sql.includes("INSERT INTO domain_event_outbox"))
+    expect(outboxIndex).toBeGreaterThan(sqls.indexOf("BEGIN"))
+    expect(outboxIndex).toBeLessThan(sqls.indexOf("COMMIT"))
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
     expect(marketContextStorage.getStore()).toBeUndefined()
   })
@@ -570,5 +604,27 @@ describe("Story 11.2 AC1 — VoucherService.refund_request (entitlement_refund_a
       svc.refund_request(ENT, { refund_id: "r1", amount: 100, currency: "PLN" })
     ).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
     expect(connect).not.toHaveBeenCalled()
+  })
+})
+
+// ── v1.17.0 Story 4.3 AC3 (KU-59.3) ─────────────────────────────────────────
+import {
+  LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT as CUTOFF_4_3,
+  RUNTIME_INSTANCE_MISMATCH_ERROR_CODE as MISMATCH_4_3,
+  classifyEnvelopeInstance as classify43,
+} from "../../lib/runtime-instance-identity"
+
+describe("Story 4.3 AC3 (KU-59.3) — koperta zastana po punkcie odcięcia = mismatch", () => {
+  it("punkt odcięcia bez zmian (decyzja PO 2026-11-19)", () => {
+    expect(CUTOFF_4_3).toBe("2026-11-15T00:00:00.000Z")
+    expect(MISMATCH_4_3).toBe("GP_RUNTIME_INSTANCE_MISMATCH")
+  })
+
+  it("kształt zastany (instance_id = entitlement_id) po odcięciu ⇒ mismatch; przed ⇒ legacy", () => {
+    const base = { envelope_instance_id: "ent_legacy_43", entitlement_id: "ent_legacy_43", runtime_instance_id: "gp-test" }
+    expect(classify43({ ...base, occurred_at: "2026-11-15T00:00:00.000Z" })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: "2026-11-29T10:00:00.000Z" })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: null })).toBe("mismatch")
+    expect(classify43({ ...base, occurred_at: "2026-11-14T23:59:59.999Z" })).toBe("legacy_entitlement_scoped")
   })
 })

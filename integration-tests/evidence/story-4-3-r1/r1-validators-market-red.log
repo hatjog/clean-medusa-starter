@@ -1,0 +1,166 @@
+FFFFFF.                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = "foreign-market"-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite0')
+declaration = 'const injectedMarket = "foreign-market"'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite0'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+_ test_market_scope_foreign_literal_through_variable_fails[const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite1')
+declaration = 'const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite1'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+_ test_market_scope_foreign_literal_through_variable_fails[let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite2')
+declaration = 'let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite2'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+_ test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = args.market_id ?? "foreign-market"-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite3')
+declaration = 'const injectedMarket = args.market_id ?? "foreign-market"'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite3'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+_ test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = `foreign-market`-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite4')
+declaration = 'const injectedMarket = `foreign-market`'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite4'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+_ test_market_scope_foreign_literal_through_variable_fails[const injectedMarket: string = "foreign-market"-injectedMarket] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite5')
+declaration = 'const injectedMarket: string = "foreign-market"'
+reference = 'injectedMarket'
+
+    @pytest.mark.parametrize("declaration,reference", [
+        ('const injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket', "injectedMarket"),
+        ('let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = args.market_id ?? "foreign-market"', "injectedMarket"),
+        ('const injectedMarket = `foreign-market`', "injectedMarket"),
+        ('const injectedMarket: string = "foreign-market"', "injectedMarket"),
+    ])
+    def test_market_scope_foreign_literal_through_variable_fails(tmp_path: Path, declaration: str, reference: str):
+        src = _producer_tree(tmp_path)
+        p = src / "modules/voucher/workflows/reissue-lost-code.ts"
+        text = p.read_text(encoding="utf-8")
+        old = "market_id: marketId as string,"
+        assert old in text
+        p.write_text(declaration + "\n" + text.replace(old, f"market_id: {reference},", 1), encoding="utf-8")
+>       assert "market_literal_via_variable" in _sentinel_findings(src)
+E       AssertionError: assert 'market_literal_via_variable' in set()
+E        +  where set() = _sentinel_findings(PosixPath('/tmp/pytest-of-robsz/pytest-840/test_market_scope_foreign_lite5'))
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:366: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = "foreign-market"-injectedMarket]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[const sourceMarket = "foreign-market"\n  const injectedMarket = sourceMarket-injectedMarket]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[let injectedMarket = args.market_id\n  injectedMarket = "foreign-market"-injectedMarket]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = args.market_id ?? "foreign-market"-injectedMarket]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[const injectedMarket = `foreign-market`-injectedMarket]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_market_scope_foreign_literal_through_variable_fails[const injectedMarket: string = "foreign-market"-injectedMarket]
+6 failed, 1 passed, 48 deselected in 5.21s

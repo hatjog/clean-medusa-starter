@@ -1,3 +1,5 @@
+import { Modules } from "@medusajs/framework/utils"
+import { handleStateOutboxSql, outboxEvents } from "../helpers/state-event-outbox-fake"
 import { marketContextStorage } from "../../lib/market-context"
 
 jest.mock("@medusajs/framework/workflows-sdk", () => ({
@@ -20,9 +22,14 @@ const payload = (market_id?: string) => ({
 
 function database() {
   const scopes: unknown[] = []
-  const client = { query: jest.fn(async () => ({ rows: [], rowCount: 1 })), release: jest.fn() }
+  const outboxScopes: unknown[] = []
+  const client = { query: jest.fn(async (sql?: string, values: readonly unknown[] = []): Promise<{ rows: never[]; rowCount: number }> => {
+    if (sql?.includes("INSERT INTO domain_event_outbox")) outboxScopes.push(marketContextStorage.getStore())
+    return (sql && handleStateOutboxSql(client, sql, values)) || { rows: [], rowCount: 1 }
+  }), release: jest.fn() }
   const db = { connect: jest.fn(async () => { scopes.push(marketContextStorage.getStore()); return client }) }
-  return { db, client, scopes, container: { resolve: () => db } }
+  const eventBus = { emit: jest.fn(async () => undefined) }
+  return { db, client, scopes, outboxScopes, eventBus, container: { resolve: (key: string) => key === Modules.EVENT_BUS ? eventBus : db } }
 }
 
 beforeEach(() => { process.env.GP_INSTANCE_ID = "gp-test" })
@@ -36,8 +43,16 @@ describe("Story 3.4 R-1/R-5 workflow context before acquire", () => {
     expect(f.scopes[0]).toMatchObject({ market_id: market, instance_id: "gp-test" })
     expect(marketContextStorage.getStore()).toBeUndefined()
     await workflow.emit(result, payload(market))
-    expect(emittedScopes.length).toBeGreaterThan(0)
-    expect(emittedScopes.every((s: any) => s?.market_id === market)).toBe(true)
+    expect(emittedScopes).toEqual([])
+    expect(f.outboxScopes).toEqual([expect.objectContaining({ market_id: market, instance_id: "gp-test" })])
+    expect(outboxEvents(f.client)).toContainEqual(expect.objectContaining({
+      event_type: "gp.payments.payment_failed.v1",
+      scope: expect.objectContaining({ market_id: market, instance_id: "gp-test" }),
+    }))
+    const sqls = f.client.query.mock.calls.map(([sql]) => sql!)
+    const append = sqls.findIndex((sql) => sql.includes("INSERT INTO domain_event_outbox"))
+    expect(append).toBeGreaterThan(sqls.indexOf("BEGIN"))
+    expect(append).toBeLessThan(sqls.indexOf("COMMIT"))
     await workflow.compensate(result)
     expect(f.scopes[1]).toMatchObject({ market_id: market, instance_id: "gp-test" })
     expect(f.client.query).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM webhook_event_processed"), ["evt_scope"])

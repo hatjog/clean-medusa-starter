@@ -1,0 +1,164 @@
+{
+  "schema": "gp.story-fix.independent-mutants/1",
+  "story": "4.3",
+  "measuring_session": "/root/validators",
+  "authors": {
+    "boot": "/root/boot_identity",
+    "payment": "/root",
+    "voucher_producers": "/root/voucher_outbox"
+  },
+  "boot": {
+    "mutant": "configuration check removed from real boot entry",
+    "exit_code": 1,
+    "failed_tests": 3,
+    "red_names": [
+      "Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › env = DB = gp-test, konfiguracja = gp-dev ⇒ BOOT_INSTANCE_IDENTITY_MISMATCH",
+      "Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › jawna konfiguracja bez instance_id albo niepoprawny YAML ⇒ nazwana odmowa",
+      "Story 4.3 R-7 — boot porównuje konfigurację GP, nawet gdy env = DB › rzeczywiste wejście enforce odmawia przed odczytem DB i kończy proces rc=1"
+    ],
+    "log": "boot-independent-mutant.log"
+  },
+  "voucher_producers": [
+    {
+      "mutant": "redeem-entitlement-1",
+      "exit_code": 1,
+      "pattern": "entitlement-auto-redeem.test",
+      "log": "integration-tests/evidence/story-4-3-r1/redeem-entitlement-1-independent-mutant.log",
+      "red_names": [
+        "RedeemEntitlementWorkflow — case (a) happy path › transitions ACTIVE → REDEEMED_FULL and emits event",
+        "RedeemEntitlementWorkflow — case (e) idempotency › second call is no-op: state stays REDEEMED_FULL, no second event",
+        "Integration/lifecycle simulation — full redemption cycle › lifecycle: ACTIVE → REDEEMED_FULL + event; replay → idempotent no-op"
+      ],
+      "failed_tests": 3
+    },
+    {
+      "mutant": "redeem-entitlement-2",
+      "exit_code": 1,
+      "pattern": "entitlement-auto-redeem.test",
+      "log": "integration-tests/evidence/story-4-3-r1/redeem-entitlement-2-independent-mutant.log",
+      "red_names": [
+        "RedeemEntitlementWorkflow — case (a) happy path › transitions ACTIVE → REDEEMED_FULL and emits event",
+        "RedeemEntitlementWorkflow — case (e) idempotency › second call is no-op: state stays REDEEMED_FULL, no second event",
+        "Integration/lifecycle simulation — full redemption cycle › lifecycle: ACTIVE → REDEEMED_FULL + event; replay → idempotent no-op",
+        "Integration/lifecycle simulation — full redemption cycle › lifecycle: REDEMPTION_REQUESTED (partial progress) → resumes to REDEEMED_FULL"
+      ],
+      "failed_tests": 4
+    },
+    {
+      "mutant": "redeem-partial-entitlement-1",
+      "exit_code": 1,
+      "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+      "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-1-independent-mutant.log",
+      "red_names": [
+        "Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlement_id, NIE reissue) › tranzycja routuje przez wiring ⇒ audyty (request + redeem) + eventy emitowane",
+        "Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlement_id, NIE reissue) › VOUCHER_SERVICE realizuje się jako CAŁA jednostka usługi ⇒ REDEEMED_FULL",
+        "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REDEEMED_* › koperty redeem niosą scope.instance_id === GP_INSTANCE_ID",
+        "Story 5.8 DW-15-359 p.1 — replay pierwotnej realizacji po korekcie › po korekcie replay tego samego klucza ⇒ nazwana odmowa REDEMPTION_REVERSED, zero skutku"
+      ],
+      "failed_tests": 4
+    },
+    {
+      "mutant": "redeem-partial-entitlement-2",
+      "exit_code": 1,
+      "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+      "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-2-independent-mutant.log",
+      "red_names": [
+        "C2-HIGH-2 — odwrócenie realizacji domyka też stan kodu vouchera › odwrócenie PEŁNE (Σ REVERSAL == Σ REDEMPTION) ⇒ REFUNDED i kod `refunded`"
+      ],
+      "failed_tests": 1
+    },
+    {
+      "mutant": "redeem-partial-entitlement-3",
+      "exit_code": 1,
+      "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+      "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-3-independent-mutant.log",
+      "red_names": [
+        "Story 5.8 DW-15-359 p.1 — replay pierwotnej realizacji po korekcie › po korekcie replay tego samego klucza ⇒ nazwana odmowa REDEMPTION_REVERSED, zero skutku"
+      ],
+      "failed_tests": 1
+    },
+    {
+      "mutant": "refund-entitlement-1",
+      "exit_code": 1,
+      "pattern": "refund-entitlement.test",
+      "log": "integration-tests/evidence/story-4-3-r1/refund-entitlement-1-independent-mutant.log",
+      "red_names": [
+        "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REFUNDED › każda koperta refundu niesie scope.instance_id === GP_INSTANCE_ID (nie id uprawnienia)"
+      ],
+      "failed_tests": 1
+    },
+    {
+      "mutant": "expire-entitlement-1",
+      "exit_code": 1,
+      "pattern": "expire-entitlement.test",
+      "log": "integration-tests/evidence/story-4-3-r1/expire-entitlement-1-independent-mutant.log",
+      "red_names": [
+        "Story 4.2 AC2 — EXPIRED → BREAKAGE przez okablowanie (gated) › tranzycja routuje przez wiring ⇒ append-only audit (1 tranzycja → EXPIRED)",
+        "Story 4.2 sweep — idempotentny (replay ⇒ no-op, NIE podwaja posting) › 2× expire tego samego entitlementu ⇒ drugi idempotent (NIE podwaja audytu/eventu)",
+        "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent EXPIRED › koperta EXPIRED niesie scope.instance_id === GP_INSTANCE_ID"
+      ],
+      "failed_tests": 3
+    },
+    {
+      "mutant": "reissue-lost-code-1",
+      "exit_code": 1,
+      "pattern": "reissue-lost-code.test",
+      "log": "integration-tests/evidence/story-4-3-r1/reissue-lost-code-1-independent-mutant.log",
+      "red_names": [
+        "ReissueLostCodeWorkflow › emits the lost-code reissued envelope after mutation",
+        "ReissueLostCodeWorkflow › is idempotent for repeated reissue with the same idempotency key",
+        "ReissueLostCodeWorkflow › persists the event atomically even when the bus is unavailable",
+        "ReissueLostCodeWorkflow › lifecycle: issue → active → reissue (InMemory integration path)",
+        "Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent reissue-lost-code › koperta rynku: instance_id runtime, market_id z danych domenowych",
+        "Story 4.3 R-3 — transactional outbox failure › rolls back old state, successor and code when durable event append fails"
+      ],
+      "failed_tests": 6
+    },
+    {
+      "mutant": "issue-retention-1",
+      "exit_code": 1,
+      "pattern": "issue-retention.test",
+      "log": "integration-tests/evidence/story-4-3-r1/issue-retention-1-independent-mutant.log",
+      "red_names": [
+        "IssueRetentionWorkflow › (f) emits correct event envelope after state mutation",
+        "IssueRetentionWorkflow › (g) idempotent: repeated trigger with same idempotency_key returns same result, no duplicate",
+        "IssueRetentionWorkflow › persists the event atomically even when the bus is unavailable",
+        "IssueRetentionWorkflow › lifecycle: issue → active → issue_retention → old VOIDED + new retention ACTIVE with amount",
+        "Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention › koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji",
+        "Story 4.3 R-3 — transactional outbox failure › rolls back old state, successor and code when durable event append fails"
+      ],
+      "failed_tests": 6
+    }
+  ],
+  "payment": [
+    {
+      "mutant": "payment-contract-events",
+      "exit_code": 1,
+      "red_names": [
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.failed without order persists its payment-only envelope, with no post-commit emission",
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.captured without order persists its payment-only envelope, with no post-commit emission",
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.refunded without order persists its payment-only envelope, with no post-commit emission",
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › captured with order persists genesis, paid and issued envelopes with the business effect in one transaction",
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › failure appending the issued envelope rolls back prior outbox rows, dedup and entitlement issuance",
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › missing market persists a named instance record before commit without creating a market envelope"
+      ],
+      "log": "integration-tests/evidence/story-4-3-r1/payment-contract-events-independent-mutant.log"
+    },
+    {
+      "mutant": "payment-genesis-outbox",
+      "exit_code": 1,
+      "red_names": [
+        "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › captured with order persists genesis, paid and issued envelopes with the business effect in one transaction"
+      ],
+      "log": "integration-tests/evidence/story-4-3-r1/payment-genesis-outbox-independent-mutant.log"
+    }
+  ],
+  "positive_control": {
+    "test": "state-event-outbox-payment-r1.unit.spec.ts",
+    "passed": 7,
+    "failed": 0,
+    "log": "payment-independent-control.log"
+  },
+  "restoration": "Every mutation restored original bytes in finally; no production edit retained by measuring session.",
+  "result": "12 runtime mutants red; independent of production authors"
+}

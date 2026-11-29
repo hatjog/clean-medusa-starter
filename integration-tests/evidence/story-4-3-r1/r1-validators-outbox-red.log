@@ -1,0 +1,149 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_ test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-entitlement.ts-0] _
+
+scope_tree = PosixPath('/tmp/pytest-of-robsz/pytest-841/test_ku_59_1_every_individual_0')
+rel = 'modules/voucher/workflows/redeem-entitlement.ts', site = 0
+
+    @pytest.mark.parametrize("rel,site", [
+        ("modules/voucher/workflows/redeem-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
+    ])
+    def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
+        p = scope_tree / vmpp.SRC / rel
+        text = p.read_text(encoding="utf-8")
+        marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
+        positions = list(marker.finditer(text))
+        assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
+        hit = positions[site]
+        p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
+        findings = vmpp.run_scope(scope_tree)["findings"]
+>       assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
+                   and f.get("line", 0) > 0 for f in findings), findings
+E       AssertionError: []
+E       assert False
+E        +  where False = any(<generator object test_ku_59_1_every_individual_wiring_outbox_dependency_is_required.<locals>.<genexpr> at 0x74cc63fb11c0>)
+
+_grow/tools/test_validate_money_path_pg_profile.py:482: AssertionError
+_ test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-entitlement.ts-1] _
+
+scope_tree = PosixPath('/tmp/pytest-of-robsz/pytest-841/test_ku_59_1_every_individual_1')
+rel = 'modules/voucher/workflows/redeem-entitlement.ts', site = 1
+
+    @pytest.mark.parametrize("rel,site", [
+        ("modules/voucher/workflows/redeem-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
+    ])
+    def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
+        p = scope_tree / vmpp.SRC / rel
+        text = p.read_text(encoding="utf-8")
+        marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
+        positions = list(marker.finditer(text))
+        assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
+        hit = positions[site]
+        p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
+        findings = vmpp.run_scope(scope_tree)["findings"]
+>       assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
+                   and f.get("line", 0) > 0 for f in findings), findings
+E       AssertionError: []
+E       assert False
+E        +  where False = any(<generator object test_ku_59_1_every_individual_wiring_outbox_dependency_is_required.<locals>.<genexpr> at 0x74cc63fb20a0>)
+
+_grow/tools/test_validate_money_path_pg_profile.py:482: AssertionError
+_ test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-0] _
+
+scope_tree = PosixPath('/tmp/pytest-of-robsz/pytest-841/test_ku_59_1_every_individual_2')
+rel = 'modules/voucher/workflows/redeem-partial-entitlement.ts', site = 0
+
+    @pytest.mark.parametrize("rel,site", [
+        ("modules/voucher/workflows/redeem-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
+    ])
+    def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
+        p = scope_tree / vmpp.SRC / rel
+        text = p.read_text(encoding="utf-8")
+        marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
+        positions = list(marker.finditer(text))
+        assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
+        hit = positions[site]
+        p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
+        findings = vmpp.run_scope(scope_tree)["findings"]
+>       assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
+                   and f.get("line", 0) > 0 for f in findings), findings
+E       AssertionError: []
+E       assert False
+E        +  where False = any(<generator object test_ku_59_1_every_individual_wiring_outbox_dependency_is_required.<locals>.<genexpr> at 0x74cc63fb25e0>)
+
+_grow/tools/test_validate_money_path_pg_profile.py:482: AssertionError
+_ test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-1] _
+
+scope_tree = PosixPath('/tmp/pytest-of-robsz/pytest-841/test_ku_59_1_every_individual_3')
+rel = 'modules/voucher/workflows/redeem-partial-entitlement.ts', site = 1
+
+    @pytest.mark.parametrize("rel,site", [
+        ("modules/voucher/workflows/redeem-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
+    ])
+    def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
+        p = scope_tree / vmpp.SRC / rel
+        text = p.read_text(encoding="utf-8")
+        marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
+        positions = list(marker.finditer(text))
+        assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
+        hit = positions[site]
+        p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
+        findings = vmpp.run_scope(scope_tree)["findings"]
+>       assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
+                   and f.get("line", 0) > 0 for f in findings), findings
+E       AssertionError: []
+E       assert False
+E        +  where False = any(<generator object test_ku_59_1_every_individual_wiring_outbox_dependency_is_required.<locals>.<genexpr> at 0x74cc63fb2f80>)
+
+_grow/tools/test_validate_money_path_pg_profile.py:482: AssertionError
+_ test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-2] _
+
+scope_tree = PosixPath('/tmp/pytest-of-robsz/pytest-841/test_ku_59_1_every_individual_4')
+rel = 'modules/voucher/workflows/redeem-partial-entitlement.ts', site = 2
+
+    @pytest.mark.parametrize("rel,site", [
+        ("modules/voucher/workflows/redeem-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 0),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 1),
+        ("modules/voucher/workflows/redeem-partial-entitlement.ts", 2),
+    ])
+    def test_ku_59_1_every_individual_wiring_outbox_dependency_is_required(scope_tree: Path, rel: str, site: int):
+        p = scope_tree / vmpp.SRC / rel
+        text = p.read_text(encoding="utf-8")
+        marker = re.compile(r"(?:\.\.\.\(tx\.appendOutbox \? \{ )?appendOutbox:\s*tx\.appendOutbox!?\.bind\(tx\)(?: \} : \{\}\))?,")
+        positions = list(marker.finditer(text))
+        assert len(positions) == (2 if "redeem-entitlement" in rel else 3)
+        hit = positions[site]
+        p.write_text(text[:hit.start()] + text[hit.end():], encoding="utf-8")
+        findings = vmpp.run_scope(scope_tree)["findings"]
+>       assert any(f["check"] == "producer_outbox" and f["reason"] == "missing_deps_append_outbox"
+                   and f.get("line", 0) > 0 for f in findings), findings
+E       AssertionError: []
+E       assert False
+E        +  where False = any(<generator object test_ku_59_1_every_individual_wiring_outbox_dependency_is_required.<locals>.<genexpr> at 0x74cc647fb760>)
+
+_grow/tools/test_validate_money_path_pg_profile.py:482: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-entitlement.ts-0]
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-entitlement.ts-1]
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-0]
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-1]
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_ku_59_1_every_individual_wiring_outbox_dependency_is_required[modules/voucher/workflows/redeem-partial-entitlement.ts-2]
+5 failed, 96 deselected in 1.53s

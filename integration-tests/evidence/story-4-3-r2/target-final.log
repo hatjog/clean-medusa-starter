@@ -1,0 +1,15 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'entitlement-state-changed-instance-identity|story-3-4-workflow-market-context|state-event-outbox-payment-r1|story-3-4-native-payment-market-context' --json --outputFile=integration-tests/evidence/story-4-3-r2/target-final.json
+
+PASS packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       65 passed, 65 total
+Snapshots:   0 total
+Time:        3.652 s, estimated 4 s
+Test results written to: integration-tests/evidence/story-4-3-r2/target-final.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

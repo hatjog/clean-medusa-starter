@@ -1,3 +1,4 @@
+import { handleStateOutboxSql, outboxEvents } from "../helpers/state-event-outbox-fake"
 /**
  * on-order-placed-stripe-retry-providers.unit.spec.ts — odzysk wystawienia po
  * przegranym wyścigu `payment_intent.succeeded` × `completeCart`.
@@ -46,7 +47,9 @@ jest.mock("../../workflows/entitlements/issue-entitlement", () => {
   }
   return {
     __esModule: true,
-    issueEntitlementsForAllLineItems: jest.fn(async () => ({ results: [{}] })),
+    issueEntitlementsForAllLineItems: jest.fn(async (_client: unknown, input: { order_id?: string }) => ({
+      results: [{ entitlement_id: `ent_native_${input.order_id}`, idempotent: false }],
+    })),
     MissingEntitlementProfileError,
     VoucherIssuanceBlockedError,
   }
@@ -264,6 +267,8 @@ function makeHarness(
   const client = {
     query: jest.fn(async (sql: string, values: unknown[] = []) => {
       sent.push({ sql, values })
+      const outbox = handleStateOutboxSql(client, sql, values)
+      if (outbox) return outbox
       if (sql === FIND_DEFERRED_CAPTURES_SQL) {
         return { rows, rowCount: rows.length }
       }
@@ -432,14 +437,13 @@ describe("odzysk wystawienia — zachowanie na mockowanym kliencie", () => {
       },
       expect.any(Date),
     )
-    expect(h.eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "gp.entitlements.entitlement_state_changed.v1",
-        data: expect.objectContaining({
-          payload: expect.objectContaining({ to_state: "ISSUED" }),
-        }),
-      }),
-    )
+    expect(outboxEvents(h.client)).toContainEqual(expect.objectContaining({
+      event_type: "gp.entitlements.entitlement_state_changed.v1",
+      payload: expect.objectContaining({ to_state: "ISSUED" }),
+    }))
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
+    const tx = h.sent.map((q) => q.sql.trim())
+    expect(tx.findIndex((sql) => sql.includes("INSERT INTO domain_event_outbox"))).toBeLessThan(tx.indexOf("COMMIT"))
   })
 
   it("odzysk Path Y KOŃCZY w ACTIVE — inaczej voucher jest nie do wykorzystania", async () => {
@@ -484,17 +488,11 @@ describe("odzysk wystawienia — zachowanie na mockowanym kliencie", () => {
     // Krawędź ISSUED → ACTIVE ląduje w dzienniku i na szynie (AD-7: subscriber
     // dostawy deduplikuje po `template_key` + `recipient_hash`, więc drugi
     // event NIE wysyła drugiego maila).
-    expect(h.eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "gp.entitlements.entitlement_state_changed.v1",
-        data: expect.objectContaining({
-          payload: expect.objectContaining({
-            from_state: "ISSUED",
-            to_state: "ACTIVE",
-          }),
-        }),
-      }),
-    )
+    expect(outboxEvents(h.client)).toContainEqual(expect.objectContaining({
+      event_type: "gp.entitlements.entitlement_state_changed.v1",
+      payload: expect.objectContaining({ from_state: "ISSUED", to_state: "ACTIVE" }),
+    }))
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
   })
 
   it("gdy UPDATE nie dotknął wiersza, NIE emituje eventu ACTIVE", async () => {
@@ -529,11 +527,10 @@ describe("odzysk wystawienia — zachowanie na mockowanym kliencie", () => {
 
     await run(h.container, { id: "order_1" })
 
-    const emitted = h.eventBus.emit.mock.calls.map(
-      (call) =>
-        (call[0] as { data: { payload: { to_state: string } } }).data.payload
-          .to_state
+    const emitted = outboxEvents(h.client).map(
+      (event) => (event.payload as { to_state: string }).to_state
     )
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
     expect(emitted).toEqual(["ISSUED"])
   })
 })
@@ -929,7 +926,8 @@ describe("Story 8.4 — odzysk Path Y z częściową porażką pozycji", () => {
       `ent_${"a".repeat(64)}`,
       `ent_${"c".repeat(64)}`,
     ])
-    expect(h.eventBus.emit).toHaveBeenCalledTimes(4)
+    expect(h.eventBus.emit).not.toHaveBeenCalled()
+    expect(outboxEvents(h.client)).toHaveLength(4)
     // Marker odroczony NIEROZWIĄZANY — nośnik populacji odzysku linii li_2.
     expect(h.sent.some((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
     // Wynik per pozycja jawny w logu (nazwana przyczyna, nie zbiorczy komunikat).

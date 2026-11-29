@@ -1,0 +1,64 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit expire-entitlement.test
+
+FAIL packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts
+  ● Story 4.2 AC2 — EXPIRED → BREAKAGE przez okablowanie (gated) › tranzycja routuje przez wiring ⇒ append-only audit (1 tranzycja → EXPIRED)
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      180 |     expect(audits[0].from_state).toBe("ACTIVE")
+      181 |     // Event emitowany post-COMMIT (best-effort).
+    > 182 |     expect(events).toHaveLength(1)
+          |                    ^
+      183 |     expect(events[0].payload.to_state).toBe("EXPIRED")
+      184 |   })
+      185 |
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts:182:20)
+
+  ● Story 4.2 sweep — idempotentny (replay ⇒ no-op, NIE podwaja posting) › 2× expire tego samego entitlementu ⇒ drugi idempotent (NIE podwaja audytu/eventu)
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      286 |     // Jeden audyt, jeden event (replay NIE produkuje nowych).
+      287 |     expect(store.listAudits()).toHaveLength(1)
+    > 288 |     expect(events).toHaveLength(1)
+          |                    ^
+      289 |   })
+      290 |
+      291 |   it("replay z aktywowanym writerem ⇒ ledger NIE podwojony (jeden breakage posting)", async () => {
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts:288:20)
+
+  ● Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent EXPIRED › koperta EXPIRED niesie scope.instance_id === GP_INSTANCE_ID
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 1
+    Received:    0
+
+      593 |     const { op, events } = makeOp()
+      594 |     await op.expire(baseInput())
+    > 595 |     expect(events.length).toBeGreaterThanOrEqual(1)
+          |                           ^
+      596 |     expect(events.map((e) => e.payload.to_state)).toContain("EXPIRED")
+      597 |     for (const e of events) expect(e.scope.instance_id).toBe("gp-test-4-3")
+      598 |   })
+
+      at Object.toBeGreaterThanOrEqual (packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts:595:27)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 28 passed, 31 total
+Snapshots:   0 total
+Time:        1.95 s, estimated 5 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

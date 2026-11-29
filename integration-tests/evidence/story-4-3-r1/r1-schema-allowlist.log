@@ -1,0 +1,7 @@
+........................                                                 [100%]
+24 passed in 1.20s
+
+In-memory comparison vs backend 0d673db050069e19be6c6d68cbc5753c19d00121 on changed source files:
+New (rule, match) names: []
+instance_state_event_record findings before allowlist fix: 6; after: 0
+Eight added file-level occurrences all reference domain_event_outbox, already present in baseline findings. Only instance_state_event_record was added to the table allowlist; no old table exception was broadened.

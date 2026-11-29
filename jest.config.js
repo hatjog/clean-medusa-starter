@@ -241,6 +241,8 @@ if (process.env.TEST_TYPE === "integration:http") {
   // PostgreSQL pod medusa_store; wyłącznie własna suita (DATABASE_URL = izolowana DB *_test).
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.[jt]s",
+    // v1.17.0 Story 4.3 — koperta producenta jako wiersz outboxu w transakcji klienta `pg`.
+    "**/packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.[jt]s",
   ];
 } else if (process.env.TEST_TYPE === "story-4-6-dlq-pg") {
   // v1.16.0 Story 4.6 — nośnik DLQ (mor_policy_dlq_entry) pod RLS na realnym

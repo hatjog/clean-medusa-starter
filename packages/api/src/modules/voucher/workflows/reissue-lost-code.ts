@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto"
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -20,16 +19,17 @@ import type {
   VoucherStatus,
 } from "../models/types"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import {
+  appendInstanceScopedRecordOnClient,
+  resolveEnvelopeMarketId,
+  appendStateEventOnClient,
+  resolveProducerEventBus,
+  type InstanceScopedRecord,
+} from "../state-event-producer"
 
 export const ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE =
   "gp.entitlements.entitlement_lost_code_reissued.v1" as const
-
-/**
- * Sentinel scope.market_id used when no market context is available for a
- * platform-level admin operation. Downstream consumers MUST treat "platform"
- * as a cross-market scope and not route it to market-specific handlers (L1).
- */
-export const GP_PLATFORM_SCOPE_SENTINEL = "platform" as const
 
 export type EventEnvelope = {
   schema_version: "1"
@@ -85,7 +85,9 @@ export type ReissueLostCodeResult = {
   old_entitlement_id: string
   new_entitlement_id: string
   new_code: string
-  event: EventEnvelope
+  /** AD-78: `null`, gdy operacja nie ma rynku — wtedy `instance_scoped_record`. */
+  event: EventEnvelope | null
+  instance_scoped_record: InstanceScopedRecord | null
   idempotent: boolean
 }
 
@@ -171,6 +173,9 @@ export interface ReissueLostCodeStore {
 }
 
 export interface ReissueLostCodeTx {
+  appendOutbox(event: EventEnvelope): Promise<unknown>
+  /** Story 4.3 (AD-78): wiersz o zakresie instancji w TEJ tx (operacja bez rynku). */
+  appendInstanceScopedRecord?(record: InstanceScopedRecord): Promise<void>
   getEntitlementForUpdate(id: string): Promise<ReissuableEntitlement | null>
   getEntitlement(id: string): Promise<ReissuableEntitlement | null>
   voidEntitlement(
@@ -246,8 +251,8 @@ export type EntitlementEventEmitter = {
  * justified because:
  *   (a) `__pg_pool__` direct access gives a single transaction scope that
  *       Medusa's distributed step runner cannot guarantee across services;
- *   (b) the only side-effect (event emit) is post-COMMIT and guarded by
- *       `shouldEmit`, so compensation does not need to undo an event;
+ *   (b) the event is persisted with the business changes in the same transaction;
+ *       publication belongs exclusively to the outbox relay;
  *   (c) no external side-effects (email/MinIO) are present in v1.8.0 scope
  *       (per Dev Notes and architecture.md §scope).
  * A future story targeting the full Medusa workflow pattern should migrate this
@@ -362,7 +367,7 @@ export class ReissueLostCodeWorkflow {
       await tx.createReissuedEntitlement(next)
 
       return {
-        result: buildResult({
+        result: await withInstanceScopedRecord(tx, buildResult({
           old,
           next,
           newCode,
@@ -373,43 +378,11 @@ export class ReissueLostCodeWorkflow {
           now,
           market_id: input.market_id,
           idempotent: false,
-        }),
+        })),
         shouldEmit: true,
       }
     })
 
-    if (result.shouldEmit) {
-      // M2 durability note: event is emitted post-COMMIT (correct ordering per
-      // architecture §Communication Patterns cross-cut #3). A true at-least-once
-      // outbox would require a migration (not in scope for BE-4). As a best-
-      // effort mitigation we attempt one retry on emit failure and propagate the
-      // error to the caller so the route returns 500 (observable) rather than
-      // silently dropping the evidence trail. The idempotency_key on the event
-      // allows downstream consumers to dedupe if the emit is eventually retried
-      // by the caller. A full transactional outbox is recorded as a named_retry
-      // slot for v1.9.0+ (same scope as customer-initiated UI).
-      let emitError: unknown
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.events.emit(result.result.event)
-          emitError = undefined
-          break
-        } catch (err) {
-          emitError = err
-        }
-      }
-      if (emitError) {
-        throw Object.assign(
-          new Error(
-            `Lost-code reissue committed but audit event emit failed for ` +
-              `idempotency_key=${result.result.event.idempotency_key} — ` +
-              `state is mutated; retry the emit or check event bus. ` +
-              `Underlying: ${emitError instanceof Error ? emitError.message : String(emitError)}`
-          ),
-          { cause: emitError }
-        )
-      }
-    }
 
     return result.result
   }
@@ -446,6 +419,18 @@ function originalIssueDate(row: ReissuableEntitlement): Date {
   return row.issued_at ?? row.created_at
 }
 
+/** Story 4.3 (AD-78): wiersz o zakresie instancji zapisany w transakcji operacji. */
+async function withInstanceScopedRecord(
+  tx: ReissueLostCodeTx,
+  result: ReissueLostCodeResult
+): Promise<ReissueLostCodeResult> {
+  if (result.instance_scoped_record && tx.appendInstanceScopedRecord) {
+    await tx.appendInstanceScopedRecord(result.instance_scoped_record)
+  }
+  if (result.event) await tx.appendOutbox(result.event)
+  return result
+}
+
 function buildResult(args: {
   old: ReissuableEntitlement
   next: ReissuableEntitlement
@@ -471,34 +456,43 @@ function buildResult(args: {
   if (args.reason_code) payload.reason_code = args.reason_code
   if (args.old.order_id) payload.order_id = args.old.order_id
 
-  // L1: market_id resolution priority: (1) column from DB (not present in
-  // current DDL), (2) x-gp-market-id request header passed from route,
-  // (3) GP_PLATFORM_SCOPE_SENTINEL ("platform") as an explicit reserved
-  // scope value for platform-level admin operations that do not originate
-  // from a specific market. Downstream consumers MUST treat "platform" as a
-  // cross-market scope and not route it to market-specific handlers.
-  // When market_id is sourced from the x-gp-market-id header, the route
-  // provides it as-is without registry validation (see route.ts); a full
-  // registry check is deferred to v1.9.0+ when market context middleware
-  // is available for admin routes.
-  const event: EventEnvelope = {
+  // L1: market_id resolution priority: (1) column from DB, (2) x-gp-market-id
+  // request header passed from route. The former reserved "platform" scope
+  // sentinel is removed (Story 4.3, AD-78): no market = instance-scoped row.
+  // Story 4.3 (DW-15-308, KU-59.4, AD-78): instancja runtime; rynek wyłącznie z
+  // danych domenowych — bez wartownika. Brak rynku = wiersz o zakresie instancji.
+  const runtimeInstanceId = requireRuntimeInstanceId("reissue-lost-code")
+  const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)
+  const event: EventEnvelope | null = marketId === null ? null : {
     schema_version: "1",
     event_type: ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE,
     occurred_at: occurredAt,
     actor: "market_operator",
     scope: {
-      instance_id: args.old.id,
-      market_id: args.old.market_id ?? args.market_id ?? GP_PLATFORM_SCOPE_SENTINEL,
+      instance_id: runtimeInstanceId,
+      market_id: marketId as string,
     },
     idempotency_key: args.idempotencyKey,
     payload,
   }
+  const instanceScopedRecord: InstanceScopedRecord | null =
+    marketId === null
+      ? {
+          scope: { instance_id: runtimeInstanceId, market_id: null },
+          event_type: ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE,
+          occurred_at: occurredAt,
+          idempotency_key: args.idempotencyKey,
+          entitlement_id: args.old.id,
+          payload: { ...payload },
+        }
+      : null
 
   return {
     old_entitlement_id: args.old.id,
     new_entitlement_id: args.next.id,
     new_code: args.newCode,
     event,
+    instance_scoped_record: instanceScopedRecord,
     idempotent: args.idempotent,
   }
 }
@@ -537,6 +531,10 @@ export class PostgresReissueLostCodeStore implements ReissueLostCodeStore {
 }
 
 class PostgresReissueLostCodeTx implements ReissueLostCodeTx {
+  async appendOutbox(event: EventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   private optionalColumns: Set<string> | null = null
 
   constructor(private readonly client: PgClient) {}
@@ -643,6 +641,10 @@ class PostgresReissueLostCodeTx implements ReissueLostCodeTx {
       [input.to_code]
     )
     return (existing.rowCount ?? 0) > 0 ? "already_issued" : "source_missing"
+  }
+
+  async appendInstanceScopedRecord(record: InstanceScopedRecord): Promise<void> {
+    await appendInstanceScopedRecordOnClient(this.client, record)
   }
 
   async createReissuedEntitlement(row: ReissuableEntitlement): Promise<void> {
@@ -760,6 +762,10 @@ const OPTIONAL_ENTITLEMENT_COLUMNS = [
 ] as const
 
 export class InMemoryReissueLostCodeStore implements ReissueLostCodeStore {
+  readonly outbox: EventEnvelope[] = []
+  /** Story 4.3 (AD-78): wiersze o zakresie instancji zapisane w tx. */
+  readonly instanceScopedRecords: InstanceScopedRecord[] = []
+
   private rows: Map<string, ReissuableEntitlement>
 
   private codes: Map<string, VoucherStatus>
@@ -806,20 +812,31 @@ export class InMemoryReissueLostCodeStore implements ReissueLostCodeStore {
     )
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku.
     const codesSnapshot = new Map(this.codes)
+    const outboxLength = this.outbox.length
+    const instanceRecordsLength = this.instanceScopedRecords.length
     try {
-      return await fn(new InMemoryReissueLostCodeTx(this.rows, this.codes))
+      return await fn(new InMemoryReissueLostCodeTx(this.rows, this.codes, this.instanceScopedRecords, this.outbox))
     } catch (err) {
       this.rows = snapshot
       this.codes = codesSnapshot
+      this.outbox.length = outboxLength
+      this.instanceScopedRecords.length = instanceRecordsLength
       throw err
     }
   }
 }
 
 class InMemoryReissueLostCodeTx implements ReissueLostCodeTx {
+  async appendOutbox(event: EventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, ReissuableEntitlement>,
-    private readonly codes: Map<string, VoucherStatus>
+    private readonly codes: Map<string, VoucherStatus>,
+    private readonly instanceScopedRecordSink: InstanceScopedRecord[] = [],
+    private readonly outbox: EventEnvelope[] = []
   ) {}
 
   /** v1.15.0 Story 5.9: mirror semantyki producenta (ta sama reguła co PG). */
@@ -890,6 +907,10 @@ class InMemoryReissueLostCodeTx implements ReissueLostCodeTx {
     })
   }
 
+  async appendInstanceScopedRecord(record: InstanceScopedRecord): Promise<void> {
+    this.instanceScopedRecordSink.push(record)
+  }
+
   async createReissuedEntitlement(row: ReissuableEntitlement): Promise<void> {
     if (!this.rows.has(row.id)) {
       this.rows.set(row.id, cloneEntitlement(row))
@@ -918,12 +939,7 @@ export function createReissueLostCodeWorkflowFromScope(scope: {
   resolve: (key: string) => unknown
 }): ReissueLostCodeWorkflow {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createReissueLostCodeWorkflowFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "reissue-lost-code")
   return new ReissueLostCodeWorkflow(new PostgresReissueLostCodeStore(pool), {
     async emit(envelope) {
       await eventBus?.emit?.({

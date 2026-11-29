@@ -1,10 +1,11 @@
+import { outboxEvents } from "../../helpers/state-event-outbox-fake"
 /**
  * stripe-payment-audit-active-emit.unit.spec.ts — Story 2.1 (v1.14.0, AD-7).
  *
  * AC1: emit `gp.entitlements.entitlement_state_changed.v1` dla genezy ACTIVE
  * (`payment.captured → issue-entitlement`, wiersz tworzony already-ACTIVE):
- *   (a) emit następuje PO commicie transakcji biznesowej (post-commit),
- *   (b) awaria emitu NIE wywraca tranzycji (best-effort, swallow + warn),
+ *   (a) koperta jest w outboxie PRZED commitem transakcji biznesowej (4.3),
+ *   (b) publikacja należy wyłącznie do przekaźnika 4.2,
  *   (c) envelope zgodny z kontraktem `gp.entitlements.entitlement_state_changed.v1`
  *       i kształtem IDENTYCZNY z genezą ISSUED (ten sam builder/envelope),
  *   (d) replay / idempotentny re-issue NIE re-emituje (zero podwójnego sygnału).
@@ -157,21 +158,17 @@ function makeHarness(options?: {
   return { workflow, client, eventBus, logger, sequence, emitted }
 }
 
-function stateChangedEvents(
-  emitted: Array<{ name: string; data: unknown }>
-): TransitionEventEnvelope[] {
-  return emitted
-    .filter((m) => m.name === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE)
-    .map((m) => m.data as TransitionEventEnvelope)
+function stateChangedEvents(client: FakeClient): TransitionEventEnvelope[] {
+  return outboxEvents(client).filter((e) => e.event_type === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE) as TransitionEventEnvelope[]
 }
 
 describe("Story 2.1 AC1 — emit entitlement_state_changed dla genezy ACTIVE", () => {
-  it("(a) emituje ISSUED→ACTIVE post-commit dla nowo utworzonego entitlementu", async () => {
-    const { workflow, sequence, emitted } = makeHarness()
+  it("(a) zapisuje ISSUED→ACTIVE w outboxie przed commit dla nowo utworzonego entitlementu", async () => {
+    const { workflow, sequence, emitted, client } = makeHarness()
 
     await workflow.process("payment.captured", capturedPayload())
 
-    const events = stateChangedEvents(emitted)
+    const events = stateChangedEvents(client)
     expect(events).toHaveLength(1)
     expect(events[0].payload.from_state).toBe(EntitlementInstanceState.ISSUED)
     expect(events[0].payload.to_state).toBe(EntitlementInstanceState.ACTIVE)
@@ -182,13 +179,15 @@ describe("Story 2.1 AC1 — emit entitlement_state_changed dla genezy ACTIVE", (
       (s) => s.kind === "sql" && s.value === "COMMIT"
     )
     const emitIdx = sequence.findIndex(
-      (s) => s.kind === "emit" && s.value === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE
+      (s) => s.kind === "sql" && s.value.startsWith("INSERT INTO domain_event_outbox")
     )
     expect(commitIdx).toBeGreaterThanOrEqual(0)
-    expect(emitIdx).toBeGreaterThan(commitIdx)
+    expect(emitIdx).toBeGreaterThanOrEqual(0)
+    expect(emitIdx).toBeLessThan(commitIdx)
+    expect(emitted.some((e) => e.name === ENTITLEMENT_STATE_CHANGED_EVENT_TYPE)).toBe(false)
   })
 
-  it("(b) awaria emitu NIE wywraca tranzycji — best-effort, warn, brak wyjątku", async () => {
+  it("(b) producent utrwala kopertę niezależnie od niedziałającej szyny", async () => {
     const { workflow, client, logger, emitted } = makeHarness({
       rejectStateChangedEmit: true,
     })
@@ -201,17 +200,15 @@ describe("Story 2.1 AC1 — emit entitlement_state_changed dla genezy ACTIVE", (
     expect(
       client.rows.has(result.entitlement?.entitlement_id as string)
     ).toBe(true)
-    expect(stateChangedEvents(emitted)).toHaveLength(0)
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining("emit_failed=1/1")
-    )
+    expect(stateChangedEvents(client)).toHaveLength(1)
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 
   it("(c) envelope przechodzi kontrakt eventu i ma kształt identyczny z genezą ISSUED", async () => {
-    const { workflow, emitted } = makeHarness()
+    const { workflow, emitted, client } = makeHarness()
     await workflow.process("payment.captured", capturedPayload())
 
-    const [event] = stateChangedEvents(emitted)
+    const [event] = stateChangedEvents(client)
     expect(() =>
       assertEventEnvelopeMatchesContract(
         event,
@@ -239,22 +236,22 @@ describe("Story 2.1 AC1 — emit entitlement_state_changed dla genezy ACTIVE", (
   })
 
   it("(d) replay tego samego event_id jest deduplikowany — zero re-emitu", async () => {
-    const { workflow, emitted } = makeHarness()
+    const { workflow, emitted, client } = makeHarness()
     await workflow.process("payment.captured", capturedPayload())
     await workflow.process("payment.captured", capturedPayload())
 
-    expect(stateChangedEvents(emitted)).toHaveLength(1)
+    expect(stateChangedEvents(client)).toHaveLength(1)
   })
 
   it("(d) idempotentny re-issue (wiersz już istnieje) NIE emituje genezy ACTIVE", async () => {
-    const { workflow, emitted } = makeHarness({
+    const { workflow, emitted, client } = makeHarness({
       existingEntitlementId: "ent_existing_1",
     })
 
     const result = await workflow.process("payment.captured", capturedPayload())
 
     expect(result.entitlement?.idempotent).toBe(true)
-    expect(stateChangedEvents(emitted)).toHaveLength(0)
+    expect(stateChangedEvents(client)).toHaveLength(0)
   })
 })
 

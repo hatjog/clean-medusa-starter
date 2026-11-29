@@ -9,7 +9,7 @@
  * pulę. Scope bez rejestracji — nazwany błąd fabryki, nie cichy `undefined`.
  * Scope z samym `__pg_pool__` — też nazwany błąd (brak fallbacku).
  */
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import {
   MONEY_PATH_PG_CONNECTION_KEY,
@@ -65,6 +65,9 @@ function scopeWith(registrations: Record<string, unknown>) {
     resolve(key: string): unknown {
       resolved.push(key)
       if (key in registrations) return registrations[key]
+      // Story 4.3 (KU-59.5): fabryka producenta wymaga szyny zdarzeń — brak =
+      // nazwana odmowa. Ten test bada uchwyt bazy, więc szyna jest obecna.
+      if (key === Modules.EVENT_BUS) return { emit: async () => undefined }
       throw new Error(`AwilixResolutionError: Could not resolve '${key}'`)
     },
   }

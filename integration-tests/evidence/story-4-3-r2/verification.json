@@ -1,0 +1,48 @@
+{
+  "code_commit": "088fe5e5746407f803aa0423b388cea438f6ddcb",
+  "typecheck": {
+    "command": "pnpm exec tsc --noEmit -p tsconfig.json",
+    "exit_code": 0,
+    "log": "typecheck.log"
+  },
+  "gates": {
+    "architecture": {
+      "exit_code": 0,
+      "log": "architecture.log"
+    },
+    "deferred": {
+      "exit_code": 0,
+      "log": "deferred.log"
+    },
+    "transactional-outbox": {
+      "exit_code": 0,
+      "log": "transactional-outbox.log"
+    },
+    "producer-scope": {
+      "exit_code": 0,
+      "log": "producer-scope.log"
+    },
+    "market-sentinel": {
+      "exit_code": 0,
+      "log": "market-sentinel.log"
+    },
+    "event-contracts": {
+      "exit_code": 0,
+      "log": "event-contracts.log"
+    }
+  },
+  "full_unit_exit_code": 1,
+  "new_red_names": [],
+  "target": {
+    "numTotalTests": 65,
+    "numPassedTests": 65,
+    "numFailedTests": 0,
+    "numTotalTestSuites": 4
+  },
+  "postgres": {
+    "numTotalTests": 20,
+    "numPassedTests": 20,
+    "numFailedTests": 0,
+    "numTotalTestSuites": 2
+  }
+}

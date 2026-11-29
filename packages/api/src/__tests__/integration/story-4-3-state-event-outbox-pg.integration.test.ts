@@ -1,0 +1,174 @@
+/**
+ * Story 4.3 R-11: real factory → PostgresExpireEntitlementStore → PG_CONNECTION
+ * with installed RLS hook, entered through runInSystemMarketContext. The test owns
+ * a schema in a *_test database; admin fixtures never use the hooked runtime pool.
+ */
+import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals"
+import knexFactory, { type Knex } from "knex"
+
+import { Migration1779022000000 } from "../../modules/voucher/migrations/1779022000000_create_domain_event_outbox"
+import { Migration1779024000000 } from "../../modules/voucher/migrations/1779024000000_complete_state_event_outbox"
+import { createExpireEntitlementOperationFromScope } from "../../modules/voucher/workflows/expire-entitlement"
+import { appendInstanceScopedRecordOnClient } from "../../modules/voucher/state-event-producer"
+import { appendOutboxEvent, relayOutboxForMarket, outboxIdOf, type EnvelopeV1, type OutboxKnexLike } from "../../modules/voucher/domain-event-outbox"
+import { createRlsConnectionSource } from "../../lib/rls-connection-source"
+import { installRlsPoolHook, runInOperatorContext, RlsMarketContextRequiredError } from "../../lib/rls-pool-hook"
+import { runInSystemMarketContext } from "../../lib/system-market-context"
+import { operatorAuthMiddleware, type OperatorAuthContext } from "../../middlewares/with-operator-auth"
+
+const enabled = process.env.GP_RUN_MIGRATION_INTEGRATION === "1" && !!process.env.DATABASE_URL
+const RUN = `s43_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+const INSTANCE = "gp-test"
+const MARKET = "bonbeauty"
+const describeOrSkip = enabled ? describe : describe.skip
+
+describeOrSkip("Story 4.3 — real producer under RLS and instance records (PostgreSQL)", () => {
+  let admin: Knex
+  let runtime: Knex
+  let envInstance: string | undefined
+  const emitted = jest.fn(async () => undefined)
+  const logger = { info() {}, warn() {}, error() {}, debug() {} }
+  const scope = { resolve(key: string): unknown {
+    if (key === "__pg_connection__") return runtime
+    if (key === "event_bus") return { emit: emitted }
+    throw new Error(`unexpected resolve(${key})`)
+  } }
+  const inMarket = <T>(work: () => Promise<T>) => runInSystemMarketContext({
+    markets: [MARKET], instanceId: INSTANCE, origin: { surface: "job", name: "story-4-3-state-events" },
+  }, work)
+
+  async function seed(id: string) {
+    await admin.raw("INSERT INTO voucher (code, market_id, status) VALUES (?, ?, 'idle')", [id, MARKET])
+    await admin.raw(`INSERT INTO entitlement_instance
+      (id, entitlement_type, state, remaining_amount, policy_snapshot, vat_classification, expires_at, market_id)
+      VALUES (?, 'VOUCHER_AMOUNT', 'ACTIVE', 1000, ?::jsonb, 'MPV', '2026-01-01', ?)`,
+    [id, JSON.stringify({ voucher_code: id, currency_code: "PLN" }), MARKET])
+  }
+
+  beforeAll(async () => {
+    if (!/_test$/.test(new URL(process.env.DATABASE_URL as string).pathname)) throw new Error("Only *_test databases are allowed")
+    envInstance = process.env.GP_INSTANCE_ID
+    process.env.GP_INSTANCE_ID = INSTANCE
+    admin = knexFactory({ client: "pg", connection: process.env.DATABASE_URL as string, searchPath: [RUN], pool: { min: 0, max: 2 } })
+    await admin.raw(`CREATE SCHEMA ${RUN}`)
+    await admin.raw(`GRANT USAGE, CREATE ON SCHEMA ${RUN} TO gp_runtime_recovery_migrator`)
+    await admin.raw(`GRANT USAGE ON SCHEMA ${RUN} TO medusa_store, medusa_market_ops`)
+    const sql: string[] = []
+    await Migration1779022000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
+    await Migration1779024000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
+    await admin.transaction(async (trx) => { for (const s of sql) await trx.raw(s) })
+    await admin.raw(`CREATE TABLE entitlement_instance (
+      id text PRIMARY KEY, entitlement_type text NOT NULL, state text NOT NULL,
+      remaining_amount bigint, policy_snapshot jsonb NOT NULL, vat_classification text,
+      expires_at timestamptz, market_id text, sales_channel_id text, updated_at timestamptz)`)
+    await admin.raw("CREATE TABLE voucher (code text PRIMARY KEY, market_id text, status text NOT NULL, updated_at timestamptz)")
+    await admin.raw(`CREATE TABLE voucher_event (id text PRIMARY KEY, voucher_code text, entitlement_id text,
+      event_type text, payload jsonb, occurred_at timestamptz, created_at timestamptz)`)
+    for (const table of ["entitlement_instance", "voucher"]) {
+      await admin.raw(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`)
+      await admin.raw(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`)
+      await admin.raw(`CREATE POLICY market_isolation ON ${table} TO medusa_store
+        USING (market_id = current_setting('app.gp_market_id', true))
+        WITH CHECK (market_id = current_setting('app.gp_market_id', true))`)
+      await admin.raw(`GRANT SELECT, INSERT, UPDATE ON ${table} TO medusa_store`)
+    }
+    await admin.raw("GRANT INSERT ON voucher_event TO medusa_store")
+    runtime = knexFactory({ client: "pg", connection: process.env.DATABASE_URL as string, searchPath: [RUN], pool: { min: 0, max: 3 } })
+    installRlsPoolHook(runtime as never, logger)
+  })
+
+  afterAll(async () => {
+    await runtime?.destroy()
+    if (admin) {
+      await admin.raw(`DROP SCHEMA IF EXISTS ${RUN} CASCADE`)
+      await admin.destroy()
+    }
+    if (envInstance === undefined) delete process.env.GP_INSTANCE_ID
+    else process.env.GP_INSTANCE_ID = envInstance
+  })
+
+  it("R-11: real factory under system context commits state, code and outbox; only relay publishes", async () => {
+    const id = `${RUN}_commit`
+    await seed(id)
+    const operation = createExpireEntitlementOperationFromScope(scope)
+    await expect(operation.expire({ entitlement_id: id })).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
+    const [result] = await inMarket(() => operation.expire({ entitlement_id: id, now: new Date("2026-11-28T10:00:00Z") }))
+    expect(result).toMatchObject({ new_state: "EXPIRED", idempotent: false })
+    expect((await admin.raw("SELECT state FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([{ state: "EXPIRED" }])
+    expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "expired" }])
+    const rows = (await admin.raw(`SELECT instance_id, market_id, event_type, envelope->'scope'->>'instance_id' AS scope_instance
+      FROM domain_event_outbox WHERE entitlement_id = ?`, [id])).rows
+    expect(rows).toEqual([{ instance_id: INSTANCE, market_id: MARKET, event_type: "gp.entitlements.entitlement_state_changed.v1", scope_instance: INSTANCE }])
+    expect(emitted).not.toHaveBeenCalled()
+    const published: EnvelopeV1[] = []
+    await inMarket(() => relayOutboxForMarket(runtime as unknown as OutboxKnexLike, {
+      instanceId: INSTANCE, marketId: MARKET, publish: async (env) => { published.push(env) }, alarm: async () => undefined,
+    }))
+    expect(published).toEqual([expect.objectContaining({ payload: expect.objectContaining({ entitlement_id: id }) })])
+  })
+
+  it("R-11: input market different from hook GUC rejects outbox and rolls back state, code and audit", async () => {
+    const id = `${RUN}_rollback`
+    await seed(id)
+    const operation = createExpireEntitlementOperationFromScope(scope)
+    await expect(inMarket(() => operation.expire({ entitlement_id: id, market_id: "foreign-market", now: new Date("2026-11-28T10:00:00Z") })))
+      .rejects.toThrow(/row-level security policy.*domain_event_outbox/)
+    expect((await admin.raw("SELECT state FROM entitlement_instance WHERE id = ?", [id])).rows).toEqual([{ state: "ACTIVE" }])
+    expect((await admin.raw("SELECT status FROM voucher WHERE code = ?", [id])).rows).toEqual([{ status: "idle" }])
+    expect((await admin.raw("SELECT id FROM voucher_event WHERE entitlement_id = ?", [id])).rows).toEqual([])
+    expect((await admin.raw("SELECT outbox_id FROM domain_event_outbox WHERE entitlement_id = ?", [id])).rows).toEqual([])
+  })
+
+  it("R-6: instance record without market is written under hook and read only by own instance operator", async () => {
+    const id = `${RUN}_instance`
+    await inMarket(async () => {
+      const client = await createRlsConnectionSource(runtime as never).connect()
+      try {
+        await client.query("BEGIN")
+        await appendInstanceScopedRecordOnClient(client, {
+          scope: { instance_id: INSTANCE, market_id: null }, entitlement_id: id,
+          event_type: "gp.entitlements.entitlement_lost_code_reissued.v1", occurred_at: "2026-11-28T10:00:00Z",
+          idempotency_key: id, payload: { reason: "market_missing" },
+        })
+        await client.query("COMMIT")
+      } catch (err) { await client.query("ROLLBACK"); throw err }
+      finally { await client.releaseAsync?.() }
+    })
+    await expect(inMarket(async () => await runtime.raw("SELECT record FROM instance_state_event_record WHERE entitlement_id = ?", [id])))
+      .rejects.toThrow(/permission denied/)
+    const req = { auth_context: { actor_type: "user", actor_id: "operator_43" }, scope: { resolve: () => logger } } as unknown as { operatorAuth?: OperatorAuthContext }
+    await operatorAuthMiddleware(req as never, {} as never, () => undefined)
+    const readAsOperator = (instance: string) => runInOperatorContext({
+      operatorAuth: req.operatorAuth, route: "/admin/operator/story-4-3", instanceId: instance, audit: () => undefined,
+    }, async () => (await runtime.raw("SELECT entitlement_id, record->'scope'->'market_id' AS market_id FROM instance_state_event_record WHERE entitlement_id = ?", [id])).rows)
+    expect(await readAsOperator(INSTANCE)).toEqual([{ entitlement_id: id, market_id: null }])
+    expect(await readAsOperator("foreign-instance")).toEqual([])
+  })
+
+  it("R-6: instance record rejects missing JSON scope instead of accepting CHECK NULL", async () => {
+    await expect(inMarket(async () => await runtime.raw(`INSERT INTO instance_state_event_record
+      (id, instance_id, entitlement_id, event_type, record, occurred_at)
+      VALUES (?, ?, ?, 'gp.entitlements.entitlement_issued.v1', '{}'::jsonb, now())`,
+    [`${RUN}_malformed`, INSTANCE, `${RUN}_malformed`])))
+      .rejects.toThrow(/check constraint/)
+  })
+
+  it("R-4: equal occurred_at preserves insertion order even when hashes sort in reverse", async () => {
+    const id = `${RUN}_tie`
+    const keys = [`${RUN}:first`, `${RUN}:second`].sort((a, b) =>
+      outboxIdOf(INSTANCE, MARKET, a) > outboxIdOf(INSTANCE, MARKET, b) ? -1 : 1)
+    expect(outboxIdOf(INSTANCE, MARKET, keys[0]) > outboxIdOf(INSTANCE, MARKET, keys[1])).toBe(true)
+    await inMarket(() => runtime.transaction(async (trx) => {
+      for (const key of keys) await appendOutboxEvent(trx as unknown as OutboxKnexLike, {
+        schema_version: "1", event_type: "gp.entitlements.entitlement_state_changed.v1",
+        occurred_at: "2026-11-28T10:00:00Z", actor: "system", scope: { instance_id: INSTANCE, market_id: MARKET },
+        idempotency_key: key, payload: { entitlement_id: id },
+      })
+    }))
+    const seen: string[] = []
+    await inMarket(() => relayOutboxForMarket(runtime as unknown as OutboxKnexLike, {
+      instanceId: INSTANCE, marketId: MARKET, publish: async (env) => { if (env.payload.entitlement_id === id) seen.push(env.idempotency_key) }, alarm: async () => undefined,
+    }))
+    expect(seen).toEqual(keys)
+  })
+})

@@ -1,0 +1,163 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(reissue-lost-code|issue-retention|entitlement-auto-redeem|refund-entitlement|expire-entitlement|redeem-partial-entitlement|redeem-replay-after-correction|redeem-state-gate-before-projection).test'
+
+FAIL packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts (15.273 s)
+  ● RedeemEntitlementWorkflow — case (a) happy path › transitions ACTIVE → REDEEMED_FULL and emits event
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 3
+    Received number of calls: 0
+
+      146 |
+      147 |     // Transition events are emitted post-COMMIT before the legacy redeemed event.
+    > 148 |     expect(emitFn).toHaveBeenCalledTimes(3)
+          |                    ^
+      149 |     const emitted = (emitFn as jest.MockedFunction<typeof emitFn>).mock.calls.map(
+      150 |       ([event]) => event.event_type
+      151 |     )
+
+      at Object.toHaveBeenCalledTimes (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:148:20)
+
+  ● RedeemEntitlementWorkflow — case (e) idempotency › second call is no-op: state stays REDEEMED_FULL, no second event
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 3
+    Received number of calls: 0
+
+      171 |     const first = await workflow.redeem(BASE_INPUT)
+      172 |     expect(first.idempotent).toBe(false)
+    > 173 |     expect(emitFn).toHaveBeenCalledTimes(3)
+          |                    ^
+      174 |
+      175 |     // Second call — entitlement is now REDEEMED_FULL
+      176 |     const second = await workflow.redeem(BASE_INPUT)
+
+      at Object.toHaveBeenCalledTimes (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:173:20)
+
+  ● Integration/lifecycle simulation — full redemption cycle › lifecycle: ACTIVE → REDEEMED_FULL + event; replay → idempotent no-op
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 3
+    Received number of calls: 0
+
+      317 |     expect(r1.idempotent).toBe(false)
+      318 |     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
+    > 319 |     expect(emitFn).toHaveBeenCalledTimes(3)
+          |                    ^
+      320 |     const emittedEvent = emitFn.mock.calls
+      321 |       .map(([event]) => event)
+      322 |       .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1")
+
+      at Object.toHaveBeenCalledTimes (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:319:20)
+
+  ● Integration/lifecycle simulation — full redemption cycle › lifecycle: REDEMPTION_REQUESTED (partial progress) → resumes to REDEEMED_FULL
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 2
+    Received number of calls: 0
+
+      345 |     expect(result.idempotent).toBe(false)
+      346 |     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
+    > 347 |     expect(emitFn).toHaveBeenCalledTimes(2)
+          |                    ^
+      348 |   })
+      349 | })
+      350 |
+
+      at Object.toHaveBeenCalledTimes (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:347:20)
+
+  ● RedeemEntitlementWorkflow — event envelope shape › emits correct entitlement_redeemed.v1 envelope structure
+
+    expect(received).toMatchObject(expected)
+
+    Matcher error: received value must be a non-null object
+
+    Received has value: undefined
+
+      363 |       .map(([event]) => event)
+      364 |       .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1")
+    > 365 |     expect(envelope).toMatchObject({
+          |                      ^
+      366 |       schema_version: "1",
+      367 |       event_type: "gp.entitlements.entitlement_redeemed.v1",
+      368 |       actor: "system",
+
+      at Object.toMatchObject (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:365:22)
+
+FAIL packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts (9.934 s)
+  ● Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlement_id, NIE reissue) › tranzycja routuje przez wiring ⇒ audyty (request + redeem) + eventy emitowane
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 2
+    Received length: 0
+    Received array:  []
+
+      205 |     expect(audits[1].from_state).toBe("REDEMPTION_REQUESTED")
+      206 |     // Eventy emitowane post-COMMIT (best-effort) dla obu tranzycji.
+    > 207 |     expect(events).toHaveLength(2)
+          |                    ^
+      208 |     expect(events.map((e) => e.payload.to_state)).toEqual([
+      209 |       "REDEMPTION_REQUESTED",
+      210 |       "REDEEMED_PARTIAL",
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts:207:20)
+
+  ● Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlement_id, NIE reissue) › VOUCHER_SERVICE realizuje się jako CAŁA jednostka usługi ⇒ REDEEMED_FULL
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 1
+
+    - Array [
+    -   "REDEMPTION_REQUESTED",
+    -   "REDEEMED_FULL",
+    - ]
+    + Array []
+
+      314 |     // Oba kroki grafu idą TYM SAMYM punktem okablowania co typy kwotowe —
+      315 |     // nie ma tu drugiego, równoległego mechanizmu przejścia.
+    > 316 |     expect(events.map((e) => e.payload.to_state)).toEqual([
+          |                                                   ^
+      317 |       "REDEMPTION_REQUESTED",
+      318 |       "REDEEMED_FULL",
+      319 |     ])
+
+      at Object.toEqual (packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts:316:51)
+
+  ● Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REDEEMED_* › koperty redeem niosą scope.instance_id === GP_INSTANCE_ID
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 2
+    Received:    0
+
+      1342 |     const { op, events } = makeOp()
+      1343 |     await op.redeem(baseInput({ idempotency_key: "redeem-4-3" }))
+    > 1344 |     expect(events.length).toBeGreaterThanOrEqual(2)
+           |                           ^
+      1345 |     for (const e of events) {
+      1346 |       expect(e.scope.instance_id).toBe("gp-test-4-3")
+      1347 |       expect(e.scope.instance_id).not.toBe("ent_amount_1")
+
+      at Object.toBeGreaterThanOrEqual (packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts:1344:27)
+
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts (9.033 s)
+PASS packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts (7.757 s)
+PASS packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts (5.78 s)
+PASS packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts (10.528 s)
+PASS packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts (16.062 s)
+PASS packages/api/src/modules/voucher/__tests__/redeem-state-gate-before-projection.test.ts (12.622 s)
+
+Test Suites: 2 failed, 6 passed, 8 total
+Tests:       8 failed, 182 passed, 190 total
+Snapshots:   0 total
+Time:        88.237 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

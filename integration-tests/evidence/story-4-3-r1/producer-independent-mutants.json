@@ -1,0 +1,112 @@
+[
+  {
+    "mutant": "redeem-entitlement-1",
+    "exit_code": 1,
+    "pattern": "entitlement-auto-redeem.test",
+    "log": "integration-tests/evidence/story-4-3-r1/redeem-entitlement-1-independent-mutant.log",
+    "red_names": [
+      "RedeemEntitlementWorkflow \u2014 case (a) happy path \u203a transitions ACTIVE \u2192 REDEEMED_FULL and emits event",
+      "RedeemEntitlementWorkflow \u2014 case (e) idempotency \u203a second call is no-op: state stays REDEEMED_FULL, no second event",
+      "Integration/lifecycle simulation \u2014 full redemption cycle \u203a lifecycle: ACTIVE \u2192 REDEEMED_FULL + event; replay \u2192 idempotent no-op"
+    ],
+    "failed_tests": 3
+  },
+  {
+    "mutant": "redeem-entitlement-2",
+    "exit_code": 1,
+    "pattern": "entitlement-auto-redeem.test",
+    "log": "integration-tests/evidence/story-4-3-r1/redeem-entitlement-2-independent-mutant.log",
+    "red_names": [
+      "RedeemEntitlementWorkflow \u2014 case (a) happy path \u203a transitions ACTIVE \u2192 REDEEMED_FULL and emits event",
+      "RedeemEntitlementWorkflow \u2014 case (e) idempotency \u203a second call is no-op: state stays REDEEMED_FULL, no second event",
+      "Integration/lifecycle simulation \u2014 full redemption cycle \u203a lifecycle: ACTIVE \u2192 REDEEMED_FULL + event; replay \u2192 idempotent no-op",
+      "Integration/lifecycle simulation \u2014 full redemption cycle \u203a lifecycle: REDEMPTION_REQUESTED (partial progress) \u2192 resumes to REDEEMED_FULL"
+    ],
+    "failed_tests": 4
+  },
+  {
+    "mutant": "redeem-partial-entitlement-1",
+    "exit_code": 1,
+    "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+    "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-1-independent-mutant.log",
+    "red_names": [
+      "Story 4.1 AC1 \u2014 redeem partial obni\u017ca remaining (ten sam entitlement_id, NIE reissue) \u203a tranzycja routuje przez wiring \u21d2 audyty (request + redeem) + eventy emitowane",
+      "Story 4.1 AC1 \u2014 redeem partial obni\u017ca remaining (ten sam entitlement_id, NIE reissue) \u203a VOUCHER_SERVICE realizuje si\u0119 jako CA\u0141A jednostka us\u0142ugi \u21d2 REDEEMED_FULL",
+      "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) \u2014 producent REDEEMED_* \u203a koperty redeem nios\u0105 scope.instance_id === GP_INSTANCE_ID",
+      "Story 5.8 DW-15-359 p.1 \u2014 replay pierwotnej realizacji po korekcie \u203a po korekcie replay tego samego klucza \u21d2 nazwana odmowa REDEMPTION_REVERSED, zero skutku"
+    ],
+    "failed_tests": 4
+  },
+  {
+    "mutant": "redeem-partial-entitlement-2",
+    "exit_code": 1,
+    "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+    "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-2-independent-mutant.log",
+    "red_names": [
+      "C2-HIGH-2 \u2014 odwr\u00f3cenie realizacji domyka te\u017c stan kodu vouchera \u203a odwr\u00f3cenie PE\u0141NE (\u03a3 REVERSAL == \u03a3 REDEMPTION) \u21d2 REFUNDED i kod `refunded`"
+    ],
+    "failed_tests": 1
+  },
+  {
+    "mutant": "redeem-partial-entitlement-3",
+    "exit_code": 1,
+    "pattern": "redeem-partial-entitlement.test|redeem-replay-after-correction.test",
+    "log": "integration-tests/evidence/story-4-3-r1/redeem-partial-entitlement-3-independent-mutant.log",
+    "red_names": [
+      "Story 5.8 DW-15-359 p.1 \u2014 replay pierwotnej realizacji po korekcie \u203a po korekcie replay tego samego klucza \u21d2 nazwana odmowa REDEMPTION_REVERSED, zero skutku"
+    ],
+    "failed_tests": 1
+  },
+  {
+    "mutant": "refund-entitlement-1",
+    "exit_code": 1,
+    "pattern": "refund-entitlement.test",
+    "log": "integration-tests/evidence/story-4-3-r1/refund-entitlement-1-independent-mutant.log",
+    "red_names": [
+      "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) \u2014 producent REFUNDED \u203a ka\u017cda koperta refundu niesie scope.instance_id === GP_INSTANCE_ID (nie id uprawnienia)"
+    ],
+    "failed_tests": 1
+  },
+  {
+    "mutant": "expire-entitlement-1",
+    "exit_code": 1,
+    "pattern": "expire-entitlement.test",
+    "log": "integration-tests/evidence/story-4-3-r1/expire-entitlement-1-independent-mutant.log",
+    "red_names": [
+      "Story 4.2 AC2 \u2014 EXPIRED \u2192 BREAKAGE przez okablowanie (gated) \u203a tranzycja routuje przez wiring \u21d2 append-only audit (1 tranzycja \u2192 EXPIRED)",
+      "Story 4.2 sweep \u2014 idempotentny (replay \u21d2 no-op, NIE podwaja posting) \u203a 2\u00d7 expire tego samego entitlementu \u21d2 drugi idempotent (NIE podwaja audytu/eventu)",
+      "Story 4.3 (DW-15-319, KU-59.1/KU-59.2) \u2014 producent EXPIRED \u203a koperta EXPIRED niesie scope.instance_id === GP_INSTANCE_ID"
+    ],
+    "failed_tests": 3
+  },
+  {
+    "mutant": "reissue-lost-code-1",
+    "exit_code": 1,
+    "pattern": "reissue-lost-code.test",
+    "log": "integration-tests/evidence/story-4-3-r1/reissue-lost-code-1-independent-mutant.log",
+    "red_names": [
+      "ReissueLostCodeWorkflow \u203a emits the lost-code reissued envelope after mutation",
+      "ReissueLostCodeWorkflow \u203a is idempotent for repeated reissue with the same idempotency key",
+      "ReissueLostCodeWorkflow \u203a persists the event atomically even when the bus is unavailable",
+      "ReissueLostCodeWorkflow \u203a lifecycle: issue \u2192 active \u2192 reissue (InMemory integration path)",
+      "Story 4.3 (KU-59.2, KU-59.4, AD-78) \u2014 producent reissue-lost-code \u203a koperta rynku: instance_id runtime, market_id z danych domenowych",
+      "Story 4.3 R-3 \u2014 transactional outbox failure \u203a rolls back old state, successor and code when durable event append fails"
+    ],
+    "failed_tests": 6
+  },
+  {
+    "mutant": "issue-retention-1",
+    "exit_code": 1,
+    "pattern": "issue-retention.test",
+    "log": "integration-tests/evidence/story-4-3-r1/issue-retention-1-independent-mutant.log",
+    "red_names": [
+      "IssueRetentionWorkflow \u203a (f) emits correct event envelope after state mutation",
+      "IssueRetentionWorkflow \u203a (g) idempotent: repeated trigger with same idempotency_key returns same result, no duplicate",
+      "IssueRetentionWorkflow \u203a persists the event atomically even when the bus is unavailable",
+      "IssueRetentionWorkflow \u203a lifecycle: issue \u2192 active \u2192 issue_retention \u2192 old VOIDED + new retention ACTIVE with amount",
+      "Story 4.3 (KU-59.2, KU-59.4, AD-78) \u2014 producent issue-retention \u203a koperta rynku: instance_id runtime; brak rynku \u21d2 wiersz o zakresie instancji, bez emisji",
+      "Story 4.3 R-3 \u2014 transactional outbox failure \u203a rolls back old state, successor and code when durable event append fails"
+    ],
+    "failed_tests": 6
+  }
+]
