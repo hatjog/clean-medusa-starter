@@ -225,6 +225,15 @@ const PATCH_MARKERS: Record<string, Record<string, MarkerSpec>> = {
       },
     },
   },
+  // v1.17.0 Story 8.3 (ADR-270, DW-15-088): compensation of authorizePaymentSessionStep.
+  "@medusajs/core-flows@2.14.2": {
+    "dist/payment/steps/authorize-payment-session.js": {
+      markers: [
+        "if (payment.captured_at || payment.captures?.length > 0) { return; } try { await paymentModule.cancelPayment(payment.id); }",
+        "logger.error(`Error was thrown trying to cancel payment - ${payment.id} - ${e}`); throw e; }",
+      ],
+    },
+  },
   "@mercurjs/core@2.1.1": {
     ".medusa/server/src/api/store/products/middlewares.js": {
       markers: [

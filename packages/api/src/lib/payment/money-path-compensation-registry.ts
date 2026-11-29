@@ -306,6 +306,9 @@ export function buildPurchaseCorrelationKey(paymentIntentId: string): string {
  * (albo `acquireConnection()` też pada), wracamy na uchwyt wołającego — to
  * nadal lepsze niż nic, a wołający dostaje w `origin`, którym nośnikiem
  * faktycznie pisał.
+ * `fallbackClient: null` oznacza jawne przekazanie własności uchwytu sondy
+ * (8.3): został zwolniony, więc awaria acquire MUSI być nazwana bez query
+ * na zwolnionym kliencie. reportCompensationFailure emituje wtedy alarm.
  *
  * `origin: "fresh"` znaczy tu dokładnie „połączenie ROZŁĄCZNE z `fallbackClient`",
  * a nie „udało się cokolwiek zresolvować" — patrz `acquireFreshPgConnection`.
@@ -316,7 +319,7 @@ export function buildPurchaseCorrelationKey(paymentIntentId: string): string {
  */
 export async function openRegistryWriter(
   scope: { resolve: (key: string) => unknown },
-  fallbackClient: PaymentLinkQueryClient
+  fallbackClient: PaymentLinkQueryClient | null
 ): Promise<RegistryWriter> {
   try {
     const handle = await acquireFreshPgConnection(scope)
@@ -329,6 +332,9 @@ export async function openRegistryWriter(
   } catch {
     // Świeże połączenie niedostępne — degradacja na uchwyt wołającego jest
     // JAWNA (`origin: "caller"`), nie milcząca.
+  }
+  if (!fallbackClient) {
+    throw new Error("compensation_registry_writer_unavailable: brak świeżego połączenia; uchwyt sondy został zwolniony")
   }
   return { client: fallbackClient, origin: "caller", release: () => {} }
 }
@@ -462,7 +468,7 @@ export function emitCompensationFailureAlert(input: {
  */
 export async function reportCompensationFailure(
   scope: { resolve: (key: string) => unknown },
-  fallbackClient: PaymentLinkQueryClient,
+  fallbackClient: PaymentLinkQueryClient | null,
   records: ReadonlyArray<CompensationFailureRecord>
 ): Promise<{
   persisted: boolean
@@ -485,19 +491,20 @@ export async function reportCompensationFailure(
     )
   }
 
-  const writer = await openRegistryWriter(scope, fallbackClient)
+  let writer: RegistryWriter | null = null
   // Indeks zgodny z `records`: `null` = TEN wiersz nie został zapisany.
   const rowByIndex: Array<RecordedCompensationFailure | null> = records.map(() => null)
   let registryError: string | null = null
 
   try {
+    writer = await openRegistryWriter(scope, fallbackClient)
     for (const [index, record] of records.entries()) {
       rowByIndex[index] = await recordCompensationFailure(writer.client, record)
     }
   } catch (err) {
     registryError = (err as Error).message
   } finally {
-    writer.release()
+    writer?.release()
   }
 
   const rows = rowByIndex.filter(
@@ -518,7 +525,7 @@ export async function reportCompensationFailure(
       // Błąd partii dotyczy wierszy, których NIE zapisano; przy zapisanym
       // wierszu jego doklejenie sugerowałoby porażkę tego wiersza.
       registry_error: row ? null : registryError,
-      writer_origin: writer.origin,
+      writer_origin: writer?.origin ?? null,
     })
   }
 
@@ -527,6 +534,6 @@ export async function reportCompensationFailure(
     partial,
     rows,
     registry_error: registryError,
-    writer_origin: writer.origin,
+    writer_origin: writer?.origin ?? null,
   }
 }
