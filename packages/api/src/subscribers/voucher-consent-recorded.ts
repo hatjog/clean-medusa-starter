@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
 
 import type { VoucherPiiService } from "../modules/voucher-pii";
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster";
 
 /**
  * voucher-consent-recorded — STORY-2-2 D-72 voucher delivery worker entry.
@@ -94,14 +95,25 @@ async function onConsentRecorded({
   }
 
   try {
-    const result = await service.executeDeliveryStep({
-      consent_audit_id: event.data.consent_audit_id,
-      market_id: event.data.market_id,
-      recipient_id: event.data.recipient_pii_id,
-      request_id: event.data.request_id,
-      delivery_decision_id: event.data.delivery_decision_id,
-      delivery_attempt_n: 0,
-    });
+    const step = () =>
+      service.executeDeliveryStep({
+        consent_audit_id: event.data.consent_audit_id,
+        market_id: event.data.market_id,
+        recipient_id: event.data.recipient_pii_id,
+        request_id: event.data.request_id,
+        delivery_decision_id: event.data.delivery_decision_id,
+        delivery_attempt_n: 0,
+      });
+    // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS krok biegnie w kontekście
+    // rynku zdarzenia; brak rynku = nazwana odmowa nośnika (rethrow niżej).
+    const result = isContainerRlsHookScoped(container as never)
+      ? await runInSingleMarketContext(
+          resolveEventMarketId(event.data.market_id),
+          { surface: "subscriber", name: "voucher-consent-recorded" },
+          { error: (m, meta) => logger.error?.(m, meta) },
+          step
+        )
+      : await step();
     logger.info?.(
       `[voucher-consent-recorded] step done outcome=${result.outcome} ` +
         `consent_audit_id=${event.data.consent_audit_id} latency_ms=${result.latency_ms}`

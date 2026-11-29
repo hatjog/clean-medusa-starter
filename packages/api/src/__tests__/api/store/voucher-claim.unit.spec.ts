@@ -33,6 +33,8 @@ import {
 import { Modules } from "@medusajs/framework/utils"
 import { VoucherService, type VoucherWithEvents } from "../../../modules/voucher"
 import { marketContextStorage } from "../../../lib/market-context"
+import { installRlsPoolHook, _resetRlsPoolHook } from "../../../lib/rls-pool-hook"
+import voucherClaimedBuyerNotification from "../../../subscribers/voucher-claimed-buyer-notification"
 
 // ---------------------------------------------------------------------------
 // VoucherService mock factory
@@ -510,6 +512,71 @@ describe("POST /store/vouchers/:code/claim", () => {
         claimed_at: (res._body as Record<string, unknown>).claimed_at,
       },
     })
+  })
+
+  it.each(["durable", "direct"])("Story 3.5 R-21 — %s claim emituje market_id dla workera Redis", async (path) => {
+    const emit = jest.fn().mockResolvedValue(undefined)
+    const pg = new FakeClaimPg([{ ...IDLE_VOUCHER, market_id: "market-test" }])
+    const svc = path === "durable"
+      ? makePgVoucherService(pg)
+      : makeMockVoucherService({ voucher: { ...IDLE_VOUCHER, market_id: "market-test" } })
+    const req = makeReq(IDLE_VOUCHER.code, validBody(), "127.0.0.1", svc, {
+      resolve: (key: string) => {
+        if (key === Modules.EVENT_BUS) return { emit }
+        if (key === "__pg_connection__" && path === "durable") return pg
+        throw new Error(`unexpected resolve: ${key}`)
+      },
+    })
+    const res = makeRes()
+    await runInTestMarket(() => POST(req as never, res as never))
+    expect(res._status).toBe(200)
+    expect(pg.claimUpdates).toBe(path === "durable" ? 1 : 0)
+    expect(emit).toHaveBeenCalledTimes(1)
+    // Redis serializuje payload; worker nie dziedziczy ALS żądania.
+    expect(marketContextStorage.getStore()).toBeUndefined()
+    const queued = JSON.parse(JSON.stringify(emit.mock.calls[0][0]))
+    expect(queued).toEqual({
+      name: "voucher.claimed",
+      data: {
+        voucher_id: IDLE_VOUCHER.code,
+        voucher_code: IDLE_VOUCHER.code,
+        claimed_at: (res._body as Record<string, unknown>).claimed_at,
+        market_id: "market-test",
+      },
+    })
+    // Odbiorca dostaje rzeczywisty payload POST po granicy serializacji,
+    // już poza ALS żądania. Odczyt modułu przechodzi przez hook acquire.
+    const workerPg = { client: {
+      acquireConnection: async () => ({ query: async () => ({ rows: [] }) }),
+      releaseConnection: async (_connection: unknown) => undefined,
+    } }
+    const seenMarkets: Array<string | undefined> = []
+    const createNotifications = jest.fn().mockResolvedValue({ id: "noti_claim" })
+    installRlsPoolHook(workerPg as never)
+    try {
+      await voucherClaimedBuyerNotification({ event: queued, container: {
+        resolve: (key: string) => {
+          if (key === "__pg_connection__") return workerPg
+          if (key === "logger") return { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+          if (key === Modules.NOTIFICATION) return { createNotifications }
+          if (key === "voucher") return { findBuyerClaimSource: async () => {
+            const connection = await workerPg.client.acquireConnection()
+            try {
+              seenMarkets.push(marketContextStorage.getStore()?.market_id)
+              return {
+                market_id: "market-test", buyer_email: "buyer@example.com", buyer_locale: "pl",
+                seller_name: "Test Seller", seller_handle: "test-seller", service_title: "Test Product",
+                voucher_code: IDLE_VOUCHER.code, claimed_at: queued.data.claimed_at,
+              }
+            } finally { await workerPg.client.releaseConnection(connection) }
+          } }
+          throw new Error(`unexpected resolve: ${key}`)
+        },
+      } } as never)
+      expect(seenMarkets).toEqual(["market-test"])
+      expect(createNotifications).toHaveBeenCalledTimes(1)
+      expect(marketContextStorage.getStore()).toBeUndefined()
+    } finally { _resetRlsPoolHook() }
   })
 
   it("AC1 — response does NOT expose recipient PII", async () => {
