@@ -20,6 +20,8 @@ const GUARDED_DATABASE_URL_VARIABLES = [
   "DATABASE_URL",
   "GP_CORE_DATABASE_URL",
   "GP_MERCUR_DATABASE_URL",
+  "GP_WORKFLOW_ENGINE_DATABASE_URL",
+  "GP_AUTH_IDENTITY_DATABASE_URL",
 ];
 const TEST_DATABASE_SUFFIX_RE = /_test$/;
 const STACK_ROLES = ["live", "pg_profile"];
@@ -43,6 +45,8 @@ function evaluateTestDatabaseUrls(env) {
   const targets = [];
   for (const variable of GUARDED_DATABASE_URL_VARIABLES) {
     const raw = env[variable];
+    // ADR-276: osobne pule są opcjonalne; ustawiony URL zawsze sprawdzamy.
+    if (["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"].includes(variable) && raw === undefined) continue;
     if (typeof raw !== "string" || raw.trim() === "") {
       refusals.push({
         variable,

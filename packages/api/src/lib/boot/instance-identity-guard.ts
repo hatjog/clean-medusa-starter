@@ -17,6 +17,7 @@
  * in a child node process (`spawnSync`) — the refusal happens before the
  * server is created, never in a race with it.
  */
+import { auditModulePoolRole, MODULE_POOL_AUDIT_SQL } from "./module-pool-role-guard";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,6 +34,8 @@ export const BOOT_GUARDED_DATABASE_URL_VARIABLES = [
   "DATABASE_URL",
   "GP_MERCUR_DATABASE_URL",
   "GP_CORE_DATABASE_URL",
+  "GP_WORKFLOW_ENGINE_DATABASE_URL",
+  "GP_AUTH_IDENTITY_DATABASE_URL",
 ] as const;
 
 /** Guarded (variable, url) pairs of `env`: set, and different from DATABASE_URL. */
@@ -41,12 +44,12 @@ export function bootGuardTargets(env: NodeJS.ProcessEnv): { variable: string; ur
   return BOOT_GUARDED_DATABASE_URL_VARIABLES.filter((v) => {
     const url = (env[v] ?? "").trim();
     if (url === "") return false;
-    return v === "DATABASE_URL" || url !== primary;
+    return v === "DATABASE_URL" || v === "GP_WORKFLOW_ENGINE_DATABASE_URL" || v === "GP_AUTH_IDENTITY_DATABASE_URL" || url !== primary;
   }).map((variable) => ({ variable, url: env[variable] as string }));
 }
 
 export type BootMarkerRead =
-  | { variable: string; ok: true; instance_id: string | null }
+  | { variable: string; ok: true; instance_id: string | null; target?: { database: string; address: string | null; port: number | null; stack_role: string }; pool_errors?: string[] }
   | { variable: string; ok: false; error: string };
 
 export type BootIdentityVerdict =
@@ -57,7 +60,8 @@ export type BootRefusalCode =
   | "BOOT_INSTANCE_IDENTITY_MISMATCH"
   | "BOOT_STACK_MARKER_MISSING"
   | "BOOT_STACK_MARKER_UNREADABLE"
-  | "BOOT_INSTANCE_CONFIG_UNREADABLE";
+  | "BOOT_INSTANCE_CONFIG_UNREADABLE"
+  | "GP_MODULE_POOL_ROLE_REFUSED";
 
 /** Pure decision over the process identity and the markers read. */
 export function evaluateBootInstanceIdentity(
@@ -65,7 +69,19 @@ export function evaluateBootInstanceIdentity(
   reads: BootMarkerRead[],
 ): BootIdentityVerdict {
   const instance = processInstanceId?.trim() || undefined;
+  const primary = reads.find(r => r.variable === "DATABASE_URL");
   for (const read of reads) {
+    const dedicated = ["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"].includes(read.variable);
+    if (dedicated) {
+      if (!read.ok || !Array.isArray(read.pool_errors) || read.pool_errors.length) {
+        return { allowed: false, code: "GP_MODULE_POOL_ROLE_REFUSED", detail: `${read.variable}: dedicated pool role matrix refused` };
+      }
+      if (!primary?.ok || !primary.target || !read.target || !read.instance_id ||
+          read.instance_id !== primary.instance_id || JSON.stringify(read.target) !== JSON.stringify(primary.target) ||
+          (instance === GP_TEST_INSTANCE_ID && !read.target.database.endsWith("_test"))) {
+        return { allowed: false, code: "BOOT_INSTANCE_IDENTITY_MISMATCH", detail: `${read.variable}: dedicated pool target differs from DATABASE_URL` };
+      }
+    }
     if (!read.ok) {
       if (instance === GP_TEST_INSTANCE_ID) {
         return {
@@ -100,14 +116,20 @@ export function evaluateBootInstanceIdentity(
 const CHILD_PROGRAM = `
 const { Client } = require(process.env.GP_BOOT_GUARD_PG);
 const targets = JSON.parse(process.env.GP_BOOT_GUARD_TARGETS);
+const MODULE_POOL_AUDIT_SQL = process.env.GP_BOOT_GUARD_AUDIT_SQL;
+const auditModulePoolRole = ${auditModulePoolRole.toString()};
 (async () => {
   const out = [];
   for (const t of targets) {
     const c = new Client({ connectionString: t.url, connectionTimeoutMillis: 5000 });
     try {
       await c.connect();
-      const r = await c.query("SELECT instance_id FROM gp_meta.stack_marker WHERE singleton");
-      out.push({ variable: t.variable, ok: true, instance_id: r.rows[0] ? r.rows[0].instance_id : null });
+      const r = await c.query("SELECT instance_id, stack_role, current_database() AS database, inet_server_addr()::text AS address, inet_server_port() AS port FROM gp_meta.stack_marker WHERE singleton");
+      const row = r.rows[0];
+      const expected = { GP_WORKFLOW_ENGINE_DATABASE_URL: "gp_workflow_engine", GP_AUTH_IDENTITY_DATABASE_URL: "gp_auth_identity" }[t.variable];
+      const pool_errors = expected ? await auditModulePoolRole(c, expected, MODULE_POOL_AUDIT_SQL) : undefined;
+      out.push({ variable: t.variable, ok: true, instance_id: row ? row.instance_id : null,
+        target: row ? { database: row.database, address: row.address, port: row.port, stack_role: row.stack_role } : undefined, pool_errors });
     } catch (e) {
       if (e && (e.code === "42P01" || e.code === "3F000")) out.push({ variable: t.variable, ok: true, instance_id: null });
       else out.push({ variable: t.variable, ok: false, error: String((e && e.code) || "connect_failed") });
@@ -124,7 +146,7 @@ export function readBootMarkersSync(env: NodeJS.ProcessEnv): BootMarkerRead[] {
   const targets = bootGuardTargets(env);
   if (targets.length === 0) return [];
   const result = spawnSync(process.execPath, ["-e", CHILD_PROGRAM], {
-    env: { ...env, GP_BOOT_GUARD_PG: require.resolve("pg"), GP_BOOT_GUARD_TARGETS: JSON.stringify(targets) },
+    env: { ...env, GP_BOOT_GUARD_PG: require.resolve("pg"), GP_BOOT_GUARD_AUDIT_SQL: MODULE_POOL_AUDIT_SQL, GP_BOOT_GUARD_TARGETS: JSON.stringify(targets) },
     encoding: "utf8",
     timeout: 30000,
   });
@@ -184,7 +206,13 @@ export function checkBootInstanceIdentity(
 ): BootIdentityVerdict {
   const configuration = checkBootConfigIdentity(env);
   if (!configuration.allowed) return configuration;
-  return evaluateBootInstanceIdentity(env["GP_INSTANCE_ID"], read(env));
+  const reads = read(env);
+  for (const variable of ["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"]) {
+    if (env[variable]?.trim() && !reads.some(r => r.variable === variable)) {
+      return { allowed: false, code: "GP_MODULE_POOL_ROLE_REFUSED", detail: `${variable}: pool was not verified` };
+    }
+  }
+  return evaluateBootInstanceIdentity(env["GP_INSTANCE_ID"], reads);
 }
 
 /** Called from `instrumentation.ts`: a refusal ends the process with rc=1. */

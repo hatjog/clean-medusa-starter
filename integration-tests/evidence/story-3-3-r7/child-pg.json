@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "reads": [
+    {
+      "variable": "DATABASE_URL",
+      "ok": true,
+      "instance_id": "gp-test",
+      "target": {
+        "database": "gp_mercur_pg_test",
+        "address": "172.25.0.2/32",
+        "port": 5432,
+        "stack_role": "pg_profile"
+      }
+    },
+    {
+      "variable": "GP_AUTH_IDENTITY_DATABASE_URL",
+      "ok": true,
+      "instance_id": "gp-test",
+      "target": {
+        "database": "gp_mercur_pg_test",
+        "address": "172.25.0.2/32",
+        "port": 5432,
+        "stack_role": "pg_profile"
+      },
+      "pool_errors": [
+        "role_attributes",
+        "tables",
+        "schemas",
+        "owners",
+        "sequences",
+        "columns"
+      ]
+    }
+  ]
+}

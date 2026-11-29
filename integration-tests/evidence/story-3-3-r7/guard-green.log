@@ -1,0 +1,16 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'module-pool|instance-identity-guard|test-db-guard-all-urls' --json --outputFile=integration-tests/evidence/story-3-3-r7/guard-green.json
+
+PASS packages/api/src/lib/boot/__tests__/module-pool-instance.unit.spec.ts (7.324 s)
+PASS packages/api/src/lib/boot/__tests__/module-pool-test-db.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/instance-identity-guard.unit.spec.ts (6.355 s)
+PASS integration-tests/__tests__/test-db-guard-all-urls.unit.spec.ts (7.834 s)
+PASS packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts
+
+Test Suites: 5 passed, 5 total
+Tests:       51 passed, 51 total
+Snapshots:   0 total
+Time:        24.322 s
+Test results written to: integration-tests/evidence/story-3-3-r7/guard-green.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

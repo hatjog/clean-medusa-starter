@@ -1,0 +1,32 @@
+import { bootGuardTargets, checkBootInstanceIdentity, evaluateBootInstanceIdentity, readBootMarkersSync } from "../instance-identity-guard"
+
+const target = { database: "gp_mercur_pg_test", address: "127.0.0.1", port: 5432, stack_role: "pg_profile" }
+const reads = () => [
+  { variable: "DATABASE_URL", ok: true as const, instance_id: "gp-test", target },
+  { variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: true as const, instance_id: "gp-test", target, pool_errors: [] as string[] },
+]
+describe("ADR-276 R2(d) — tożsamość osobnej puli", () => {
+  it("wymaga tej samej bazy, serwera, portu i roli stacka", () => {
+    expect(evaluateBootInstanceIdentity("gp-test", reads()).allowed).toBe(true)
+    for (const key of ["database", "address", "port", "stack_role"] as const) {
+      const r: any = reads(); r[1].target = { ...target, [key]: key === "port" ? 5433 : "other" }
+      expect(evaluateBootInstanceIdentity("gp-test", r)).toMatchObject({ code: "BOOT_INSTANCE_IDENTITY_MISMATCH" })
+    }
+  })
+  it("odmawia błędu macierzy także poza gp-test", () => {
+    const r = reads(); r[1].pool_errors!.push("column_grants")
+    r.forEach(row => { row.instance_id = "gp-dev" })
+    expect(evaluateBootInstanceIdentity("gp-dev", r)).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
+  })
+  it("nie deduplikuje URL-a puli równego URL-owi właściciela", () => {
+    const env = { DATABASE_URL: "postgres://h/db_test", GP_AUTH_IDENTITY_DATABASE_URL: "postgres://h/db_test" }
+    expect(bootGuardTargets(env)).toHaveLength(2)
+    expect(checkBootInstanceIdentity(env, () => [])).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
+  })
+  it("proces potomny wykonuje wbudowanego audytora bez zależności TS i bez wycieku URI", () => {
+    const r = readBootMarkersSync({ GP_AUTH_IDENTITY_DATABASE_URL: "postgres://u:secret@127.0.0.1:1/test" })
+    expect(r).toEqual([{ variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: false, error: expect.any(String) }])
+    expect(JSON.stringify(r)).not.toContain("secret")
+    expect(evaluateBootInstanceIdentity(undefined, r)).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
+  })
+})

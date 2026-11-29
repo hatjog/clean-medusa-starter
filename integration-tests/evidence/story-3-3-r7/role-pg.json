@@ -1,0 +1,118 @@
+{
+  "status": "PASS",
+  "roles_cleaned": true,
+  "results": [
+    {
+      "role": "gp_workflow_engine",
+      "control": "exact-matrix",
+      "status": "PASS"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT INSERT ON gp_meta.stack_marker",
+      "errors": [
+        "tables",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT TRUNCATE ON public.workflow_execution",
+      "errors": [
+        "tables"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT SELECT (email) ON public.customer",
+      "errors": [
+        "column_grants",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT UPDATE (instance_id) ON gp_meta.stack_marker",
+      "errors": [
+        "column_grants",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT USAGE ON SEQUENCE public.gp_r7_probe_sequence",
+      "errors": [
+        "sequences"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "GRANT CREATE ON SCHEMA public",
+      "errors": [
+        "schemas"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "exact-matrix",
+      "status": "PASS"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT INSERT ON gp_meta.stack_marker",
+      "errors": [
+        "tables",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT TRUNCATE ON public.auth_identity",
+      "errors": [
+        "tables"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT SELECT (email) ON public.customer",
+      "errors": [
+        "column_grants",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT UPDATE (instance_id) ON gp_meta.stack_marker",
+      "errors": [
+        "column_grants",
+        "columns"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT USAGE ON SEQUENCE public.gp_r7_probe_sequence",
+      "errors": [
+        "sequences"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT CREATE ON SCHEMA public",
+      "errors": [
+        "schemas"
+      ],
+      "status": "REFUSED"
+    }
+  ]
+}

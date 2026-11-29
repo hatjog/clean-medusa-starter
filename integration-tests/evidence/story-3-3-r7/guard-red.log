@@ -1,0 +1,26 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit module-pool-role-guard
+
+FAIL packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module '../module-pool-role-guard' from 'packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts'
+
+      3 | const tables = ["public.workflow_execution", "gp_meta.stack_marker"]
+      4 | const fixture = () => ({
+    > 5 |   role: { rolname: "gp_workflow_engine", rolcanlogin: true, rolsuper: false, rolbypassrls: false,
+        |                              ^
+      6 |     rolcreatedb: false, rolcreaterole: false, rolreplication: false, rolinherit: false, rolconnlimit: 8 },
+      7 |   owners: [], memberships: [], sequences: [], column_grants: [],
+      8 |   schemas: ["public:USAGE", "gp_meta:USAGE"],
+
+      at Resolver._throwModNotFoundError (../../../../../GP/backend/node_modules/.pnpm/jest-resolve@29.7.0/node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.<anonymous> (packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts:5:30)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.821 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

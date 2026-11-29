@@ -1,0 +1,23 @@
+[
+  {
+    "file": ".env.example",
+    "before_crlf": 109,
+    "after_crlf": 115,
+    "before_lf": 110,
+    "after_lf": 116
+  },
+  {
+    "file": "integration-tests/test-db-guard.js",
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "before_lf": 150,
+    "after_lf": 154
+  },
+  {
+    "file": "packages/api/src/lib/boot/instance-identity-guard.ts",
+    "before_crlf": 0,
+    "after_crlf": 0,
+    "before_lf": 202,
+    "after_lf": 230
+  }
+]
