@@ -1,0 +1,14 @@
+Kontrola dodatnia: pnpm exec tsc --noEmit -p tsconfig.json, rc=0.
+Kontrola ujemna: ten sam fixture bez @ts-expect-error, rc=2; TS2322/TS2345 poniżej. Tymczasowy fixture usunięto po pomiarze.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(12,29): error TS2345: Argument of type 'number' is not assignable to parameter of type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(14,29): error TS2345: Argument of type 'number' is not assignable to parameter of type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(16,7): error TS2322: Type 'number' is not assignable to type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(21,37): error TS2345: Argument of type 'number' is not assignable to parameter of type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(33,38): error TS2322: Type 'number' is not assignable to type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.
+packages/api/src/lib/payment/__tests__/minor-units-negative-fixture.ts(37,18): error TS2322: Type 'number' is not assignable to type 'MinorUnits'.
+  Type 'number' is not assignable to type '{ readonly [MINOR_UNITS_BRAND]: "MinorUnits"; }'.

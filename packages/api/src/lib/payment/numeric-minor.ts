@@ -45,13 +45,13 @@ export function readNumericMinorString(value: unknown): string | null {
  */
 export function numericMinorStringToSafeInteger(
   value: string | null | undefined
-): number | null {
+): MinorUnits | null {
   const outcome = parseMinorText(value)
   return outcome.ok ? outcome.value : null
 }
 
 /** Skrót: wartość z bazy (NUMERIC) → całkowita kwota minor albo `null`. */
-export function readDatabaseMinorInteger(value: unknown): number | null {
+export function readDatabaseMinorInteger(value: unknown): MinorUnits | null {
   return numericMinorStringToSafeInteger(readNumericMinorString(value))
 }
 
@@ -60,7 +60,7 @@ export function readDatabaseMinorInteger(value: unknown): number | null {
  * `"123.45"` → `null`). Od Story 5.1 tożsamy z {@link readDatabaseMinorInteger}
  * (obcinanie usunięte); zostaje jako nazwa dla wołających sprzed 5.1.
  */
-export function readDatabaseMinorIntegerStrict(value: unknown): number | null {
+export function readDatabaseMinorIntegerStrict(value: unknown): MinorUnits | null {
   return numericMinorStringToSafeInteger(readNumericMinorString(value))
 }
 
@@ -203,6 +203,10 @@ export function tryFromPgNumeric(value: unknown): MinorUnits | null {
   }
 }
 
+export function fromMedusaBigNumber(value: { readonly raw?: { readonly value: string } }): MinorUnits {
+  return fromPgNumeric(value.raw?.value)
+}
+
 /**
  * Kwota w jednostkach MAJOR jako łańcuch dziesiętny (`"420.50"` PLN) →
  * `MinorUnits` według wykładnika z tabeli ISO 4217 — arytmetyka na łańcuchu,
@@ -226,4 +230,27 @@ export function majorDecimalToMinorUnits(
   const digits = intPart + fracPart.slice(0, exponent).padEnd(exponent, "0")
   const big = BigInt(digits) * (negative ? -1n : 1n)
   return unwrap(fromBigIntExact(big), major)
+}
+
+/** Dokładny iloraz kwot z zaokrągleniem połówek w górę, bez float. */
+export function proportionalMinorUnits(
+  amount: MinorUnits,
+  portion: MinorUnits,
+  total: MinorUnits
+): MinorUnits {
+  if (amount < 0 || portion < 0 || total < 0) {
+    throw new MinorUnitsRefusalError("MINOR_UNITS_NOT_NUMERIC", "negative proportion")
+  }
+  if (total === 0) return minorUnits(0)
+  const numerator = BigInt(amount) * BigInt(portion)
+  const denominator = BigInt(total)
+  return unwrap(fromBigIntExact((numerator * 2n + denominator) / (denominator * 2n)), numerator)
+}
+
+export function addMinorUnits(left: MinorUnits, right: MinorUnits): MinorUnits {
+  return unwrap(fromBigIntExact(BigInt(left) + BigInt(right)), "sum")
+}
+
+export function subtractMinorUnits(left: MinorUnits, right: MinorUnits): MinorUnits {
+  return unwrap(fromBigIntExact(BigInt(left) - BigInt(right)), "difference")
 }

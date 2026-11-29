@@ -1,3 +1,4 @@
+import { type MinorUnits } from "../../../lib/payment/numeric-minor"
 /**
  * entitlement-transition-wiring.test.ts — Story 3.4 (v1.11.0 Epic 3 / Wave 3).
  *
@@ -138,8 +139,8 @@ function issuedToActiveInput(
     posting: {
       lifecycle_event: "ISSUED",
       vat_classification: "MPV",
-      net_minor: 10000,
-      vat_minor: 2300,
+      net_minor: (10000 as MinorUnits),
+      vat_minor: (2300 as MinorUnits),
       currency: "PLN",
     },
   }
@@ -514,8 +515,8 @@ describe("Story 3.4 AI-Review-1 — geneza ISSUED (Path Y) przez okablowanie", (
       posting: {
         lifecycle_event: "ISSUED",
         vat_classification: "MPV",
-        net_minor: 10000,
-        vat_minor: 2300,
+        net_minor: (10000 as MinorUnits),
+        vat_minor: (2300 as MinorUnits),
         currency: "PLN",
       },
     })

@@ -1,3 +1,4 @@
+import { type MinorUnits } from "../../../lib/payment/numeric-minor"
 /**
  * ledger-writer.test.ts — Story 2.6 AC2 (D3, idempotentny writer).
  *
@@ -79,8 +80,8 @@ function issuedMpvTx(entitlementId = "ent_1"): LedgerTransactionV1 {
   const r = generateVoucherPosting({
     lifecycle_event: "ISSUED",
     vat_classification: "MPV",
-    net_minor: 10000,
-    vat_minor: 2300,
+    net_minor: (10000 as MinorUnits),
+    vat_minor: (2300 as MinorUnits),
     transaction_id,
     occurred_at: "2026-06-01T09:00:00Z",
     scope: { instance_id: "gp-dev", market_id: "pl" },
@@ -166,8 +167,8 @@ describe("Story 2.6 AC2 — idempotentny ledger-writer (ADR-139 D3)", () => {
     const tx = issuedMpvTx()
     // wstrzyknij linię na konto pieniężne (zachowując balans)
     tx.lines = [
-      { ledger_entry_id: `${tx.transaction_id}:a`, account: "cash", debit_minor: 100, credit_minor: 0 },
-      { ledger_entry_id: `${tx.transaction_id}:b`, account: "vat:output:suspense", debit_minor: 0, credit_minor: 100 },
+      { ledger_entry_id: `${tx.transaction_id}:a`, account: "cash", debit_minor: (100 as MinorUnits), credit_minor: (0 as MinorUnits) },
+      { ledger_entry_id: `${tx.transaction_id}:b`, account: "vat:output:suspense", debit_minor: (0 as MinorUnits), credit_minor: (100 as MinorUnits) },
     ]
 
     await expect(
@@ -179,7 +180,7 @@ describe("Story 2.6 AC2 — idempotentny ledger-writer (ADR-139 D3)", () => {
     const { pool } = makeFakePool()
     const writer = new VoucherLedgerWriter(pool)
     const tx = issuedMpvTx()
-    tx.lines[1].credit_minor = tx.lines[1].credit_minor + 1 // rozbalansuj
+    tx.lines[1].credit_minor = (tx.lines[1].credit_minor + 1) as MinorUnits // rozbalansuj
 
     await expect(
       writer.write({ entitlement_id: "ent_1", lifecycle_event: "ISSUED", transaction: tx })
@@ -275,10 +276,10 @@ describe("Story 2.6 AC2 — idempotentny ledger-writer (ADR-139 D3)", () => {
     const r = generateVoucherPosting({
       lifecycle_event: "REDEEMED",
       vat_classification: "MPV",
-      net_minor: 10000,
-      vat_minor: 2300,
-      redeemed_gross_minor: 12300,
-      redeemed_gross_to_date_minor: 0,
+      net_minor: (10000 as MinorUnits),
+      vat_minor: (2300 as MinorUnits),
+      redeemed_gross_minor: (12300 as MinorUnits),
+      redeemed_gross_to_date_minor: (0 as MinorUnits),
       transaction_id,
       occurred_at: "2026-07-01T00:00:00Z",
       scope: { instance_id: "gp-dev", market_id: "pl" },

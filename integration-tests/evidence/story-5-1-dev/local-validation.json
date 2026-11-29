@@ -1,0 +1,70 @@
+{
+  "schema": "gp.story-local-validation/1",
+  "story": "5.1",
+  "checks": [
+    {
+      "command": "pnpm exec tsc --noEmit -p tsconfig.json",
+      "cwd": "GP/backend",
+      "status": "PASS",
+      "evidence": "typecheck-final.log"
+    },
+    {
+      "command": "python3 -m pytest -q _grow/tools/test_validate_money_path_symbol_inventory.py _grow/tools/test_validate_money_path_pg_profile.py",
+      "status": "PASS",
+      "tests": 152,
+      "evidence": "python-final.log"
+    },
+    {
+      "command": "python3 _grow/tools/validate_architecture_ad_carriers.py --root .",
+      "status": "PASS",
+      "evidence": "ad-after.log"
+    },
+    {
+      "command": "python3 _grow/tools/validate_deferred_work_registry.py --root .",
+      "status": "PASS",
+      "evidence": "dw-after.log"
+    },
+    {
+      "command": "python3 _grow/tools/validate_system_market_context_adoption.py --root .",
+      "status": "PASS",
+      "evidence": "adoption.log"
+    },
+    {
+      "command": "python3 _grow/tools/rls_hook_smoke_harness.py --assemble-population",
+      "status": "PASS",
+      "evidence": "population-assemble.log"
+    },
+    {
+      "command": "python3 _grow/tools/validate_gate_registry_parity.py --root .",
+      "status": "PASS",
+      "evidence": "gate-parity-final.log"
+    },
+    {
+      "command": "python3 _grow/tools/validate_money_path_pg_profile.py --root . --check money-single-integer-type",
+      "status": "NEEDS-LIVE-RUN",
+      "exit_code": 2,
+      "evidence": "money-profile-pending.log"
+    },
+    {
+      "command": "pnpm run test:unit (pełny pakiet przed/po)",
+      "status": "KNOWN_RED",
+      "before": {
+        "numTotalTests": 5184,
+        "numPassedTests": 5139,
+        "numFailedTests": 6,
+        "numPendingTests": 39,
+        "numTotalTestSuites": 379,
+        "numFailedTestSuites": 6
+      },
+      "after": {
+        "numTotalTests": 5203,
+        "numPassedTests": 5158,
+        "numFailedTests": 6,
+        "numPendingTests": 39,
+        "numTotalTestSuites": 381,
+        "numFailedTestSuites": 6
+      },
+      "new_red_names": []
+    }
+  ]
+}

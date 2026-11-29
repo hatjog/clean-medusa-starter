@@ -1,0 +1,7 @@
+{
+  "backend_revision": "d9d637e884bf21c366dbaf779af85569372ed787",
+  "method": "HEAD archive in the same worktree; all final owned files copied and restored byte-for-byte; no stash, branch checkout or commits",
+  "exit_code": 1,
+  "restored_file_count": 83,
+  "all_final_files_restored": true
+}

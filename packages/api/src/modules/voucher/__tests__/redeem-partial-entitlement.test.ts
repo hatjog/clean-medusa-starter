@@ -1,3 +1,4 @@
+import { minorUnits } from "../../../lib/payment/numeric-minor"
 /**
  * redeem-partial-entitlement.test.ts — Story 4.1 (v1.11.0 Epic 4 / Wave 4).
  *
@@ -295,7 +296,7 @@ describe("Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlemen
       entitlement_type: EntitlementType.VOUCHER_SERVICE,
       // Tak wygląda wiersz na realnej bazie: brak salda, brutto w snapshocie.
       remaining_amount: null,
-      policy_snapshot: { transferability: "bearer", amount_minor: 34000 },
+      policy_snapshot: { transferability: "bearer", amount_minor: minorUnits(34000) },
     }),
   ]
 
@@ -381,7 +382,7 @@ describe("Story 4.1 AC1 — redeem partial obniża remaining (ten sam entitlemen
       rows: [
         makeEntitlement({
           entitlement_type: "SUBSCRIPTION" as unknown as EntitlementType,
-          policy_snapshot: { transferability: "bearer", amount_minor: 34000 },
+          policy_snapshot: { transferability: "bearer", amount_minor: minorUnits(34000) },
         }),
       ],
     })
@@ -1115,7 +1116,7 @@ describe("C2-M-1/C2-M-4 — VOUCHER_SERVICE: posting i odwrót (ADR-212)", () =>
       remaining_amount: null,
       policy_snapshot: {
         transferability: "bearer",
-        amount_minor: SVC_GROSS,
+        amount_minor: minorUnits(SVC_GROSS),
         voucher_code: SVC_CODE,
       },
       ...overrides,
@@ -1167,7 +1168,7 @@ describe("C2-M-1/C2-M-4 — VOUCHER_SERVICE: posting i odwrót (ADR-212)", () =>
 
     const res = await op.redeem(
       baseInput({
-        amount_minor: SVC_GROSS,
+        amount_minor: minorUnits(SVC_GROSS),
         voucher_net_minor: SVC_NET,
         voucher_vat_minor: SVC_VAT,
         idempotency_key: "amt-posting-ctrl",
@@ -1270,7 +1271,7 @@ describe("C2-M-1/C2-M-4 — VOUCHER_SERVICE: posting i odwrót (ADR-212)", () =>
         entitlement_id: "ent_amount_1",
         idempotency_key: "svc-rev-bounds-obcy",
         redemption_id: "rdm_obcy_reversal",
-        amount_minor: SVC_GROSS,
+        amount_minor: minorUnits(SVC_GROSS),
         resulting_state: EntitlementInstanceState.REDEEMED_FULL,
         remaining_after_minor: 0,
         issued_gross_minor: SVC_GROSS,

@@ -30,7 +30,7 @@ import {
   type RefundEntitlementRevocationResult,
 } from "../entitlements/issue-entitlement"
 import type { EntitlementType } from "../../modules/voucher/models/entitlement"
-import type { MinorUnits } from "../../lib/payment/numeric-minor"
+import { fromPgNumeric, type MinorUnits } from "../../lib/payment/numeric-minor"
 import {
   buildGenesisActiveTransition,
   emitTransitionEventAfterCommit,
@@ -197,8 +197,8 @@ export function buildEntitlementIssuedEvent(
     occurred_at: now.toISOString(),
     actor: "system",
     scope: {
-      instance_id: "gp-dev",
-      market_id: payload.market_id ?? "unknown",
+      instance_id: requireRuntimeInstanceId("entitlement-issued"),
+      market_id: payload.market_id,
       vendor_id: null,
       location_id: null,
     },
@@ -207,8 +207,8 @@ export function buildEntitlementIssuedEvent(
       entitlement_id: issued.entitlement_id,
       order_id: payload.order_id,
       payment_id: payload.payment_id ?? payload.payment_intent_id,
-      entitlement_type: payload.entitlement_profile?.entitlement_type,
-      currency: payload.entitlement_profile?.currency ?? payload.currency ?? "PLN",
+      entitlement_type: issued.entitlement_type ?? payload.entitlement_profile?.entitlement_type,
+      currency: issued.currency ?? payload.entitlement_profile?.currency ?? payload.currency,
       amount_minor: lineAmountMinor,
       items_count: 1,
     },
@@ -298,6 +298,8 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    if (payload.amount_minor != null) fromPgNumeric(payload.amount_minor)
+    if (payload.refund_amount != null) fromPgNumeric(payload.refund_amount)
     const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
     const eventId = payload.event_id as string
     // Story 11.2 (ADR-240, review R-5): tożsamość instancji runtime ustalana
@@ -306,7 +308,7 @@ export class StripePaymentAuditWorkflow {
     // powstanie wiersz dedupe albo jakiekolwiek uprawnienie. Wywołujący
     // (subscriber `stripe-payment-audit`) rozpoznaje tę klasę osobno.
     const runtimeInstanceId =
-      eventType === "payment.captured" && payload.order_id
+      (eventType === "payment.captured" || eventType === "payment.refunded") && payload.order_id
         ? requireRuntimeInstanceId("stripe-payment-audit")
         : null
 
@@ -529,7 +531,12 @@ export class StripePaymentAuditWorkflow {
         refundRevocation = await revokeEntitlementsOnRefund(
           client,
           payload.order_id as string,
-          now
+          now,
+          {
+            instance_id: runtimeInstanceId!,
+            market_id: payload.market_id ?? "",
+            event_id: eventId,
+          }
         )
         transitionEvents.push(...refundRevocation.transition_events)
         envelope.revoked_entitlement_count =
@@ -854,7 +861,7 @@ async function persistAuditFailureKey(
                       ELSE jsonb_build_object('entitlement_issue_blocked_reason', $3::text) END
       WHERE event_id = $1
         AND provider = 'stripe'
-        AND NOT (envelope ? 'entitlement_issue_failed_reason')`,
+        AND NOT jsonb_exists(envelope, 'entitlement_issue_failed_reason')`,
     [eventId, reason, blockedReason ?? null]
   )
 }
@@ -875,7 +882,7 @@ async function persistAuditDeferredKey(
         SET envelope = envelope || jsonb_build_object('entitlement_issue_deferred_reason', $2::text)
       WHERE event_id = $1
         AND provider = 'stripe'
-        AND NOT (envelope ? 'entitlement_issue_deferred_reason')`,
+        AND NOT jsonb_exists(envelope, 'entitlement_issue_deferred_reason')`,
     [eventId, reason]
   )
 }
@@ -981,7 +988,7 @@ export function buildPaymentPaidContractEvent(
   const paymentId = payload.payment_id ?? payload.payment_intent_id ?? "unknown"
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
-  const paidAmountMinor = typeof payload.amount_minor === "number" ? payload.amount_minor : 0
+  const paidAmountMinor = fromPgNumeric(payload.amount_minor)
 
   return {
     schema_version: "1",
@@ -1033,7 +1040,7 @@ export function buildPaymentRefundedContractEvent(
   const providerPaymentId = payload.payment_intent_id ?? paymentId
   const currency = envelope.currency ?? payload.currency?.toUpperCase() ?? "PLN"
   const refundAmountMinor =
-    typeof payload.refund_amount === "number" ? payload.refund_amount : 0
+    fromPgNumeric(payload.refund_amount)
 
   return {
     schema_version: "1",

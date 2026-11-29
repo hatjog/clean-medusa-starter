@@ -1,3 +1,4 @@
+import { fromPgNumeric } from "../../../lib/payment/numeric-minor"
 /**
  * refund-entitlement.ts — Story 4.3 (v1.11.0 Epic 4 / Wave 4 — lifecycle L4 refund).
  *
@@ -708,7 +709,7 @@ function mapRefundableRow(row: Record<string, unknown>): RefundableEntitlement {
     entitlement_type: row.entitlement_type as EntitlementType,
     state: row.state as EntitlementInstanceState,
     remaining_amount:
-      row.remaining_amount != null ? Number(row.remaining_amount) : null,
+      row.remaining_amount != null ? fromPgNumeric(row.remaining_amount) : null,
     policy_snapshot: snapshotPolicy(snap),
     vat_classification:
       (row.vat_classification ?? null) as VatClassification | null,
@@ -779,7 +780,7 @@ class PostgresRefundEntitlementTx implements RefundEntitlementTx {
       [entitlementId]
     )
     const row = res.rows[0]
-    return row ? Number(row.issued_gross_minor) : null
+    return row ? fromPgNumeric(row.issued_gross_minor) : null
   }
 
   async updateEntitlementState(

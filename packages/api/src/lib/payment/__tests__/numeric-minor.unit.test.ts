@@ -9,12 +9,17 @@ import {
   currencyMinorExponent,
   fromPgInt8,
   fromPgNumeric,
+  fromMedusaBigNumber,
+  addMinorUnits,
+  proportionalMinorUnits,
+  subtractMinorUnits,
   majorDecimalToMinorUnits,
   minorUnits,
   numericMinorStringToSafeInteger,
   readDatabaseMinorInteger,
   tryFromPgNumeric,
 } from "../numeric-minor"
+import { snapshotPolicy } from "../../../modules/voucher/models/entitlement"
 
 function refusalCode(fn: () => unknown): string | null {
   try {
@@ -89,5 +94,35 @@ describe("Story 5.1 AC2 — moduł granicy MinorUnits", () => {
     expect(refusalCode(() => majorDecimalToMinorUnits("1.2345", "KWD"))).toBe(
       "MINOR_UNITS_FRACTIONAL"
     )
+  })
+
+  it("BigNumber Medusy czytany przez raw.value, bez wartości numeric/toNumber", () => {
+    const value = {
+      raw: { value: "420.00" },
+      get numeric(): number { throw new Error("float conversion forbidden") },
+      toNumber(): number { throw new Error("float conversion forbidden") },
+    }
+    expect(fromMedusaBigNumber(value)).toBe(420)
+    expect(refusalCode(() => fromMedusaBigNumber({ raw: { value: "420.5" } }))).toBe("MINOR_UNITS_FRACTIONAL")
+  })
+
+  it("kwoty graniczne: suma i proporcja VAT pozostają dokładne bez float", () => {
+    const maximum = fromPgInt8("9007199254740991")
+    const portion = fromPgInt8("9007199254740987")
+    expect(proportionalMinorUnits(maximum, portion, maximum)).toBe(portion)
+    expect(proportionalMinorUnits(maximum, minorUnits(1), minorUnits(3))).toBe(3002399751580330)
+    expect(subtractMinorUnits(maximum, portion)).toBe(4)
+    expect(refusalCode(() => addMinorUnits(maximum, minorUnits(1)))).toBe("MINOR_UNITS_UNSAFE_INTEGER")
+    expect(proportionalMinorUnits(minorUnits(1), minorUnits(1), minorUnits(2))).toBe(1)
+  })
+
+  it("snapshotPolicy waliduje kwoty dynamicznego rekordu przed zamrożeniem", () => {
+    const raw: Record<string, unknown> = { amount_minor: "420.00", transferability: "bearer" }
+    const snapshot = snapshotPolicy(raw)
+    expect(snapshot.amount_minor).toBe(420)
+    expect(snapshot.transferability).toBe("bearer")
+    expect(Object.isFrozen(snapshot)).toBe(true)
+    expect(refusalCode(() => snapshotPolicy({ amount_minor: "420.5" } as Record<string, unknown>))).toBe("MINOR_UNITS_FRACTIONAL")
+    expect(refusalCode(() => snapshotPolicy({ net_minor: "9007199254740993" } as Record<string, unknown>))).toBe("MINOR_UNITS_UNSAFE_INTEGER")
   })
 })

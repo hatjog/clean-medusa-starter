@@ -172,7 +172,7 @@ describe("Story 3.5 fix (MEDIUM) — stripe-payment-audit pod hookiem RLS", () =
 
   it("komplet identyfikatorów bez market_id: requireMarket wymusza hydratację rynku z bazy", async () => {
     const raw = jest.fn(async () => ({
-      rows: [{ payment_id: "pay_1", order_metadata: { gp: { market_id: "bonbeauty" } } }],
+      rows: [{ payment_id: "pay_1", amount_minor: "420.00", order_metadata: { gp: { market_id: "bonbeauty" } } }],
     }))
     const data = { event_id: "e1", payment_intent_id: "pi_1", request_id: "r1", id: "pay_1" }
     const c = container({ __pg_connection__: { raw } })
@@ -184,6 +184,7 @@ describe("Story 3.5 fix (MEDIUM) — stripe-payment-audit pod hookiem RLS", () =
       requireMarket: true,
     })
     expect((scoped as Record<string, unknown>).market_id).toBe("bonbeauty")
+    expect(scoped.amount_minor).toBe(420)
   })
 })
 

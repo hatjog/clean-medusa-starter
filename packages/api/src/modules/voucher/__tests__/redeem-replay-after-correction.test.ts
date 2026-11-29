@@ -1,3 +1,4 @@
+import { minorUnits } from "../../../lib/payment/numeric-minor"
 /**
  * v1.16.0 Story 5.8 (DW-15-359 p.1, ADR-245 `Proposed`) — replay pierwotnej
  * realizacji PO korekcie.
@@ -27,7 +28,7 @@ function serviceRow(): RedeemableAmountEntitlement {
     entitlement_type: EntitlementType.VOUCHER_SERVICE,
     state: EntitlementInstanceState.ACTIVE,
     remaining_amount: 1,
-    policy_snapshot: { transferability: "bearer", voucher_code: CODE, amount_minor: 15000 },
+    policy_snapshot: { transferability: "bearer", voucher_code: CODE, amount_minor: minorUnits(15000) },
     vat_classification: "MPV",
     market_id: "bonbeauty",
     sales_channel_id: "sc_bonbeauty",

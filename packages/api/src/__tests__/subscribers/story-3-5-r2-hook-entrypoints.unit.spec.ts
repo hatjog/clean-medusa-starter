@@ -230,7 +230,7 @@ describe("Story 3.5 R-24 — Stripe hydratacja przez subscriber i handled per ro
     const failure = new Error("workflow failed in first market")
     const { db, seen, io } = hookedDb(() => {
       const market = marketContextStorage.getStore()?.market_id!
-      return { rows: hydratedMarkets.includes(market) ? [{ payment_id: "pay_1", order_metadata: { gp: { market_id: market } } }] : [] }
+      return { rows: hydratedMarkets.includes(market) ? [{ payment_id: "pay_1", amount_minor: "420.00", order_metadata: { gp: { market_id: market } } }] : [] }
     })
     const executed: string[] = []
     const run = jest.fn(async (input: unknown) => {

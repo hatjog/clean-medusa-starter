@@ -146,6 +146,8 @@ class HonestBridgeFakeClient {
   voucherRows = new Map<string, VoucherRow>()
   lines: OrderLine[] = []
   released = false
+  recoveryRows: unknown[][] = []
+  alarmRows: unknown[][] = []
 
   constructor(lines: OrderLine[] = []) {
     this.lines = lines
@@ -172,6 +174,14 @@ class HonestBridgeFakeClient {
       rowCount: list.length,
     })
 
+    if (sql.includes("INSERT INTO mor_policy_dlq_entry")) {
+      this.recoveryRows.push([...params])
+      return rows([{ dlq_entry_id: params[0] }])
+    }
+    if (sql.includes("INSERT INTO alert_delivery")) {
+      this.alarmRows.push([...params])
+      return rows([{ alert_id: params[0] }])
+    }
     // Story 3.4 (DW-15-318): wspólna bariera skutku na trasie natywnej.
     const owedUnitBarrier = handleOwedUnitBarrierSql(this, sql, params)
     if (owedUnitBarrier) return owedUnitBarrier as unknown as { rows: T[]; rowCount: number }
@@ -362,7 +372,7 @@ describe("C2-HIGH-1 — zwrot na wierszu wystawionym ŻYWĄ ścieżką payment.c
     expect(client.entitlementRows.get(creditRow.id)?.state).toBe("REFUNDED")
   })
 
-  it("fail-closed zostaje: wiersz voucher-backed BEZ mostu (dane zastane) wywraca zwrot", async () => {
+  it("KU-63.4: zwrot BEZ mostu zapisuje recovery i trwały alarm, bez retry ani backfillu", async () => {
     const client = new HonestBridgeFakeClient()
     client.seedEntitlement({
       id: "ent_legacy_no_bridge",
@@ -374,12 +384,16 @@ describe("C2-HIGH-1 — zwrot na wierszu wystawionym ŻYWĄ ścieżką payment.c
       connect: async () => client,
     })
 
-    await expect(
-      workflow.process("payment.refunded", refundPayload())
-    ).rejects.toThrow(/VoucherCodeBridgeMissingError|most kod/)
-    // Rollback jest własnością transakcji PG, nie fake'a — mierzymy to, co
-    // fake potrafi zmierzyć: producent NIE zapisał żadnego stanu kodu.
+    const result = await workflow.process("payment.refunded", refundPayload())
+    expect(result.refundRevocation?.bridge_recovery_ids).toHaveLength(1)
+    expect(client.recoveryRows).toHaveLength(1)
+    expect(client.recoveryRows[0]).toEqual(expect.arrayContaining([
+      "gp-test-instance", "bonbeauty", "operator_role", "ops-recovery", "ent_legacy_no_bridge",
+    ]))
+    expect(client.alarmRows).toHaveLength(1)
+    expect(client.alarmRows[0]).toContain("GP_REFUND_VOUCHER_BRIDGE_MISSING")
     expect(client.voucherRows.size).toBe(0)
+    expect(client.entitlementRows.get("ent_legacy_no_bridge")?.policy_snapshot).toEqual({})
   })
 })
 

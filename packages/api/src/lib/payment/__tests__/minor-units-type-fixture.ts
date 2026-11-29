@@ -32,3 +32,15 @@ voucherAmountSnapshotFields(minorUnits(420))
 buildEntitlementIssuedEvent(issued, minorUnits(420), payload, new Date(0))
 
 export { forged }
+
+import { generateVoucherPosting, type VoucherPostingInput } from "../../../modules/voucher/posting-profile"
+
+declare const posting: VoucherPostingInput
+// @ts-expect-error KU-63.3: prawdziwy posting odmawia surowej kwoty number
+generateVoucherPosting({ ...posting, net_minor: paymentIntentAmount })
+generateVoucherPosting({ ...posting, net_minor: fromPgNumeric("420.00") })
+
+import { snapshotPolicy } from "../../../modules/voucher/models/entitlement"
+// @ts-expect-error KU-63.3: rzeczywisty snapshot odmawia surowej kwoty number
+snapshotPolicy({ amount_minor: paymentIntentAmount })
+snapshotPolicy({ amount_minor: fromPgNumeric("420.00") })
