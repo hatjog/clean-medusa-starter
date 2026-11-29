@@ -1,0 +1,76 @@
+{
+  "schema": "gp.story-8-3.fix-round/1",
+  "date": "2026-11-29",
+  "source_key": "8.3-r2",
+  "source_items": 2,
+  "fixed": 2,
+  "deferred": 0,
+  "baseline_super": "b4c27efa560df35e377e7e1f35efc30be658997b",
+  "backend_parent": "872d46cd650371e9acc67d3c71fd32991f37f0ae",
+  "saga_pg": {
+    "status": "PASS",
+    "passed": 5,
+    "failed": 0,
+    "control_before": "saga-mutants/control-before.json",
+    "control_restored": "saga-mutants/control-restored.json",
+    "launcher_databases": [
+      "gp_mercur_pg_test",
+      "gp_core_pg_test"
+    ],
+    "saga_database": "gp_story_8_3_reversal_1_test",
+    "port": 55432
+  },
+  "mutants": [
+    {
+      "mutant": "M1",
+      "rc": 1,
+      "red_names": [
+        " S3 HTTP: captured payment is refunded once, session replaced, and retry cannot order against the refunded payment",
+        " S4: provider refund failure is a hook compensate error with exactly one durable failure and deliverAlert"
+      ],
+      "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+    },
+    {
+      "mutant": "M2",
+      "rc": 1,
+      "red_names": [
+        " S4: provider refund failure is a hook compensate error with exactly one durable failure and deliverAlert"
+      ],
+      "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+    },
+    {
+      "mutant": "M3",
+      "rc": 1,
+      "red_names": [
+        " S1 HTTP: requires_more leaves PI untouched; retry after 3DS creates two orders with one capture"
+      ],
+      "proof_scope": "real Mercur split-orders saga, payment module and HTTP /complete, isolated PostgreSQL"
+    }
+  ],
+  "unit": {
+    "passed": 91,
+    "failed": 0
+  },
+  "python": {
+    "sm1_passed": 24,
+    "platform_guard_passed": 90
+  },
+  "tsc_rc": 0,
+  "gates": {
+    "architecture_ad_carriers": 0,
+    "deferred_work_registry": 0,
+    "platform_boot_guards": 0,
+    "test_db_isolation": 0,
+    "system_market_context_adoption": 0
+  },
+  "new_red_names": [],
+  "resolved_dw": [
+    "DW-15-588"
+  ],
+  "new_dw": [],
+  "measured_open": 430,
+  "live": "NEEDS-LIVE-RUN Stripe S1/S3, checkout smoke and FR-28/Z-5; DW-15-589/505/590 and DW-15-504 remain open",
+  "eol": "unchanged; ordinary and ignore-cr-at-eol stats equal; product hook restored byte for byte",
+  "super_commit": "left uncommitted by operator instruction",
+  "proof_scope": "real container/modules/Mercur workflow and HTTP with test payment provider; no mock orchestrator"
+}

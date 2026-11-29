@@ -24,6 +24,8 @@ import { recordEventDeadLetter, type DlqQueryClient } from "../../lib/events/eve
 import { redactedErrorType, type EventFailureClassification } from "../../lib/events/event-failure-classification"
 import { toKnexPositionalSql } from "../../lib/knex-positional-sql"
 
+export { DOMAIN_EVENT_OUTBOX_DELIVERY_COLUMNS } from "../../lib/domain-event-outbox-columns"
+
 export const DOMAIN_EVENT_OUTBOX_TABLE = "domain_event_outbox" as const
 export const DOMAIN_EVENT_OUTBOX_CONSUMPTION_TABLE = "domain_event_outbox_consumption" as const
 export const OUTBOX_CONTRACT_VERSION = "envelope.v1" as const

@@ -15,6 +15,7 @@ module.exports = withMercur({
     },
   },
   modules: [
+    { key: "event_bus", resolve: path.join(__dirname, "event-bus") },
     {
       key: "payment",
       resolve: "@medusajs/payment",

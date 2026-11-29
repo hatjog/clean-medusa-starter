@@ -1,0 +1,3 @@
+[PASS] 387 plików testowych w zakresie profilu `unit`; żaden nie łączy koniunkcji (połączenie do PG) × (adres z DATABASE_URL albo z fallbacku) × (destrukcyjny SQL)
+[PASS] 39 suit profilu PG (`*-pg.integration.*`); żadna nie zakłada atrapy tabeli aplikacji `CREATE TABLE public.*`
+test-db-isolation: OK

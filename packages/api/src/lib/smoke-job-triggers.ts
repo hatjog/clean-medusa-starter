@@ -52,6 +52,14 @@ export class SmokeTriggerBadRequestError extends Error {
   }
 }
 
+/** Jawny kod porażki producenta; odpowiedź smoke nie ujawnia treści wyjątku. */
+export class SmokeTriggerFailureError extends Error {
+  constructor(readonly error_code: string) {
+    super("smoke trigger failed")
+    this.name = "SmokeTriggerFailureError"
+  }
+}
+
 type LoggerLike = { info?: (message: string) => void }
 
 export type SmokeTriggerAuditEntry = {
@@ -131,6 +139,10 @@ export async function runSmokeTrigger(
     closeAudit("error")
     if (err instanceof SmokeTriggerBadRequestError) {
       res.status(400).json({ type: "invalid_data", field: err.field })
+      return
+    }
+    if (err instanceof SmokeTriggerFailureError) {
+      res.status(500).json({ type: "smoke_trigger_failed", error_code: err.error_code })
       return
     }
     res.status(500).json({ type: "smoke_trigger_failed", message: (err as Error)?.name ?? "Error" })
