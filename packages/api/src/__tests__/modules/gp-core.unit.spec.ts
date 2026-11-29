@@ -69,6 +69,7 @@ const ADMIN_DATABASE_URL = BASE_DATABASE_URL
 let adminPool: Pool
 let testPool: Pool
 let service: GpCoreService
+let mercurConnection: import("knex").Knex
 const eventBus = {
   emit: async (_message: unknown) => undefined,
 }
@@ -107,6 +108,8 @@ async function resetDatabase() {
     )
   `)
 
+  await testPool.query("GRANT SELECT ON public.sales_channel TO medusa_store")
+
   await testPool.query(
     `
       INSERT INTO public.sales_channel (id, name, metadata)
@@ -124,13 +127,17 @@ maybeDescribe("gp_core schema and service", () => {
     await ensureTestDatabase()
 
     testPool = new Pool({ connectionString: TEST_DATABASE_URL })
+    mercurConnection = require("knex")({
+      client: "pg", connection: TEST_DATABASE_URL, pool: { min: 0, max: 2 },
+    })
     service = new GpCoreService(
       {
         event_bus: eventBus,
+        __pg_connection__: mercurConnection,
       },
       {
         databaseUrl: TEST_DATABASE_URL,
-        mercurDatabaseUrl: TEST_DATABASE_URL,
+        instanceId: "gp-dev",
       }
     )
   })
@@ -141,7 +148,7 @@ maybeDescribe("gp_core schema and service", () => {
 
   afterAll(async () => {
     await service.dispose()
-    await Promise.allSettled([testPool.end(), adminPool.end()])
+    await Promise.allSettled([mercurConnection.destroy(), testPool.end(), adminPool.end()])
   })
 
   it("parseArgs defaults to gp-dev and backend-adjacent config root", () => {

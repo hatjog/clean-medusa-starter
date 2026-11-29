@@ -33,6 +33,7 @@ import type { QueryResult, QueryResultRow } from "pg"
 /** Surowe połączenie `pg` wydane przez klienta Knexa (już po łatce hooka). */
 type RawConnection = {
   query: (sql: string, params?: unknown[]) => Promise<unknown>
+  __knex__disposed?: unknown
 }
 
 type KnexClientLike = {
@@ -61,6 +62,8 @@ export interface RlsPoolClient {
     params?: unknown[],
   ): Promise<QueryResult<R>>
   release(err?: unknown): void
+  /** Powierzchnie bootowe muszą zaczekać na zwrot zasobu do Tarn. */
+  releaseAsync?(err?: unknown): Promise<void>
 }
 
 /** Odpowiednik `pg.Pool` w zakresie, którego używa serwis. */
@@ -126,7 +129,24 @@ export function createRlsConnectionSource(
 
   const wrap = (connection: RawConnection): RlsPoolClient => {
     let released = false
+    const releaseAsync = async (err?: unknown): Promise<void> => {
+      if (released) return
+      released = true
+      if (err !== undefined) {
+        // Jak w hooku: zniszczenie socketu NIE oddaje slotu Tarn. Marker
+        // uniemożliwia ponowne użycie także bez destroyRawConnection.
+        connection.__knex__disposed = describeError(err)
+        try {
+          await client.destroyRawConnection?.(connection)
+        } finally {
+          await client.releaseConnection(connection)
+        }
+      } else {
+        await client.releaseConnection(connection)
+      }
+    }
     return {
+      releaseAsync,
       async query<R extends QueryResultRow = any>(
         sql: string,
         params?: unknown[],
@@ -134,8 +154,6 @@ export function createRlsConnectionSource(
         return (await connection.query(sql, params)) as QueryResult<R>
       },
       release(err?: unknown): void {
-        if (released) return
-        released = true
         // Knex zwalnia asynchronicznie, `pg.PoolClient.release()` jest
         // synchroniczne. Zwolnienie jest ODPALONE tutaj, a hook sam niszczy
         // połączenie, jeśli RESET się nie powiedzie — więc brak `await`
@@ -146,12 +164,7 @@ export function createRlsConnectionSource(
         // puli" — serwis woła tak po nieudanym `ROLLBACK`. Zignorowanie argumentu
         // oddawałoby do puli połączenie w OTWARTEJ transakcji, a następny
         // wołający dostałby je z cudzym `BEGIN`.
-        const finish =
-          err !== undefined && typeof client.destroyRawConnection === "function"
-            ? client.destroyRawConnection(connection)
-            : client.releaseConnection(connection)
-
-        void Promise.resolve(finish).catch((error: unknown) => {
+        void releaseAsync(err).catch((error: unknown) => {
           logger?.error?.("rls connection source release failed", {
             error_code: RLS_CONNECTION_SOURCE_UNAVAILABLE,
             destroyed: err !== undefined,

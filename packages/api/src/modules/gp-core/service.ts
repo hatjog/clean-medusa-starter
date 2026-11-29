@@ -5,12 +5,15 @@
  * enum (`pending_approval`, `open`, `suspended`, `terminated`). The SQL alias
  * remains `vendor_status` only to preserve the existing DTO shape.
  */
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createHash } from "node:crypto"
 
 import { Pool, PoolClient } from "pg"
 
 import { GP_MARKET_SESSION_VAR } from "../../lib/rls-pool-hook"
+import { resolveRlsConnectionSource, RlsConnectionSourceError, type RlsConnectionSource, type RlsPoolClient } from "../../lib/rls-connection-source"
+import { withScopedRlsConnection } from "../../lib/rls-scoped-connection"
+import { runInSystemMarketContext, SystemMarketContextError } from "../../lib/system-market-context"
 
 import {
   MARKET_CREATED_EVENT,
@@ -85,7 +88,7 @@ export class MarketContextRequiredError extends Error {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const GP_CORE_RUNTIME_ROLE = "gp_core_runtime"
 
-type Queryable = Pick<Pool, "query"> | Pick<PoolClient, "query">
+type Queryable = Pick<RlsPoolClient, "query">
 type EventBusLike = {
   emit: (message: unknown) => Promise<unknown>
 }
@@ -238,7 +241,7 @@ export default class GpCoreService {
   private readonly container_: Record<string, any>
   private readonly moduleOptions_: GpCoreModuleOptions
   private corePool_: Pool | null = null
-  private mercurPool_: Pool | null = null
+  private mercurPool_: RlsConnectionSource | null = null
 
   constructor(
     container: Record<string, any> = {},
@@ -294,11 +297,11 @@ export default class GpCoreService {
     return this.corePool_
   }
 
-  private getMercurPool(): Pool {
+  private getMercurPool(): RlsConnectionSource {
     if (!this.mercurPool_) {
-      this.mercurPool_ = new Pool({
-        connectionString: resolveMercurDatabaseUrl(this.moduleOptions_.mercurDatabaseUrl),
-      })
+      this.mercurPool_ = resolveRlsConnectionSource(
+        this.container_, ContainerRegistrationKeys.PG_CONNECTION, this.logger_,
+      )
     }
 
     return this.mercurPool_
@@ -373,10 +376,7 @@ export default class GpCoreService {
       this.corePool_ = null
     }
 
-    if (this.mercurPool_) {
-      tasks.push(this.mercurPool_.end())
-      this.mercurPool_ = null
-    }
+    this.mercurPool_ = null
 
     await Promise.allSettled(tasks)
   }
@@ -1315,35 +1315,44 @@ export default class GpCoreService {
 
   async findSalesChannelId(marketId: string): Promise<string | null> {
     try {
-      const byMetadata = await this.queryOne<{ id: string }>(
-        this.getMercurPool(),
-        `
-          SELECT id
-          FROM public.sales_channel
-          WHERE COALESCE(metadata->>'gp_market_id', '') = $1
-          ORDER BY id ASC
-          LIMIT 1
-        `,
-        [marketId]
-      )
+      const [result] = await runInSystemMarketContext({
+        markets: [marketId],
+        instanceId: this.moduleOptions_.instanceId,
+        origin: { surface: "workflow", name: "gp-core.findSalesChannelId" },
+        logger: this.logger_,
+      }, async () => withScopedRlsConnection(this.getMercurPool(), async (client) => {
+        const byMetadata = await this.queryOne<{ id: string }>(
+          client,
+          `
+            SELECT id
+            FROM public.sales_channel
+            WHERE COALESCE(metadata->>'gp_market_id', '') = $1
+            ORDER BY id ASC
+            LIMIT 1
+          `,
+          [marketId]
+        )
 
-      if (byMetadata?.id) {
-        return byMetadata.id
-      }
+        if (byMetadata?.id) {
+          return byMetadata.id
+        }
 
-      const fallback = await this.queryOne<{ id: string }>(
-        this.getMercurPool(),
-        `
-          SELECT id
-          FROM public.sales_channel
-          WHERE name = 'Default Sales Channel'
-          ORDER BY id ASC
-          LIMIT 1
-        `
-      )
+        const fallback = await this.queryOne<{ id: string }>(
+          client,
+          `
+            SELECT id
+            FROM public.sales_channel
+            WHERE name = 'Default Sales Channel'
+            ORDER BY id ASC
+            LIMIT 1
+          `
+        )
 
-      return fallback?.id ?? null
+        return fallback?.id ?? null
+      }))
+      return result
     } catch (error) {
+      if (error instanceof RlsConnectionSourceError || error instanceof SystemMarketContextError) throw error
       this.logger_.warn?.(`gp_core sales channel lookup failed for '${marketId}': ${String(error)}`)
       return null
     }

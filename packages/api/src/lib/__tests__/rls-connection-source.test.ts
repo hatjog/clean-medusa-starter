@@ -100,10 +100,12 @@ describe("rls-connection-source — ścieżka transakcyjna", () => {
     await flush()
 
     expect(knex.destroyed).toEqual([knex.acquired[0]])
-    expect(knex.released).toHaveLength(0)
+    // Oddajemy slot Tarn, ale marker blokuje ponowne użycie socketu.
+    expect(knex.released).toEqual([knex.acquired[0]])
+    expect(knex.acquired[0]).toHaveProperty("__knex__disposed")
   })
 
-  it("bez destroyRawConnection release(err) degraduje do zwykłego zwolnienia", async () => {
+  it("bez destroyRawConnection release(err) oznacza zasób jako niezdatny do użycia", async () => {
     const knex = makeFakeKnex({ withDestroy: false })
     const source = createRlsConnectionSource(knex.pgConnection)
 
@@ -112,6 +114,7 @@ describe("rls-connection-source — ścieżka transakcyjna", () => {
     await flush()
 
     expect(knex.released).toEqual([knex.acquired[0]])
+    expect(knex.acquired[0]).toHaveProperty("__knex__disposed")
   })
 
   it("query() bierze i ODDAJE połączenie przy każdym wywołaniu", async () => {
