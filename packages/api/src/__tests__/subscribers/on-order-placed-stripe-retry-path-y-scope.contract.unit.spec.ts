@@ -13,6 +13,8 @@ import {
   type DeferredCaptureRow,
 } from "../../subscribers/on-order-placed-stripe-retry"
 import { liveIssueEntitlementsWithinTx } from "../../workflows/entitlements/live-issue-from-payment-intent"
+import { marketContextStorage, type MarketContext } from "../../lib/market-context"
+import { runInSystemMarketContext } from "../../lib/system-market-context"
 
 const ROW: DeferredCaptureRow = {
   event_id: "evt_11_1_path_y",
@@ -25,7 +27,7 @@ const ROW: DeferredCaptureRow = {
   payment_id: "pay_11_1",
 }
 
-type Recorded = { sql: string; params: unknown[] }
+type Recorded = { sql: string; params: unknown[]; scope: MarketContext | undefined }
 
 function recordingClient(): { client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount: number }> }; calls: Recorded[] } {
   const calls: Recorded[] = []
@@ -33,7 +35,7 @@ function recordingClient(): { client: { query: (sql: string, params?: unknown[])
     calls,
     client: {
       async query(sql: string, params: unknown[] = []) {
-        calls.push({ sql, params })
+        calls.push({ sql, params, scope: marketContextStorage.getStore() })
         // rowCount 0 na dedupe = no-op (event już skonsumowany) — wystarcza,
         // żeby zmierzyć, że workflow przyjął scope i doszedł do INSERT-u dedupe.
         return { rows: [], rowCount: 0 }
@@ -54,13 +56,32 @@ describe("Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow is
     const input = buildPathYRecoveryInput(ROW, "order_11_1")
     expect(input.scope).toEqual({ instance_id: "gp-test", market_id: "bonbeauty" })
     const { client, calls } = recordingClient()
-    await expect(liveIssueEntitlementsWithinTx(client as never, input as never, new Date())).resolves.toEqual({
-      event_processed: false,
-      issued: [],
+    // runOrderRecoveryScoped establishes this context before opening the tx.
+    // Retain that caller boundary in the WithinTx contract fixture.
+    await runInSystemMarketContext({
+      markets: [input.scope.market_id], instanceId: input.scope.instance_id,
+      origin: { surface: "subscriber", name: "on-order-placed-stripe-retry" },
+    }, async () => {
+      await expect(liveIssueEntitlementsWithinTx(client as never, input as never, new Date())).resolves.toEqual({
+        event_processed: false,
+        issued: [],
+      })
     })
+    expect(calls[0]!.scope).toMatchObject(input.scope)
+    expect(marketContextStorage.getStore()).toBeUndefined()
     expect(calls).toHaveLength(1)
     expect(calls[0]!.sql).toMatch(/event_processed/i)
     expect(calls[0]!.params).toEqual(expect.arrayContaining(["gp-test", "bonbeauty"]))
+  })
+
+  it("complete input scope alone cannot repair a transaction opened outside RLS context", async () => {
+    process.env.GP_INSTANCE_ID = "gp-test"
+    const input = buildPathYRecoveryInput(ROW, "order_11_1")
+    const { client, calls } = recordingClient()
+    await expect(liveIssueEntitlementsWithinTx(client as never, input, new Date())).rejects.toMatchObject({
+      error_code: "GP_SYSTEM_MARKET_CONTEXT_DENIED",
+    })
+    expect(calls).toHaveLength(0)
   })
 
   it("kontrola mutanta: scope bez instance_id (stary kształt) jest odrzucany przez workflow", async () => {

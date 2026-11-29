@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, jest } from "@jest/globals"
+import { describe, it, expect, beforeEach, afterEach, jest } from "@jest/globals"
 
 import GpCoreService, { NotImplementedError, VendorNotMappedError } from "../service"
 import {
@@ -117,7 +117,14 @@ describe("Entitlement Domain Types", () => {
 describe("GpCoreService — Entitlement Stubs", () => {
   let service: GpCoreService
 
+  const previousInstance = process.env.GP_INSTANCE_ID
+  afterEach(() => {
+    if (previousInstance === undefined) delete process.env.GP_INSTANCE_ID
+    else process.env.GP_INSTANCE_ID = previousInstance
+  })
   beforeEach(() => {
+    // Explicit fixture input, independent of the operator's environment.
+    process.env.GP_INSTANCE_ID = "gp-dev"
     service = new GpCoreService({}, {})
   })
 

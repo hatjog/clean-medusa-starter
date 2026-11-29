@@ -21,6 +21,7 @@ jest.mock("../../lib/alert-emit", () => ({
 }));
 
 jest.mock("../../lib/rls-pool-hook", () => ({
+  isRlsPoolHookInstalled: () => false,
   installRlsPoolHook: (...args: unknown[]) => mockInstallRlsPoolHook(...args),
   // Story 8.7 R-1: the cache reads through the named exception; the fake keeps
   // the contract (one raw read, rows returned).
@@ -202,7 +203,11 @@ describe("MarketContextCache", () => {
     } = require("../../loaders/market-context-cache");
     const container = createMockContainer();
 
-    await marketContextCacheLoader({ container });
+    const originalArgv = process.argv;
+    process.argv = [process.execPath, "/repo/node_modules/.bin/medusa", "start"];
+    try {
+      await marketContextCacheLoader({ container });
+    } finally { process.argv = originalArgv; }
 
     expect(mockInstallRlsPoolHook).toHaveBeenCalledWith(
       { raw: mockRaw },

@@ -5,5 +5,7 @@
  */
 import type { ClassRouteModule } from "./compose-class-routes";
 import { observationRoutes } from "./observation";
+import { vendorRoutes } from "./vendor";
+import { adminCoreRoutes } from "./admin-core";
 
-export const CLASS_ROUTE_MODULES: readonly ClassRouteModule[] = [observationRoutes];
+export const CLASS_ROUTE_MODULES: readonly ClassRouteModule[] = [observationRoutes, adminCoreRoutes, vendorRoutes];

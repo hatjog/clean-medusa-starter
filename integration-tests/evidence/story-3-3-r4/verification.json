@@ -1,0 +1,165 @@
+{
+  "schema": "gp.story-3.3.r4-verification/1",
+  "baseline_super": "6fbfdd22c5de2528bb4ebc34770eae566a0e49c5",
+  "baseline_backend": "6932d0c8392251943bc85f44f5b8850e85534329",
+  "source_sha256": {
+    "integration-tests/manual/story-3-3-r4-rbac-pg.cjs": "b28ba53e474718822f76a5ace784e736472f953580a475845e174bb87771799e",
+    "packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts": "56669233f6d589fae0977ac1eb1c39b489d1e53df53c203d7394193148f4338c",
+    "packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts": "bcbbe9902023eacf06669573c7ad5c53e2831a0a8559bd7de875aaf85c7c2c94",
+    "packages/api/src/api/middlewares/admin-core.ts": "0c3672a3a4a0b52a5ff99d0978ebbd908d1a63409158f5d299f0fa29ba772be9",
+    "packages/api/src/lib/__tests__/admin-grants-hook.unit.spec.ts": "6249bb9de0127274cefbd95471b1ac2feea5901ad2ced0acc7cead489fb4c2e1",
+    "packages/api/src/lib/admin-market-context.ts": "7d433d87116d4b16d1039969ab68366a75046682cd1a9961671f7a457d07f86a",
+    "packages/api/src/lib/capability-grants-repo.ts": "6ee463e09a13db981b5f6936000cfa10402d23016f29bcc0d9ac4df5e4c239c4",
+    "packages/api/src/lib/rls-pool-hook.ts": "73c09b9d57a8c7d7686e9db0db704314080640b738b5dd33d7a80d738ccd3273"
+  },
+  "full_unit_command": "cd GP/backend && set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --json --outputFile=<tracked-evidence-json>",
+  "full_unit_before": {
+    "exit_code": 1,
+    "total": 5187,
+    "passed": 5142,
+    "failed": 6,
+    "pending": 39,
+    "failed_suites": 6,
+    "red_names": [
+      "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+      "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+      "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+    ],
+    "runtime_error_suites": []
+  },
+  "full_unit_final": {
+    "exit_code": 1,
+    "total": 5216,
+    "passed": 5171,
+    "failed": 6,
+    "pending": 39,
+    "failed_suites": 6,
+    "red_names": [
+      "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+      "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+      "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+    ],
+    "runtime_error_suites": []
+  },
+  "new_red_names": [],
+  "new_runtime_error_suites": [],
+  "python_before": {
+    "summary": "1 failed, 400 passed in 196.28s (0:03:16)",
+    "red_names": [
+      "_grow/tools/test_rls_hook_smoke_harness.py::test_tracked_startowy_job_subscriber_names_are_file_based"
+    ]
+  },
+  "python_final": {
+    "summary": "1 failed, 400 passed in 201.84s (0:03:21)",
+    "red_names": [
+      "_grow/tools/test_rls_hook_smoke_harness.py::test_tracked_startowy_job_subscriber_names_are_file_based"
+    ]
+  },
+  "new_python_red_names": [],
+  "focused": {
+    "exit_code": 0,
+    "total": 107,
+    "passed": 107,
+    "failed": 0,
+    "pending": 0,
+    "failed_suites": 0,
+    "red_names": [],
+    "runtime_error_suites": []
+  },
+  "mutants": [
+    {
+      "mutant": "r4-mutant-grants",
+      "rc": 1,
+      "red_names": [
+        "R4 shared admin grant bootstrap under installed hook recovery permits super admin with cold and expired cache",
+        "R4 shared admin grant bootstrap under installed hook recovery denies actor without grants with 403",
+        "R4 shared admin grant bootstrap under installed hook capability checks and listing use actor-scoped fixed reads",
+        "R4 shared admin grant bootstrap under installed hook non-super admin market grant read completes under the same exception",
+        "R4 shared admin grant bootstrap under installed hook allows a granular market grant without super-admin",
+        "R4 shared admin grant bootstrap under installed hook does not cache a database failure"
+      ]
+    },
+    {
+      "mutant": "r4-mutant-rbac",
+      "rc": 1,
+      "red_names": [
+        "3.3 R2 native emailpass login after store installs the hook R4 native JWT preserves the authenticated user roles under the hook",
+        "3.3 R2 native emailpass login after store installs the hook R4 user without roles gets an explicit empty role list",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleSql\":\"SELECT * FROM rbac_role\"}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleAcquire\":true}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleError\":true}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"rolePrepareError\":true}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleCompileError\":true}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleResult\":{}}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleResult\":{\"rows\":[null]}}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleResult\":{\"rows\":[{}]}}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleResult\":{\"rows\":[{\"id\":null}]}}",
+        "3.3 R2 native emailpass login after store installs the hook R4 role read failure cannot issue a roleless JWT: {\"roleResult\":{\"rows\":[{\"id\":42}]}}",
+        "login role adapter scope uses identity metadata and leaves root and sibling scopes unchanged",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"user\",\"fields\":[\"rbac_roles.id\"],\"filters\":{\"id\":\"another_actor\"}}",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"seller\",\"fields\":[\"rbac_roles.id\"],\"filters\":{\"id\":\"verified_actor\"}}",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"user\",\"fields\":[\"rbac_roles.*\"],\"filters\":{\"id\":\"verified_actor\"}}",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"user\",\"fields\":[\"rbac_roles.id\"],\"filters\":{\"id\":\"verified_actor\",\"deleted_at\":null}}",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"user\",\"fields\":[\"rbac_roles.id\"],\"filters\":{\"id\":\"verified_actor\"},\"pagination\":{\"take\":100}}",
+        "login role adapter scope never grants a marketless query outside exact JWT shape: {\"entity\":\"user\",\"fields\":[\"rbac_roles.id\"],\"filters\":{\"id\":\"verified_actor\"}}"
+      ]
+    }
+  ],
+  "typecheck": {
+    "command": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json",
+    "exit_code": 0
+  },
+  "validators": {
+    "architecture-ad-carriers": {
+      "exit_code": 0,
+      "evidence": "r4-architecture.log"
+    },
+    "deferred-work-registry": {
+      "exit_code": 0,
+      "open": 434,
+      "resolved": 16,
+      "evidence": "r4-registry.log"
+    },
+    "platform-boot-guards": {
+      "exit_code": 3,
+      "core-surface-dispositions": "NEEDS-LIVE-RUN",
+      "other_members": "PASS",
+      "evidence": "r4-platform.log"
+    },
+    "marketless-ingress-class": {
+      "exit_code": 0,
+      "evidence": "r4-marketless.log"
+    },
+    "db-connection-pool-allowlist": {
+      "exit_code": 0,
+      "evidence": "r4-pool-allowlist.log"
+    },
+    "assemble-population": {
+      "exit_code": 0,
+      "evidence": "r4-assemble.log"
+    }
+  },
+  "dispositions": {
+    "3.3-r4/R-1": "FIXED",
+    "3.3-r4/R-2": "FIXED",
+    "DW-15-728": "resolved"
+  },
+  "live_status": {
+    "http": "NEEDS-LIVE-RUN",
+    "postgresql_fixture": "NEEDS-LIVE-RUN",
+    "carriers": [
+      "DW-15-490",
+      "DW-15-515"
+    ],
+    "commands": "story Completion Notes runda 4"
+  },
+  "eol": "ordinary and ignore-cr-at-eol diff stats identical; original CRLF/mixed lines preserved",
+  "super_commit_policy": "uncommitted artifacts/gitlink handed to main session by operator instruction"
+}

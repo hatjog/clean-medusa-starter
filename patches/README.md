@@ -13,6 +13,62 @@ external fixes.
 
 ## Active patches
 
+### `@medusajs__core-flows@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/core-flows@2.14.2` |
+| **Author** | GP v1.17.0 Story 8.3 (FR-25 T1, AD-71, ADR-270), 2026-11-28 |
+| **Story** | `8-3-latka-core-flows-cancel-na-requires-more` |
+| **Bug surface** | Compensation of `authorizePaymentSessionStep` swallows a `cancelPayment` error after `logger.error`, so the saga can report successful compensation while the authorization stays alive (DW-15-088). The original REQUIRES_MORE early return is unreachable on the real 2.14.2 invoke path; see reachability below and DW-15-504. |
+| **Fix** | Compensation function ONLY (ADR-270 amendment Accepted 2026-11-28): preserve the original REQUIRES_MORE early return byte for byte; skip cancellation when `captured_at` or `captures` indicates capture; after `logger.error(...)`, re-throw cancellation errors (`throw e;`). The GP `beforePaymentAuthorization` hook owns captured-payment reversal: direct `paymentModule.refundPayment` for the remaining amount, then delete/create session. Hook and HTTP wrapper persist failures and use durable `deliverAlert` (8.1). |
+| **GP tracking** | ADR-270, DW-15-088; local pnpm patch, no upstream issue (`specs/constitution/upstream-policy.md`). Declared ONLY in `pnpm-workspace.yaml` `patchedDependencies`. Integrity guard: `_grow/tools/validate_platform_boot_guards.py` member `framework-patch-guard`. Lockfile entry prepared by hand in Story 8.3 (no `pnpm install` in the story worktree); `pnpm install --frozen-lockfile` verification belongs to the main session (S2-R1). |
+| **Lockfile hash** | `cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c` |
+| **Expiry condition** | Remove/revise only after native cancellation-error propagation and compatible captured-payment reversal, or on core-flows bump > 2.14.2 (re-verify with the integrity guard and real S1-S4 saga tests). Premise 1a was withdrawn by PO on 2026-11-28; DW-15-504 remains open pending PG/live evidence. |
+| **Last verified** | 2026-11-28 (Story 8.3 R1: patch applied with `patch -p1` to a temporary copy of installed 2.14.2; exact hunk/added-lines controls and captured-cancel / swallowed-error mutants. These controls are not S1-S4 product proof. Installed-patch frozen-lockfile and smoke remain NEEDS-LIVE-RUN, DW-15-505) |
+| **Regression test** | `packages/api/src/lib/__tests__/core-flows-authorize-compensation-patch.test.ts`, `packages/api/src/api/middlewares/__tests__/cart-completion-authorization-guard.test.ts` (Story 8.3 block) |
+
+---
+
+#### Story 8.3 — reachability and consumers (fix 2026-11-28)
+
+The original `REQUIRES_MORE` return is restored byte for byte. Its removal
+was a dead mechanism (withdrawn ADR-270 premise 1a): on the real payment-module
+path, `authorizePaymentSession` throws `NOT_ALLOWED` before the step can return
+`StepResponse`; the HTTP route answers 400, not a `PAYMENT_REQUIRES_MORE_ERROR`
+cart response. Workflows-sdk passes only `stepArguments.invoke[stepName]?.output`
+to compensation, so absent output exits at `if (!payment)`. The AUTHORIZED
+snapshot includes `payment.captures`, without `payment.payment_session`.
+The synthetic REQUIRES_MORE control preserves upstream semantics; it is not
+proof of checkout retry. Removing/restoring that dead early return does not
+change the real 3DS saga result. Product evidence is S1-S4 in the dedicated PG
+profile plus Stripe S1/S3 live runs (DW-15-504 remains open until PASS).
+
+Captured payments cannot be cancelled in Stripe. The patch skips that cancel;
+the GP hook `complete-cart-split-orders-captured-payment-reversal.ts` performs
+the refund through `paymentModule.refundPayment` directly (the refund workflow
+step swallows provider errors and must not be used). It refunds only amount
+minus existing refunds and recreates the session only after verified refund
+success. Session deletion depends on GP `payment-stripe-multi-market`
+`deletePayment` tolerating PI `succeeded` (covered by provider tests); the
+upstream provider alone does not satisfy this contract. Automatic capture is
+a permanent GP choice with a configuration regression test. A failed session
+recreation after refund is reported separately from a failed refund.
+
+The effective production change is propagation of `cancelPayment` errors after
+AUTHORIZED. This shared step also runs in `processPaymentWorkflow`
+(`dist/payment/workflows/process-payment.js`, payment webhook) and
+`markPaymentCollectionAsPaid` (`dist/order/workflows/mark-payment-collection-as-paid.js`,
+admin). Both now propagate compensation failure to their orchestrator. The GP
+HTTP cart wrapper does not cover these consumers, so this patch alone adds no
+`money_path_compensation_failure` / `alert_delivery` row on either path.
+Durable reporting for other saga paths belongs to Story 8.4 (DW-15-089);
+Story 8.3 does not claim it. The R-6 tests identify both installed consumers
+and verify the shared compensation propagates an error for payment without
+a `payment_session` relation; they do not run the full workflows.
+
+---
+
 ### `@medusajs__framework@2.14.2.patch`
 
 | Field | Value |
@@ -76,6 +132,7 @@ The consumer-hash check (`packages/api/src/lib/__tests__/framework-patch-guard.t
 
 | Patch | Target file | Markers | Runtime check |
 |---|---|---|---|
+| `@medusajs/core-flows@2.14.2` | `dist/payment/steps/authorize-payment-session.js` | `const paymentModule = container.resolve(utils_1.Modules.PAYMENT); try { await paymentModule.cancelPayment(payment.id); }`, `logger.error(`...`); throw e; }` | none (markers only) |
 | `@medusajs/framework@2.14.2` | `dist/http/router.js` | `ApiLoader.__gpStoreKeyContextPatch = "gp-store-key-context@1";`, `const gpWrappedPublishableKeyMiddleware = gpStoreKeyContextHook(...)` | `require(router.js).ApiLoader.__gpStoreKeyContextPatch === "gp-store-key-context@1"` |
 | `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/products/middlewares.js` | `const query = req.scope.resolve(utils_1.ContainerRegistrationKeys.QUERY);`, `filterableFields.id = { $in: Array.from(visibleProductIds) };` | none (markers only) |
 | `@mercurjs/core@2.1.1` | `.medusa/server/src/api/store/sellers/[id]/route.js` | `...req.filterableFields, }, }, { locale: req.locale, });` | none |

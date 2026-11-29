@@ -1,0 +1,15 @@
+.......................F                                                 [100%]
+=================================== FAILURES ===================================
+____________________ TestRealRepository.test_repo_is_green _____________________
+
+self = <test_validate_system_market_context_adoption.TestRealRepository testMethod=test_repo_is_green>
+
+    def test_repo_is_green(self) -> None:
+        code, payload = _run(REPO_ROOT)
+>       self.assertEqual(code, 0, payload["findings"])
+E       AssertionError: 1 != 0 : ['workflows/hooks/complete-cart-split-orders-captured-payment-reversal.ts: powierzchnia z dostępem do bazy BEZ wpisu w populacji SM-1 (oczekiwana nazwa `?`, KU-53.8) — dopisz dyspozycję we fragmencie populacji']
+
+_grow/tools/test_validate_system_market_context_adoption.py:341: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_system_market_context_adoption.py::TestRealRepository::test_repo_is_green
+1 failed, 23 passed in 0.76s

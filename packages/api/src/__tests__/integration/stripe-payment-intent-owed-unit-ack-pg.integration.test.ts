@@ -220,11 +220,11 @@ async function deliver(client: PoolClient, queue: QueuedEnvelope[], event = stri
 async function consume(client: PoolClient, queue: QueuedEnvelope[], onlyOrders: string[]) {
   for (const delivery of queue.splice(0)) {
     if (!onlyOrders.includes(delivery.data.payload.order_id)) continue
-    await liveIssueEntitlementsWithinTx(
+    await marketContextStorage.run(delivery.data.scope, () => liveIssueEntitlementsWithinTx(
       client,
       { event_type: delivery.name, scope: delivery.data.scope, payload: delivery.data.payload },
       new Date("2026-09-06T12:00:00.000Z")
-    )
+    ))
   }
 }
 

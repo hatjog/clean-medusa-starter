@@ -39,6 +39,7 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
+import { readActiveAdminMarketGrantWithoutMarketContext } from "./rls-pool-hook"
 import {
   findActiveGrant,
   SUPER_ADMIN_CAPABILITY,
@@ -255,13 +256,7 @@ async function hasAdminMarketGrant(
   marketId: string
 ): Promise<boolean> {
   try {
-    const rows = await db<{ admin_user_id: string }>("admin_market_grants")
-      .select("admin_user_id")
-      .where("admin_user_id", adminUserId)
-      .where("market_id", marketId)
-      .whereNull("revoked_at")
-      .limit(1)
-    return rows.length > 0
+    return await readActiveAdminMarketGrantWithoutMarketContext(db, adminUserId, marketId)
   } catch {
     // Table missing or other DB error — non-super-admins fail closed above.
     return false

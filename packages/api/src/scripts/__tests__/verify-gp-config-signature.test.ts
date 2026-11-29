@@ -67,7 +67,7 @@ async function writeArtifactAndSig(
 }
 
 /**
- * Run the verifier CLI via tsx as a subprocess.
+ * Run the verifier CLI with the backend's declared ts-node dependency.
  * Returns parsed JSON output and exit code.
  */
 function runVerifierCLI(
@@ -77,6 +77,8 @@ function runVerifierCLI(
 ): { output: string; exitCode: number } {
   const env: Record<string, string> = {
     ...process.env as Record<string, string>,
+    // Resolve the compiler config before testing the CLI from a temporary cwd.
+    TS_NODE_PROJECT: path.join(BACKEND_ROOT, "tsconfig.json"),
     // Unset defaults that could interfere
     GP_CONFIG_SIGNING_PUBKEY: "",
     GP_CONFIG_VERIFY_PUBKEY: "",
@@ -100,8 +102,8 @@ function runVerifierCLI(
   }
 
   const result = childProcess.spawnSync(
-    "npx",
-    ["tsx", CLI_SCRIPT, artifactPath],
+    process.execPath,
+    ["--require", require.resolve("ts-node/register/transpile-only"), CLI_SCRIPT, artifactPath],
     {
       env,
       encoding: "utf8",

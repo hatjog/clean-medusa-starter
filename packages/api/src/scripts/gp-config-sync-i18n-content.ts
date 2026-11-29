@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import type { ExecArgs } from "@medusajs/framework/types"
 
 import fs from "node:fs/promises"
@@ -1124,4 +1125,4 @@ export async function gpConfigSyncI18nContent({
   return result
 }
 
-export default gpConfigSyncI18nContent
+export default withMedusaExecMarketContext("gp-config-sync-i18n-content", gpConfigSyncI18nContent, "config")

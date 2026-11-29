@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
@@ -782,7 +783,7 @@ function buildSlackSummary(summary: OrchestratorSummary): string {
   ].join("\n")
 }
 
-export default async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
+async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
   const orchestratorArgs = parseOrchestratorArgs(args)
   assertTranslationStageGate(orchestratorArgs)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
@@ -1256,3 +1257,5 @@ export default async function gpConfigSyncOrchestrator({ container, args }: Exec
     await lock.release()
   }
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-orchestrator", gpConfigSyncOrchestrator, "config")

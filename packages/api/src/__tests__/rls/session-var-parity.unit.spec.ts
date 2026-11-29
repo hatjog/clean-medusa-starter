@@ -161,7 +161,11 @@ describe("gp market session-var parity", () => {
       rows: [{ id: "sc_001", market_id: "3f7a2ca6-b1be-41e8-bddd-9f0d00e7d5b1" }],
     });
 
-    await marketContextCacheLoader({ container: createMockContainer() });
+    const originalArgv = process.argv;
+    process.argv = [process.execPath, "/repo/node_modules/.bin/medusa", "start"];
+    try {
+      await marketContextCacheLoader({ container: createMockContainer() });
+    } finally { process.argv = originalArgv; }
 
     expect(mockRaw).toHaveBeenCalledWith(
       expect.stringContaining("metadata->>'gp_market_id' AS market_id")

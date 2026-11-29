@@ -12,7 +12,11 @@
 import { describe, it, expect, beforeEach } from "@jest/globals"
 import { EventEmitter } from "node:events"
 
-import { cartCompletionAuthorizationGuardMiddleware } from "../cart-completion-authorization-guard"
+import {
+  CART_COMPLETION_ALARM_SOURCE,
+  cartCompletionAlarmDeps,
+  cartCompletionAuthorizationGuardMiddleware,
+} from "../cart-completion-authorization-guard"
 
 // Story 4.2: writer rejestru bierze `instance_id` wyłącznie z GP_INSTANCE_ID (fail-closed).
 process.env.GP_INSTANCE_ID = process.env.GP_INSTANCE_ID || "gp-test"
@@ -32,14 +36,21 @@ function makeHarness(options: {
   unreversed: Array<Record<string, unknown>>
   /** Sterownik Knexa niedostępny ⇒ guard nie ma czym sprawdzić. */
   noPg?: boolean
+  poolMax?: number
+  probeError?: boolean
+  failAcquire?: number
 }) {
   const registry: RegistryRow[] = []
+  const alertRows: RegistryRow[] = []
+  const alertUpdates: RegistryRow[] = []
   const errors: string[] = []
+  const pool = { active: 0, peak: 0, acquired: 0, released: 0, rejected: 0 }
 
   const client = {
     query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
       if (/FROM cart_payment_collection/i.test(sql)) {
         expect(values[0]).toBe(CART_ID)
+        if (options.probeError) throw new Error("probe_query_failed")
         return { rows: options.unreversed, rowCount: options.unreversed.length }
       }
       if (/INSERT INTO money_path_compensation_failure/i.test(sql)) {
@@ -58,6 +69,16 @@ function makeHarness(options: {
         registry.push(row)
         return { rows: [row], rowCount: 1 }
       }
+      // Story 8.3: wiersz alarmu 8.1 (`alert_delivery`) i zapis wyniku próby.
+      if (/INSERT INTO alert_delivery/i.test(sql)) {
+        if (alertRows.some((r) => r.alert_id === values[0])) return { rows: [], rowCount: 0 }
+        alertRows.push({ alert_id: values[0], source: values[1], market_key: values[2], dedup_key: values[3], alert_code: values[5], severity: values[6], payload: JSON.parse(String(values[7])) })
+        return { rows: [{ alert_id: values[0] }], rowCount: 1 }
+      }
+      if (/UPDATE alert_delivery/i.test(sql)) {
+        alertUpdates.push({ alert_id: values[0], status: values[1], attempt_count: values[2], delivered_via: values[5] })
+        return { rows: [], rowCount: 1 }
+      }
       return { rows: [], rowCount: 0 }
     },
   }
@@ -71,7 +92,30 @@ function makeHarness(options: {
         if (options.noPg) {
           throw new Error("unresolved __pg_pool__")
         }
-        return { connect: async () => ({ ...client, release: () => {} }) }
+        return { connect: async () => {
+          // Ograniczona pula: zagnieżdżone acquire odtwarza timeout od razu.
+          // Każdy lease ma osobny uchwyt; zapytania po release są błędem.
+          if (pool.active >= (options.poolMax ?? Infinity) || pool.acquired + pool.rejected + 1 === options.failAcquire) {
+            pool.rejected += 1
+            throw new Error("pool_acquire_timeout")
+          }
+          pool.active += 1
+          pool.acquired += 1
+          pool.peak = Math.max(pool.peak, pool.active)
+          let released = false
+          return {
+            query: async (sql: string, values: ReadonlyArray<unknown> = []) => {
+              if (released) throw new Error("query_after_release")
+              return client.query(sql, values)
+            },
+            release: () => {
+              if (released) throw new Error("double_release")
+              released = true
+              pool.active -= 1
+              pool.released += 1
+            },
+          }
+        } }
       }
       throw new Error(`unresolved ${key}`)
     },
@@ -84,7 +128,7 @@ function makeHarness(options: {
 
   const req = { params: { id: CART_ID }, scope }
 
-  return { req, res, registry, errors }
+  return { req, res, registry, alertRows, alertUpdates, errors, pool }
 }
 
 /** Odczekuje na mikro-zadania guardu odpalonego z `res.on("finish")`. */
@@ -96,6 +140,8 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
   _resetRingBuffer()
+  delete cartCompletionAlarmDeps.deliver
+  delete cartCompletionAlarmDeps.deliverDeps
 })
 
 describe("Story 3.5 AC4 poz. 4 (EC-43) — nieodwrócone obciążenie NIE znika w ciszy", () => {
@@ -254,5 +300,141 @@ describe("Story 3.5 AC4 poz. 4 (EC-43) — nieodwrócone obciążenie NIE znika 
       }
     )
     expect(called).toBe(1)
+  })
+})
+
+describe("Story 8.3 AC2 — porażka kompensacji: wiersz rejestru + wiersz alarmu + deliverAlert (8.1)", () => {
+  const UNREVERSED = [
+    {
+      payment_session_id: "ps_83",
+      status: "authorized",
+      payment_collection_id: "pc_83",
+      payment_intent_id: "pi_83",
+      sales_channel_id: "sc_bonbeauty",
+    },
+  ]
+
+  function captureChannel() {
+    const delivered: Array<Record<string, unknown>> = []
+    cartCompletionAlarmDeps.deliverDeps = {
+      channels: [{ kind: "webhook", deliver: async (a) => void delivered.push(a as unknown as Record<string, unknown>) }],
+    }
+    return delivered
+  }
+
+  it("nieudany completion z nieodwróconą autoryzacją ⇒ wiersz money_path_compensation_failure, wiersz alert_delivery i deliverAlert", async () => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: UNREVERSED })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await cartCompletionAuthorizationGuardMiddleware(h.req as any, h.res as any, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+
+    expect(h.registry).toHaveLength(1)
+    expect(h.alertRows).toHaveLength(1)
+    expect(h.alertRows[0].source).toBe(CART_COMPLETION_ALARM_SOURCE)
+    expect(h.alertRows[0].alert_code).toBe(COMPENSATION_FAILURE_ALERT_CODE)
+    expect(String(h.alertRows[0].dedup_key)).toContain(`cart:${CART_ID}:unreversed_authorization`)
+    // deliverAlert wywołany realnym kanałem, wynik próby zapisany na wierszu.
+    expect(delivered).toHaveLength(1)
+    expect(delivered[0].code).toBe(COMPENSATION_FAILURE_ALERT_CODE)
+    expect(h.alertUpdates).toEqual([
+      expect.objectContaining({ alert_id: h.alertRows[0].alert_id, status: "delivered", attempt_count: 1, delivered_via: "webhook" }),
+    ])
+  })
+
+  it.each([false, true])("pula max=1: sonda zwalnia uchwyt przed writerem i alarmem (błąd sondy=%s)", async (probeError) => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: UNREVERSED, poolMax: 1, probeError })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+
+    expect(h.registry).toHaveLength(probeError ? 0 : 1)
+    expect(h.alertRows).toHaveLength(1)
+    expect(delivered).toHaveLength(1)
+    expect(h.alertUpdates[0]).toEqual(expect.objectContaining({ status: "delivered" }))
+    const context = delivered[0].context as Record<string, unknown>
+    expect(context.failure_code).toBe(probeError ? "unreversed_authorization_probe_failed" : "unreversed_authorization")
+    expect(context.registry_persisted).toBe(!probeError)
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: probeError ? 2 : 3, released: probeError ? 2 : 3, rejected: 0 })
+  })
+
+  it("pula max=1: brak obciążenia zwalnia sondę bez writera i alarmu", async () => {
+    const h = makeHarness({ unreversed: [], poolMax: 1 })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(400)
+    h.res.emit("finish")
+    await settle()
+    expect(h.registry).toHaveLength(0)
+    expect(h.alertRows).toHaveLength(0)
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: 1, released: 1, rejected: 0 })
+  })
+
+  it("pula max=1: awaria writera po sondzie nie używa zwolnionego klienta i nie ucisza alarmu", async () => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: UNREVERSED, poolMax: 1, failAcquire: 2 })
+    await cartCompletionAuthorizationGuardMiddleware(h.req as never, h.res as never, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+    expect(h.registry).toHaveLength(0)
+    expect(h.alertRows).toHaveLength(1)
+    expect(delivered).toHaveLength(1)
+    expect((delivered[0].context as Record<string, unknown>).registry_persisted).toBe(false)
+    expect(getRingBuffer()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ context: expect.objectContaining({
+        registry_error: expect.stringContaining("compensation_registry_writer_unavailable"),
+        registry_writer_origin: null,
+      }) }),
+    ]))
+    expect(h.pool).toEqual({ active: 0, peak: 1, acquired: 2, released: 2, rejected: 1 })
+  })
+
+  it("brak skonfigurowanego kanału ⇒ wiersz alarmu zostaje pending z nazwanym kodem (nie cisza)", async () => {
+    cartCompletionAlarmDeps.deliverDeps = { channels: [] }
+    const h = makeHarness({ unreversed: UNREVERSED })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await cartCompletionAuthorizationGuardMiddleware(h.req as any, h.res as any, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+
+    expect(h.alertRows).toHaveLength(1)
+    expect(h.alertUpdates[0]).toEqual(expect.objectContaining({ status: "pending", attempt_count: 1 }))
+    expect(getRingBuffer().some((e) => e.code === "ALERT_CHANNEL_NOT_CONFIGURED")).toBe(true)
+  })
+
+  it("sonda kompensacji niedostępna ⇒ alarm też idzie przez deliver 8.1 (registry_persisted=false)", async () => {
+    const calls: Array<Record<string, unknown>> = []
+    cartCompletionAlarmDeps.deliver = async (a) => {
+      calls.push(a as unknown as Record<string, unknown>)
+      return { status: "delivered", delivered_via: "webhook", attempts: [{ channel: "webhook", ok: true }] }
+    }
+    const h = makeHarness({ unreversed: [], noPg: true })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await cartCompletionAuthorizationGuardMiddleware(h.req as any, h.res as any, () => {})
+    h.res.status(500)
+    h.res.emit("finish")
+    await settle()
+
+    expect(calls).toHaveLength(1)
+    expect((calls[0].context as Record<string, unknown>).failure_code).toBe("unreversed_authorization_probe_failed")
+    expect((calls[0].context as Record<string, unknown>).registry_persisted).toBe(false)
+  })
+
+  it("KONTROLA PRZECIWNA: porażka bez nieodwróconego obciążenia nie tworzy wiersza alarmu", async () => {
+    const delivered = captureChannel()
+    const h = makeHarness({ unreversed: [] })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await cartCompletionAuthorizationGuardMiddleware(h.req as any, h.res as any, () => {})
+    h.res.status(400)
+    h.res.emit("finish")
+    await settle()
+
+    expect(h.alertRows).toHaveLength(0)
+    expect(delivered).toHaveLength(0)
   })
 })

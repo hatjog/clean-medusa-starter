@@ -1,3 +1,4 @@
+import { marketContextStorage } from "../../../lib/market-context"
 /**
  * live-issue-from-payment-intent.test.ts — Story 3.3 AC2/AC3/AC4 (rdzeń live-issue).
  *
@@ -15,8 +16,8 @@
 import { describe, it, expect } from "@jest/globals"
 
 import {
-  liveIssueEntitlementsWithinTx,
-  liveIssueEntitlementsPerLineWithinTx,
+  liveIssueEntitlementsWithinTx as unscopedLiveIssueEntitlementsWithinTx,
+  liveIssueEntitlementsPerLineWithinTx as unscopedLiveIssueEntitlementsPerLineWithinTx,
   LINE_ISSUE_STATES,
   LINE_ISSUE_FAILURE_REASONS,
   assertReferencePriceInvariant,
@@ -877,3 +878,12 @@ describe("Story 8.4 — częściowa porażka pozycji prezentowych (wynik per poz
     await expect(liveIssueEntitlementsWithinTx(client, baseInput(), NOW)).rejects.toThrow(/seller_name/)
   })
 })
+
+// These core fixtures model a caller that acquired the transaction under its
+// declared delivery scope. ALS is bounded to each invocation, without enterWith.
+const liveIssueEntitlementsWithinTx: typeof unscopedLiveIssueEntitlementsWithinTx = (...args) =>
+  marketContextStorage.run({ market_id: args[1].scope.market_id ?? "bonbeauty", instance_id: args[1].scope.instance_id ?? "gp-dev" }, () =>
+    unscopedLiveIssueEntitlementsWithinTx(...args))
+const liveIssueEntitlementsPerLineWithinTx: typeof unscopedLiveIssueEntitlementsPerLineWithinTx = (...args) =>
+  marketContextStorage.run({ market_id: args[1].scope.market_id ?? "bonbeauty", instance_id: args[1].scope.instance_id ?? "gp-dev" }, () =>
+    unscopedLiveIssueEntitlementsPerLineWithinTx(...args))

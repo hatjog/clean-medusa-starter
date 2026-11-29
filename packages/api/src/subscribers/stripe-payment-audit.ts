@@ -14,6 +14,15 @@ import {
   RUNTIME_INSTANCE_UNCONFIGURED_ERROR_CODE,
 } from "../lib/runtime-instance-identity"
 
+import {
+  isContainerRlsHookScoped,
+  isOutsideRoster,
+  resolveSystemMarketRoster,
+  runInSingleMarketContext,
+  runPerRosterMarket,
+  SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
+} from "../lib/system-market-roster"
+
 export const MISSING_FAILURE_METADATA_CODE = "support_required_missing_failure_metadata"
 
 type LoggerLike = {
@@ -51,13 +60,63 @@ export default async function stripePaymentAuditSubscriber({
     return
   }
 
+  // Story 3.5 (AD-53, FR-2 T0; tor pieniądza bez wyjątków): pod hookiem RLS
+  // hydratacja i workflow biegną w kontekście rynku. Rynek w payloadzie =
+  // jeden przebieg w jego kontekście. Bez rynku w payloadzie — rozstrzygnięcie
+  // per rynek rosteru: workflow wykonuje WYŁĄCZNIE przebieg rynku wskazanego
+  // przez hydratację; rynek spoza rosteru albo brak rynku = nazwany błąd
+  // `GP_SYSTEM_ROW_OUTSIDE_ROSTER` i rzut dalej (zdarzenie do ponowienia).
+  if (isContainerRlsHookScoped(container as never)) {
+    const origin = { surface: "subscriber" as const, name: "stripe-payment-audit" }
+    const errorLog = { error: (m: string) => logger.error?.(m) }
+    const direct = readString((event.data as Record<string, unknown>)?.market_id)
+    if (direct) {
+      // Fix 3.5 (uwaga 1): rynek z payloadu jest sprawdzany wobec rosteru
+      // instancji tak samo jak w ścieżce per roster — rynek spoza rosteru
+      // jest nazwanym błędem, nie przebiegiem w jego kontekście.
+      const roster = await resolveSystemMarketRoster(container as never, origin, errorLog)
+      if (isOutsideRoster(direct, roster)) {
+        logger.error?.(
+          `[stripe-payment-audit] ${eventName} code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} ` +
+            `market_id=${direct} — rynek z payloadu poza rosterem instancji; zdarzenie do ponowienia`
+        )
+        throw new Error(`${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: stripe-payment-audit ${eventName}`)
+      }
+      await runInSingleMarketContext(direct, origin, errorLog, () => runAudit(eventName, direct))
+      return
+    }
+    let handled = false
+    const outcomes = await runPerRosterMarket(container as never, origin, errorLog, async (marketId) => {
+      if (await runAudit(eventName, marketId)) handled = true
+    })
+    const failed = outcomes.find((o) => o.status === "failed")
+    if (failed && failed.status === "failed") throw failed.error
+    if (!handled) {
+      logger.error?.(
+        `[stripe-payment-audit] ${eventName} code=${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE} ` +
+          `— rynek płatności poza rosterem instancji albo nieustalony; zdarzenie do ponowienia`
+      )
+      throw new Error(`${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: stripe-payment-audit ${eventName}`)
+    }
+    return
+  }
+  await runAudit(eventName, null)
+
+  async function runAudit(eventName: StripePaymentEventName, onlyMarket: string | null): Promise<boolean> {
   try {
     const payload = await hydrateStripePaymentAuditPayload(
       eventName,
       event.data,
       container as unknown as { resolve: (key: string) => unknown },
-      logger
+      logger,
+      // Fix 3.5 (uwaga 2): pod hookiem bez rynku w payloadzie komplet
+      // identyfikatorów nie zwalnia z hydratacji — bez rynku zdarzenie nigdy
+      // nie byłoby `handled` i wracałoby do ponowienia bez końca.
+      { requireMarket: onlyMarket !== null }
     )
+    if (onlyMarket !== null && readString((payload as Record<string, unknown>).market_id) !== onlyMarket) {
+      return false
+    }
     const { result } =
       eventName === "payment.failed"
         ? await failPaymentWorkflow(container).run({ input: payload })
@@ -68,6 +127,7 @@ export default async function stripePaymentAuditSubscriber({
       `[stripe-payment-audit] ${eventName} event_id=${result.event_id} ` +
         `deduplicated=${result.deduplicated}`
     )
+    return true
   } catch (err) {
     const error = err as Error
     // Story 11.2 (ADR-240, review R-5): odmowa przy braku GP_INSTANCE_ID pada
@@ -88,6 +148,7 @@ export default async function stripePaymentAuditSubscriber({
     )
     throw err
   }
+  }
 }
 
 export const config: SubscriberConfig = {
@@ -98,9 +159,15 @@ export async function hydrateStripePaymentAuditPayload(
   eventName: StripePaymentEventName,
   data: StripePaymentAuditPayload,
   container: { resolve: (key: string) => unknown },
-  logger: LoggerLike
+  logger: LoggerLike,
+  options: { requireMarket?: boolean } = {}
 ): Promise<StripePaymentAuditPayload> {
-  if (data.event_id && data.payment_intent_id && data.request_id) {
+  if (
+    data.event_id &&
+    data.payment_intent_id &&
+    data.request_id &&
+    (!options.requireMarket || readString((data as Record<string, unknown>).market_id))
+  ) {
     return data
   }
 

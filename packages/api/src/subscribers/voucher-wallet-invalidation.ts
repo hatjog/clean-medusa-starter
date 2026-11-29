@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 
+import { isContainerRlsHookScoped, resolveEventMarketId, runInSingleMarketContext } from "../lib/system-market-roster"
 import {
   WalletPassInvalidationError,
   isWalletProviderKind,
@@ -170,11 +171,25 @@ export default async function voucherWalletInvalidationSubscriber({
   event,
   container,
 }: SubscriberArgs<WalletInvalidationPayload>): Promise<void> {
-  await handleVoucherWalletInvalidation({
-    eventName: event.name,
-    payload: event.data,
-    container: container as unknown as ContainerLike,
-  })
+  // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS praca biegnie w kontekście
+  // rynku zdarzenia (nośnik); brak rynku = nazwana odmowa nośnika, nie
+  // wykonanie bez RLS. Bez hooka (testy z atrapą kontenera) — bezpośrednio.
+  const run = () =>
+    handleVoucherWalletInvalidation({
+      eventName: event.name,
+      payload: event.data,
+      container: container as unknown as ContainerLike,
+    })
+  if (isContainerRlsHookScoped(container as never)) {
+    await runInSingleMarketContext(
+      resolveEventMarketId(readNonEmptyString(event.data?.market_id)),
+      { surface: "subscriber", name: "voucher-wallet-invalidation" },
+      { error: (m, meta) => resolveLogger(container as unknown as ContainerLike).error?.(m, meta as never) },
+      run
+    )
+    return
+  }
+  await run()
 }
 
 export async function handleVoucherWalletInvalidation(

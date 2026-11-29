@@ -15,6 +15,14 @@
  */
 
 import { Modules } from "@medusajs/framework/utils"
+import { marketContextStorage } from "../../lib/market-context"
+import { installRlsPoolHook, _resetRlsPoolHook } from "../../lib/rls-pool-hook"
+import { SystemMarketContextError, getSystemMarketContextDenials } from "../../lib/system-market-context"
+import stripePaymentAuditSubscriber from "../../subscribers/stripe-payment-audit"
+import * as stripeAudit from "../../workflows/payment/stripe-payment-audit"
+import { failPaymentWorkflow } from "../../workflows/payment/fail-payment"
+
+jest.mock("../../workflows/payment/fail-payment", () => ({ failPaymentWorkflow: jest.fn() }))
 
 jest.mock("../../workflows/entitlements/issue-entitlement", () => {
   class MissingEntitlementProfileError extends Error {}
@@ -55,6 +63,11 @@ import {
   RuntimeInstanceIdentityError,
   requireRuntimeInstanceId,
 } from "../../lib/runtime-instance-identity"
+
+jest.mock("../../workflows/payment/stripe-payment-audit", () => {
+  const actual = jest.requireActual("../../workflows/payment/stripe-payment-audit")
+  return { ...actual, stripePaymentAuditWorkflow: jest.fn(actual.stripePaymentAuditWorkflow) }
+})
 
 const RUNTIME = "gp-bonbeauty-a"
 const ENT = `ent_${"c".repeat(64)}`
@@ -256,6 +269,8 @@ describe("Story 11.2 AC1 — on-order-placed-stripe-retry (genesis Path Y + odzy
 })
 
 describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () => {
+  // Kontrole samego producenta i konfliktów scope nie zastępują kontraktu
+  // wejścia subscribera AD-53, mierzonego osobno poniżej bez ręcznego ALS.
   function payload() {
     return {
       event_id: "evt_cap_1",
@@ -282,7 +297,10 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     const client = genericClient()
     const eventBus = { emit: jest.fn().mockResolvedValue(undefined) }
     const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-    const connect = jest.fn(async () => client)
+    const connect = jest.fn(async () => {
+      expect(marketContextStorage.getStore()).toMatchObject({ market_id: "bonbeauty", instance_id: RUNTIME })
+      return client
+    })
     const wf = new StripePaymentAuditWorkflow({ connect } as never, eventBus, logger)
     return { wf, eventBus, connect, client }
   }
@@ -313,13 +331,182 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
   })
 
-  it("brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)", async () => {
+  it("conflicting producer and ambient instances refuse before acquire", async () => {
+    const { wf, connect } = workflow()
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: "another-runtime" }, async () => {
+      await expect(wf.process("payment.captured", payload())).rejects.toMatchObject({
+        error_code: "GP_WORKFLOW_MARKET_CONTEXT_DENIED",
+      })
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it("ambient RLS instance does not replace the envelope producer identity", async () => {
     delete process.env.GP_INSTANCE_ID
     const { wf, connect } = workflow()
-    const noOrder = { ...payload(), order_id: undefined }
-    await wf.process("payment.captured", noOrder as never)
-    expect(connect).toHaveBeenCalled()
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+      await expect(wf.process("payment.captured", payload())).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it("audit-only event without runtime scope refuses before acquire", async () => {
+    delete process.env.GP_INSTANCE_ID
+    const { wf, connect } = workflow()
+    await expect(wf.process("payment.captured", { ...payload(), order_id: undefined })).rejects.toMatchObject({
+      error_code: "GP_WORKFLOW_MARKET_CONTEXT_DENIED",
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  // Decyzja PO 2026-11-29, pkt 40: AD-53 nadpisuje 11.2 AC1.
+  // Worker bez instancji odmawia na rzeczywistym wejściu subscribera,
+  // również dla captured bez order_id. Żaden test nie nadaje tu ALS ręcznie.
+  function subscriberFixture() {
+    const client = genericClient()
+    const eventBus = { emit: jest.fn().mockResolvedValue(undefined) }
+    const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+    const scopes: unknown[] = []
+    let role: string | undefined
+    let market: unknown
+    let instance: unknown
+    const acquire = jest.fn(async () => {
+      scopes.push(marketContextStorage.getStore())
+      return client
+    })
+    const db = {
+      client: { acquireConnection: acquire, releaseConnection: jest.fn(async (_connection?: unknown) => undefined) },
+      raw: jest.fn(async (sql: string, values: readonly unknown[] = []) => {
+        const connection = await db.client.acquireConnection()
+        try { return await connection.query(sql, [...values]) }
+        finally { await db.client.releaseConnection(connection) }
+      }),
+      transaction: jest.fn(async (work: (trx: {
+        raw: (sql: string, values?: readonly unknown[]) => Promise<{ rows: unknown[]; rowCount?: number }>
+      }) => Promise<unknown>) => {
+        const connection = await db.client.acquireConnection()
+        try {
+          await connection.query("BEGIN")
+          const result = await work({ raw: async (sql, values = []) => connection.query(sql, [...values]) })
+          await connection.query("COMMIT")
+          return result
+        } catch (err) {
+          await connection.query("ROLLBACK")
+          throw err
+        } finally { await db.client.releaseConnection(connection) }
+      }),
+    }
+    client.query.mockImplementation(async (sql: string, values: unknown[] = []) => {
+      if (sql === "SET ROLE medusa_store") role = "medusa_store"
+      if (sql.includes("set_config('app.gp_market_id'")) market = values[0]
+      if (sql.includes("set_config('app.gp_instance_id'")) instance = values[0]
+      if (sql === "RESET ROLE") role = undefined
+      if (sql === "RESET app.gp_market_id") market = undefined
+      if (sql === "RESET app.gp_instance_id") instance = undefined
+      if (/^(BEGIN|COMMIT)|FROM payment p|INSERT INTO webhook_event_processed|UPDATE webhook_event_processed/.test(sql)) {
+        // Każdy odczyt i zapis, w tym pierwszy BEGIN/hydratacja, dopiero po
+        // ustawieniu roli i OBU zmiennych sesji przez rzeczywisty hook.
+        expect({ role, market, instance }).toEqual({ role: "medusa_store", market: "bonbeauty", instance: "gp-test" })
+      }
+      if (sql.includes("FROM payment p")) return { rows: [{
+        payment_id: "pay_cap_1", amount_minor: 19900, currency_code: "pln",
+        payment_data: { id: "pi_cap_1", payment_method_type: "card", processing_country: "PL" },
+        order_id: null, order_metadata: null, payment_metadata: { market_id: "bonbeauty" },
+      }], rowCount: 1 }
+      return { rows: [], rowCount: sql.includes("INSERT INTO webhook_event_processed") ? 1 : 0 }
+    })
+    installRlsPoolHook(db)
+    const container = { logger, resolve: (key: string): unknown => {
+      if (key === "__pg_connection__") return db
+      if (key === Modules.EVENT_BUS) return eventBus
+      if (key === "logger") return logger
+      if (key === "gp_market_loader") return { listActive: async () => ["bonbeauty"] }
+      throw new Error(`unexpected resolve(${key})`)
+    } }
+    // Zastępujemy wyłącznie silnik sagi; subscriber, hydratacja, nośniki,
+    // hook i procesor płatności są rzeczywiste. Żaden mock nie tworzy ALS.
+    const workflowFactory = jest.mocked(stripeAudit.stripePaymentAuditWorkflow).mockReset().mockImplementation(() => ({
+      run: async ({ input }: { input: stripeAudit.StripePaymentAuditWorkflowInput }) => ({
+        result: await new StripePaymentAuditWorkflow(db as never, eventBus, logger)
+          .process(input.eventType, input.payload),
+      }),
+    }) as never)
+    jest.mocked(failPaymentWorkflow).mockReset()
+    return { client, db, acquire, eventBus, scopes, container, workflowFactory, logger }
+  }
+
+  afterEach(() => { jest.mocked(stripeAudit.stripePaymentAuditWorkflow).mockReset(); _resetRlsPoolHook() })
+
+  it.each([
+    { label: "captured z order_id", name: "payment.captured", data: payload() },
+    { label: "captured bez order_id", name: "payment.captured", data: { ...payload(), order_id: undefined } },
+    { label: "failed", name: "payment.failed", data: { ...payload(), order_id: undefined, failure_code: "declined" } },
+    { label: "refunded", name: "payment.refunded", data: { ...payload(), order_id: undefined } },
+    { label: "canceled", name: "payment.canceled", data: { ...payload(), order_id: undefined } },
+    ...stripeAudit.STRIPE_PAYMENT_EVENTS.map((name) => ({ label: `natywne ${name}`, name, data: { id: "pay_cap_1" } })),
+  ])("AD-53: brak GP_INSTANCE_ID odmawia na wejściu subscribera $label przed acquire i emisją", async ({ name, data }) => {
+    delete process.env.GP_INSTANCE_ID
+    const f = subscriberFixture()
+    const deniedBefore = getSystemMarketContextDenials({ reason: "instance_id_invalid", surface: "subscriber" })
+    expect(marketContextStorage.getStore()).toBeUndefined()
+    await expect(stripePaymentAuditSubscriber({ event: { name, data }, container: f.container } as never))
+      .rejects.toMatchObject({
+        name: SystemMarketContextError.name,
+        error_code: "GP_SYSTEM_MARKET_CONTEXT_DENIED",
+        reason: "instance_id_invalid",
+        origin: { surface: "subscriber", name: "stripe-payment-audit" },
+      })
+    expect(f.workflowFactory).not.toHaveBeenCalled()
+    expect(failPaymentWorkflow).not.toHaveBeenCalled()
+    expect(f.db.transaction).not.toHaveBeenCalled()
+    expect(f.db.raw).not.toHaveBeenCalled()
+    expect(f.acquire).not.toHaveBeenCalled()
+    expect(f.client.query).not.toHaveBeenCalled()
+    expect(f.eventBus.emit).not.toHaveBeenCalled()
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
+    expect(f.logger.error).toHaveBeenCalledWith("system market context denied")
+    expect(getSystemMarketContextDenials({ reason: "instance_id_invalid", surface: "subscriber" })).toBe(deniedBefore + 1)
+    expect(marketContextStorage.getStore()).toBeUndefined()
+  })
+
+  it.each([
+    { label: "jawny rynek", data: { ...payload(), order_id: undefined } },
+    { label: "natywne id", data: { id: "pay_cap_1" } },
+  ])("gp-test: captured bez order_id przez subscriber bez ręcznego ALS — $label", async ({ data }) => {
+    process.env.GP_INSTANCE_ID = "gp-test"
+    const f = subscriberFixture()
+    expect(marketContextStorage.getStore()).toBeUndefined()
+    await stripePaymentAuditSubscriber({ event: { name: "payment.captured", data }, container: f.container } as never)
+    expect(f.workflowFactory).toHaveBeenCalledTimes(1)
+    expect(f.db.transaction).toHaveBeenCalledTimes(1)
+    expect(f.acquire).toHaveBeenCalled()
+    expect(f.scopes.every((scope) => expect.objectContaining({
+      market_id: "bonbeauty", instance_id: "gp-test",
+    }).asymmetricMatch(scope))).toBe(true)
+    expect(f.client.query).toHaveBeenCalledWith("SET ROLE medusa_store")
+    expect(f.client.query).toHaveBeenCalledWith(expect.stringContaining("set_config('app.gp_market_id'"), ["bonbeauty"])
+    expect(f.client.query).toHaveBeenCalledWith(expect.stringContaining("set_config('app.gp_instance_id'"), ["gp-test"])
+    expect(f.client.query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO webhook_event_processed"), expect.any(Array))
+    const insert = f.client.query.mock.calls.find(([sql]) => sql.includes("INSERT INTO webhook_event_processed"))!
+    expect(insert[1]?.slice(0, 2)).toEqual([
+      "event_id" in data ? "evt_cap_1" : "medusa:payment.captured:pay_cap_1", "bonbeauty",
+    ])
+    expect(JSON.parse(insert[1]![2] as string)).toMatchObject({ event_type: "payment.captured", scope: "payment_intent:pi_cap_1" })
+    expect(f.client.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE webhook_event_processed"), [
+      "webhook_before_order", "event_id" in data ? "evt_cap_1" : "medusa:payment.captured:pay_cap_1",
+    ])
+    expect(f.client.query).toHaveBeenCalledWith("COMMIT")
+    expect(f.client.query).not.toHaveBeenCalledWith("ROLLBACK")
+    expect(f.eventBus.emit.mock.calls.map(([event]) => event.name)).toEqual(["payment_audit.captured", "gp.payments.payment_paid.v1"])
+    expect(f.eventBus.emit).toHaveBeenCalledWith({
+      name: "gp.payments.payment_paid.v1",
+      data: expect.objectContaining({
+        scope: expect.objectContaining({ market_id: "bonbeauty" }),
+        payload: expect.objectContaining({ payment_id: "pay_cap_1", provider_payment_id: "pi_cap_1" }),
+      }),
+    })
+    expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
+    expect(marketContextStorage.getStore()).toBeUndefined()
   })
 })
 
@@ -328,24 +515,15 @@ describe("Story 11.2 (review R-5) — subscriber stripe-payment-audit obsługuje
     const refused = new RuntimeInstanceIdentityError("stripe-payment-audit")
     const run = jest.fn().mockRejectedValue(refused)
     const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-    let subscriber: (a: unknown) => Promise<void> = async () => undefined
-    jest.isolateModules(() => {
-      jest.doMock("../../workflows/payment/stripe-payment-audit", () => ({
-        ...jest.requireActual("../../workflows/payment/stripe-payment-audit"),
-        __esModule: true,
-        stripePaymentAuditWorkflow: () => ({ run }),
-      }))
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      subscriber = require("../../subscribers/stripe-payment-audit").default
-    })
+    jest.mocked(stripeAudit.stripePaymentAuditWorkflow).mockReturnValueOnce({ run } as never)
     await expect(
-      subscriber({
+      stripePaymentAuditSubscriber({
         event: {
           name: "payment.captured",
           data: { event_id: "evt_1", payment_intent_id: "pi_1", request_id: "req_1" },
         },
         container: { logger },
-      })
+      } as never)
     ).rejects.toBe(refused)
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining(`error_code=${RUNTIME_INSTANCE_UNCONFIGURED_ERROR_CODE}`)

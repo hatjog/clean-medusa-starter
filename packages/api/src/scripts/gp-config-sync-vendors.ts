@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * gp-config-sync-vendors.ts — vendor sync from gp-config to backend (v1.5.0).
  *
@@ -1252,7 +1253,7 @@ export async function upsertSeller(
 
 // ---- Default export: Medusa script entrypoint ----
 
-export default async function gpConfigSyncVendors({ container, args }: ExecArgs) {
+async function gpConfigSyncVendors({ container, args }: ExecArgs) {
   const {
     instanceId,
     marketId,
@@ -1928,3 +1929,5 @@ export default async function gpConfigSyncVendors({ container, args }: ExecArgs)
 
   return summary
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-vendors", gpConfigSyncVendors, "config")

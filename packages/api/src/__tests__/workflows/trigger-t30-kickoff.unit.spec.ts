@@ -106,9 +106,16 @@ describe("triggerT30Kickoff — CRIT-7.4 phantom coupling fix", () => {
     process.env.NODE_ENV = "production"
     process.env.GP_T30_REAL_VENDOR_SOURCE_ENABLED = "true"
 
-    // Should resolve (0 vendors, but no error)
-    const result = await triggerT30Kickoff({ triggered_by: "admin_frank" })
-    expect(result.vendors_notified).toBe(0)
+    // Empty real source: supply the independent provider readiness prerequisite.
+    const previousReady = process.env.GP_VENDOR_NOTIFICATIONS_PROVIDER_READY
+    process.env.GP_VENDOR_NOTIFICATIONS_PROVIDER_READY = "true"
+    try {
+      const result = await triggerT30Kickoff({ triggered_by: "admin_frank" })
+      expect(result.vendors_notified).toBe(0)
+    } finally {
+      if (previousReady === undefined) delete process.env.GP_VENDOR_NOTIFICATIONS_PROVIDER_READY
+      else process.env.GP_VENDOR_NOTIFICATIONS_PROVIDER_READY = previousReady
+    }
   })
 
   it("AC3: does NOT throw in dev mode even without real vendor source", async () => {

@@ -1,0 +1,23 @@
+{
+  "finding": "8.3-r2 R-2",
+  "scope": "_grow/tools/test_validate_system_market_context_adoption.py",
+  "before_red_names": [
+    "_grow/tools/test_validate_system_market_context_adoption.py::TestRealRepository::test_repo_is_green"
+  ],
+  "after_red_names": [],
+  "new_red_names": [],
+  "resolved_red_names": [
+    "_grow/tools/test_validate_system_market_context_adoption.py::TestRealRepository::test_repo_is_green"
+  ],
+  "baseline": { "passed": 23, "failed": 1, "log": "sm1-pytest-baseline.log" },
+  "after": { "passed": 24, "failed": 0, "log": "sm1-pytest-after.log" },
+  "validator": { "before_errors": 1, "after_errors": 0, "after_log": "sm1-after.log" },
+  "population": {
+    "fragment": "story-8-3-captured-reversal",
+    "surface": "workflow:gp:hooks/complete-cart-split-orders-captured-payment-reversal",
+    "disposition": "adr_exception ADR-253; inherited store-request-market-context (ADR-251)",
+    "assembled_sha256": "7a17b8808f061defcb8559b02f40f2c6005dc47daa6e6d4e6a8466c3645acc95",
+    "entries_before": 1254,
+    "entries_after": 1255
+  }
+}
