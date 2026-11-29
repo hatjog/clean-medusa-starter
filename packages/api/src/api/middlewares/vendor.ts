@@ -214,7 +214,7 @@ async function listMemberSellers(req: MedusaRequest, res: MedusaResponse): Promi
     // Relation status operators are not supported by the typed graph API.
     // Filter before aggregation/count/pagination, preserving other statuses.
     return data.filter((row) => row.seller?.status !== "terminated"
-      && row.seller?.metadata?.gp?.market_id === marketId)
+      && (row.seller?.metadata as { gp?: { market_id?: unknown } } | null | undefined)?.gp?.market_id === marketId)
   }
   const groups: any[][] = []
   try {
