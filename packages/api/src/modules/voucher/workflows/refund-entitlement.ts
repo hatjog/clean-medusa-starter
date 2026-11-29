@@ -41,7 +41,6 @@
  * (separacja entitlement↔money), ADR-134/136 (hard-gate'y MPV/SUBSCRIPTION — off).
  */
 
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -54,7 +53,6 @@ import type { VatClassification } from "../vat-resolver"
 import type { RefundChannel } from "../entitlement-boundary"
 import {
   wireEntitlementTransitionPersisted,
-  emitTransitionEventAfterCommit,
   type TransitionScope,
   type TransitionActor,
   type TransitionAuditEnvelope,
@@ -83,6 +81,12 @@ import {
   type RefundPostingDeferral,
 } from "../entitlement-refund"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import {
+  appendStateEventOnClient,
+  requireEnvelopeMarketId,
+  resolveProducerEventBus,
+} from "../state-event-producer"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla ścieżki refund (z grafu, NIE hardcode)
@@ -235,6 +239,8 @@ export type RefundableEntitlement = {
 // ──────────────────────────────────────────────────────────────────────────
 
 export interface RefundEntitlementTx {
+  /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
+  appendOutbox(event: TransitionEventEnvelope | RefundLifecycleEnvelope): Promise<unknown>
   getEntitlementForUpdate(id: string): Promise<RefundableEntitlement | null>
   /** Brutto emisji z `voucher_redemption` (po partial 4.1). Null ⇒ brak redempcji. */
   findIssuedGross(entitlementId: string): Promise<number | null>
@@ -429,7 +435,7 @@ export class RefundEntitlementOperation {
       })
 
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("refund-entitlement"),
         market_id: resolvedMarketId,
         sales_channel_id: input.sales_channel_id ?? ent.sales_channel_id ?? null,
         vendor_id: input.vendor_id ?? ent.vendor_id ?? null,
@@ -441,6 +447,7 @@ export class RefundEntitlementOperation {
 
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        appendOutbox: tx.appendOutbox.bind(tx),
         // v1.15.0 Story 5.9 (AC2): zapis stanu kodu na `client`-cie TEJ tx.
         invalidateVoucherCode: tx.invalidateVoucherCode.bind(tx),
         ...(this.deps.ledgerWriter
@@ -527,6 +534,7 @@ export class RefundEntitlementOperation {
           payment_refund_idempotency_key: paymentRefundKey,
         },
       }
+      await tx.appendOutbox(refundEnvelope)
       const ins = await tx.appendRefundEvent(refundEnvelope)
       if (!ins.inserted) {
         // Konflikt rich-audit po `refund_id` PRZED commitem (równoległy refund o tym
@@ -582,7 +590,10 @@ export class RefundEntitlementOperation {
       const origDsar =
         origEnv?.payload.dsar_carry_forward ??
         buildDsarCarryForward({
-          market_id: input.market_id ?? txOut.ent.market_id ?? "unknown",
+          market_id: requireEnvelopeMarketId(
+            input.market_id ?? txOut.ent.market_id,
+            "refund-entitlement"
+          ),
           sales_channel_id:
             input.sales_channel_id ?? txOut.ent.sales_channel_id ?? null,
         })
@@ -626,7 +637,7 @@ export class RefundEntitlementOperation {
       }
     }
 
-    // Applied: alarm deferralu (best-effort) + emit eventów PO COMMIT.
+    // Applied: alarm deferralu (best-effort); event publication belongs to the outbox relay.
     if (this.deps.deferralSink) {
       try {
         await this.deps.deferralSink.alarm(txOut.postingDeferral, {
@@ -638,20 +649,7 @@ export class RefundEntitlementOperation {
       }
     }
 
-    let emitFailed = false
-    for (const event of txOut.events) {
-      const failed = await emitTransitionEventAfterCommit(
-        this.deps.events.emit,
-        event
-      )
-      emitFailed = emitFailed || failed
-    }
-    // Rich refund event best-effort (consumer messaging/RODO/telemetria).
-    try {
-      await this.deps.events.emit(txOut.refundEnvelope)
-    } catch {
-      emitFailed = true
-    }
+    const emitFailed = false // Publication belongs to the outbox relay.
 
     return {
       entitlement_id: txOut.ent.id,
@@ -802,6 +800,10 @@ class PostgresRefundEntitlementTx implements RefundEntitlementTx {
     }
   }
 
+  async appendOutbox(event: TransitionEventEnvelope | RefundLifecycleEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   async appendAudit(audit: TransitionAuditEnvelope): Promise<void> {
     await this.client.query(
       `INSERT INTO voucher_event (id, voucher_code, entitlement_id, event_type, payload, occurred_at, created_at)
@@ -874,6 +876,7 @@ class PostgresRefundEntitlementTx implements RefundEntitlementTx {
 // ──────────────────────────────────────────────────────────────────────────
 
 export class InMemoryRefundEntitlementStore implements RefundEntitlementStore {
+  readonly outbox: Array<TransitionEventEnvelope | RefundLifecycleEnvelope> = []
   private rows: Map<string, RefundableEntitlement>
   private issuedGross: Map<string, number>
   private audits: TransitionAuditEnvelope[]
@@ -929,6 +932,7 @@ export class InMemoryRefundEntitlementStore implements RefundEntitlementStore {
       [...this.rows.entries()].map(([id, r]) => [id, { ...r }])
     )
     const auditsLen = this.audits.length
+    const outboxLength = this.outbox.length
     const refundEventsSnapshot = new Map(this.refundEvents)
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku. Bez tego
     // in-memory „transakcja" cofałaby uprawnienie, a zostawiała stan kodu —
@@ -941,7 +945,8 @@ export class InMemoryRefundEntitlementStore implements RefundEntitlementStore {
           this.issuedGross,
           this.audits,
           this.refundEvents,
-          this.codes
+          this.codes,
+          this.outbox
         )
       )
     } catch (err) {
@@ -949,6 +954,7 @@ export class InMemoryRefundEntitlementStore implements RefundEntitlementStore {
       // efektów ubocznych na odrzuconej ścieżce).
       this.rows = rowsSnapshot
       this.audits.length = auditsLen
+      this.outbox.length = outboxLength
       this.refundEvents = refundEventsSnapshot
       this.codes = codesSnapshot
       throw err
@@ -957,12 +963,18 @@ export class InMemoryRefundEntitlementStore implements RefundEntitlementStore {
 }
 
 class InMemoryRefundEntitlementTx implements RefundEntitlementTx {
+  async appendOutbox(event: TransitionEventEnvelope | RefundLifecycleEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, RefundableEntitlement>,
     private readonly issuedGross: Map<string, number>,
     private readonly audits: TransitionAuditEnvelope[],
     private readonly refundEvents: Map<string, RefundLifecycleEnvelope>,
-    private readonly codes: Map<string, VoucherStatus>
+    private readonly codes: Map<string, VoucherStatus>,
+    private readonly outbox: Array<TransitionEventEnvelope | RefundLifecycleEnvelope> = []
   ) {}
 
   async getEntitlementForUpdate(
@@ -1078,6 +1090,11 @@ export const REFUND_POSTING_DEFERRED_EVENT_TYPE =
   "gp.entitlements.refund_posting_deferred.v1" as const
 
 /**
+ * Adapter zachowany dla konsolidacji mutatorów w Story 4.4; obecnie brak
+ * produkcyjnego wywołującego. Webhook Stripe payment.refunded jest obsługiwany
+ * przez stripe-payment-audit → revokeEntitlementsOnRefund w transakcji audytu
+ * i outboxu. Nie podpinać tu drugiej obsługi tego samego webhooka.
+ *
  * Buduje operację refund z kontenera. KRYTYCZNE: refund NIE przekazuje payloadu
  * postingu (fail-closed ADR-139 §Granice) ⇒ posting hook jest audit-only/no-op
  * NIEZALEŻNIE od bramki; derecognition finansowy DEFEROWANY (wymaga osobnego ADR).
@@ -1088,12 +1105,7 @@ export function createRefundEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): RefundEntitlementOperation {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createRefundEntitlementOperationFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "refund-entitlement")
   return new RefundEntitlementOperation({
     store: new PostgresRefundEntitlementStore(pool),
     events: {

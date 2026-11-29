@@ -1,0 +1,134 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit state-event-outbox-payment-r1
+
+FAIL packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.failed without order persists its payment-only envelope, with no post-commit emission
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      122 |     const { client, eventBus, workflow } = fixture()
+      123 |     await workflow.process(eventType, payload(), now)
+    > 124 |     expect(client.outboxAtCommit).toHaveLength(1)
+          |                                   ^
+      125 |     expect(client.outboxAtCommit[0]).toMatchObject({
+      126 |       event_type: eventName, scope: { instance_id: "gp-test", market_id: "bonbeauty" },
+      127 |     })
+
+      at toHaveLength (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:124:35)
+
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.captured without order persists its payment-only envelope, with no post-commit emission
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      122 |     const { client, eventBus, workflow } = fixture()
+      123 |     await workflow.process(eventType, payload(), now)
+    > 124 |     expect(client.outboxAtCommit).toHaveLength(1)
+          |                                   ^
+      125 |     expect(client.outboxAtCommit[0]).toMatchObject({
+      126 |       event_type: eventName, scope: { instance_id: "gp-test", market_id: "bonbeauty" },
+      127 |     })
+
+      at toHaveLength (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:124:35)
+
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › payment.refunded without order persists its payment-only envelope, with no post-commit emission
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      122 |     const { client, eventBus, workflow } = fixture()
+      123 |     await workflow.process(eventType, payload(), now)
+    > 124 |     expect(client.outboxAtCommit).toHaveLength(1)
+          |                                   ^
+      125 |     expect(client.outboxAtCommit[0]).toMatchObject({
+      126 |       event_type: eventName, scope: { instance_id: "gp-test", market_id: "bonbeauty" },
+      127 |     })
+
+      at toHaveLength (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:124:35)
+
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › captured with order persists genesis, paid and issued envelopes with the business effect in one transaction
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 0
+
+      Array [
+        "gp.entitlements.entitlement_state_changed.v1",
+    -   "gp.payments.payment_paid.v1",
+    -   "gp.entitlements.entitlement_issued.v1",
+      ]
+
+      141 |     expect(client.entitlements.size).toBe(1)
+      142 |     expect(client.vouchers.size).toBe(1)
+    > 143 |     expect(client.outboxAtCommit.map((event) => event.event_type)).toEqual([
+          |                                                                    ^
+      144 |       "gp.entitlements.entitlement_state_changed.v1",
+      145 |       "gp.payments.payment_paid.v1",
+      146 |       "gp.entitlements.entitlement_issued.v1",
+
+      at Object.toEqual (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:143:68)
+
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › failure appending the issued envelope rolls back prior outbox rows, dedup and entitlement issuance
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"deduplicated": false, "entitlement": {"claim_token": "c0dd7eee-0c9e-4bd6-b8da-589af5a60a76", "entitlement_id": "ent_2aec591612eb95063bfe82d7", "idempotent": false}, "entitlements_all": [{"claim_token": "c0dd7eee-0c9e-4bd6-b8da-589af5a60a76", "entitlement_id": "ent_2aec591612eb95063bfe82d7", "idempotent": false}], "envelope": {"actor": "system", "currency": "PLN", "event_type": "payment.captured", "failure_code": "card_declined", "level": "info", "lifecycle_status": "paid", "outcome": "captured", "payment_method_type": "card", "processing_country": "PL", "request_id": "req-r1", "scope": "payment_intent:pi-r1", "timestamp": "2026-11-29T10:00:00.000Z"}, "event_id": "evt-r1", "refundRevocation": undefined, "transition_events": [{"actor": "system", "event_type": "gp.entitlements.entitlement_state_changed.v1", "idempotency_key": "entitlement:ent_2aec591612eb95063bfe82d7:transition:ISSUED->ACTIVE@ent_2aec591612eb95063bfe82d7", "occurred_at": "2026-11-29T10:00:00.000Z", "payload": {"actor_hint": "workflow:stripe-payment-audit:captured-instant-issue", "entitlement_id": "ent_2aec591612eb95063bfe82d7", "from_state": "ISSUED", "to_state": "ACTIVE", "transitioned_at": "2026-11-29T10:00:00.000Z"}, "schema_version": "1", "scope": {"instance_id": "gp-test", "location_id": null, "market_id": "bonbeauty", "vendor_id": null}}]}
+
+      160 |     const { client, eventBus, workflow } = fixture()
+      161 |     client.failOnEventType = "gp.entitlements.entitlement_issued.v1"
+    > 162 |     await expect(workflow.process("payment.captured", payload(true), now)).rejects.toThrow("TEST_OUTBOX_WRITE_FAILED")
+          |           ^
+      163 |     expect(client.queries).toContain("ROLLBACK")
+      164 |     expect(client.queries).not.toContain("COMMIT")
+      165 |     expect(outboxEvents(client)).toEqual([])
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.expect (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:162:11)
+
+  ● Story 4.3 R-0: payment and existing genesis producers persist before COMMIT › missing market persists a named instance record before commit without creating a market envelope
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 9
+    + Received  + 1
+
+    - Array [
+    -   ObjectContaining {
+    -     "event_type": "payment_audit.failed",
+    -     "scope": Object {
+    -       "instance_id": "gp-test",
+    -       "market_id": null,
+    -     },
+    -   },
+    - ]
+    + Array []
+
+      174 |     await workflow.process("payment.failed", { ...payload(), market_id: undefined }, now)
+      175 |     expect(outboxEvents(client)).toEqual([])
+    > 176 |     expect(client.instanceRecords).toEqual([expect.objectContaining({
+          |                                    ^
+      177 |       scope: { instance_id: "gp-test", market_id: null }, event_type: "payment_audit.failed",
+      178 |     })])
+      179 |     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("GP_STATE_EVENT_INSTANCE_SCOPED"))
+
+      at Object.toEqual (packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts:176:36)
+
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 1 passed, 7 total
+Snapshots:   0 total
+Time:        1.844 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

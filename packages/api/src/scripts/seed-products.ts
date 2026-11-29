@@ -1,3 +1,5 @@
+import { requireMarketContext } from "../lib/system-market-context"
+import { withSeedMarkets } from "../lib/medusa-exec-market-context"
 /**
  * seed-products.ts — Seeds 5 Medusa fixture products across 3 vendors.
  *
@@ -212,7 +214,7 @@ async function listExistingProducts(service: any): Promise<Map<string, ExistingP
   }
 }
 
-export default async function seedProducts({ container }: ExecArgs) {
+async function seedProducts({ container }: ExecArgs) {
   const productService = resolveProductService(container)
   const existingProducts = await listExistingProducts(productService)
 
@@ -235,7 +237,7 @@ export default async function seedProducts({ container }: ExecArgs) {
   const created: string[] = []
   const updated: string[] = []
 
-  for (const fixture of PRODUCT_FIXTURES) {
+  for (const fixture of PRODUCT_FIXTURES.filter((fixture) => fixture.metadata.gp_market_id === requireMarketContext("seed-products").market_id)) {
     const existing = existingProducts.get(fixture.handle)
 
     if (existing) {
@@ -313,3 +315,5 @@ export default async function seedProducts({ container }: ExecArgs) {
     }, null, 2)
   )
 }
+
+export default withSeedMarkets("seed-products", seedProducts)

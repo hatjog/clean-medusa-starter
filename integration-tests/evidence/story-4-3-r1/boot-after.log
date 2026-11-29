@@ -1,0 +1,12 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(runtime-instance-identity-boot|instance-identity-guard)'
+
+PASS packages/api/src/lib/boot/__tests__/instance-identity-guard.unit.spec.ts (10.526 s)
+PASS packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       19 passed, 19 total
+Snapshots:   0 total
+Time:        13.473 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

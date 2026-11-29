@@ -1,0 +1,47 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(voucher-live-issue.test|on-order-placed-stripe-retry-providers.unit.spec)'
+
+FAIL packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts (5.541 s)
+  ● Story 4.6 runda fix 1 (R-1/R-2/R-6) — porażka zapisu DLQ: bez rethrow, izolacja zamówienia, fail-loud › ścieżka zewnętrzna, wyjątek bazy przy INSERT DLQ: nie rzuca, cause=db_error, alarm podsumowania
+
+    expect(received).resolves.toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 7
+
+    @@ -7,7 +7,14 @@
+          ObjectContaining {
+            "cause": "db_error",
+            "message": StringContaining "does not exist",
+            "order_id": "order_1",
+          },
+    +     Object {
+    +       "cause": "db_error",
+    +       "event_class": "unknown_fail_closed",
+    +       "event_id": "evt_1#deferred-issuance",
+    +       "message": "relation mor_policy_dlq_entry does not exist",
+    +       "order_id": "order_2",
+    +     },
+        ],
+      }
+
+      806 |     })
+      807 |
+    > 808 |     await expect(run(h.container, { order_ids: ["order_1", "order_2"] })).resolves.toEqual({
+          |                                                                                    ^
+      809 |       dlq_write_failures: [
+      810 |         expect.objectContaining({ order_id: "order_1", cause: "db_error", message: expect.stringContaining("does not exist") }),
+      811 |       ],
+
+      at Object.toEqual (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:174:22)
+      at Object.toEqual (packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts:808:84)
+
+PASS packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 56 passed, 57 total
+Snapshots:   0 total
+Time:        9.582 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

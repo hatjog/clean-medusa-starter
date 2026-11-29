@@ -1,0 +1,83 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit entitlement-auto-redeem.test
+
+FAIL packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts
+  ● RedeemEntitlementWorkflow — case (a) happy path › transitions ACTIVE → REDEEMED_FULL and emits event
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 3
+    Received length: 2
+    Received array:  [{"actor": "system", "event_type": "gp.entitlements.entitlement_state_changed.v1", "idempotency_key": "entitlement:ent-001:transition:ACTIVE->REDEMPTION_REQUESTED@entitlement:ent-001:auto-redeem:booking-abc-123:request", "occurred_at": "2026-11-29T10:46:15.307Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "entitlement_id": "ent-001", "from_state": "ACTIVE", "to_state": "REDEMPTION_REQUESTED", "transitioned_at": "2026-11-29T10:46:15.307Z"}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "location_id": null, "market_id": "bonbeauty", "vendor_id": null}}, {"actor": "system", "event_type": "gp.entitlements.entitlement_redeemed.v1", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "occurred_at": "2026-11-29T10:46:15.307Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "amount_minor": 1, "currency": "PLN", "entitlement_id": "ent-001", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "new_status": "REDEEMED", "redeemed_at": "2026-11-29T10:46:15.307Z", "redemption_id": "RDM-F71F7F05", "remaining_minor_after": 0}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "market_id": "bonbeauty"}}]
+
+      147 |     // Transition events are emitted post-COMMIT before the legacy redeemed event.
+      148 |     expect(emitFn).not.toHaveBeenCalled()
+    > 149 |     expect(store.outbox).toHaveLength(3)
+          |                          ^
+      150 |     const emitted = store.outbox.map((event) => event.event_type)
+      151 |     expect(emitted).toEqual([
+      152 |       "gp.entitlements.entitlement_state_changed.v1",
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:149:26)
+
+  ● RedeemEntitlementWorkflow — case (e) idempotency › second call is no-op: state stays REDEEMED_FULL, no second event
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 3
+    Received length: 2
+    Received array:  [{"actor": "system", "event_type": "gp.entitlements.entitlement_state_changed.v1", "idempotency_key": "entitlement:ent-001:transition:ACTIVE->REDEMPTION_REQUESTED@entitlement:ent-001:auto-redeem:booking-abc-123:request", "occurred_at": "2026-11-29T10:46:15.315Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "entitlement_id": "ent-001", "from_state": "ACTIVE", "to_state": "REDEMPTION_REQUESTED", "transitioned_at": "2026-11-29T10:46:15.315Z"}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "location_id": null, "market_id": "bonbeauty", "vendor_id": null}}, {"actor": "system", "event_type": "gp.entitlements.entitlement_redeemed.v1", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "occurred_at": "2026-11-29T10:46:15.315Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "amount_minor": 1, "currency": "PLN", "entitlement_id": "ent-001", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "new_status": "REDEEMED", "redeemed_at": "2026-11-29T10:46:15.315Z", "redemption_id": "RDM-F71F7F05", "remaining_minor_after": 0}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "market_id": "bonbeauty"}}]
+
+      171 |     expect(first.idempotent).toBe(false)
+      172 |     expect(emitFn).not.toHaveBeenCalled()
+    > 173 |     expect(store.outbox).toHaveLength(3)
+          |                          ^
+      174 |
+      175 |     // Second call — entitlement is now REDEEMED_FULL
+      176 |     const second = await workflow.redeem(BASE_INPUT)
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:173:26)
+
+  ● Integration/lifecycle simulation — full redemption cycle › lifecycle: ACTIVE → REDEEMED_FULL + event; replay → idempotent no-op
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 3
+    Received length: 2
+    Received array:  [{"actor": "system", "event_type": "gp.entitlements.entitlement_state_changed.v1", "idempotency_key": "entitlement:ent-001:transition:ACTIVE->REDEMPTION_REQUESTED@entitlement:ent-001:auto-redeem:bk-xyz:request", "occurred_at": "2026-11-29T10:46:15.325Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "entitlement_id": "ent-001", "from_state": "ACTIVE", "to_state": "REDEMPTION_REQUESTED", "transitioned_at": "2026-11-29T10:46:15.325Z"}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "location_id": null, "market_id": "bonbeauty", "vendor_id": null}}, {"actor": "system", "event_type": "gp.entitlements.entitlement_redeemed.v1", "idempotency_key": "entitlement:ent-001:auto-redeem:bk-xyz", "occurred_at": "2026-11-29T10:46:15.325Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "amount_minor": 1, "currency": "PLN", "entitlement_id": "ent-001", "idempotency_key": "entitlement:ent-001:auto-redeem:bk-xyz", "new_status": "REDEEMED", "redeemed_at": "2026-11-29T10:46:15.325Z", "redemption_id": "RDM-7AC9AC2C", "remaining_minor_after": 0}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "market_id": "bonbeauty"}}]
+
+      319 |     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
+      320 |     expect(emitFn).not.toHaveBeenCalled()
+    > 321 |     expect(store.outbox).toHaveLength(3)
+          |                          ^
+      322 |     const emittedEvent = store.outbox
+      323 |       .find((event) => event.event_type === "gp.entitlements.entitlement_redeemed.v1")
+      324 |     expect((emittedEvent as any)?.payload.new_status).toBe("REDEEMED")
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:321:26)
+
+  ● Integration/lifecycle simulation — full redemption cycle › lifecycle: REDEMPTION_REQUESTED (partial progress) → resumes to REDEEMED_FULL
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 2
+    Received length: 1
+    Received array:  [{"actor": "system", "event_type": "gp.entitlements.entitlement_redeemed.v1", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "occurred_at": "2026-11-29T10:46:15.327Z", "payload": {"actor_hint": "system:auto-redeem:booking-confirm", "amount_minor": 1, "currency": "PLN", "entitlement_id": "ent-001", "idempotency_key": "entitlement:ent-001:auto-redeem:booking-abc-123", "new_status": "REDEEMED", "redeemed_at": "2026-11-29T10:46:15.327Z", "redemption_id": "RDM-F71F7F05", "remaining_minor_after": 0}, "schema_version": "1", "scope": {"instance_id": "gp-test-4-3", "market_id": "bonbeauty"}}]
+
+      348 |     expect(store.get("ent-001")?.state).toBe(EntitlementInstanceState.REDEEMED_FULL)
+      349 |     expect(emitFn).not.toHaveBeenCalled()
+    > 350 |     expect(store.outbox).toHaveLength(2)
+          |                          ^
+      351 |   })
+      352 | })
+      353 |
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:350:26)
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 17 passed, 21 total
+Snapshots:   0 total
+Time:        1.583 s, estimated 2 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

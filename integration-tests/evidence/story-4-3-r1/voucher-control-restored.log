@@ -1,0 +1,19 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit '(reissue-lost-code|issue-retention|entitlement-auto-redeem|refund-entitlement|expire-entitlement|entitlement-transfer|redeem-partial-entitlement|redeem-replay-after-correction|redeem-state-gate-before-projection).test'
+
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts
+PASS packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts
+PASS packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts
+PASS packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-state-gate-before-projection.test.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts
+
+Test Suites: 9 passed, 9 total
+Tests:       248 passed, 248 total
+Snapshots:   0 total
+Time:        9.248 s, estimated 25 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

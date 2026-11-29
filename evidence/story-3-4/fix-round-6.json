@@ -1,0 +1,393 @@
+{
+  "schema": "gp.story-fix-evidence/1",
+  "release": "v1.17.0",
+  "story": "3.4",
+  "round": 6,
+  "date": "2026-11-29",
+  "findings_source": "/home/robsz/prj/GP/_bmad-output/releases/v1.17.0/planning-artifacts/planning/s1r6-fixfindings-2026-11-28.json",
+  "findings_key": "3.4-r6",
+  "super_head": "30696856e6bee712ec65832700bbea660b12a501",
+  "backend_base": "1645827db3b201e4cd963419058956fa68ed6d2e",
+  "backend_code_commit": "a3f19f29a646c1855592c876b05897f2d3ea995c",
+  "dispositions": [
+    {
+      "id": "R-1",
+      "status": "FIXED",
+      "test": "entitlement-state-changed-instance-identity.unit.spec.ts",
+      "detail": "Nazwana odmowa producenta przed nośnikiem RLS; konflikt instancji przed acquire. Audit-only bez GP_INSTANCE_ID działa pod jawnym ALS runtime; zapis audytu, webhook_before_order i COMMIT asertowane. Brak jakiegokolwiek scope nadal odmawia przed acquire."
+    },
+    {
+      "id": "R-2",
+      "status": "FIXED",
+      "test": "on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts",
+      "detail": "Fixture WithinTx odtwarza produkcyjny kontekst runOrderRecoveryScoped/runPerRosterMarket przed transakcją. Zachowano asercje obu osi i SQL dedupe; dodano kontrolę odmowy z pełnym input scope, ale bez ALS. Produkcyjny caller: subscribers/on-order-placed-stripe-retry.ts:800,865,908-913."
+    },
+    {
+      "id": "R-3",
+      "status": "FIXED",
+      "test": "vendor-bootstrap-market-context.unit.spec.ts",
+      "detail": "Filtrowanie terminated w pamięci przed agregacją/count/paginacją, bez rzutowania na any. RED przed poprawką; GREEN po; oba rynki, strona przecinająca terminated, suspended i pending pozostają. Zgłoszone TS2322 nie odtworzyło się na lokalnych typach: tsc przed i po rc=0."
+    },
+    {
+      "id": "R-4",
+      "status": "FIXED",
+      "test": "pełny pnpm run test:unit bez wzorca",
+      "detail": "Porównanie pełnych zbiorów nazw. Jawne fixtures instancji i gotowości providera; verifier przez zadeklarowany ts-node z TS_NODE_PROJECT; storefront przywrócony do gitlinka super ab820ed89 bez zmian kodu/commita."
+    }
+  ],
+  "commands": {
+    "full_before": {
+      "cwd": "GP/backend",
+      "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --json --outputFile=/tmp/story-3-4-r6-before.json",
+      "exit_code": 1
+    },
+    "full_after": {
+      "cwd": "GP/backend",
+      "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --json --outputFile=/tmp/story-3-4-r6-final.json",
+      "exit_code": 1
+    },
+    "targeted": {
+      "cwd": "GP/backend",
+      "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit '(entitlement-state-changed-instance-identity|on-order-placed-stripe-retry-path-y-scope|vendor-bootstrap-market-context|verify-gp-config-signature|trigger-t30-kickoff|gp-core-entitlements|payment-return-recovery|story-3-4-workflow-market-context)' --json --outputFile=/tmp/story-3-4-r6-targeted-final.json",
+      "exit_code": 0
+    }
+  },
+  "baseline_note": "Pomiar przed zmianą kodu produktu na 1645827, po dodaniu czerwonego testu R-3. Pozostałe 9 czerwonych nazw pochodzą z nietkniętego kodu i istniejących testów.",
+  "regression": {
+    "before": {
+      "suites": 386,
+      "tests": 5262,
+      "passed": 5213,
+      "failed": 10,
+      "pending": 39,
+      "failed_names": [
+        "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+        "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+        "Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow issuance wejście z GP_INSTANCE_ID przechodzi przez realny workflow do dedupe z obiema osiami",
+        "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)",
+        "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID: transakcja odrzucona, zero emisji",
+        "Story 3.4 R-9 bootstrap real handler paths under hook terminated sellers are excluded before global pagination while suspended and pending sellers remain",
+        "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+        "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+        "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+        "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+      ],
+      "raw_report_sha256": "4da8aa5c727363d66d4cc52fe143713b95cd9e7ff3cce9429dc87cc819376dd2",
+      "all_names_sha256": "d04a83b9603e8975689c1407e4ac39ef1993d6881e3bb50441cd088d34dbefd2"
+    },
+    "after": {
+      "suites": 386,
+      "tests": 5266,
+      "passed": 5225,
+      "failed": 2,
+      "pending": 39,
+      "failed_names": [
+        "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+        "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+      ],
+      "raw_report_sha256": "cfc3b6cdb318b18b2c20b8fe0992a9097a50ea10fe801aee85318bd592ebe4cd",
+      "all_names_sha256": "ef98e356bea54065dea57f68e4d77b198bdf5a20b70b8f5ee15f7d06ea56ff63"
+    },
+    "allowed_baseline_red_names": [
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "new_red_names": [],
+    "removed_red_names": [
+      "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+      "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+      "Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow issuance wejście z GP_INSTANCE_ID przechodzi przez realny workflow do dedupe z obiema osiami",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) brak GP_INSTANCE_ID: transakcja odrzucona, zero emisji",
+      "Story 3.4 R-9 bootstrap real handler paths under hook terminated sellers are excluded before global pagination while suspended and pending sellers remain",
+      "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+      "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+    ],
+    "added_test_names": [
+      "Story 11.1 REG-C5-001 — Path Y przekazuje instance_id do workflow issuance complete input scope alone cannot repair a transaction opened outside RLS context",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) ambient RLS instance does not replace the envelope producer identity",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) audit-only event without runtime scope refuses before acquire",
+      "Story 11.2 AC1 — stripe-payment-audit (captured instant-issue) conflicting producer and ambient instances refuse before acquire"
+    ],
+    "removed_test_names": []
+  },
+  "targeted": {
+    "suites": 8,
+    "tests": 91,
+    "passed": 91,
+    "failed": 0,
+    "pending": 0,
+    "failed_names": [],
+    "raw_report_sha256": "cff7296271e978546addfcf303da9e86ca8cea52a9aaa76f0ec61a27c518dfaf"
+  },
+  "red_before_fix_R3": {
+    "suites": 1,
+    "tests": 13,
+    "passed": 12,
+    "failed": 1,
+    "pending": 0,
+    "failed_names": [
+      "Story 3.4 R-9 bootstrap real handler paths under hook terminated sellers are excluded before global pagination while suspended and pending sellers remain"
+    ],
+    "raw_report_sha256": "1ca98a99a376f31f77a4ea9f1fe33dcfd28366ee40b74bdb6effb5007ba920ff"
+  },
+  "validation": {
+    "typecheck": {
+      "command": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json",
+      "before_exit_code": 0,
+      "after_exit_code": 0
+    },
+    "architecture_ad_carriers": {
+      "command": "python3 _grow/tools/validate_architecture_ad_carriers.py --root .",
+      "exit_code": 0,
+      "output": "[PASS] v1.17.0: 30 AD w spine, 66 nosnikow istniejacych, 53 wymaganych w oknie; KU 215 spine / 215 mapa, 16 bramek z czlonami\n  [NOT_RUN (bez --closeout)] r1_closeout"
+    },
+    "deferred_registry": {
+      "command": "python3 _grow/tools/validate_deferred_work_registry.py --root .",
+      "exit_code": 0,
+      "output": "[validate_deferred_work_registry]: OK"
+    },
+    "adoption": {
+      "command": "python3 _grow/tools/validate_system_market_context_adoption.py --root .",
+      "exit_code": 0,
+      "output": "[PASS] 138 powierzchni z dostępem do bazy wobec populacji SM-1 (1261 wpisów); 43 WOŁA nośnik, 2 nazwany wyjątek ADR, pending wg właściciela: 3.3: 109, 8.3: 1; bez nośnika: 0; workflow GP poza inwentarzem SM-1 (FAIL bez dyspozycji): 0\nsystem-market-context-adoption: OK"
+    },
+    "pytest": {
+      "command": "python3 -m pytest -q _grow/tools/test_validate_system_market_context_adoption.py",
+      "exit_code": 0,
+      "passed": 27
+    },
+    "isolation_middleware": {
+      "command": "python3 _grow/tools/validate_market_isolation_on_pr.py --root . --paths GP/backend/packages/api/src/api/middlewares --json",
+      "exit_code": 0,
+      "report": {
+        "validator": "validate_market_isolation_on_pr",
+        "level": "ERROR",
+        "findings": [],
+        "new_findings": [],
+        "grandfathered_findings_count": 0,
+        "summary": "validate_market_isolation_on_pr: 0 finding(s) across 26 file(s) under GP/backend/packages/api/src/api/middlewares (full scan). New (not in baseline): 0. Grandfathered: 0."
+      }
+    },
+    "isolation_with_payment": {
+      "command": "python3 _grow/tools/validate_market_isolation_on_pr.py --root . --paths GP/backend/packages/api/src/api/middlewares GP/backend/packages/api/src/workflows/payment --json",
+      "before_exit_code": 1,
+      "after_exit_code": 1,
+      "new_findings": [],
+      "before": {
+        "validator": "validate_market_isolation_on_pr",
+        "level": "ERROR",
+        "findings": [
+          {
+            "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+            "line": 699,
+            "rule": "raw_sql_no_market_filter",
+            "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` — add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+          }
+        ],
+        "new_findings": [
+          {
+            "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+            "line": 699,
+            "rule": "raw_sql_no_market_filter",
+            "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` — add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+          }
+        ],
+        "grandfathered_findings_count": 0,
+        "summary": "validate_market_isolation_on_pr: 1 finding(s) across 28 file(s) under GP/backend/packages/api/src/api/middlewares, GP/backend/packages/api/src/workflows/payment (full scan). New (not in baseline): 1. Grandfathered: 0."
+      },
+      "after": {
+        "validator": "validate_market_isolation_on_pr",
+        "level": "ERROR",
+        "findings": [
+          {
+            "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+            "line": 697,
+            "rule": "raw_sql_no_market_filter",
+            "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` — add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+          }
+        ],
+        "new_findings": [
+          {
+            "path": "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts",
+            "line": 697,
+            "rule": "raw_sql_no_market_filter",
+            "detail": "Raw SQL write without market filter / ALS envelope: `DELETE FROM webhook_event_processed WHERE event_id = $1 AND provider = 'stripe'...` — add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43)."
+          }
+        ],
+        "grandfathered_findings_count": 0,
+        "summary": "validate_market_isolation_on_pr: 1 finding(s) across 28 file(s) under GP/backend/packages/api/src/api/middlewares, GP/backend/packages/api/src/workflows/payment (full scan). New (not in baseline): 1. Grandfathered: 0."
+      },
+      "disposition": "Zastany finding o DELETE kompensacji, wykonywanym wewnątrz runInWorkflowMarketContext. Bez zmiany SQL i bez nowego wyjątku/bramki; nie deklarujemy pełnego skanu jako zielonego."
+    },
+    "eol": {
+      "identical_numstat": true,
+      "numstat": [
+        "43\t3\tpackages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts",
+        "26\t5\tpackages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts",
+        "10\t3\tpackages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts",
+        "29\t0\tpackages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts",
+        "5\t3\tpackages/api/src/api/middlewares/vendor.ts",
+        "8\t1\tpackages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts",
+        "5\t3\tpackages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts",
+        "14\t13\tpackages/api/src/workflows/payment/stripe-payment-audit.ts"
+      ],
+      "files": [
+        {
+          "file": "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts",
+          "unchanged_lines_exact_bytes": 393,
+          "before_crlf": 0,
+          "after_crlf": 0,
+          "before_lf_only": 396,
+          "after_lf_only": 436
+        },
+        {
+          "file": "packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts",
+          "unchanged_lines_exact_bytes": 85,
+          "before_crlf": 0,
+          "after_crlf": 0,
+          "before_lf_only": 90,
+          "after_lf_only": 111
+        },
+        {
+          "file": "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts",
+          "unchanged_lines_exact_bytes": 138,
+          "before_crlf": 141,
+          "after_crlf": 148,
+          "before_lf_only": 0,
+          "after_lf_only": 0
+        },
+        {
+          "file": "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts",
+          "unchanged_lines_exact_bytes": 135,
+          "before_crlf": 0,
+          "after_crlf": 0,
+          "before_lf_only": 135,
+          "after_lf_only": 164
+        },
+        {
+          "file": "packages/api/src/api/middlewares/vendor.ts",
+          "unchanged_lines_exact_bytes": 257,
+          "before_crlf": 0,
+          "after_crlf": 0,
+          "before_lf_only": 260,
+          "after_lf_only": 262
+        },
+        {
+          "file": "packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts",
+          "unchanged_lines_exact_bytes": 249,
+          "before_crlf": 250,
+          "after_crlf": 257,
+          "before_lf_only": 0,
+          "after_lf_only": 0
+        },
+        {
+          "file": "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts",
+          "unchanged_lines_exact_bytes": 247,
+          "before_crlf": 250,
+          "after_crlf": 252,
+          "before_lf_only": 0,
+          "after_lf_only": 0
+        },
+        {
+          "file": "packages/api/src/workflows/payment/stripe-payment-audit.ts",
+          "unchanged_lines_exact_bytes": 1288,
+          "before_crlf": 0,
+          "after_crlf": 0,
+          "before_lf_only": 1301,
+          "after_lf_only": 1302
+        }
+      ]
+    },
+    "diff_check": {
+      "command": "git -C GP/backend -c core.whitespace=cr-at-eol diff --check 1645827db3b201e4cd963419058956fa68ed6d2e a3f19f29a646c1855592c876b05897f2d3ea995c",
+      "exit_code": 0
+    }
+  },
+  "review": {
+    "blind_hunter_findings": 10,
+    "edge_case_hunter": [],
+    "verification_gap_reviewer": "No verification gaps found.",
+    "triage": [
+      {
+        "id": 1,
+        "status": "FIXED",
+        "reason": "Odmowa konfliktu instancji producenta i ALS przed acquire + test."
+      },
+      {
+        "id": 2,
+        "status": "FIXED",
+        "reason": "Użyto zadeklarowanego ts-node i jawnego TS_NODE_PROJECT, bez instalacji zależności."
+      },
+      {
+        "id": 3,
+        "status": "REJECTED",
+        "reason": "Instrukcja R-3 wprost dopuszcza filtr w pamięci. Bootstrap już wymaga odczytu członkostw przed globalną paginacją; member i roster nadal ograniczają odczyt."
+      },
+      {
+        "id": 4,
+        "status": "FIXED",
+        "reason": "Strona offset=1/limit=2 przecinałaby terminated przed filtrem; count i druga strona asertowane."
+      },
+      {
+        "id": 5,
+        "status": "FIXED",
+        "reason": "Ten sam scenariusz statusów uruchamiany dla obu rynków."
+      },
+      {
+        "id": 6,
+        "status": "REJECTED",
+        "reason": "Test jest kontraktem wejścia WithinTx i nie deklaruje dowodu acquire. Produkcyjny caller z hookiem ustanawia runPerRosterMarket przed withTransaction; istniejące dowody PG pozostają NEEDS-LIVE-RUN."
+      },
+      {
+        "id": 7,
+        "status": "REJECTED",
+        "reason": "Mutant wymaga konkretnego komunikatu instance_id nierozwiązywalny, nie dowolnej odmowy; usunięcie walidacji nadal czerwieni test."
+      },
+      {
+        "id": 8,
+        "status": "REJECTED",
+        "reason": "Finding R-2 dotyczy istniejącego kontraktu WithinTx; oba wejścia WithinTx/PerLine są już objęte story-3-4-workflow-market-context.unit.spec.ts."
+      },
+      {
+        "id": 9,
+        "status": "FIXED",
+        "reason": "Audit-only asertuje INSERT, UPDATE webhook_before_order, COMMIT i brak ROLLBACK."
+      },
+      {
+        "id": 10,
+        "status": "REJECTED",
+        "reason": "Nazwana odmowa providera jest już testowana w t30-dispatch-service.unit.spec.ts i vendor-notification-provider-readiness.unit.spec.ts; zmieniono wyłącznie pozytywną fixture."
+      }
+    ]
+  },
+  "workspace": {
+    "backend_initial_clean": true,
+    "backend_branch": "story/v1.17.0-3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku",
+    "storefront_initial": "0c769baebf32ed740f21bb383f26167bc87540a6",
+    "storefront_restored_to_super_gitlink": "ab820ed89823eb643a4b6f12508a826b277c1eac",
+    "storefront_branch": "story/v1.17.0-3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku",
+    "storefront_code_changes": false,
+    "vendor_panel_initial_pointer_preserved": "7335d8384c8a041211ea92f8e89ad0be86067395",
+    "untouched_branch_mismatches": {
+      "GP/vendor-panel": "grow/v1.16.0-sprint-1",
+      "GP/admin-panel": "grow/v1.16.0-sprint-1"
+    },
+    "super_changes_uncommitted": true,
+    "sprint_merged": false,
+    "push": false,
+    "pr": false,
+    "pnpm_install": false,
+    "port_9002_touched": false,
+    "population_modified": false,
+    "deferred_created": 0,
+    "dw_max_main": 708,
+    "dw_max_worktree": 708
+  },
+  "live": {
+    "status": "NEEDS-LIVE-RUN",
+    "owner": "sesja główna",
+    "runbook": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/fix-live-runbook.md",
+    "scope": "AC3/AC4, backfill, PG, smoke i mutant; bez deklaracji domknięcia DW-15-474"
+  }
+}

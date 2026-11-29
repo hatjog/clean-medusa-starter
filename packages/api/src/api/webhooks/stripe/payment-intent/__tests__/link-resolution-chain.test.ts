@@ -1,3 +1,4 @@
+import { marketContextStorage } from "../../../../../lib/market-context"
 /**
  * link-resolution-chain.test.ts — Story 5.1 AC4 (v1.14.0) — regresja realnego
  * defektu z 2026-07-28: opłacony zakup bez vouchera.
@@ -330,7 +331,7 @@ describe("Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realn
     )
 
     // 4. Rdzeń issuance konsumuje TĘ kopertę i wystawia ISSUED.
-    const issued = await liveIssueEntitlementsWithinTx(
+    const issued = await marketContextStorage.run((envelope as { scope: { market_id: string; instance_id?: string } }).scope, () => liveIssueEntitlementsWithinTx(
       pg.client,
       {
         event_type: PAYMENT_INTENT_SUCCEEDED_EVENT,
@@ -340,7 +341,7 @@ describe("Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realn
         payload: (envelope as any).payload,
       },
       new Date("2026-07-28T12:00:00.000Z")
-    )
+    ))
     expect(issued.event_processed).toBe(true)
     expect(issued.issued).toHaveLength(1)
     const row = [...pg.entitlements.values()][0]
@@ -487,7 +488,7 @@ describe("Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny 
         scope: { market_id: string }
         payload: Parameters<typeof liveIssueEntitlementsWithinTx>[1]["payload"]
       }
-      await liveIssueEntitlementsWithinTx(
+      await marketContextStorage.run((envelope as { scope: { market_id: string; instance_id?: string } }).scope, () => liveIssueEntitlementsWithinTx(
         pg.client,
         {
           event_type: PAYMENT_INTENT_SUCCEEDED_EVENT,
@@ -495,7 +496,7 @@ describe("Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny 
           payload: envelope.payload,
         },
         new Date("2026-07-28T12:00:00.000Z")
-      )
+      ))
     }
 
     expect(pg.entitlements.size).toBe(2)
@@ -655,7 +656,7 @@ describe("Story 5.1 AC4 — idempotencja obu warstw po naprawie", () => {
     // jedno wydanie dla tego zamówienia.
     for (const delivery of [a, b]) {
       const envelope = delivery.emitted[0].data as Record<string, unknown>
-      await liveIssueEntitlementsWithinTx(
+      await marketContextStorage.run((envelope as { scope: { market_id: string; instance_id?: string } }).scope, () => liveIssueEntitlementsWithinTx(
         pg.client,
         {
           event_type: PAYMENT_INTENT_SUCCEEDED_EVENT,
@@ -665,7 +666,7 @@ describe("Story 5.1 AC4 — idempotencja obu warstw po naprawie", () => {
           payload: (envelope as any).payload,
         },
         now
-      )
+      ))
     }
     expect(pg.entitlements.size).toBe(1)
   })

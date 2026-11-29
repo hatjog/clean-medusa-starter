@@ -1,0 +1,3 @@
+[WARN] pending_carrier_deferred_to_story: DW-15-496 do 3-8-model-grantow-deterministyczny-i-least-privilege (backlog); decisions-2026-11-22.md pkt 30(b)
+[INFO] data_class_declaration: pending_carrier
+money-path-pg-profile/transactional-outbox: PASS

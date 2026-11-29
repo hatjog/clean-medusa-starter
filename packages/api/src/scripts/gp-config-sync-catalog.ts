@@ -1,3 +1,4 @@
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * gp-config-sync-catalog.ts — catalog sync from gp-config to backend (v1.5.0).
  *
@@ -2038,7 +2039,7 @@ export async function draftOrphanMarketProducts(
 
 // ---- Main Orchestrator ----
 
-export default async function gpConfigSyncCatalog({ container, args }: ExecArgs) {
+async function gpConfigSyncCatalog({ container, args }: ExecArgs) {
   const { instanceId, marketId, configRoot, dryRun } = parseArgs(args)
   const productsPath = path.resolve(configRoot, instanceId, "markets", marketId, "products.yaml")
   const collector = dryRun ? new DryRunCollector() : undefined
@@ -2266,3 +2267,5 @@ export default async function gpConfigSyncCatalog({ container, args }: ExecArgs)
     process.exitCode = 1
   }
 }
+
+export default withMedusaExecMarketContext("gp-config-sync-catalog", gpConfigSyncCatalog, "config")

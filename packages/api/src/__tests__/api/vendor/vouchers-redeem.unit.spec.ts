@@ -251,6 +251,10 @@ function createRedemptionFakeDb(opts: {
       return { rows: [], rowCount: 1 }
     }
     if (/^INSERT INTO voucher_event/i.test(text)) return { rows: [], rowCount: 1 }
+    // Story 4.3: koperta tranzycji jako wiersz outboxu w transakcji producenta.
+    if (/INSERT INTO domain_event_outbox/i.test(text)) {
+      return { rows: [{ outbox_id: params[0] }], rowCount: 1 }
+    }
     return { rows: [], rowCount: 0 }
   }
 

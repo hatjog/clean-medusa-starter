@@ -45,7 +45,6 @@
  * ADR-139 (D3 posting hook = wołanie writera, D5 governed activation dwuwarstwowa).
  */
 
-import { Modules } from "@medusajs/framework/utils"
 
 import {
   EntitlementInstanceState,
@@ -57,7 +56,6 @@ import {
 import type { VatClassification } from "../vat-resolver"
 import {
   wireEntitlementTransitionPersisted,
-  emitTransitionEventAfterCommit,
   defaultPostingActivationGate,
   type TransitionScope,
   type TransitionActor,
@@ -80,6 +78,8 @@ import {
   type PreExpiryNotification,
 } from "../entitlement-expiry"
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
+import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
+import { appendStateEventOnClient, resolveProducerEventBus } from "../state-event-producer"
 
 // ──────────────────────────────────────────────────────────────────────────
 // Stany źródłowe legalne dla tranzycji → EXPIRED (z grafu, NIE hardcode)
@@ -222,6 +222,8 @@ export type ExpirableEntitlement = {
 // ──────────────────────────────────────────────────────────────────────────
 
 export interface ExpireEntitlementTx {
+  /** Story 4.3 (ADR-269 T3-A): koperta tranzycji jako wiersz outboxu w TEJ tx. */
+  appendOutbox(event: TransitionEventEnvelope): Promise<unknown>
   getEntitlementForUpdate(id: string): Promise<ExpirableEntitlement | null>
   /** Zmiana stanu (bez salda) `<source> → EXPIRED`. Saldo NIE jest mutowane. */
   updateEntitlementState(
@@ -399,7 +401,7 @@ export class ExpireEntitlementOperation {
       const priorRedeemedGross = totalGross - remaining
 
       const scope: TransitionScope = {
-        instance_id: ent.id,
+        instance_id: requireRuntimeInstanceId("expire-entitlement"),
         market_id: resolvedMarketId,
         sales_channel_id: input.sales_channel_id ?? ent.sales_channel_id ?? null,
         vendor_id: input.vendor_id ?? ent.vendor_id ?? null,
@@ -411,6 +413,7 @@ export class ExpireEntitlementOperation {
 
       const wiringDeps = {
         appendAudit: tx.appendAudit.bind(tx),
+        appendOutbox: tx.appendOutbox.bind(tx),
         // v1.15.0 Story 5.9 (AC3): stan kodu schodzi RAZEM z uprawnieniem,
         // na `client`-cie tej samej transakcji.
         invalidateVoucherCode: tx.invalidateVoucherCode.bind(tx),
@@ -518,11 +521,7 @@ export class ExpireEntitlementOperation {
       }
     }
 
-    // Applied: emit eventu best-effort PO COMMIT (reconciliation-inwariant 2.6).
-    const emitFailed = await emitTransitionEventAfterCommit(
-      this.deps.events.emit,
-      txOut.event
-    )
+    const emitFailed = false // Publication belongs to the outbox relay.
 
     return {
       entitlement_id: input.entitlement_id,
@@ -721,6 +720,10 @@ class PostgresExpireEntitlementTx implements ExpireEntitlementTx {
     }
   }
 
+  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+    return appendStateEventOnClient(this.client, event)
+  }
+
   async appendAudit(audit: TransitionAuditEnvelope): Promise<void> {
     // Append-only audit envelope (niemutowalny ślad) do voucher_event, spójnie z
     // emiterami service.ts / redeem-partial (id, voucher_code NULL, entitlement_id,
@@ -803,6 +806,7 @@ export class PostgresPreExpiryDedupeStore implements PreExpiryDedupeStore {
 // ──────────────────────────────────────────────────────────────────────────
 
 export class InMemoryExpireEntitlementStore implements ExpireEntitlementStore {
+  readonly outbox: Array<TransitionEventEnvelope> = []
   private rows: Map<string, ExpirableEntitlement>
   private audits: TransitionAuditEnvelope[]
   private codes: Map<string, VoucherStatus>
@@ -849,16 +853,18 @@ export class InMemoryExpireEntitlementStore implements ExpireEntitlementStore {
       [...this.rows.entries()].map(([id, r]) => [id, { ...r }])
     )
     const auditsLen = this.audits.length
+    const outboxLength = this.outbox.length
     // v1.15.0 Story 5.9: stany kodów WCHODZĄ do migawki rollbacku.
     const codesSnapshot = new Map(this.codes)
     try {
       return await fn(
-        new InMemoryExpireEntitlementTx(this.rows, this.audits, this.codes)
+        new InMemoryExpireEntitlementTx(this.rows, this.audits, this.codes, this.outbox)
       )
     } catch (err) {
       // Rollback: przywróć migawkę + odetnij audyty tej tx (fail-closed).
       this.rows = rowsSnapshot
       this.audits.length = auditsLen
+      this.outbox.length = outboxLength
       this.codes = codesSnapshot
       throw err
     }
@@ -866,10 +872,16 @@ export class InMemoryExpireEntitlementStore implements ExpireEntitlementStore {
 }
 
 class InMemoryExpireEntitlementTx implements ExpireEntitlementTx {
+  async appendOutbox(event: TransitionEventEnvelope): Promise<unknown> {
+    this.outbox.push(event)
+    return { inserted: true }
+  }
+
   constructor(
     private readonly rows: Map<string, ExpirableEntitlement>,
     private readonly audits: TransitionAuditEnvelope[],
-    private readonly codes: Map<string, VoucherStatus>
+    private readonly codes: Map<string, VoucherStatus>,
+    private readonly outbox: TransitionEventEnvelope[] = []
   ) {}
 
   async getEntitlementForUpdate(
@@ -979,12 +991,7 @@ export function createExpireEntitlementOperationFromScope(scope: {
   resolve: (key: string) => unknown
 }): ExpireEntitlementOperation {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createExpireEntitlementOperationFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "expire-entitlement")
   return new ExpireEntitlementOperation({
     store: new PostgresExpireEntitlementStore(pool),
     events: {
@@ -1007,12 +1014,7 @@ export function createPreExpiryNotifierFromScope(scope: {
   resolve: (key: string) => unknown
 }): PreExpiryNotifier {
   const pool = resolveMoneyPathPgPool<PgPool>(scope, "createPreExpiryNotifierFromScope")
-  let eventBus: EventBusLike | undefined
-  try {
-    eventBus = scope.resolve(Modules.EVENT_BUS) as EventBusLike
-  } catch {
-    eventBus = undefined
-  }
+  const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, "expire-entitlement")
   return new PreExpiryNotifier({
     sink: {
       async send(notification) {

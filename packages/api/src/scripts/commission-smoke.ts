@@ -1,3 +1,5 @@
+import { requireMarketContext } from "../lib/system-market-context"
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createOrderWorkflow } from "@medusajs/core-flows"
@@ -104,16 +106,17 @@ function extractRows<T>(value: unknown): T[] {
   return []
 }
 
-export default async function commissionSmoke({ container }: ExecArgs) {
+async function commissionSmoke({ container }: ExecArgs) {
+  const marketId = requireMarketContext("commission-smoke").market_id
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
 
   const salesChannel = await db("sales_channel")
     .select("id", "name")
-    .where({ name: "bonbeauty" })
+    .where({ name: marketId })
     .first()
 
   if (!salesChannel) {
-    throw new Error("bonbeauty sales channel not found")
+    throw new Error(`${marketId} sales channel not found`)
   }
 
   const region = await db("region")
@@ -254,3 +257,5 @@ export default async function commissionSmoke({ container }: ExecArgs) {
     ),
   )
 }
+
+export default withMedusaExecMarketContext("commission-smoke", commissionSmoke, "env")

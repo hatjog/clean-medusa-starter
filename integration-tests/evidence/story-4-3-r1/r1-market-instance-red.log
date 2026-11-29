@@ -1,0 +1,50 @@
+.FF                                                                      [100%]
+=================================== FAILURES ===================================
+_ TestMarketIsolationValidator.test_ad78_other_writes_are_not_authorized_by_instance_binding _
+
+self = <tests.test_validate_market_isolation_on_pr.TestMarketIsolationValidator testMethod=test_ad78_other_writes_are_not_authorized_by_instance_binding>
+
+    def test_ad78_other_writes_are_not_authorized_by_instance_binding(self) -> None:
+        for sql in (
+            "UPDATE instance_state_event_record SET record = $1 WHERE instance_id = $2",
+            "DELETE FROM instance_state_event_record WHERE instance_id = $1",
+        ):
+            with self.subTest(sql=sql), tempfile.TemporaryDirectory() as tmp:
+                tmpdir = Path(tmp)
+                _build_sandbox(tmpdir, {"lib/dao/instance-record.ts": f"client.query(`{sql}`, values)\n"})
+                payload = json.loads(_run_in_fixture(tmpdir, "--json").stdout)
+>               self.assertTrue(any(f["rule"] == "raw_sql_no_market_filter" for f in payload["findings"]))
+E               AssertionError: False is not true
+
+_grow/tests/test_validate_market_isolation_on_pr.py:246: AssertionError
+_ TestMarketIsolationValidator.test_ad78_real_instance_record_helper_has_bound_instance_scope _
+
+self = <tests.test_validate_market_isolation_on_pr.TestMarketIsolationValidator testMethod=test_ad78_real_instance_record_helper_has_bound_instance_scope>
+
+    def test_ad78_real_instance_record_helper_has_bound_instance_scope(self) -> None:
+        helper = REPO_ROOT / "GP/backend/packages/api/src/modules/voucher/state-event-producer.ts"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmpdir = Path(tmp)
+            _build_sandbox(tmpdir, {"modules/voucher/state-event-producer.ts": helper.read_text(encoding="utf-8")})
+            payload = json.loads(_run_in_fixture(tmpdir, "--json").stdout)
+>           self.assertEqual([f for f in payload["findings"] if f["rule"] == "raw_sql_no_market_filter"], [])
+E           AssertionError: Lists differ: [{'path': 'GP/backend/packages/api/src/mod[341 chars]).'}] != []
+E
+E           First list contains 1 additional elements.
+E           First extra element 0:
+E           {'path': 'GP/backend/packages/api/src/modules/voucher/state-event-producer.ts', 'line': 120, 'rule': 'raw_sql_no_market_filter', 'detail': 'Raw SQL write without market filter / ALS envelope: `INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at) VALUES (...` — add `WHERE market_id = $N` or wrap call site in RLS pool hook (AR43).'}
+E
+E           + []
+E           - [{'detail': 'Raw SQL write without market filter / ALS envelope: `INSERT INTO '
+E           -             'instance_state_event_record (id, instance_id, entitlement_id, '
+E           -             'event_type, record, occurred_at) VALUES (...` — add `WHERE '
+E           -             'market_id = $N` or wrap call site in RLS pool hook (AR43).',
+E           -   'line': 120,
+E           -   'path': 'GP/backend/packages/api/src/modules/voucher/state-event-producer.ts',
+E           -   'rule': 'raw_sql_no_market_filter'}]
+
+_grow/tests/test_validate_market_isolation_on_pr.py:214: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tests/test_validate_market_isolation_on_pr.py::TestMarketIsolationValidator::test_ad78_other_writes_are_not_authorized_by_instance_binding
+FAILED _grow/tests/test_validate_market_isolation_on_pr.py::TestMarketIsolationValidator::test_ad78_real_instance_record_helper_has_bound_instance_scope
+2 failed, 1 passed, 26 deselected in 2.22s

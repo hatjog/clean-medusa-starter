@@ -13,7 +13,7 @@
  *   Fail-closed — nielegalny stan/typ odrzucony PRZED efektami ubocznymi.
  */
 
-import { describe, it, expect } from "@jest/globals"
+import { describe, it, expect, beforeAll, afterAll } from "@jest/globals"
 
 import {
   EntitlementInstanceState,
@@ -97,13 +97,13 @@ function makeOp(
   emitted: Array<TransitionEventEnvelope | RefundLifecycleEnvelope>
   deferralAlarms: number
 } {
-  const emitted: Array<TransitionEventEnvelope | RefundLifecycleEnvelope> = []
+  const emitted = store.outbox
   let deferralAlarms = 0
   const deps: RefundEntitlementDeps = {
     store,
     events: {
       async emit(event) {
-        emitted.push(event)
+        throw new Error("producer published outside the outbox relay")
       },
     },
     clock: () => NOW,
@@ -704,5 +704,32 @@ describe("refund L3 — granica okna 14 dni (isWithinWithdrawalWindow)", () => {
     const issued = new Date("2026-06-01T00:00:00.000Z")
     const over14 = new Date(issued.getTime() + WITHDRAWAL_WINDOW_DAYS * DAY_MS + 1)
     expect(isWithinWithdrawalWindow(issued, over14)).toBe(false)
+  })
+})
+
+// v1.17.0 Story 4.3 (DW-15-308): producent wpisuje `scope.instance_id` WYŁĄCZNIE
+// z GP_INSTANCE_ID (`requireRuntimeInstanceId`) — testy niosą instancję runtime.
+const PREVIOUS_GP_INSTANCE_ID_4_3 = process.env.GP_INSTANCE_ID
+beforeAll(() => {
+  process.env.GP_INSTANCE_ID = "gp-test-4-3"
+})
+afterAll(() => {
+  if (PREVIOUS_GP_INSTANCE_ID_4_3 === undefined) delete process.env.GP_INSTANCE_ID
+  else process.env.GP_INSTANCE_ID = PREVIOUS_GP_INSTANCE_ID_4_3
+})
+
+describe("Story 4.3 (DW-15-319, KU-59.1/KU-59.2) — producent REFUNDED", () => {
+  it("każda koperta refundu niesie scope.instance_id === GP_INSTANCE_ID (nie id uprawnienia)", async () => {
+    const store = new InMemoryRefundEntitlementStore([makeEntitlement()])
+    const { op, emitted } = makeOp(store)
+    await op.refund({ entitlement_id: "ent_refund_001", refund_id: "rf_43", mechanism: "withdrawal", currency: "PLN" })
+    expect(emitted.length).toBeGreaterThanOrEqual(3)
+    for (const e of emitted) {
+      expect(e.scope.instance_id).toBe("gp-test-4-3")
+      expect(e.scope.instance_id).not.toBe("ent_refund_001")
+    }
+    expect(emitted.map((e) => (e as TransitionEventEnvelope).payload?.to_state)).toContain(
+      EntitlementInstanceState.REFUNDED
+    )
   })
 })

@@ -1,0 +1,7 @@
+{
+  "compared_from": "e796510107d379a0c50b8dda73f59c857ee9dbac",
+  "compared_to": "088fe5e5746407f803aa0423b388cea438f6ddcb",
+  "literal_sensitive_pattern_matches": {
+    "database_password_uri": 0
+  }
+}

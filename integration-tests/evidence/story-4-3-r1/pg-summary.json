@@ -1,0 +1,67 @@
+{
+  "backend_base": "2dfbe0f17b873fbe300822b4ae96ea1e70f89092",
+  "database": "postgres@127.0.0.1:55432/gp_mercur_pg_test",
+  "profile": "pnpm run test:integration:transactional-outbox-pg",
+  "environment": "source /home/robsz/prj/GP/infra/gp-test/.env.test; GP_INSTANCE_ID=gp-test; DATABASE_URL uses GP_MERCUR_DATABASE_URL with pathname /gp_mercur_pg_test (credentials never printed)",
+  "initial_target_refusal": {
+    "target": "postgres@127.0.0.1:55432/gp_mercur_test",
+    "code": "STACK_ROLE_MISMATCH",
+    "reason": "gp_meta.stack_marker.stack_role=live; PG profile refused before tests; no marker changed"
+  },
+  "coverage": {
+    "R-11": "Real createExpireEntitlementOperationFromScope -> PostgresExpireEntitlementStore -> createRlsConnectionSource -> installed pool hook. System market context commits entitlement, voucher code and outbox. Missing context denies acquire; foreign input market produces real outbox RLS refusal and rolls back state, code, audit and outbox.",
+    "R-6": "appendInstanceScopedRecordOnClient on hooked transaction writes market-less record. Runtime cannot read record contents; authenticated operator context reads own instance only, foreign instance returns no rows. Missing JSON scope must fail CHECK.",
+    "R-4": "Two inserts with equal occurred_at and deliberately descending hash IDs are relayed in insertion order."
+  },
+  "mutants": [
+    {
+      "finding": "R-4",
+      "change": "SELECT_PENDING_OUTBOX_SQL ordering append_seq -> outbox_id (both window and outer order)",
+      "result": "RED",
+      "red_names": [
+        "R-4: equal occurred_at preserves insertion order even when hashes sort in reverse"
+      ],
+      "failed": 1,
+      "passed": 18,
+      "evidence": "pg-mutant-r4.log",
+      "restored": true,
+      "independent_from_production_author": true
+    },
+    {
+      "finding": "R-6",
+      "change": "remove GRANT SELECT(id) from new migration",
+      "result": "RED",
+      "red_names": [
+        "R-6: instance record without market is written under hook and read only by own instance operator"
+      ],
+      "failed": 1,
+      "passed": 18,
+      "evidence": "pg-mutant-r6.log",
+      "restored": true,
+      "independent_from_production_author": true
+    }
+  ],
+  "red_before_fixes": [
+    {
+      "cause": "INSERT ... ON CONFLICT(id) needs SELECT(id) and matching RLS SELECT policy",
+      "failed": 1,
+      "passed": 18,
+      "evidence": "pg-before-instance-privilege.log"
+    },
+    {
+      "cause": "CHECK nullable predicates accepted JSON without scope",
+      "failed": 1,
+      "skipped": 19,
+      "evidence": "pg-before-check-scope.log",
+      "fix": "CHECK((...) IS TRUE)"
+    }
+  ],
+  "control": {
+    "result": "PASS",
+    "tests": 20,
+    "suites": 2,
+    "evidence": "pg-after.log"
+  },
+  "isolation": "Story4.3 creates and drops a unique schema in *_test; administrator fixture connection is separate from hooked runtime; no process9002 touched.",
+  "review": "Added temporary migration-owner membership for non-superuser db:migrate, matching4.2. No remaining material issue found in migration/outbox review."
+}

@@ -1,3 +1,4 @@
+import { outboxEvents } from "../../helpers/state-event-outbox-fake"
 import {
   MissingNativeStripePayloadFieldError,
   reconcileManualRefund,
@@ -310,12 +311,11 @@ describe("StripePaymentAuditWorkflow", () => {
     expect(result.deduplicated).toBe(false)
     expect(result.entitlement?.idempotent).toBe(false)
     expect(client.queries).toEqual(expect.arrayContaining(["BEGIN", "COMMIT"]))
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "payment_audit.captured" })
-    )
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "gp.entitlements.entitlement_issued.v1" })
-    )
+    expect(eventBus.emit).not.toHaveBeenCalled()
+    expect(outboxEvents(client)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ event_type: "gp.entitlements.entitlement_issued.v1" })
+    ]))
+    expect(eventBus.emit).not.toHaveBeenCalledWith(expect.objectContaining({ name: "gp.entitlements.entitlement_issued.v1" }))
   })
 
   it("deduplicates replay before mutation", async () => {
@@ -344,11 +344,11 @@ describe("StripePaymentAuditWorkflow", () => {
     await workflow.process("payment.failed", failedPayload)
     await workflow.process("payment.failed", failedPayload)
 
-    const contractEvents = eventBus.emit.mock.calls.filter(
-      ([message]) => message.name === "gp.payments.payment_failed.v1"
+    const contractEvents = outboxEvents(client).filter(
+      (message) => message.event_type === "gp.payments.payment_failed.v1"
     )
     expect(contractEvents).toHaveLength(1)
-    expect(contractEvents[0][0].data).toMatchObject({
+    expect(contractEvents[0]).toMatchObject({
       payload: {
         failure_code: "card_declined",
         decline_code: "insufficient_funds",
@@ -467,9 +467,7 @@ describe("payment.refunded branch (AC1, AC2, AC3)", () => {
 
     const first = await workflow.process("payment.refunded", refundPayload())
     expect(first.deduplicated).toBe(false)
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "payment_audit.refunded" })
-    )
+    expect(eventBus.emit).not.toHaveBeenCalled()
 
     const replay = await workflow.process("payment.refunded", refundPayload())
     expect(replay.deduplicated).toBe(true)
@@ -485,7 +483,7 @@ describe("payment.refunded branch (AC1, AC2, AC3)", () => {
     )
     const second = await workflow.process(
       "payment.refunded",
-      refundPayload({ event_id: "evt_partial_2", refund_amount: 4900 })
+      refundPayload({ event_id: "evt_partial_2", refund_id: "re_partial_2", refund_amount: 4900 })
     )
 
     expect(first.deduplicated).toBe(false)

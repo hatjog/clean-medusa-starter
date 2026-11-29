@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/**
+ * Run with explicit GP_INSTANCE_ID/GP_MARKET_ID and the existing SM2 proof env:
+ * pnpm exec medusa exec ./packages/api/src/scripts/collect-sm2-live-window.ts
+ * Database access uses the hooked PG_CONNECTION pool of that Medusa process.
+ */
 
 import { createHash } from "node:crypto"
 import { writeFile } from "node:fs/promises"
@@ -14,7 +19,10 @@ import {
 
 import { hashRecipientEmail } from "../modules/voucher-delivery/recipient-hash"
 
-const { Client } = require("pg") as typeof import("pg")
+import type { ExecArgs } from "@medusajs/framework/types"
+import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
+import { requireMarketContext } from "../lib/system-market-context"
+import { resolveMoneyPathPgPool } from "../lib/rls-connection-source"
 
 // Allow-lista adresatow jako digesty SHA-256 adresu (trim + lowercase). Adresy nie stoja
 // w repo otwartym tekstem, ale digest jest deterministyczny, wiec autoryzacja jest
@@ -36,8 +44,6 @@ const AUTHORIZED_RECIPIENT_DIGESTS = new Set([
 const DISPATCH_PREFIX = "sm2c3"
 const TEMPLATE_KEY = "voucher_purchase_confirmation"
 const ENV = "dev"
-const INSTANCE_ID = "gp-dev"
-const MARKET_ID = "bonbeauty"
 const TARGET_COUNT = 30
 const PAGE_SIZE = 100
 // Budzet czekania na zaindeksowanie u dostawcy. Cykl 2 mial 90 s przy JEDNYM adresacie
@@ -106,7 +112,7 @@ function makeIntent(recipient: string, runId: string, ordinal: number): Notifica
     flow_id: "voucher_delivery_recipient",
     channel: "email",
     template_key: TEMPLATE_KEY,
-    recipient: { email: recipient, market_id: MARKET_ID },
+    recipient: { email: recipient, market_id: requireMarketContext("collect-sm2-live-window").market_id },
     variables: {},
     locale: "pl-PL",
     consent_basis: "transactional_critical",
@@ -122,7 +128,7 @@ function errorCode(error: unknown): string {
   return "PROVIDER_ERROR"
 }
 
-async function main(): Promise<void> {
+async function collectSm2LiveWindow({ container }: ExecArgs): Promise<void> {
   const recipients = authorizedRecipients()
   const runId = safeRunId()
   const apiKey = required("BREVO_API_KEY")
@@ -131,12 +137,11 @@ async function main(): Promise<void> {
     { email: string; name?: string }
   >
   const templateId = Number(required("BREVO_LIVE_PROOF_TEMPLATE_ID"))
-  const databaseUrl = required("DATABASE_URL")
   const evidencePath = required("SM2_LIVE_PROOF_OUT")
   if (!Number.isInteger(templateId) || templateId <= 0) {
     throw new Error("invalid_template_id")
   }
-  if (!senders[MARKET_ID]?.email) {
+  if (!senders[requireMarketContext("collect-sm2-live-window").market_id]?.email) {
     throw new Error("missing_sender_for_market")
   }
 
@@ -145,7 +150,7 @@ async function main(): Promise<void> {
     senders,
     templates: { [TEMPLATE_KEY]: templateId },
   })
-  const databaseClient = new Client({ connectionString: databaseUrl })
+  const databaseClient = await resolveMoneyPathPgPool(container, "collect-sm2-live-window").connect()
   // Przydzial round-robin: ordinal 1..N po kolei na adresy z listy. Dla N=30 i czterech
   // adresow daje 8/8/7/7 — najrowniejszy mozliwy rozklad, wiec `max_dispatches_per_address`
   // jest minimalne, jakie da sie osiagnac przy tej liczbie adresatow.
@@ -157,7 +162,6 @@ async function main(): Promise<void> {
   let resumed = 0
 
   try {
-    await databaseClient.connect()
     const schema = await databaseClient.query(
       `SELECT column_name, is_nullable
          FROM information_schema.columns
@@ -202,11 +206,11 @@ async function main(): Promise<void> {
           entitlementId,
           TEMPLATE_KEY,
           recipientHash,
-          MARKET_ID,
+          requireMarketContext("collect-sm2-live-window").market_id,
           intent.flow_id,
           intent.locale,
           ENV,
-          INSTANCE_ID,
+          requireMarketContext("collect-sm2-live-window").instance_id!,
         ],
       )
       await databaseClient.query(
@@ -342,7 +346,7 @@ async function main(): Promise<void> {
       source: "GET https://api.brevo.com/v3/smtp/emails",
       provider_evidence_ref: providerEvidenceRef,
       run_id: runId,
-      scope: { env: ENV, instance_id: INSTANCE_ID, market_id: MARKET_ID },
+      scope: { env: ENV, instance_id: requireMarketContext("collect-sm2-live-window").instance_id!, market_id: requireMarketContext("collect-sm2-live-window").market_id },
       // SKLAD PROBY — mierzony, nie zadeklarowany. Cykl 2 mial tu zaszyte
       // `{ address_count: 1, alias: "sink_01" }`, czyli stala, ktora nie mogla sie nie zgadzac
       // z rzeczywistoscia, bo jej nie czytala. Ponizsze wartosci pochodza z faktycznego
@@ -416,12 +420,8 @@ async function main(): Promise<void> {
       process.exitCode = 1
     }
   } finally {
-    await databaseClient.end()
+    databaseClient.release()
   }
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : "unknown_error"
-  console.error(`SM2_LIVE_PROOF_FAILED:${message}`)
-  process.exitCode = 1
-})
+export default withMedusaExecMarketContext("collect-sm2-live-window", collectSm2LiveWindow)

@@ -1,0 +1,332 @@
+{
+  "schema": "gp.story-3-4.fix-round-5/1",
+  "executed_on": "2026-11-29",
+  "findings_key": "3.4-r5",
+  "baseline_super": "08017d3ce23acf1df6e53ef5c046bbf751611461",
+  "baseline_backend": "63d7ae9f275e3a60e06bdfd446a4ebb66f81828e",
+  "dispositions": [
+    {
+      "id": "R-1",
+      "status": "FIXED",
+      "proof": "Unchanged five R-9 behavioral regressions now PASS; new failed-market tests RED before fix / GREEN after; typecheck PASS."
+    },
+    {
+      "id": "R-2",
+      "status": "FIXED",
+      "proof": "3.4 carrier call/delegation ported onto population-based 3.5 gate; malformed detail fails with named error; own fragment repaired; 27/27 Python tests PASS."
+    }
+  ],
+  "backend_unit_command": "cd GP/backend && set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit '(api/vendor|api/middlewares|/workflows/|/scripts/|cross-vendor|market-context|system-market)' --json --outputFile=<report.json>",
+  "backend_unit_before": {
+    "counts": {
+      "numTotalTestSuites": 78,
+      "numPassedTestSuites": 74,
+      "numFailedTestSuites": 4,
+      "numTotalTests": 1087,
+      "numPassedTests": 1076,
+      "numFailedTests": 8,
+      "numPendingTests": 3
+    },
+    "failed_names": [
+      "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+      "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+      "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+    ],
+    "bootstrap": [
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook empty roster refuses before membership query",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook POST seller onboarding retains upstream allowUnregistered auth; GET and select do not bypass",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_a before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_b before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_other before acquire and preserves authorization",
+        "status": "passed"
+      }
+    ]
+  },
+  "backend_unit_after": {
+    "counts": {
+      "numTotalTestSuites": 78,
+      "numPassedTestSuites": 75,
+      "numFailedTestSuites": 3,
+      "numTotalTests": 1089,
+      "numPassedTests": 1083,
+      "numFailedTests": 3,
+      "numPendingTests": 3
+    },
+    "failed_names": [
+      "packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts :: Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+      "packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts :: triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled",
+      "packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts :: AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set"
+    ],
+    "bootstrap": [
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook empty roster refuses before membership query",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook failed roster market bonbeauty refuses the whole listing after attempting both markets",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook failed roster market testmarketb refuses the whole listing after attempting both markets",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook POST seller onboarding retains upstream allowUnregistered auth; GET and select do not bypass",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_a before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_b before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_other before acquire and preserves authorization",
+        "status": "passed"
+      }
+    ]
+  },
+  "backend_new_red_names": [],
+  "backend_removed_red_names": [
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count"
+  ],
+  "backend_contract_red": {
+    "counts": {
+      "numTotalTestSuites": 1,
+      "numPassedTestSuites": 0,
+      "numFailedTestSuites": 1,
+      "numTotalTests": 12,
+      "numPassedTests": 5,
+      "numFailedTests": 7,
+      "numPendingTests": 0
+    },
+    "failed_names": [
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook failed roster market bonbeauty refuses the whole listing after attempting both markets",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook failed roster market testmarketb refuses the whole listing after attempting both markets",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+      "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts :: Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count"
+    ],
+    "bootstrap": [
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook empty roster refuses before membership query",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook bootstrap pagination is global across markets and invalid input refuses before query",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook member login without seller lists only own memberships across both roster markets before every acquire",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_a still enumerates the member roster",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook GET sellers with header/session sel_b still enumerates the member roster",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook single-market roster excludes other-market and marketless own memberships from rows and count",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook failed roster market bonbeauty refuses the whole listing after attempting both markets",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook failed roster market testmarketb refuses the whole listing after attempting both markets",
+        "status": "failed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook POST seller onboarding retains upstream allowUnregistered auth; GET and select do not bypass",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_a before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_b before acquire and preserves authorization",
+        "status": "passed"
+      },
+      {
+        "name": "Story 3.4 R-9 bootstrap real handler paths under hook select actual Mercur handler uses body sel_other before acquire and preserves authorization",
+        "status": "passed"
+      }
+    ]
+  },
+  "python_adoption_command": "python3 -m pytest -q _grow/tools/test_validate_system_market_context_adoption.py",
+  "python_before": {
+    "tests": 24,
+    "failed_names": [
+      "_grow.tools.test_validate_system_market_context_adoption.TestRealRepository::test_repo_is_green"
+    ],
+    "skipped": 0
+  },
+  "python_after": {
+    "tests": 27,
+    "failed_names": [],
+    "skipped": 0
+  },
+  "python_contract_red": {
+    "tests": 27,
+    "failed_names": [
+      "_grow.tools.test_validate_system_market_context_adoption.TestAllCarriersRecognised::test_carrier_list_is_the_story_set",
+      "_grow.tools.test_validate_system_market_context_adoption.TestMalformedPopulation::test_invalid_detail_fails_closed_with_surface_and_field_name",
+      "_grow.tools.test_validate_system_market_context_adoption.TestRealRepository::test_repo_is_green",
+      "_grow.tools.test_validate_system_market_context_adoption.TestWorkflowCarrierAndDelegation::test_declared_payment_step_delegation_requires_call_and_scoped_target",
+      "_grow.tools.test_validate_system_market_context_adoption.TestWorkflowCarrierAndDelegation::test_workflow_carrier_counts_only_when_called"
+    ],
+    "skipped": 0
+  },
+  "python_new_red_names": [],
+  "population_integration_gap": {
+    "file": "workflows/hooks/complete-cart-split-orders-captured-payment-reversal.ts",
+    "origin_story": "8.3",
+    "disposition": "pending",
+    "assigned_to": "8.3",
+    "existing_deferred_ref": "DW-15-504",
+    "note": "Previously masked by detail traceback. Added only to vendor fragment; not declared adopted and not an ADR exception. Existing 3.5 pending-workflow semantics retained."
+  },
+  "validation": {
+    "architecture_ad_carriers": {
+      "command": "python3 _grow/tools/validate_architecture_ad_carriers.py --root .",
+      "exit_code": 0,
+      "output": "[PASS] v1.17.0: 30 AD w spine, 64 nosnikow istniejacych, 55 wymaganych w oknie; KU 215 spine / 215 mapa, 16 bramek z czlonami\n  [NOT_RUN (bez --closeout)] r1_closeout\n"
+    },
+    "deferred_work_registry": {
+      "command": "python3 _grow/tools/validate_deferred_work_registry.py --root .",
+      "exit_code": 0,
+      "summary": "[validate_deferred_work_registry]: OK"
+    },
+    "system_market_context_adoption": {
+      "command": "python3 _grow/tools/validate_system_market_context_adoption.py --root .",
+      "exit_code": 0,
+      "output": "[PASS] 137 powierzchni z dostępem do bazy wobec populacji SM-1 (1260 wpisów); 42 WOŁA nośnik, 2 nazwany wyjątek ADR, pending wg właściciela: 3.3: 109, 8.3: 1; bez nośnika: 0; workflow GP poza inwentarzem SM-1 (FAIL bez dyspozycji): 0\nsystem-market-context-adoption: OK\n"
+    },
+    "market_isolation": {
+      "command": "python3 _grow/tools/validate_market_isolation_on_pr.py --root . --paths GP/backend/packages/api/src/api/middlewares",
+      "exit_code": 0,
+      "output": "validate_market_isolation_on_pr: 0 finding(s) across 26 file(s) under GP/backend/packages/api/src/api/middlewares (full scan). New (not in baseline): 0. Grandfathered: 0.\n"
+    },
+    "gate_registry_parity": {
+      "command": "python3 _grow/tools/validate_gate_registry_parity.py --root .",
+      "exit_code": 0,
+      "output": "[PASS] agregat (gp_validate_all --list): SMOKE — projekcja startuje i zwraca 270 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)\n[PASS] nosnik (gp_measure_quality --list): SMOKE — projekcja startuje i zwraca 270 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)\n[PASS] hook: uruchamia profil `pre-push` z rejestru (148 bramek), a nie wlasna liste\n[PASS] _grow/tools/git-hooks: brak drugiego nosnika hookow\n[PASS] _grow/tools: predykat 1.3.0 sklasyfikował każdy z 493 plików; brakujące w rejestrze: (brak), brakujące na dysku: (brak)\n[PASS] _grow/VALIDATORS.md: każda bramka ma najwyżej jeden wpis uruchomieniowy\n[PASS] _grow/VALIDATORS.md: kazda bramka rejestru ma wpis w dokumentacji\n[PASS] _grow/VALIDATORS.md: kazda z 424 nazw jest albo bramka, albo ma zapisany powod wykluczenia\n[PASS] triage 1.2 (_bmad-output/releases/v1.15.0/implementation-artifacts/quality-measurement/gate-triage-1-2.yaml): 4 pozycji zgodnych co do `applicability`/`owner`/`deadline`\n[PASS] 217 wpisow z `deadline: unassigned` jest rozliczonych zaleglościa DW-15-086 (_bmad-output/releases/v1.15.0/implementation-artifacts/deferred-work.md)\n\n[validate_gate_registry_parity]: OK\n"
+    },
+    "typecheck": {
+      "command": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json",
+      "before_exit_code": 2,
+      "before_output": "packages/api/src/api/middlewares/vendor.ts(219,5): error TS2322: Type 'PerRosterMarketOutcome<any[]>[]' is not assignable to type 'any[][]'.\n  Type 'PerRosterMarketOutcome<any[]>' is not assignable to type 'any[]'.\n    Type '{ market_id: string; status: \"failed\"; error_code: \"GP_SYSTEM_ROSTER_MARKET_FAILED\"; error_class: string; cause_code: string | null; error: unknown; }' is missing the following properties from type 'any[]': length, pop, push, concat, and 29 more.\n",
+      "after_exit_code": 0,
+      "after_output": ""
+    },
+    "population_assembly": {
+      "command": "python3 _grow/tools/rls_hook_smoke_harness.py --assemble-population",
+      "exit_code": 0,
+      "sha256": "f6d14682193020a10c5f821f95b4692e0f997e67077667982b9917c335c13ace"
+    },
+    "affected_python_tests": {
+      "command": "python3 -m pytest -q _grow/tools/test_rls_hook_smoke_harness.py _grow/tools/test_validate_gate_registry_parity.py",
+      "tests": 310,
+      "failed_names": [],
+      "skipped": 0
+    }
+  },
+  "eol": {
+    "packages/api/src/api/middlewares/vendor.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "before_lf": 252,
+      "after_lf": 260
+    },
+    "packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "before_lf": 116,
+      "after_lf": 135
+    }
+  },
+  "numstat": "19\t0\tpackages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts\n10\t2\tpackages/api/src/api/middlewares/vendor.ts\n",
+  "numstat_ignore_cr_at_eol": "19\t0\tpackages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts\n10\t2\tpackages/api/src/api/middlewares/vendor.ts\n",
+  "eol_stat_equal": true,
+  "new_deferred_entries": [],
+  "dw_max_observed": {
+    "main": 708,
+    "worktree": 708
+  },
+  "super_commit_policy": "Leave all super-repo changes uncommitted for the main session; commit backend only.",
+  "live_status": "NEEDS-LIVE-RUN",
+  "live_runbook": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-4/fix-live-runbook.md",
+  "live_note": "No live PG/smoke/mutant run; no pnpm install; no restart or kill of port 9002. No assertion that AC3/live AC4 or DW-15-474 are complete.",
+  "preexisting_foreign_change": "GP/vendor-panel gitlink/HEAD left untouched"
+}

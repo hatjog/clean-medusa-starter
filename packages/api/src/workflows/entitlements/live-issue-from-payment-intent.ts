@@ -1,3 +1,5 @@
+import { requireMarketContext } from "../../lib/system-market-context"
+import { WorkflowMarketContextError } from "../../lib/workflow-market-context"
 import { createHash, randomUUID } from "node:crypto"
 
 import {
@@ -406,6 +408,13 @@ async function runLiveIssue(
   const dedupeInstanceId = readString(scope.instance_id)
   if (!dedupeInstanceId) {
     throw new Error("liveIssueEntitlementsWithinTx: instance_id nierozwiązywalny przed business dedupe")
+  }
+
+  // WithinTx cannot repair acquire: the caller must establish this scope BEFORE
+  // opening the transaction (voucher-live-issue and stripe-retry already do).
+  const context = requireMarketContext("live-issue-from-payment-intent.WithinTx")
+  if (context.market_id !== dedupeMarketId || context.instance_id !== dedupeInstanceId) {
+    throw new WorkflowMarketContextError("live-issue-from-payment-intent.WithinTx", "transaction context conflicts with input scope")
   }
 
   // ── (i) EVENT-LEVEL dedupe (DEC-5 pkt 3.i) — PIERWSZY krok transakcji ──────

@@ -1,0 +1,33 @@
+{
+  "schema": "gp.story-fix.validator-evidence/1",
+  "story": "4.3",
+  "findings": [
+    "R-5",
+    "R-8"
+  ],
+  "red_before": {
+    "market_literal_via_variable": 6,
+    "every_individual_outbox_dependency": 5
+  },
+  "after": {
+    "passed": 155,
+    "failed": 2,
+    "new_red_names": [],
+    "preexisting_red_names": [
+      "test_validate_money_path_symbol_inventory.py::test_pg_pool_key_ban_real_tree_passes",
+      "test_validate_money_path_symbol_inventory.py::test_pg_pool_key_ban_cli_exit_codes"
+    ]
+  },
+  "command": "python3 -m pytest -q _grow/tools/test_validate_money_path_pg_profile.py _grow/tools/test_validate_money_path_symbol_inventory.py",
+  "logs": [
+    "r1-validators-market-red.log",
+    "r1-validators-outbox-red.log",
+    "r1-validators-final.log"
+  ],
+  "notes": [
+    "R-5 tracks literal market provenance through variables, aliases, fallback expressions and reassignments; domain/runtime lookups remain positive controls.",
+    "R-8 resolves the first argument of every wireEntitlementTransitionPersisted call, including each locally shared wiringDeps object; later correct wiring cannot excuse an earlier missing binding.",
+    "Emission inventory limits narrowed to remaining factory adapters/notifications after producers moved to outbox; no new emitter exception.",
+    "Preexisting pg-pool-key-ban failures concern payment-return-recovery.ts outside the changed producer scope."
+  ]
+}

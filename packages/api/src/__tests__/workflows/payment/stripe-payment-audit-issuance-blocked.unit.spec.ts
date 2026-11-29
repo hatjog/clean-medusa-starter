@@ -1,3 +1,4 @@
+import { marketContextStorage } from "../../../lib/market-context"
 /**
  * v1.15.0 Story 5.9 review-fix cyklu 3 — KONTROLE dla REG-HIGH-2, REG-MEDIUM-1,
  * REG-LOW-1 i COR-LOW-1.
@@ -383,10 +384,11 @@ describe("REG-HIGH-2 — brak danych salonu NIE wywraca transakcji webhooka", ()
   it("(4) brak `market_id` idzie tą samą drogą (REG-LOW-2), nie jako nieobsłużony wyjątek", async () => {
     const client = new BlockedIssuanceFakeClient([voucherLine("line_v")])
 
-    const result = await workflowFor(client).process(
+    // The known delivery scope can carry the audit even when issuance data lacks market_id.
+    const result = await marketContextStorage.run({ market_id: "bonbeauty", instance_id: "gp-test-instance" }, () => workflowFor(client).process(
       "payment.captured",
       capturedPayload({ market_id: null })
-    )
+    ))
 
     expect(result.envelope.entitlement_issue_blocked_reason).toBe(
       "missing_market"

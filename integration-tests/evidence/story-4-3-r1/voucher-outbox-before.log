@@ -1,0 +1,29 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit entitlement-auto-redeem.test
+
+FAIL packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts
+  ● RedeemEntitlementWorkflow — case (a) happy path › transitions ACTIVE → REDEEMED_FULL and emits event
+
+    expect(received).toHaveLength(expected)
+
+    Matcher error: received value must have a length property whose value must be a number
+
+    Received has value: undefined
+
+      156 |     ])
+      157 |     expect(store.listAudits()).toHaveLength(2)
+    > 158 |     expect(store.outbox).toHaveLength(3)
+          |                          ^
+      159 |     expect(store.outbox.map((e) => e.payload.to_state)).toEqual(["REDEMPTION_REQUESTED", "REDEEMED_FULL", undefined])
+      160 |   })
+      161 | })
+
+      at Object.toHaveLength (packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts:158:26)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 20 passed, 21 total
+Snapshots:   0 total
+Time:        2.498 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

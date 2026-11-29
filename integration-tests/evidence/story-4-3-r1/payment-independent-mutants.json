@@ -1,0 +1,23 @@
+[
+  {
+    "mutant": "payment-contract-events",
+    "exit_code": 1,
+    "red_names": [
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a payment.failed without order persists its payment-only envelope, with no post-commit emission",
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a payment.captured without order persists its payment-only envelope, with no post-commit emission",
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a payment.refunded without order persists its payment-only envelope, with no post-commit emission",
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a captured with order persists genesis, paid and issued envelopes with the business effect in one transaction",
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a failure appending the issued envelope rolls back prior outbox rows, dedup and entitlement issuance",
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a missing market persists a named instance record before commit without creating a market envelope"
+    ],
+    "log": "integration-tests/evidence/story-4-3-r1/payment-contract-events-independent-mutant.log"
+  },
+  {
+    "mutant": "payment-genesis-outbox",
+    "exit_code": 1,
+    "red_names": [
+      "Story 4.3 R-0: payment and existing genesis producers persist before COMMIT \u203a captured with order persists genesis, paid and issued envelopes with the business effect in one transaction"
+    ],
+    "log": "integration-tests/evidence/story-4-3-r1/payment-genesis-outbox-independent-mutant.log"
+  }
+]

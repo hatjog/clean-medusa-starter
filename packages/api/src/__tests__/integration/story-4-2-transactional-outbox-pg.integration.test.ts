@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
 
 import { Migration1779022000000 } from "../../modules/voucher/migrations/1779022000000_create_domain_event_outbox"
+import { Migration1779024000000 } from "../../modules/voucher/migrations/1779024000000_complete_state_event_outbox"
 import {
   appendOutboxEvent,
   consumeOutboxEventOnce,
@@ -114,6 +115,7 @@ describeOrSkip("Story 4.2 — outbox transakcyjny toru pieniądza na PostgreSQL"
     admin = connect()
     const sql: string[] = []
     await Migration1779022000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
+    await Migration1779024000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
     await admin.transaction(async (trx) => {
       for (const s of sql) await trx.raw(s)
     })

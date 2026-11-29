@@ -1,0 +1,40 @@
+
+> @gp/api@0.0.1 test:integration:transactional-outbox-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/GP/backend
+> GP_RUN_MIGRATION_INTEGRATION=1 TEST_TYPE=transactional-outbox-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+FAIL packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts
+  ● Console
+
+    console.log
+      Connection Error: Connection ended unexpectedly
+
+      at Logger._log (../../../../../GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/logger.js:42:13)
+
+  ● Story 4.3 — real producer under RLS and instance records (PostgreSQL) › R-6: instance record without market is written under hook and read only by own instance operator
+
+    error: permission denied for table instance_state_event_record
+
+      152 |         params?: unknown[],
+      153 |       ): Promise<QueryResult<R>> {
+    > 154 |         return (await connection.query(sql, params)) as QueryResult<R>
+          |                 ^
+      155 |       },
+      156 |       release(err?: unknown): void {
+      157 |         // Knex zwalnia asynchronicznie, `pg.PoolClient.release()` jest
+
+      at ../../../../../GP/backend/node_modules/.pnpm/pg@8.20.0/node_modules/pg/lib/client.js:631:17
+      at Object.query (packages/api/src/lib/rls-connection-source.ts:154:17)
+      at appendInstanceScopedRecordOnClient (packages/api/src/modules/voucher/state-event-producer.ts:119:3)
+      at packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts:128:9
+      at runInSystemMarketContext (packages/api/src/lib/system-market-context.ts:259:7)
+      at Object.<anonymous> (packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts:124:5)
+
+PASS packages/api/src/__tests__/integration/story-4-2-transactional-outbox-pg.integration.test.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 18 passed, 19 total
+Snapshots:   0 total
+Time:        3.518 s, estimated 12 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.
