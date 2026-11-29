@@ -1,0 +1,26 @@
+{
+  "pl": {
+    "label": "Płatność przyjęta — kończymy tworzenie zamówienia",
+    "body": "Bank przyjął Twoją płatność. Kończymy tworzenie zamówienia na jej podstawie. Nie płać ponownie.",
+    "next_step": "Zamówienie domkniemy automatycznie. Jeśli nie pojawi się wkrótce, skontaktuj się z obsługą — płatność jest zapisana.",
+    "cta": "Skontaktuj się z obsługą"
+  },
+  "en": {
+    "label": "Payment received — we are finishing your order",
+    "body": "Your bank accepted the payment. We are finishing creating your order from it. Do not pay again.",
+    "next_step": "We will complete the order automatically. If it does not appear soon, contact customer support — your payment is recorded.",
+    "cta": "Contact customer support"
+  },
+  "ua": {
+    "label": "Платіж прийнято — завершуємо створення замовлення",
+    "body": "Банк прийняв ваш платіж. Ми завершуємо створення замовлення на його підставі. Не оплачуйте повторно.",
+    "next_step": "Ми завершимо замовлення автоматично. Якщо воно незабаром не з’явиться, зверніться до служби підтримки — платіж збережено.",
+    "cta": "Звернутися до підтримки"
+  },
+  "de": {
+    "label": "Zahlung erhalten — wir schließen deine Bestellung ab",
+    "body": "Deine Bank hat die Zahlung angenommen. Wir schließen die Erstellung der Bestellung damit ab. Bitte nicht erneut bezahlen.",
+    "next_step": "Wir schließen die Bestellung automatisch ab. Wenn sie nicht bald erscheint, wende dich an den Kundenservice — deine Zahlung ist gespeichert.",
+    "cta": "Kundenservice kontaktieren"
+  }
+}

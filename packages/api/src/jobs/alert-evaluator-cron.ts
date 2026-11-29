@@ -8,6 +8,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { evaluateAlerts } from "../lib/alert-evaluator"
 import {
+  isContainerRlsHookScoped,
+  resolveSystemMarketRoster,
+  runInSingleMarketContext,
+} from "../lib/system-market-roster"
+import {
   getRollbackHistory24h,
   triggerRollback,
 } from "../lib/automated-rollback"
@@ -293,12 +298,24 @@ export default async function alertEvaluatorCron(
     logger.warn("no DB connection resolved — heartbeat will be in-memory only")
   }
 
-  await runAlertEvaluatorTick({
-    db,
-    scope: container as ScopeResolver,
-    triggered_by: "scheduler",
-    logger,
-  })
+  const tick = () =>
+    runAlertEvaluatorTick({
+      db,
+      scope: container as ScopeResolver,
+      triggered_by: "scheduler",
+      logger,
+    })
+  // Story 3.5 (AD-53, FR-2 T0): pod hookiem RLS acquire bez kontekstu rynku
+  // jest odmową. Historia ticków/alarmów jest operacyjna (bez kolumny rynku),
+  // więc tick jest JEDEN — w kontekście rynku-kotwicy rosteru instancji.
+  if (isContainerRlsHookScoped(container as never)) {
+    const origin = { surface: "job" as const, name: SCHEDULE_NAME }
+    const errorLog = { error: (m: string, meta?: unknown) => logger.error?.(m, meta) }
+    const [anchor] = await resolveSystemMarketRoster(container as never, origin, errorLog)
+    await runInSingleMarketContext(anchor, origin, errorLog, tick)
+    return
+  }
+  await tick()
 }
 
 export const config = {

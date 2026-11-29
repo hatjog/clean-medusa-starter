@@ -7,5 +7,6 @@
 packages:
   - "packages/*"
 patchedDependencies:
+  '@medusajs/core-flows@2.14.2': patches/@medusajs__core-flows@2.14.2.patch
   '@medusajs/framework@2.14.2': patches/@medusajs__framework@2.14.2.patch
   '@mercurjs/core@2.1.1': patches/@mercurjs__core@2.1.1.patch
