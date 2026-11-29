@@ -1,0 +1,33 @@
+{
+  "mutant": true,
+  "guard_sha256": "e18a488cfe9e23d67a438cefb341cbd62bbb8bd197853903872bc9054c86e695",
+  "instrumentation_sha256": "2190744805344774396a5feec943aea28a0ada6c8f66fa4c700c5a5d54736f47",
+  "note": "Fresh isolated project, no .env, no real DB connection, config mismatch refuses before listener; --port 0 is never reached.",
+  "cases": [
+    {
+      "name": "guard-direct",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": "[gp-boot] backend start REFUSED [BOOT_INSTANCE_IDENTITY_MISMATCH]: instance.yaml.instance_id='foreign-instance' ≠ GP_INSTANCE_ID='gp-test'; the backend refuses to start\n"
+    },
+    {
+      "name": "medusa-start",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "╔════════════════════════════════════════════════════════════════════════╗\n║                                                                        ║\n║   Medusa collects anonymous usage analytics                            ║\n║   to help improve Medusa for all users.                                ║\n║                                                                        ║\n║   If you'd like to opt-out, you can use `medusa telemetry --disable`   ║\n║                                                                        ║\n║                                                                        ║\n╚════════════════════════════════════════════════════════════════════════╝\n{\"level\":\"info\",\"message\":\"redisUrl not found. A fake redis instance will be used.\",\"timestamp\":\"2026-11-29 17:24:34\"}\n{\"activity_id\":\"01M8M1YQX02QDX4PR6E0DV6F19\",\"config\":{},\"level\":\"info\",\"message\":\"Creating server\",\"timestamp\":\"2026-11-29 17:24:34\"}\n{\"level\":\"info\",\"message\":\"redisUrl not found. A fake redis instance will be used.\",\"timestamp\":\"2026-11-29 17:24:34\"}\n{\"level\":\"info\",\"message\":\"OTEL registered\",\"timestamp\":\"2026-11-29 17:24:34\"}\n",
+      "stderr": "Couldn't find tsconfig.json. tsconfig-paths will be skipped\n[gp-boot] backend start REFUSED [BOOT_INSTANCE_IDENTITY_MISMATCH]: instance.yaml.instance_id='foreign-instance' ≠ GP_INSTANCE_ID='gp-test'; the backend refuses to start\n"
+    },
+    {
+      "name": "instrumentation-positive",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "passed": false
+}

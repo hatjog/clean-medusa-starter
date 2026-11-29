@@ -1,0 +1,27 @@
+{
+  "command": [
+    "pnpm",
+    "run",
+    "test:integration:transactional-outbox-pg",
+    "--testNamePattern=R3/R-2",
+    "--json",
+    "--outputFile=integration-tests/evidence/story-4-3-r3/pg-mutant.json"
+  ],
+  "rc": 1,
+  "red_names": [
+    "Story 4.3 — real producer under RLS and instance records (PostgreSQL) R3/R-2: PG refusal of Stripe refund envelope rolls back entitlement, code and webhook dedup",
+    "Story 4.3 — real producer under RLS and instance records (PostgreSQL) R3/R-2: Stripe payment.refunded commits state, code, dedup and envelope in one PG transaction; replay is inert"
+  ],
+  "mutation": {
+    "file": "packages/api/src/workflows/payment/stripe-payment-audit.ts",
+    "before": "await this.appendContractEvents(client, result, payload, now)",
+    "after": "if (eventType !== \"payment.refunded\") await this.appendContractEvents(client, result, payload, now)"
+  },
+  "source_sha256": "8271c9df44c208f62a67f8b81950603ec040a1d2d12ec9841ce7fddef43371cf",
+  "mutant_sha256": "76c615e78ac186920d7c9995350b9d09cd1e8be9607eae1e47ca2560693bc59a",
+  "restored_byte_identical": true,
+  "measured_by": "Codex subagent /root/cli_exit",
+  "independent_of_test_author": true,
+  "measured_at": "2026-11-29T16:26:18.177814Z",
+  "measured_at_source": "pg-mutant-measurement.json filesystem mtime captured before authorship metadata update"
+}

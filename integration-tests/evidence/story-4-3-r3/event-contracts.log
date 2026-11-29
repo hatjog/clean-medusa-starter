@@ -1,0 +1,3 @@
+SKIP: catalogued event 'gp.commerce.order_placed.v2' has no payload schema — v2 schema lands with Epic 1 order-placed/cascade work (pre-existing catalog-only row; v1 schema present) | activation trigger: schemas/payloads/gp.commerce.order_placed.v2.schema.json lands -> parity gate arms
+[PASS] event contracts: parity 59/60 schema, 60/60 HG-4 envelope-scope, 60/60 example-ref (NFR4), 59 schema->catalog reverse-ref, 53/53 strict example (non-exempt, default) (FR1.4/ADR-118/ADR-137)
+validate_event_contracts: OK (1 skip)

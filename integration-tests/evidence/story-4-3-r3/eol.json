@@ -1,0 +1,20 @@
+{
+  "files": [
+    {
+      "file": "packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts",
+      "before_crlf": 0,
+      "before_lf": 174,
+      "after_crlf": 0,
+      "after_lf": 250
+    },
+    {
+      "file": "packages/api/src/modules/voucher/workflows/refund-entitlement.ts",
+      "before_crlf": 1127,
+      "before_lf": 1127,
+      "after_crlf": 1132,
+      "after_lf": 1132
+    }
+  ],
+  "stat": " ...y-4-3-state-event-outbox-pg.integration.test.ts | 80 +++++++++++++++++++++-\n .../voucher/workflows/refund-entitlement.ts        |  5 ++\n 2 files changed, 83 insertions(+), 2 deletions(-)\n",
+  "stat_ignore_cr_at_eol": " ...y-4-3-state-event-outbox-pg.integration.test.ts | 80 +++++++++++++++++++++-\n .../voucher/workflows/refund-entitlement.ts        |  5 ++\n 2 files changed, 83 insertions(+), 2 deletions(-)\n"
+}

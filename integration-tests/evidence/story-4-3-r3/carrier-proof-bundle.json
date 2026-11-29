@@ -1,0 +1,602 @@
+{
+  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/red-run-evidence-state-event-producer-scope.json": {
+    "sha256": "1670ca4b313c67d34cd81909e80b7f133d62531397f808d6e7994ed0dd43cce6",
+    "data": {
+      "schema": "gp.story-4-3.red-run-evidence/2",
+      "story": "4.3",
+      "round": "4.3-r3",
+      "measured_by": "Codex, niezależna sesja carrier_evidence rundy fix 3; bez autorstwa produktu",
+      "source_commit": "f8cf0756ded6f682c80a45f85ede90687d2ef656",
+      "backend_commit": "f8d5c8dfdc003c8b040cd62eb6dd1d4456036ee8",
+      "gate": "money-path-pg-profile",
+      "check_id": "state-event-producer-scope",
+      "real_tree_verdict": "PASS",
+      "measurement_manifest": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measurement.json",
+      "source_sha256": {
+        "GP/backend/instrumentation.ts": "2190744805344774396a5feec943aea28a0ada6c8f66fa4c700c5a5d54736f47",
+        "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts": "e18a488cfe9e23d67a438cefb341cbd62bbb8bd197853903872bc9054c86e695",
+        "GP/backend/packages/api/src/lib/runtime-instance-identity.ts": "9a250e9947bbeaffcb8d9ac046a1b35529171b59da8bbb5e88e88b9d9ed0791c",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transfer.ts": "c34dfb8cfbbfc8afab78e27fd148d85893b3298f56f8e442bae55b2d3338f3ed",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transition-wiring.ts": "2cac69fb406149ff5d52d46619883e6eff4487126f9cfbec7f40a428e0172865",
+        "GP/backend/packages/api/src/modules/voucher/state-event-producer.ts": "bcd455e52a1eb3fb10e96b230c2760d3d8d8f81773c2b08e8bee12effecefab6",
+        "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts": "287f99c64e01f96509e78fd06e88a6a52c4a094c21984c1bd16f7e677606ddc5",
+        "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts": "3473a69834e7b20e3786a6f6750c02bce76620b8c2abb8700159744c91bd21ca",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-entitlement.ts": "d00f691646a9303d64fba2f6e37fc774090190fbb4286c871a51943b79b7e158",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts": "9ff5529cbae1489c11060ee7e4c13ddc1ac4b0142a235951d9ee65d0f61d51f3",
+        "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts": "310538ec7d2c7600c21d7be9d6f140c603c4bd9e00fa62b4c4ee13af32257417",
+        "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+        "GP/backend/packages/api/src/subscribers/on-order-placed-stripe-retry.ts": "da8f70b4662b1c0000ec500d2bc70a9d134bc85361d30bb796f4b2a7f742a88c",
+        "GP/backend/packages/api/src/subscribers/voucher-purchase-delivery.ts": "8435aaa81a93ef981a7a91c908f9c24650ed20d62bfa9b84c0b58e4345543e55",
+        "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts": "8271c9df44c208f62a67f8b81950603ec040a1d2d12ec9841ce7fddef43371cf"
+      },
+      "runs": [
+        {
+          "name": "scope-green-current",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 0,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"PASS\",\n  \"findings\": [],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": null
+        },
+        {
+          "name": "scope-green-fixture",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 0,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"PASS\",\n  \"findings\": [],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": null
+        },
+        {
+          "name": "entity-instance-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"producer_instance\",\n      \"reason\": \"instance_id_from_entity_id\",\n      \"file\": \"GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts\",\n      \"line\": 376,\n      \"ku\": \"KU-59.2\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "instance_id: runtimeInstanceId,",
+            "with": "instance_id: args.old.id,",
+            "ku": "KU-59.2",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "730ba8999685438c5dc578b6718cabaf1c2eb75523790677667b4ae7d5f94daf"
+          }
+        },
+        {
+          "name": "gp-dev-instance-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"producer_instance\",\n      \"reason\": \"instance_id_gp_dev_literal\",\n      \"file\": \"GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts\",\n      \"line\": 376,\n      \"ku\": \"KU-59.2\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "instance_id: runtimeInstanceId,",
+            "with": "instance_id: \"gp-dev\",",
+            "ku": "KU-59.2",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "4265d24177e5055685a3f323c9f1eec825616cb008fb4eeda773f465198cc930"
+          }
+        },
+        {
+          "name": "legacy-cutoff-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"legacy_cutoff\",\n      \"reason\": \"missing_cutoff_unchanged\",\n      \"file\": \"GP/backend/packages/api/src/lib/runtime-instance-identity.ts\",\n      \"ku\": \"KU-59.3\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/lib/runtime-instance-identity.ts",
+            "replace_first": "LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT = \"2026-11-15T00:00:00.000Z\"",
+            "with": "LEGACY_ENTITLEMENT_SCOPED_CUTOFF_AT = \"2027-11-15T00:00:00.000Z\"",
+            "ku": "KU-59.3",
+            "original_sha256": "9a250e9947bbeaffcb8d9ac046a1b35529171b59da8bbb5e88e88b9d9ed0791c",
+            "mutant_sha256": "9a963dbc697df8c67bcd07983fbdf3de8575f221010d1c372705fb6a14133595"
+          }
+        },
+        {
+          "name": "factory-bus-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"factory_bus\",\n      \"reason\": \"event_bus_swallowed\",\n      \"file\": \"GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts\",\n      \"ku\": \"KU-59.5\"\n    },\n    {\n      \"check\": \"factory_bus\",\n      \"reason\": \"missing_resolve_producer_event_bus\",\n      \"file\": \"GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts\",\n      \"ku\": \"KU-59.5\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "const eventBus: EventBusLike | undefined = resolveProducerEventBus(scope, \"reissue-lost-code\")",
+            "with": "let eventBus: EventBusLike | undefined; try { eventBus = scope.resolve(\"event_bus\") as EventBusLike } catch { eventBus = undefined }",
+            "ku": "KU-59.5",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "b1042e75fca23992896d003371ebf97ffccd83eef60a86664702962ca3364c8e"
+          }
+        },
+        {
+          "name": "boot-identity-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"boot_identity\",\n      \"reason\": \"missing_marker_compare\",\n      \"file\": \"GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts\",\n      \"ku\": \"KU-59.6\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts",
+            "replace_first": "read.instance_id !== null && read.instance_id !== instance",
+            "with": "false",
+            "ku": "KU-59.6",
+            "original_sha256": "e18a488cfe9e23d67a438cefb341cbd62bbb8bd197853903872bc9054c86e695",
+            "mutant_sha256": "338606361d4ae350f9714e0d53e6ae6d9ef92b5a2a23f233ea351f8773c8944b"
+          }
+        },
+        {
+          "name": "outbox-write-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"producer_outbox\",\n      \"reason\": \"missing_wiring_append_outbox\",\n      \"file\": \"GP/backend/packages/api/src/modules/voucher/entitlement-transition-wiring.ts\",\n      \"ku\": \"KU-59.1\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/entitlement-transition-wiring.ts",
+            "replace_first": "await deps.appendOutbox(event)",
+            "with": "void event",
+            "ku": "KU-59.1",
+            "original_sha256": "2cac69fb406149ff5d52d46619883e6eff4487126f9cfbec7f40a428e0172865",
+            "mutant_sha256": "056add4a1f7a7da21b5b2941dfae88b7e1479de564f6e7c834f390be25b49a98"
+          }
+        },
+        {
+          "name": "delivery-trigger-red",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 1,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"FAIL\",\n  \"findings\": [\n    {\n      \"check\": \"delivery_trigger\",\n      \"reason\": \"missing_trigger_required\",\n      \"file\": \"GP/backend/packages/api/src/subscribers/voucher-purchase-delivery.ts\",\n      \"ku\": \"DW-15-183\"\n    }\n  ],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/subscribers/voucher-purchase-delivery.ts",
+            "replace_first": "throw new DeliveryMeasurementTriggerRequiredError()",
+            "with": "void trigger",
+            "ku": "DW-15-183",
+            "original_sha256": "8435aaa81a93ef981a7a91c908f9c24650ed20d62bfa9b84c0b58e4345543e55",
+            "mutant_sha256": "1a0fd5a0d585d31ae709315a748c753f272e35a23aa1812bc1c79525f889ae85"
+          }
+        },
+        {
+          "name": "scope-green-restored",
+          "gate": "scope",
+          "check_id": "state-event-producer-scope",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_pg_profile.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "state-event-producer-scope",
+            "--json"
+          ],
+          "rc": 0,
+          "stdout": "{\n  \"tool\": \"validate_money_path_pg_profile\",\n  \"check\": \"state-event-producer-scope\",\n  \"deferred_ref\": \"DW-15-308\",\n  \"verdict\": \"PASS\",\n  \"findings\": [],\n  \"warnings\": [],\n  \"producers\": [\n    \"modules/voucher/workflows/refund-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-entitlement.ts\",\n    \"modules/voucher/workflows/redeem-partial-entitlement.ts\",\n    \"modules/voucher/workflows/expire-entitlement.ts\",\n    \"modules/voucher/workflows/reissue-lost-code.ts\",\n    \"modules/voucher/workflows/issue-retention.ts\",\n    \"modules/voucher/entitlement-transfer.ts\",\n    \"workflows/payment/stripe-payment-audit.ts\"\n  ]\n}\n",
+          "stderr": "",
+          "mutation": null
+        }
+      ],
+      "nfr1_note": "Pomiar wykonany przez oddzielną sesję carrier_evidence; brak autorstwa produktu. Faktyczne CLI istniejącego członu, nie baseline nazw testów. Każdy mutant zastosowany pojedynczo na kopii źródeł w /tmp; oryginał produktu nietknięty.",
+      "live_evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/live-2026-11-29-summary.json",
+      "live_evidence_relationship": "Żywy pomiar buildu f8d5c8dfdc003c8b040cd62eb6dd1d4456036ee8 (ten sam backend co snapshot przed rundą 3), zapisany w sprincie ee028b963: expire/redeem z outboxem w tx, relay, izolacja rynku oraz odmowa startu KU-59.6 PASS. Refund NOT_MEASURED rozliczany osobno w R-2. Człon state-event-producer-scope jest kontrolą statyczną; profil PG i żywy pomiar są dodatkowymi, odrębnymi dowodami.",
+      "independent_rerun": {
+        "session": "carrier_evidence (odrębna od autora produktu)",
+        "round": "4.3-r3",
+        "result": "PASS",
+        "method": "rzeczywiste CLI istniejącego członu na kopii produktu, pojedyncza mutacja, rc=1; kontrola dodatnia rc=0 przed/po",
+        "manifest": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measurement.json"
+      },
+      "measured_at": "2026-11-29T16:15:30.692990+00:00"
+    }
+  },
+  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/red-run-evidence-market-sentinel-ban.json": {
+    "sha256": "910c7b8a9c0bb1d835ac4e6465163e5df538e45266ae73dddea3e0c5fd933476",
+    "data": {
+      "schema": "gp.story-4-3.red-run-evidence/2",
+      "story": "4.3",
+      "round": "4.3-r3",
+      "measured_by": "Codex, niezależna sesja carrier_evidence rundy fix 3; bez autorstwa produktu",
+      "source_commit": "f8cf0756ded6f682c80a45f85ede90687d2ef656",
+      "backend_commit": "f8d5c8dfdc003c8b040cd62eb6dd1d4456036ee8",
+      "gate": "money-path-symbol-inventory",
+      "check_id": "market-sentinel-ban",
+      "real_tree_verdict": "PASS",
+      "measurement_manifest": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measurement.json",
+      "source_sha256": {
+        "GP/backend/instrumentation.ts": "2190744805344774396a5feec943aea28a0ada6c8f66fa4c700c5a5d54736f47",
+        "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts": "e18a488cfe9e23d67a438cefb341cbd62bbb8bd197853903872bc9054c86e695",
+        "GP/backend/packages/api/src/lib/runtime-instance-identity.ts": "9a250e9947bbeaffcb8d9ac046a1b35529171b59da8bbb5e88e88b9d9ed0791c",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transfer.ts": "c34dfb8cfbbfc8afab78e27fd148d85893b3298f56f8e442bae55b2d3338f3ed",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transition-wiring.ts": "2cac69fb406149ff5d52d46619883e6eff4487126f9cfbec7f40a428e0172865",
+        "GP/backend/packages/api/src/modules/voucher/state-event-producer.ts": "bcd455e52a1eb3fb10e96b230c2760d3d8d8f81773c2b08e8bee12effecefab6",
+        "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts": "287f99c64e01f96509e78fd06e88a6a52c4a094c21984c1bd16f7e677606ddc5",
+        "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts": "3473a69834e7b20e3786a6f6750c02bce76620b8c2abb8700159744c91bd21ca",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-entitlement.ts": "d00f691646a9303d64fba2f6e37fc774090190fbb4286c871a51943b79b7e158",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts": "9ff5529cbae1489c11060ee7e4c13ddc1ac4b0142a235951d9ee65d0f61d51f3",
+        "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts": "310538ec7d2c7600c21d7be9d6f140c603c4bd9e00fa62b4c4ee13af32257417",
+        "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+        "GP/backend/packages/api/src/subscribers/on-order-placed-stripe-retry.ts": "da8f70b4662b1c0000ec500d2bc70a9d134bc85361d30bb796f4b2a7f742a88c",
+        "GP/backend/packages/api/src/subscribers/voucher-purchase-delivery.ts": "8435aaa81a93ef981a7a91c908f9c24650ed20d62bfa9b84c0b58e4345543e55",
+        "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts": "8271c9df44c208f62a67f8b81950603ec040a1d2d12ec9841ce7fddef43371cf"
+      },
+      "runs": [
+        {
+          "name": "market-green-current",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 0,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"PASS\", \"sites\": 9, \"findings\": []}\n",
+          "stderr": "",
+          "mutation": null
+        },
+        {
+          "name": "market-green-fixture",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 0,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"PASS\", \"sites\": 9, \"findings\": []}\n",
+          "stderr": "",
+          "mutation": null
+        },
+        {
+          "name": "market-platform-red",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 1,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"FAIL\", \"sites\": 9, \"findings\": [{\"file\": \"modules/voucher/workflows/reissue-lost-code.ts\", \"line\": 473, \"symbol\": \"market_id: \\\"platform\\\"\", \"finding\": \"market_sentinel_in_scope\", \"ku\": \"KU-59.4\"}]}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "market_id: marketId as string,",
+            "with": "market_id: \"platform\",",
+            "ku": "KU-59.4/KU-68.9",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "ec11b821da80d984f1caa58f8234a3bc8775069a396078e28b21717e906be387"
+          }
+        },
+        {
+          "name": "market-unknown-red",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 1,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"FAIL\", \"sites\": 9, \"findings\": [{\"file\": \"modules/voucher/workflows/reissue-lost-code.ts\", \"line\": 473, \"symbol\": \"market_id: \\\"unknown\\\"\", \"finding\": \"market_sentinel_in_scope\", \"ku\": \"KU-59.4\"}]}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "market_id: marketId as string,",
+            "with": "market_id: \"unknown\",",
+            "ku": "KU-59.4/KU-68.9",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "e5b2ff8f0acd8d3ff89c61d322bcfbc70b4f890e85e5ff4aa447bb36bebc2c7f"
+          }
+        },
+        {
+          "name": "market-foreign-red",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 1,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"FAIL\", \"sites\": 9, \"findings\": [{\"file\": \"modules/voucher/workflows/reissue-lost-code.ts\", \"line\": 473, \"symbol\": \"market_id: \\\"foreign-market\\\"\", \"finding\": \"market_sentinel_in_scope\", \"ku\": \"KU-59.4\"}]}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "market_id: marketId as string,",
+            "with": "market_id: \"foreign-market\",",
+            "ku": "KU-59.4/KU-68.9",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "3d4ca13d514b4746564058cc78f07ec6a92990593ff865b998870ebec51e48fb"
+          }
+        },
+        {
+          "name": "market-variable-red",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 1,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"FAIL\", \"sites\": 9, \"findings\": [{\"file\": \"modules/voucher/workflows/reissue-lost-code.ts\", \"line\": 473, \"symbol\": \"market_id: marketId as string\", \"variables\": [\"marketId\"], \"finding\": \"market_literal_via_variable\", \"ku\": \"KU-59.4\"}]}\n",
+          "stderr": "",
+          "mutation": {
+            "file": "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts",
+            "replace_first": "const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)",
+            "with": "const marketId = \"foreign-market\"",
+            "ku": "KU-59.4/KU-68.9",
+            "original_sha256": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+            "mutant_sha256": "3659302ffa1d4d4365db59b315a8371c2e8f1a4741bc942ec013c47b478c850e"
+          }
+        },
+        {
+          "name": "market-green-restored",
+          "gate": "market",
+          "check_id": "market-sentinel-ban",
+          "command": [
+            "/usr/bin/python3",
+            "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_money_path_symbol_inventory.py",
+            "--root",
+            "/tmp/gp-43-carriers-hnel4lx5",
+            "--check",
+            "market-sentinel-ban"
+          ],
+          "rc": 0,
+          "stdout": "{\"check\": \"market-sentinel-ban\", \"verdict\": \"PASS\", \"sites\": 9, \"findings\": []}\n",
+          "stderr": "",
+          "mutation": null
+        }
+      ],
+      "nfr1_note": "Pomiar wykonany przez oddzielną sesję carrier_evidence; brak autorstwa produktu. Faktyczne CLI istniejącego członu, nie baseline nazw testów. Każdy mutant zastosowany pojedynczo na kopii źródeł w /tmp; oryginał produktu nietknięty.",
+      "live_evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/live-2026-11-29-summary.json",
+      "live_evidence_relationship": "Żywy pomiar buildu f8d5c8dfdc003c8b040cd62eb6dd1d4456036ee8 (ten sam backend co snapshot przed rundą 3), zapisany w sprincie ee028b963: expire/redeem z outboxem w tx, relay, izolacja rynku oraz odmowa startu KU-59.6 PASS. Refund NOT_MEASURED rozliczany osobno w R-2. Człon state-event-producer-scope jest kontrolą statyczną; profil PG i żywy pomiar są dodatkowymi, odrębnymi dowodami.",
+      "independent_rerun": {
+        "session": "carrier_evidence (odrębna od autora produktu)",
+        "round": "4.3-r3",
+        "result": "PASS",
+        "method": "rzeczywiste CLI istniejącego członu na kopii produktu, pojedyncza mutacja, rc=1; kontrola dodatnia rc=0 przed/po",
+        "manifest": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measurement.json"
+      },
+      "measured_at": "2026-11-29T16:15:30.692990+00:00"
+    }
+  },
+  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measurement.json": {
+    "sha256": "f6e28e838a01649eda645f1d1e58ff9308feaee3c530c21e9150d55581528594",
+    "data": {
+      "schema": "gp.story-4-3.carrier-measurement/1",
+      "measured_at": "2026-11-29T16:15:30.692990+00:00",
+      "measured_by": "Codex, niezależna sesja carrier_evidence rundy fix 3; bez autorstwa produktu",
+      "super_head": "f8cf0756ded6f682c80a45f85ede90687d2ef656",
+      "backend_head": "f8d5c8dfdc003c8b040cd62eb6dd1d4456036ee8",
+      "source_sha256": {
+        "GP/backend/instrumentation.ts": "2190744805344774396a5feec943aea28a0ada6c8f66fa4c700c5a5d54736f47",
+        "GP/backend/packages/api/src/lib/boot/instance-identity-guard.ts": "e18a488cfe9e23d67a438cefb341cbd62bbb8bd197853903872bc9054c86e695",
+        "GP/backend/packages/api/src/lib/runtime-instance-identity.ts": "9a250e9947bbeaffcb8d9ac046a1b35529171b59da8bbb5e88e88b9d9ed0791c",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transfer.ts": "c34dfb8cfbbfc8afab78e27fd148d85893b3298f56f8e442bae55b2d3338f3ed",
+        "GP/backend/packages/api/src/modules/voucher/entitlement-transition-wiring.ts": "2cac69fb406149ff5d52d46619883e6eff4487126f9cfbec7f40a428e0172865",
+        "GP/backend/packages/api/src/modules/voucher/state-event-producer.ts": "bcd455e52a1eb3fb10e96b230c2760d3d8d8f81773c2b08e8bee12effecefab6",
+        "GP/backend/packages/api/src/modules/voucher/workflows/expire-entitlement.ts": "287f99c64e01f96509e78fd06e88a6a52c4a094c21984c1bd16f7e677606ddc5",
+        "GP/backend/packages/api/src/modules/voucher/workflows/issue-retention.ts": "3473a69834e7b20e3786a6f6750c02bce76620b8c2abb8700159744c91bd21ca",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-entitlement.ts": "d00f691646a9303d64fba2f6e37fc774090190fbb4286c871a51943b79b7e158",
+        "GP/backend/packages/api/src/modules/voucher/workflows/redeem-partial-entitlement.ts": "9ff5529cbae1489c11060ee7e4c13ddc1ac4b0142a235951d9ee65d0f61d51f3",
+        "GP/backend/packages/api/src/modules/voucher/workflows/refund-entitlement.ts": "310538ec7d2c7600c21d7be9d6f140c603c4bd9e00fa62b4c4ee13af32257417",
+        "GP/backend/packages/api/src/modules/voucher/workflows/reissue-lost-code.ts": "f5afbba5fd121c67fea9ab3bff6059fd47e85ac325f4cd4a5eb6399f7ea633cc",
+        "GP/backend/packages/api/src/subscribers/on-order-placed-stripe-retry.ts": "da8f70b4662b1c0000ec500d2bc70a9d134bc85361d30bb796f4b2a7f742a88c",
+        "GP/backend/packages/api/src/subscribers/voucher-purchase-delivery.ts": "8435aaa81a93ef981a7a91c908f9c24650ed20d62bfa9b84c0b58e4345543e55",
+        "GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts": "8271c9df44c208f62a67f8b81950603ec040a1d2d12ec9841ce7fddef43371cf"
+      },
+      "runs": [
+        {
+          "name": "scope-green-current",
+          "file": "scope-green-current.json",
+          "rc": 0
+        },
+        {
+          "name": "scope-green-fixture",
+          "file": "scope-green-fixture.json",
+          "rc": 0
+        },
+        {
+          "name": "market-green-current",
+          "file": "market-green-current.json",
+          "rc": 0
+        },
+        {
+          "name": "market-green-fixture",
+          "file": "market-green-fixture.json",
+          "rc": 0
+        },
+        {
+          "name": "entity-instance-red",
+          "file": "entity-instance-red.json",
+          "rc": 1
+        },
+        {
+          "name": "gp-dev-instance-red",
+          "file": "gp-dev-instance-red.json",
+          "rc": 1
+        },
+        {
+          "name": "legacy-cutoff-red",
+          "file": "legacy-cutoff-red.json",
+          "rc": 1
+        },
+        {
+          "name": "factory-bus-red",
+          "file": "factory-bus-red.json",
+          "rc": 1
+        },
+        {
+          "name": "boot-identity-red",
+          "file": "boot-identity-red.json",
+          "rc": 1
+        },
+        {
+          "name": "outbox-write-red",
+          "file": "outbox-write-red.json",
+          "rc": 1
+        },
+        {
+          "name": "delivery-trigger-red",
+          "file": "delivery-trigger-red.json",
+          "rc": 1
+        },
+        {
+          "name": "market-platform-red",
+          "file": "market-platform-red.json",
+          "rc": 1
+        },
+        {
+          "name": "market-unknown-red",
+          "file": "market-unknown-red.json",
+          "rc": 1
+        },
+        {
+          "name": "market-foreign-red",
+          "file": "market-foreign-red.json",
+          "rc": 1
+        },
+        {
+          "name": "market-variable-red",
+          "file": "market-variable-red.json",
+          "rc": 1
+        },
+        {
+          "name": "scope-green-restored",
+          "file": "scope-green-restored.json",
+          "rc": 0
+        },
+        {
+          "name": "market-green-restored",
+          "file": "market-green-restored.json",
+          "rc": 0
+        }
+      ]
+    }
+  },
+  "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/architecture-review.json": {
+    "sha256": "ed20c9d0bd52eb192d6bed9930b0ecae11c0992b5cb0d170a63d0c0a1dbbe1bc",
+    "data": {
+      "command": [
+        "/usr/bin/python3",
+        "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-4-3-emisja-zdarzen-stanu-kompletna/_grow/tools/validate_architecture_ad_carriers.py",
+        "--root",
+        "/tmp/gp-43-review-status-_v06h_vv",
+        "--json"
+      ],
+      "rc": 0,
+      "stdout": "{\n  \"release\": \"v1.17.0\",\n  \"spine\": \"_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ARCHITECTURE-SPINE.md\",\n  \"map\": \"_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml\",\n  \"ads_in_spine\": 30,\n  \"ads_in_map\": 30,\n  \"carriers_existing_resolved\": 70,\n  \"carriers_required_open\": 49,\n  \"revision\": 2,\n  \"checks\": {\n    \"structure\": \"PASS\",\n    \"window\": \"PASS\",\n    \"members\": \"PASS\",\n    \"ku_parity\": \"PASS\",\n    \"evidence_role\": \"PASS\",\n    \"semantics_change_ref\": \"PASS\",\n    \"r1_due_story\": \"PASS\",\n    \"r1_closeout\": \"NOT_RUN (bez --closeout)\",\n    \"r1_red_run_evidence\": \"PASS\"\n  },\n  \"not_measured\": {},\n  \"ku_in_spine\": 215,\n  \"ku_in_map\": 215,\n  \"ku_without_carrier\": [],\n  \"members_per_gate\": {\n    \"acl-grant-determinism\": 1,\n    \"alert-channel-delivered-via\": 1,\n    \"bearer-model-anti-drift\": 1,\n    \"closed-state-tables-parity\": 3,\n    \"delivery-pg-profile\": 3,\n    \"hg-6-7-b-ledger-consistency\": 1,\n    \"journey-population-verdict\": 1,\n    \"money-path-pg-profile\": 18,\n    \"money-path-symbol-inventory\": 9,\n    \"platform-boot-guards\": 2,\n    \"release-governance-sets\": 1,\n    \"retention-pg-profile\": 1,\n    \"rls-hook-smoke-harness\": 4,\n    \"sync-no-silent-defaults\": 1,\n    \"typed-client-sunset-blocking\": 1,\n    \"vendor-panel-missing-routes\": 1\n  },\n  \"closeout\": false,\n  \"errors\": [],\n  \"result\": \"pass\"\n}\n",
+      "stderr": "",
+      "assumed_story_status": "review",
+      "original_story_status": "backlog",
+      "source_sprint_status_sha256_before_after": "9f2a3732fea78bc5ed00fd9ff3ec7b1b470506be355037a68e961e227f1e467a",
+      "scope": "Wyłącznie kopia nośników i statusu w /tmp; oryginalny sprint-status.yaml nietknięty",
+      "reproduce": "python3 _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/4-3/r3/carriers/measure-architecture-review.py --root ."
+    }
+  }
+}
