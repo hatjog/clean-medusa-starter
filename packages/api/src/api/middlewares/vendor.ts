@@ -209,10 +209,12 @@ async function listMemberSellers(req: MedusaRequest, res: MedusaResponse): Promi
     const { data } = await query.graph({
       entity: "seller_member",
       fields: ["*", "seller.*"],
-      filters: { member_id: (req as VendorRequest).auth_context!.actor_id,
-        seller: { status: { $ne: "terminated" } } },
+      filters: { member_id: (req as VendorRequest).auth_context!.actor_id },
     })
-    return data.filter((row: any) => row.seller?.metadata?.gp?.market_id === marketId)
+    // Relation status operators are not supported by the typed graph API.
+    // Filter before aggregation/count/pagination, preserving other statuses.
+    return data.filter((row) => row.seller?.status !== "terminated"
+      && row.seller?.metadata?.gp?.market_id === marketId)
   }
   const groups: any[][] = []
   try {

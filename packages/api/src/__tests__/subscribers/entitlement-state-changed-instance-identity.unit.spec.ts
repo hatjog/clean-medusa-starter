@@ -15,6 +15,7 @@
  */
 
 import { Modules } from "@medusajs/framework/utils"
+import { marketContextStorage } from "../../lib/market-context"
 
 jest.mock("../../workflows/entitlements/issue-entitlement", () => {
   class MissingEntitlementProfileError extends Error {}
@@ -282,7 +283,10 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     const client = genericClient()
     const eventBus = { emit: jest.fn().mockResolvedValue(undefined) }
     const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-    const connect = jest.fn(async () => client)
+    const connect = jest.fn(async () => {
+      expect(marketContextStorage.getStore()).toMatchObject({ market_id: "bonbeauty", instance_id: RUNTIME })
+      return client
+    })
     const wf = new StripePaymentAuditWorkflow({ connect } as never, eventBus, logger)
     return { wf, eventBus, connect, client }
   }
@@ -313,12 +317,48 @@ describe("Story 11.2 AC1 — stripe-payment-audit (captured instant-issue)", () 
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
   })
 
-  it("brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)", async () => {
+  it("conflicting producer and ambient instances refuse before acquire", async () => {
+    const { wf, connect } = workflow()
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: "another-runtime" }, async () => {
+      await expect(wf.process("payment.captured", payload())).rejects.toMatchObject({
+        error_code: "GP_WORKFLOW_MARKET_CONTEXT_DENIED",
+      })
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it("ambient RLS instance does not replace the envelope producer identity", async () => {
     delete process.env.GP_INSTANCE_ID
     const { wf, connect } = workflow()
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, async () => {
+      await expect(wf.process("payment.captured", payload())).rejects.toBeInstanceOf(RuntimeInstanceIdentityError)
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it("audit-only event without runtime scope refuses before acquire", async () => {
+    delete process.env.GP_INSTANCE_ID
+    const { wf, connect } = workflow()
+    await expect(wf.process("payment.captured", { ...payload(), order_id: undefined })).rejects.toMatchObject({
+      error_code: "GP_WORKFLOW_MARKET_CONTEXT_DENIED",
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it("brak GP_INSTANCE_ID nie blokuje zdarzeń bez wystawienia (captured bez order_id)", async () => {
+    delete process.env.GP_INSTANCE_ID
+    const { wf, connect, client } = workflow()
     const noOrder = { ...payload(), order_id: undefined }
-    await wf.process("payment.captured", noOrder as never)
+    // Production callers establish an RLS scope before acquire. An audit-only
+    // event does not need the envelope producer's env when that scope exists.
+    await marketContextStorage.run({ market_id: "bonbeauty", instance_id: RUNTIME }, () =>
+      wf.process("payment.captured", noOrder as never))
+    expect(marketContextStorage.getStore()).toBeUndefined()
     expect(connect).toHaveBeenCalled()
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO webhook_event_processed"), expect.any(Array))
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE webhook_event_processed"), ["evt_cap_1", "webhook_before_order"])
+    expect(client.query).toHaveBeenCalledWith("COMMIT")
+    expect(client.query).not.toHaveBeenCalledWith("ROLLBACK")
     expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
   })
 })

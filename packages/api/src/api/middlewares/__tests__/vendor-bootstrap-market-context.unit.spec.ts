@@ -45,6 +45,35 @@ function fixture(path = "/vendor/sellers", selected?: string) {
   return { req, res, graph, acquisitions, connection }
 }
 describe("Story 3.4 R-9 bootstrap real handler paths under hook", () => {
+  it("terminated sellers are excluded before global pagination while suspended and pending sellers remain", async () => {
+    for (const market of ["bonbeauty", "testmarketb"]) {
+      const f = fixture()
+      const read = f.graph.getMockImplementation()!
+      f.graph.mockImplementation(async (arg) => {
+        const { data } = await read(arg)
+        return { data: [
+          ...data,
+          ...["terminated", "suspended", "pending_approval"].map((status) => ({
+            id: status === "terminated" ? "sm_0_terminated" : `sm_${status}`,
+            member_id: "mem_a", seller_id: `sel_${status}`,
+            seller: { status, metadata: { gp: { market_id: market } } },
+          })),
+        ] }
+      })
+      // A terminated row would sort before this page, shifting its contents.
+      f.req.query = { offset: "1", limit: "2" }
+      await vendorMarketContextMiddleware(f.req, f.res as never, jest.fn())
+      expect(f.res.body.seller_members.map((r: any) => r.seller_id)).toEqual([
+        "sel_b", "sel_pending_approval",
+      ])
+      expect(f.res.body.count).toBe(4)
+      expect(f.acquisitions).toEqual(["bonbeauty", "testmarketb"])
+      f.req.query = { offset: "3", limit: "1" }
+      await vendorMarketContextMiddleware(f.req, f.res as never, jest.fn())
+      expect(f.res.body.seller_members.map((r: any) => r.seller_id)).toEqual(["sel_suspended"])
+      expect(f.res.body.count).toBe(4)
+    }
+  })
   it("empty roster refuses before membership query", async () => {
     const f = fixture(); const resolve = f.req.scope.resolve
     f.req.scope.resolve = (key: string) => key === "gp_market_loader" ? { listActive: async () => [] } : resolve(key)

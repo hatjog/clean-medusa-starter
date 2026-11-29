@@ -1,4 +1,4 @@
-import { runInWorkflowMarketContext, type WorkflowMarketScope } from "../../lib/workflow-market-context"
+import { runInWorkflowMarketContext, WorkflowMarketContextError, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
   createStep,
@@ -264,8 +264,18 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<StripePaymentAuditResult> {
     assertNativeStripePayload(eventType, payload)
+    // Preserve the producer's named alarm before the general RLS carrier.
+    // Audit-only events may inherit an explicit runtime scope; issuing
+    // entitlement envelopes still requires the producer's GP_INSTANCE_ID.
+    const runtimeInstanceId =
+      eventType === "payment.captured" && payload.order_id
+        ? requireRuntimeInstanceId("stripe-payment-audit")
+        : null
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
-      const result = await this.processMutationInContext(eventType, payload, now)
+      if (runtimeInstanceId && scope.instance_id !== runtimeInstanceId) {
+        throw new WorkflowMarketContextError("gp-stripe-payment-audit-workflow", "producer and RLS instances conflict")
+      }
+      const result = await this.processMutationInContext(eventType, payload, now, runtimeInstanceId)
       return { ...result, market_context: scope }
     })
   }
@@ -273,20 +283,11 @@ export class StripePaymentAuditWorkflow {
   private async processMutationInContext(
     eventType: StripePaymentEventName,
     payload: StripePaymentAuditPayload,
-    now: Date
+    now: Date,
+    runtimeInstanceId: string | null
   ): Promise<StripePaymentAuditResult> {
     const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
     const eventId = payload.event_id as string
-    // Story 11.2 (ADR-240, review R-5): tożsamość instancji runtime ustalana
-    // PRZED otwarciem transakcji — brak GP_INSTANCE_ID to nazwana odmowa
-    // (`RuntimeInstanceIdentityError`, GP_RUNTIME_INSTANCE_UNCONFIGURED) zanim
-    // powstanie wiersz dedupe albo jakiekolwiek uprawnienie. Wywołujący
-    // (subscriber `stripe-payment-audit`) rozpoznaje tę klasę osobno.
-    const runtimeInstanceId =
-      eventType === "payment.captured" && payload.order_id
-        ? requireRuntimeInstanceId("stripe-payment-audit")
-        : null
-
     return this.withTransaction(async (client) => {
       let entitlement: IssueEntitlementResult | undefined
       let entitlementsAll: IssueEntitlementResult[] | undefined
