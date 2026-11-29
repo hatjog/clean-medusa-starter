@@ -1,7 +1,7 @@
 import http from "node:http"
 import express from "express"
 import { createContainer, asValue } from "awilix"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules, FeatureFlag } from "@medusajs/framework/utils"
 import { adminCoreRoutes } from "../admin-core"
 import { _resetRlsPoolHook, installRlsPoolHook, RlsMarketContextRequiredError } from "../../../lib/rls-pool-hook"
 
@@ -16,8 +16,10 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
   const provider = new Emailpass({ logger: console }, { hashConfig: { logN: 4, r: 8, p: 1 } })
   beforeAll(async () => { passwordHash = await provider.hashPassword("test-only-password") })
   beforeEach(() => _resetRlsPoolHook())
+  afterEach(() => jest.restoreAllMocks())
 
-  async function run(actor: string, useException = true, sentSql?: string, extraAcquire = false) {
+  async function run(actor: string, useException = true, sentSql?: string, extraAcquire = false, rbac = false) {
+    jest.spyOn(FeatureFlag, "isFeatureEnabled").mockImplementation((key: string) => key === "rbac" && rbac)
     const queries: string[] = []
     const driver = { query: jest.fn(async (sql: any) => {
       const text = typeof sql === "string" ? sql : sql.text
@@ -45,7 +47,9 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
     } }, authProviderService: { authenticate: (_p: string, data: any, reader: any) => provider.authenticate(data, reader) },
       baseRepository: { serialize: (a: unknown) => a } }, {})
     const root = createContainer()
+    const graph = jest.fn(async (_query: unknown) => { await client.acquireConnection(); return { data: [] } })
     root.register({ [Modules.AUTH]: asValue(service), [ContainerRegistrationKeys.PG_CONNECTION]: asValue(db),
+      [ContainerRegistrationKeys.QUERY]: asValue({ graph }),
       [ContainerRegistrationKeys.CONFIG_MODULE]: asValue({ projectConfig: { http: { jwtSecret: "unit-test-only-secret", jwtExpiresIn: "1h" } } }) })
     const app = express(); app.use(express.json())
     app.use((req: any, _res, next) => { req.scope = root.createScope(); next() })
@@ -67,7 +71,7 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
       expect((await request("/store/regions")).status).toBe(200)
       const login = await request(`/auth/${actor}/emailpass`, { email: "test@example.invalid", password: "test-only-password" })
       await expect(client.acquireConnection()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
-      return { login, queries, client }
+      return { login, queries, client, graph }
     } finally { await new Promise<void>((r, reject) => server.close(e => e ? reject(e) : r())) }
   }
 
@@ -88,5 +92,16 @@ describe("3.3 R2 native emailpass login after store installs the hook", () => {
   })
   it("refuses a second connection inside the identity read", async () => {
     expect((await run("user", true, undefined, true)).login.status).toBe(401)
+  })
+  it("R3 RBAC JWT enrichment is denied and swallowed by native generator (DW)", async () => {
+    const h = await run("user", true, undefined, false, true)
+    expect(h.graph).toHaveBeenCalledWith({ entity: "user", fields: ["rbac_roles.id"], filters: { id: "actor_test" } })
+    await expect(h.graph.mock.results[0].value).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
+    expect(h.login.status).toBe(200)
+    const payload = JSON.parse(Buffer.from(h.login.body.token.split(".")[1], "base64url").toString())
+    expect(payload.actor_id).toBe("actor_test")
+    expect(payload.app_metadata.roles).toBeUndefined()
+    expect(h.client.destroyRawConnection).toHaveBeenCalled()
+    expect(h.queries.filter(q => q === "RESET ROLE")).toHaveLength(1)
   })
 })

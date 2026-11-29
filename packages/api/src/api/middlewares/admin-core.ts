@@ -39,6 +39,7 @@ import { asValue } from "awilix"
 import { Modules, MedusaError } from "@medusajs/framework/utils"
 import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
+import { resolveSystemMarketRoster } from "../../lib/system-market-roster"
 
 type Middleware = (
   req: MedusaRequest,
@@ -73,7 +74,6 @@ export type AdminCoreDeps = {
 // Włączenie dopiero po migracji grantów, zmianie panelu i obsłudze auth (DW-15-491).
 // Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
 export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
-const MARKET_EXISTS_SQL = "SELECT 1 AS present FROM market_runtime_config WHERE market_id = ? LIMIT 1"
 
 function requestPath(req: MedusaRequest): string {
   const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string; baseUrl?: string }
@@ -144,22 +144,27 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
         message: `market ${marketId} is not assigned to the actor`,
       })
     }
+    let rosterLogger: { error: (message: string, meta?: unknown) => void } = console
+    try { rosterLogger = req.scope.resolve("logger") ?? console } catch { /* Logger jest opcjonalny. */ }
+    try {
+      const markets = await resolveSystemMarketRoster(
+        req.scope,
+        { surface: "workflow", name: "admin-core-market-header" },
+        rosterLogger
+      )
+      if (!markets.includes(marketId)) {
+        return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market does not exist in instance roster" })
+      }
+    } catch (error) {
+      rosterLogger.error("admin-core instance roster verification failed", {
+        error_code: (error as { error_code?: string })?.error_code ?? "GP_ADMIN_MARKET_ROSTER_UNAVAILABLE",
+      })
+      return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "instance market roster could not be verified" })
+    }
     const instanceId = resolveRuntimeInstanceId()
     return marketContextStorage.run(
       { market_id: marketId, ...(instanceId ? { instance_id: instanceId } : {}) },
-      async () => {
-        // Zwykły odczyt pod kontekstem wybranego rynku, także dla super-admina.
-        // Nie rozszerza nazwanego wyjątku odczytu grantów.
-        try {
-          const result = await db!.raw(MARKET_EXISTS_SQL, [marketId]) as { rows?: unknown[] }
-          if (!Array.isArray(result?.rows) || result.rows.length === 0) {
-            return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market does not exist" })
-          }
-        } catch {
-          return res.status(403).json({ code: ADMIN_CORE_ERROR_CODES.forbidden, message: "market could not be verified" })
-        }
-        return next()
-      }
+      () => next()
     )
   }
 }

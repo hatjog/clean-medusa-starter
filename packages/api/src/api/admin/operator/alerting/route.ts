@@ -6,6 +6,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
+import { isRlsPoolHookInstalled } from "../../../../lib/rls-pool-hook"
+import { resolveSystemMarketRoster, runInSingleMarketContext } from "../../../../lib/system-market-roster"
 import {
   evaluateAlerts,
   listConfiguredAlerts,
@@ -20,11 +22,16 @@ import {
   SCHEDULE_NAME,
 } from "../../../../jobs/alert-evaluator-cron"
 
-export async function GET(
-  req: MedusaRequest,
-  res: MedusaResponse,
-): Promise<void> {
-  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
+async function inAlertingContext<T>(req: MedusaRequest, db: Knex, work: () => Promise<T>): Promise<T> {
+  if (!isRlsPoolHookInstalled(db)) return work()
+  const logger = req.scope.resolve("logger") as { error: (message: string, meta?: unknown) => void }
+  const origin = { surface: "workflow" as const, name: "operator-alerting" }
+  const [anchor] = await resolveSystemMarketRoster(req.scope, origin, logger)
+  // Globalne tabele flag i historii wymagają jednego ticka, tak jak w cron 3.5.
+  return runInSingleMarketContext(anchor, origin, logger, work)
+}
+
+async function readAlerting(req: MedusaRequest, db: Knex) {
   const current = await evaluateAlerts({
     db,
     scope: req.scope as { resolve: (key: string) => unknown },
@@ -47,7 +54,7 @@ export async function GET(
       })()
     : 50
 
-  res.json({
+  return {
     firing: current.firing,
     history_24h: await getFiringHistory24h(db),
     auto_rollback_history: await getRollbackHistory24h(db, { limit: rollback_limit }),
@@ -59,7 +66,12 @@ export async function GET(
       name: SCHEDULE_NAME,
       schedule: SCHEDULE_CRON,
     },
-  })
+  }
+}
+
+export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
+  res.json(await inAlertingContext(req, db, () => readAlerting(req, db)))
 }
 
 export async function POST(
@@ -67,10 +79,10 @@ export async function POST(
   res: MedusaResponse,
 ): Promise<void> {
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
-  const tick = await runAlertEvaluatorTick({
+  const tick = await inAlertingContext(req, db, () => runAlertEvaluatorTick({
     db,
     scope: req.scope as { resolve: (key: string) => unknown },
     triggered_by: "manual",
-  })
+  }))
   res.json(tick)
 }
