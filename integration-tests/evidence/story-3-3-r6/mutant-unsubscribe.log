@@ -1,0 +1,63 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit closed-core-subscribers --config=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/tmp/r6-unsubscribe-jest.cjs --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r6/mutant-unsubscribe.json
+
+FAIL packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie shared
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      39 |     expect(result.rejected).toHaveLength(2)
+      40 |     expect(eventBus.subscribe).toBe(original)
+    > 41 |     expect(eventBus.eventToSubscribersMap.has("payout.webhook_received")).toBe(false)
+         |                                                                           ^
+      42 |     expect(eventBus.eventToSubscribersMap.get("order.created").map((s: any) => s.id)).toEqual(["gp-order-handler"])
+      43 |     expect(eventBus.eventToSubscribersMap.get("other.event")).toHaveLength(1)
+      44 |     expect(() => filter.finish()).toThrow("GP_CORE_SUBSCRIBER_FILTER_REFUSED")
+
+      at toBe (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:41:75)
+
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie server
+
+    GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections
+
+      17 | const key = (id: string | undefined, event: string) => `${id ?? ""}:${event}`
+      18 | const closed = new Set(CLOSED_CORE_SUBSCRIBERS.map(p => key(p.subscriberId, p.event)))
+    > 19 | const refused = () => new Error("GP_CORE_SUBSCRIBER_FILTER_REFUSED: expected exactly the two ADR-276 registration rejections")
+         |                       ^
+      20 |
+      21 | export function beginClosedCoreSubscriberFilter(bus: EventBus) {
+      22 |   if (active.has(bus) || !(bus.eventToSubscribersMap instanceof Map)) throw refused()
+
+      at refused (../../tmp/r6-unsubscribe-mutant.ts:19:23)
+      at refused (../../tmp/r6-unsubscribe-mutant.ts:25:93)
+      at Object.assertAbsent [as finish] (../../tmp/r6-unsubscribe-mutant.ts:58:7)
+      at finish (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:38:27)
+
+  ● ADR-276 KU-79.11: filtr rejestracji F2 › odrzuca dokładnie pary rdzenia w trybie worker
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      39 |     expect(result.rejected).toHaveLength(2)
+      40 |     expect(eventBus.subscribe).toBe(original)
+    > 41 |     expect(eventBus.eventToSubscribersMap.has("payout.webhook_received")).toBe(false)
+         |                                                                           ^
+      42 |     expect(eventBus.eventToSubscribersMap.get("order.created").map((s: any) => s.id)).toEqual(["gp-order-handler"])
+      43 |     expect(eventBus.eventToSubscribersMap.get("other.event")).toHaveLength(1)
+      44 |     expect(() => filter.finish()).toThrow("GP_CORE_SUBSCRIBER_FILTER_REFUSED")
+
+      at toBe (packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts:41:75)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 4 passed, 7 total
+Snapshots:   0 total
+Time:        2.486 s
+Test results written to: integration-tests/evidence/story-3-3-r6/mutant-unsubscribe.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

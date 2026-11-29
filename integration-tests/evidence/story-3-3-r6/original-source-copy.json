@@ -1,0 +1,7 @@
+{
+  "schema": "gp.regression.original-source-copy/1",
+  "base_commit": "6fb7b92211b285f3da5b5edfcb446e1be7a471cf",
+  "snapshot": "tmp/story-3-3-r6-original/GP/backend",
+  "source": "git archive; complete tracked backend at base commit; shared readonly node_modules; super-repo siblings symlinked",
+  "output": "GP/backend/integration-tests/evidence/story-3-3-r6/unit-original.json"
+}

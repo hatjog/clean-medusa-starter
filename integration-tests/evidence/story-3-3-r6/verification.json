@@ -1,0 +1,304 @@
+{
+  "schema": "gp.story33.r6.verification/1",
+  "result": "partial",
+  "super_head": "d8aa29186011affe223108a0d4881ea4a06d3d4f",
+  "code_commit": "31afb8b5b0cc116863892ecf24997d81a5b3f8a3",
+  "code_commits": [
+    "22c3a29a727f10da00d25a0748a001e18c7d02a9",
+    "31afb8b5b0cc116863892ecf24997d81a5b3f8a3"
+  ],
+  "source_before_commit": "6fb7b92211b285f3da5b5edfcb446e1be7a471cf",
+  "original_source_verification": {
+    "checked_git_blobs": 1396,
+    "differences": [],
+    "snapshot": "tmp/story-3-3-r6-original/GP/backend"
+  },
+  "baseline_note": "unit-original.json is the authoritative original-source full suite; initial unit-before run overlapped edits and is not used for regression decisions",
+  "backend_full_before": {
+    "report": "unit-original.json",
+    "counts": {
+      "numTotalTests": 5473,
+      "numPassedTests": 5431,
+      "numFailedTests": 3,
+      "numPendingTests": 39,
+      "numTotalTestSuites": 399,
+      "numFailedTestSuites": 3
+    },
+    "red_names": [
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "broken_suites_without_failed_assertions": []
+  },
+  "backend_full_after": {
+    "report": "unit-after.json",
+    "counts": {
+      "numTotalTests": 5485,
+      "numPassedTests": 5443,
+      "numFailedTests": 3,
+      "numPendingTests": 39,
+      "numTotalTestSuites": 401,
+      "numFailedTestSuites": 3
+    },
+    "red_names": [
+      "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+      "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "broken_suites_without_failed_assertions": []
+  },
+  "new_red_names": [],
+  "new_broken_suites": [],
+  "targeted_tests": {
+    "report": "closure-green.json",
+    "passed": 34,
+    "new_tests": 12,
+    "rc": 0
+  },
+  "mutants": [
+    {
+      "mutant": "filter-forward",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.11: filtr rejestracji F2 odmawia przy brakującej parze, duplikacie, wcześniejszym wpisie i drugim filtrze",
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie server",
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie shared",
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie worker"
+      ]
+    },
+    {
+      "mutant": "payout-open",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.11: filtr rejestracji F2 dokładny POST /hooks/payout kończy 404 przed natywną emisją Redis"
+      ]
+    },
+    {
+      "mutant": "workflow-open",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.14: workflow executions tylko super-admin brak aktora user nie daje dostępu: undefined",
+        "ADR-276 KU-79.14: workflow executions tylko super-admin brak aktora user nie daje dostępu: {\"actor_id\":\"key\",\"actor_type\":\"api-key\"}",
+        "ADR-276 KU-79.14: workflow executions tylko super-admin błąd DB nie daje tokenu zastępczego ani dostępu",
+        "ADR-276 KU-79.14: workflow executions tylko super-admin nie zależy od rollout rynku=false",
+        "ADR-276 KU-79.14: workflow executions tylko super-admin nie zależy od rollout rynku=true"
+      ]
+    },
+    {
+      "mutant": "unsubscribe",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie server",
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie shared",
+        "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie worker"
+      ],
+      "method": "mutated source copy via Jest moduleNameMapper; production sources unchanged"
+    }
+  ],
+  "typecheck": {
+    "command": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json",
+    "rc": 0
+  },
+  "python": {
+    "before": {
+      "passed": 179,
+      "failed": [
+        "test_operator_carrier_passes_on_repo"
+      ]
+    },
+    "after": {
+      "passed": 480,
+      "failed": [
+        "test_operator_carrier_passes_on_repo"
+      ],
+      "skipped": [
+        "test_real_repository_is_green (gitlink drift)"
+      ]
+    },
+    "new_red_names": []
+  },
+  "validators": {
+    "architecture-ad-carriers": {
+      "rc": 0,
+      "verdict": "PASS"
+    },
+    "deferred-work-registry": {
+      "rc": 0,
+      "verdict": "PASS",
+      "open": 456
+    },
+    "markdown-links-changed-documents": {
+      "rc": 0,
+      "verdict": "PASS"
+    },
+    "assemble-population": {
+      "rc": 0,
+      "verdict": "PASS"
+    },
+    "marketless-ingress-class": {
+      "rc": 0,
+      "verdict": "PASS"
+    },
+    "db-connection-pool-allowlist": {
+      "rc": 0,
+      "verdict": "SKIP",
+      "reason": "super-repo gitlink remains at base; main session commits super-repo"
+    },
+    "platform-boot-guards": {
+      "rc": 1,
+      "verdict": "FAIL",
+      "checks": [
+        {
+          "check_id": "test-db-guard-all-urls",
+          "verdict": "PASS",
+          "findings": []
+        },
+        {
+          "check_id": "operator-context-carrier",
+          "verdict": "FAIL",
+          "findings": [
+            "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+          ]
+        },
+        {
+          "check_id": "core-surface-dispositions",
+          "verdict": "NEEDS-LIVE-RUN",
+          "findings": [],
+          "covered": 1070,
+          "non_core_pending": 131,
+          "runtime_registry_measured": false,
+          "pending_dispositions": [
+            {
+              "name": "admin-core:route-auth.per_actor.customer",
+              "deferred_ref": "DW-15-771"
+            },
+            {
+              "name": "admin-core:route-auth.other_auth_routes",
+              "deferred_ref": "DW-15-771"
+            },
+            {
+              "name": "admin-core:core-payout-and-notifications",
+              "deferred_ref": "DW-15-772"
+            },
+            {
+              "name": "admin-core:workflow-engine",
+              "deferred_ref": "DW-15-773"
+            },
+            {
+              "name": "admin-core:module-loaders",
+              "deferred_ref": "DW-15-774"
+            }
+          ],
+          "not_measured": [
+            {
+              "tests": [
+                "KU-79.7"
+              ],
+              "reason": "runtime_registry_missing_or_invalid",
+              "command": "capture gp.sm1.runtime-registry/1 from gp-test; --runtime-registry-json <path>"
+            },
+            {
+              "tests": [
+                "AC2",
+                "AC3"
+              ],
+              "reason": "core_dispositions_pending_with_dw",
+              "command": "close pending_dispositions before enabling boot hook (Story 3.7)"
+            }
+          ]
+        },
+        {
+          "check_id": "framework-patch-guard",
+          "verdict": "PASS",
+          "findings": [],
+          "profile": "pre-push",
+          "pnpm_version": "10.33.0",
+          "age_evaluated": false,
+          "patches": [
+            {
+              "key": "@medusajs/core-flows@2.14.2",
+              "file": "@medusajs__core-flows@2.14.2.patch",
+              "lockfile_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c",
+              "readme_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c",
+              "last_verified": "2026-11-28",
+              "age_days": 1,
+              "age_verdict": null,
+              "content_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c"
+            },
+            {
+              "key": "@medusajs/framework@2.14.2",
+              "file": "@medusajs__framework@2.14.2.patch",
+              "lockfile_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf",
+              "readme_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf",
+              "last_verified": "2026-11-23",
+              "age_days": 6,
+              "age_verdict": null,
+              "content_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf"
+            },
+            {
+              "key": "@mercurjs/core@2.1.1",
+              "file": "@mercurjs__core@2.1.1.patch",
+              "lockfile_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2",
+              "readme_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2",
+              "last_verified": "2026-11-27",
+              "age_days": 2,
+              "age_verdict": null,
+              "content_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2"
+            }
+          ],
+          "warnings": [],
+          "events": [],
+          "not_measured": [
+            {
+              "tests": [
+                "KU-52.2",
+                "KU-52.3",
+                "KU-52.4",
+                "KU-52.5",
+                "KU-52.6"
+              ],
+              "file": "GP/backend/packages/api/src/lib/__tests__/framework-patch-guard.test.ts",
+              "reason": "jest_not_run_by_static_gate",
+              "command": "cd GP/backend && DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_MERCUR_DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_CORE_DATABASE_URL=postgres://postgres@localhost:55432/gp_core_test pnpm run test:unit framework-patch-guard"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "deferred": [
+    "DW-15-818",
+    "DW-15-819",
+    "DW-15-820",
+    "DW-15-821"
+  ],
+  "fixed_count": 3,
+  "deferred_count": 4,
+  "live": {
+    "S-1b": "NEEDS-LIVE-RUN",
+    "payout-ingress": "NEEDS-LIVE-RUN",
+    "pool-roles": "NOT_IMPLEMENTED; DW-15-820 must supply provisioning script before live commands exist"
+  },
+  "eol": {
+    "packages/api/src/api/middlewares/admin-core.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "before_lf_only": 261,
+      "after_lf_only": 273
+    },
+    "packages/api/src/api/middlewares/classes.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "before_lf_only": 11,
+      "after_lf_only": 12
+    },
+    "packages/api/src/lib/rls-pool-hook.ts": {
+      "before_crlf": 693,
+      "after_crlf": 693,
+      "before_lf_only": 460,
+      "after_lf_only": 472
+    }
+  },
+  "database_uri_password_redactions": {}
+}

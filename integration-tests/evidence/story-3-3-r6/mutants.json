@@ -26,5 +26,15 @@
       "ADR-276 KU-79.14: workflow executions tylko super-admin nie zależy od rollout rynku=false",
       "ADR-276 KU-79.14: workflow executions tylko super-admin nie zależy od rollout rynku=true"
     ]
+  },
+  {
+    "mutant": "unsubscribe",
+    "rc": 1,
+    "red_names": [
+      "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie server",
+      "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie shared",
+      "ADR-276 KU-79.11: filtr rejestracji F2 odrzuca dokładnie pary rdzenia w trybie worker"
+    ],
+    "method": "mutated source copy via Jest moduleNameMapper; production sources unchanged"
   }
 ]
