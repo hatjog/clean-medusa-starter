@@ -1,0 +1,10 @@
+
+ RUN  v3.2.4 /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/gp-ops/cli
+
+ ✓ __tests__/env-guard.test.ts (44 tests) 62ms
+
+ Test Files  1 passed (1)
+      Tests  44 passed (44)
+   Start at  01:28:17
+   Duration  2.63s (transform 351ms, setup 0ms, collect 503ms, tests 62ms, environment 1ms, prepare 315ms)
+

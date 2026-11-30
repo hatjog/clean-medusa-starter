@@ -1,0 +1,24 @@
+........................................F............................... [ 13%]
+............................................s........................... [ 27%]
+........................................................................ [ 41%]
+........................................................................ [ 54%]
+........................................................................ [ 68%]
+........................................................................ [ 82%]
+........................................................................ [ 96%]
+.....................                                                    [100%]
+=================================== FAILURES ===================================
+_____________________ test_operator_carrier_passes_on_repo _____________________
+
+    def test_operator_carrier_passes_on_repo():
+        if not (REPO / gate.HOOK_TS).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+>       assert op_findings(REPO) == []
+E       assert ["O5 OPERATOR... = 'global')"] == []
+E         Left contains one more item: "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_even...and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:406: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_validate_db_connection_pool_allowlist.py:351: gitlink super-repo rozjechany z HEAD-em GP/backend
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo
+1 failed, 523 passed, 1 skipped in 269.72s (0:04:29)

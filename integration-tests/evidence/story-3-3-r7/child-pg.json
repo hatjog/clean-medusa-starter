@@ -1,10 +1,17 @@
 {
   "status": "PASS",
+  "server_login_measured": true,
+  "verdict": {
+    "allowed": false,
+    "code": "GP_MODULE_POOL_ROLE_REFUSED",
+    "detail": "GP_AUTH_IDENTITY_DATABASE_URL: dedicated pool role matrix refused"
+  },
   "reads": [
     {
       "variable": "DATABASE_URL",
       "ok": true,
       "instance_id": "gp-test",
+      "login_role": "postgres",
       "target": {
         "database": "gp_mercur_pg_test",
         "address": "172.25.0.2/32",
@@ -16,6 +23,7 @@
       "variable": "GP_AUTH_IDENTITY_DATABASE_URL",
       "ok": true,
       "instance_id": "gp-test",
+      "login_role": "postgres",
       "target": {
         "database": "gp_mercur_pg_test",
         "address": "172.25.0.2/32",

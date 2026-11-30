@@ -1,0 +1,5 @@
+..........................s............................................. [ 67%]
+...................................                                      [100%]
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_validate_db_connection_pool_allowlist.py:351: gitlink super-repo rozjechany z HEAD-em GP/backend
+106 passed, 1 skipped in 31.76s

@@ -1,0 +1,12 @@
+{
+  "gate": "platform-boot-guards",
+  "verdict": "PASS",
+  "profile": "pre-push",
+  "checks": [
+    {
+      "check_id": "test-db-guard-all-urls",
+      "verdict": "PASS",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "validator": "db-connection-pool-allowlist",
+  "status": "ok",
+  "findings": [],
+  "skips": [
+    "SKIP: gitlink super-repo wskazuje `a6974c560`, a zaczekoutowany `GP/backend` jest na `f26f1c9d3` \u2014 korpus NIE odpowiada stanowi, kt\u00f3ry deklaruje super-repo, wi\u0119c trafienia (albo ich brak) nie mierz\u0105 tej allowlisty | activation trigger: git submodule update --init GP/backend (albo doko\u0144cz bump gitlinka)"
+  ],
+  "checks": [
+    "ADR-276: jawne options.database obu modu\u0142\u00f3w zgodne z module_dedicated_pool; korpus konstruktor\u00f3w mierzony osobno"
+  ]
+}

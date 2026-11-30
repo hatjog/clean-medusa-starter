@@ -1,0 +1,35 @@
+[
+  {
+    "name": "unit-before",
+    "discarded": true,
+    "tests": 5485,
+    "failures": 3,
+    "reason": "overlapping source edits/mutations, or baseline super context links created late; not used for regression"
+  },
+  {
+    "name": "unit-baseline",
+    "discarded": true,
+    "tests": 5288,
+    "failures": 27,
+    "reason": "overlapping source edits/mutations, or baseline super context links created late; not used for regression"
+  },
+  {
+    "name": "unit-after",
+    "discarded": true,
+    "tests": 5546,
+    "failures": 4,
+    "reason": "overlapping source edits/mutations, or baseline super context links created late; not used for regression"
+  },
+  {
+    "name": "unit-final-complete",
+    "discarded": true,
+    "rc": 130,
+    "reason": "own superseded process stopped before output JSON after final guards changed"
+  },
+  {
+    "name": "unit-final-stable first attempt",
+    "discarded": true,
+    "rc": 130,
+    "reason": "own superseded process stopped before final global ownership/CREATE fix"
+  }
+]

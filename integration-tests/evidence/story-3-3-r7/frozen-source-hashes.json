@@ -1,0 +1,27 @@
+{
+  "code_sha": "994aa639cfd99b2667fdc37d448a1d68e1da46df",
+  "sha256": {
+    ".env.example": "fa2f477839b49f74acb4e0993102af0463b39c825b031390c8a40df718e2701f",
+    "integration-tests/manual/story-3-3-r7-auth-native-probe.ts": "9ad5bb08103ed3a895893d4deeb281502f2c4c98669f71334592c437d69dd658",
+    "integration-tests/manual/story-3-3-r7-mutants.cjs": "b71c3478ff7a9e7fa790b33c8cccb30fc426ee005d13262a61809bd31f8e1b95",
+    "integration-tests/manual/story-3-3-r7-provision-secrets.cjs": "7ce7f05ce4b7bc83d3f640e184deac17b15a7967799d50adf64ac93a1c4ffc36",
+    "integration-tests/manual/story-3-3-r7-role-probe.cjs": "8e6ddabde78e4aa83aa466492319eca9054486738da439ca18e5420013dc9856",
+    "integration-tests/manual/story-3-3-r7-s1b-code-probe.cjs": "dcf3d04fd97e5ebd7b8371f1427929ebc9f1025718bbada9f2f864e0e3eec681",
+    "integration-tests/manual/story-3-3-r7-workflow-native-probe.ts": "fd2722edeea76c27711778d03b607dcc388a94c8177c565b92471ac80868ea89",
+    "integration-tests/test-db-guard.js": "fb9d3ac08f48e0847b07eb4e5e355b62adae9ad60f38724328c4132891bbd91d",
+    "medusa-config.ts": "a0fa72540315be4188a32b8f6c16cdf8c74bce757de601737ad71d27bdd7251c",
+    "packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts": "4b3b1f4f1de94c9b0dda7951477091d32030eeecd50195dfc45139ad3e9ba935",
+    "packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts": "aaa6d9b22a95604ad2cf7c2c17ebce714cac657dfff5da1a20520d28ba513b01",
+    "packages/api/src/api/middlewares/admin-core.ts": "889ef90c4f5a02511b7c0c8e85175d72f1ee2a1cdb8319ba3a880af046c2719f",
+    "packages/api/src/api/middlewares/auth-dedicated-rbac.ts": "9c2ecc74fdc4495515cb163588b56089ae72d602b292429ace364cd125620dff",
+    "packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts": "10b489f3157a62e9c98035a5bc02237d9583f721541b85d4805038489d7c4814",
+    "packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts": "3b795fd120ae69329bbe01f6944b59d703904abe565dfcb40d18d17fdd31a2b7",
+    "packages/api/src/lib/boot/__tests__/module-pool-instance.unit.spec.ts": "9f37e1f53d94da72814a63358c090b0f6266b65064c3ac65a3d6875f3313de40",
+    "packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts": "73da1b1558b5bff1e9b5a2a4f47624cfac460379e791f24a0872f6e93e13509d",
+    "packages/api/src/lib/boot/__tests__/module-pool-test-db.unit.spec.ts": "4cde9a0be3471c653598bb5d4a21bab0af45833cf6c53633b02590d8dfc432ee",
+    "packages/api/src/lib/boot/instance-identity-guard.ts": "e65cfab53c3682d027bef93a7ccd207b57debc40d6122b77e6817fb0b6eda185",
+    "packages/api/src/lib/boot/module-dedicated-pool-config.ts": "bd6c52b62bd37b5e376179c08bdbc39e8ed22e4ff717b98cb7b26324b7a0c4fc",
+    "packages/api/src/lib/boot/module-pool-role-guard.ts": "719c3880c505de767a54559674e98a5b821e1c9a334ca952f8a064607b99541b",
+    "packages/api/src/migrations/Migration20261130120000ModuleDedicatedPoolRoles.ts": "40c4e652aad04b1ab47e4a423dee85f62f2ee0066419ec28bc8c40ef95d0b4ad"
+  }
+}

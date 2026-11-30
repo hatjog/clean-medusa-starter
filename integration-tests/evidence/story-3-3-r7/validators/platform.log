@@ -1,0 +1,8 @@
+[PASS] platform-boot-guards/test-db-guard-all-urls
+[FAIL] platform-boot-guards/operator-context-carrier
+  - O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')
+[NEEDS-LIVE-RUN] platform-boot-guards/core-surface-dispositions
+  ~ NOT_MEASURED KU-79.7: runtime_registry_missing_or_invalid (run: capture gp.sm1.runtime-registry/1 from gp-test; --runtime-registry-json <path>)
+  ~ NOT_MEASURED AC2,AC3: core_dispositions_pending_with_dw (run: close pending_dispositions before enabling boot hook (Story 3.7))
+[PASS] platform-boot-guards/framework-patch-guard
+  ~ NOT_MEASURED KU-52.2,KU-52.3,KU-52.4,KU-52.5,KU-52.6: jest_not_run_by_static_gate (run: cd GP/backend && DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_MERCUR_DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_CORE_DATABASE_URL=postgres://postgres@localhost:55432/gp_core_test pnpm run test:unit framework-patch-guard)

@@ -1,0 +1,53 @@
+{
+  "validator": "validate_gate_registry_parity",
+  "root": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku",
+  "result": "PASS",
+  "findings": [],
+  "skips": [],
+  "checks": [
+    "agregat (gp_validate_all --list): SMOKE — projekcja startuje i zwraca 274 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)",
+    "nosnik (gp_measure_quality --list): SMOKE — projekcja startuje i zwraca 274 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)",
+    "hook: uruchamia profil `pre-push` z rejestru (152 bramek), a nie wlasna liste",
+    "_grow/tools/git-hooks: brak drugiego nosnika hookow",
+    "_grow/tools: predykat 1.3.0 sklasyfikował każdy z 497 plików; brakujące w rejestrze: (brak), brakujące na dysku: (brak)",
+    "_grow/VALIDATORS.md: każda bramka ma najwyżej jeden wpis uruchomieniowy",
+    "_grow/VALIDATORS.md: kazda bramka rejestru ma wpis w dokumentacji",
+    "_grow/VALIDATORS.md: kazda z 428 nazw jest albo bramka, albo ma zapisany powod wykluczenia",
+    "triage 1.2 (_bmad-output/releases/v1.15.0/implementation-artifacts/quality-measurement/gate-triage-1-2.yaml): 4 pozycji zgodnych co do `applicability`/`owner`/`deadline`",
+    "217 wpisow z `deadline: unassigned` jest rozliczonych zaleglościa DW-15-086 (_bmad-output/releases/v1.15.0/implementation-artifacts/deferred-work.md)"
+  ],
+  "detail": {
+    "comparison_mode": "name_sets",
+    "registry_count": 274,
+    "aggregate_count": 274,
+    "carrier_count": 274,
+    "hook_profile": "pre-push",
+    "hook_literal_leftovers": [],
+    "hook_count": 152,
+    "legacy_hook_files": [],
+    "tool_script_count": 497,
+    "unclassified_tool_scripts": [],
+    "missing_in_registry": [],
+    "missing_on_disk": [],
+    "predicate_version": "1.3.0",
+    "parse_errors": {},
+    "doc_only_exclusions": [
+      "generate_inherited_status_overlay.py",
+      "validate_bc_stub_completeness.py",
+      "validate_event_consumers.py",
+      "validate_market_runtime_config.py",
+      "validate_mor_resolution.py",
+      "validate_template_no_vendor_in_v140_fixtures.py",
+      "validate_upstream_drift.py",
+      "validate_voucher_delivery_contracts.py"
+    ],
+    "stale_doc_reference_resolved": [],
+    "stale_doc_reference_detail": {},
+    "reason_conflicts": {},
+    "doc_count": 428,
+    "exclusions_count": 255,
+    "doc_duplicate_invocations": [],
+    "triage_refs": 4,
+    "deadline_unassigned": 217
+  }
+}
