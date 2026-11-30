@@ -1,5 +1,6 @@
 import { ContainerRegistrationKeys as Keys, Modules, FeatureFlag } from "@medusajs/framework/utils"
 import { _resetRlsPoolHook, isRlsPoolHookInstalled } from "../../rls-pool-hook"
+import { registerPostHookTask, runPostHookTasks } from "../post-hook-tasks"
 import { createCoreBootPhases } from "../core-boot-phases"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
@@ -110,6 +111,32 @@ describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", ()
     h.phases.f5(h.container, {}); h.phases.f5(h.container, {})
     expect(h.publish).toHaveBeenCalledTimes(1)
     expect(h.publish.mock.calls[0]).toHaveLength(3)
+  })
+  it("L3: seed loadera czeka na hook F4 i prime; inna pula nie wykonuje zadania", async () => {
+    const h = fixture(), other = fixture()
+    const seed = jest.fn(async () => {
+      expect(isRlsPoolHookInstalled(h.db)).toBe(true)
+      expect(h.prime).toHaveBeenCalledTimes(1)
+    })
+    registerPostHookTask(h.db, seed)
+    await expect(runPostHookTasks(h.db)).rejects.toThrow("GP_RLS_HOOK_NOT_ARMED")
+    expect(seed).not.toHaveBeenCalled()
+    for (const f of [other, h]) {
+      f.phases.f2Begin(f.container); registerClosed(f); f.phases.f2End(f.container)
+      await f.phases.f3(f.container); await f.phases.f4(f.container)
+      if (f === other) expect(seed).not.toHaveBeenCalled()
+    }
+    expect(seed).toHaveBeenCalledTimes(1)
+    await runPostHookTasks(h.db)
+    expect(seed).toHaveBeenCalledTimes(1)
+  })
+  it("L3: błąd zadania po hooku odmawia gotowości F4", async () => {
+    const h = fixture()
+    registerPostHookTask(h.db, async () => { throw new Error("seed failed") })
+    h.phases.f2Begin(h.container); registerClosed(h); h.phases.f2End(h.container)
+    await h.phases.f3(h.container)
+    await expect(h.phases.f4(h.container)).rejects.toThrow("seed failed")
+    await expect(h.phases.ready(h.container)).rejects.toThrow("GP_RLS_HOOK_NOT_ARMED")
   })
   it("mutant bez F2 odmawia F3 przed synchronizacją", async () => {
     const h = fixture(); registerClosed(h)

@@ -1,0 +1,1 @@
+{"reason": "pool_max_config_eval_failed", "detail": {"path": "/home/robsz/prj/GP/GP/backend/.medusa/server/medusa-config.js", "config_source": "process_cwd_build", "method": "node_require_eval", "error": "require_failed", "message": "GP_PROCESS_MODE_REFUSED: process mode <none> is not in the closed mode table (ADR-253 pkt 4)"}}

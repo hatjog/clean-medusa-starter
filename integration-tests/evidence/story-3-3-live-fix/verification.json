@@ -1,0 +1,124 @@
+{
+  "schema": "gp.story-fix-verification/1",
+  "round": "3.3-live",
+  "measured_at": "2026-11-30T17:06:51.107546+00:00",
+  "super_base": "815594b7a4659a4ade458f6fd89aa6fbaab4ebd1",
+  "backend_base": "a8a154974cb85eccf0a8ffec3d19b3907ef0f096",
+  "dispositions": {
+    "L1": "FIXED",
+    "L2": "DEFERRED DW-15-1240",
+    "L3": "FIXED"
+  },
+  "fix_low_info_dropped": [
+    "L4"
+  ],
+  "red_reproduction": {
+    "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-fix/red.json",
+    "suites": 2,
+    "passed": 17,
+    "failed": 4,
+    "red_names": [
+      "3.3-live L1/L2 — środowisko launchera loadEnv z gp-dev nie ustala tożsamości runnera bez jawnej instancji",
+      "3.3-live L1/L2 — środowisko launchera lokalne URL-e używają localhost dla konfiguratora migracji test-utils, Redis przechodzi bez zmian",
+      "ADR-276 runner — własny klon profilu przed odczytem konfiguracji launcher konfiguruje profil PG i DB_* bez zmiany środowiska operatora",
+      "Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION L3: loader przed F4 nie pobiera połączenia"
+    ]
+  },
+  "impact_list": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-fix/impact-tests-live.txt",
+  "impact_after": {
+    "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-fix/impact-after.json",
+    "suites": 44,
+    "passed": 956,
+    "failed": 1,
+    "red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ]
+  },
+  "baseline_current_red_on_archived_HEAD": {
+    "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-fix/baseline-vendor.json",
+    "suites": 1,
+    "passed": 68,
+    "failed": 1,
+    "red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ]
+  },
+  "baseline_scope": "Zamrożony HEAD backendu; zmierzono suitę zawierającą jedyną czerwoną nazwę testów wpływu. Bez pełnej regresji.",
+  "final_seed_and_F4": {
+    "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-fix/targeted-final.json",
+    "suites": 2,
+    "passed": 23,
+    "failed": 0,
+    "red_names": []
+  },
+  "integrations": [
+    {
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-2026-11-30/runner-ku-79-25.json",
+      "suites": 1,
+      "passed": 0,
+      "failed": 2,
+      "red_names": [
+        " przypadek 1 zaczyna się z hookiem F4 i odpowiada HTTP",
+        " przypadek 2 zaczyna się z hookiem F4 i odpowiada HTTP"
+      ]
+    },
+    {
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/live-2026-11-30/fixture83-pg.json",
+      "suites": 1,
+      "passed": 0,
+      "failed": 5,
+      "red_names": [
+        " S1 HTTP: requires_more leaves PI untouched; retry after 3DS creates two orders with one capture",
+        " S2 cancel failure: saga propagates compensate error; HTTP guard records one row and delivers alarm",
+        " S2: uncaptured authorization is canceled once and leaves no failure or alarm",
+        " S3 HTTP: captured payment is refunded once, session replaced, and retry cannot order against the refunded payment",
+        " S4: provider refund failure is a hook compensate error with exactly one durable failure and deliverAlert"
+      ]
+    }
+  ],
+  "new_red_names": [],
+  "integration_blockers": {
+    "runner": "Natywny TRUNCATE: operator_mv_flag_audit_immutable_violation; cleanup GP_TEST_RUNNER_OWNED_CLONE_CLEANUP_FAILED.",
+    "saga": "Po F4 createSellers: column created_at of relation seller does not exist; waitWorkflowExecutions bez rynku: missing_market_context."
+  },
+  "commands": {
+    "runner": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && node /tmp/gp33-integration.cjs runner",
+    "saga": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && node /tmp/gp33-integration.cjs saga",
+    "launcher": "runnerEnv(process.env); delete env.GP_INSTANCE_ID; env.GP_CONFIG_ROOT=/home/robsz/prj/GP/GP/config; spawnSync pnpm run profil --json --outputFile=<evidence>; pełny skrypt integration-launcher.cjs",
+    "typecheck": "cd GP/backend && pnpm exec tsc --noEmit -p tsconfig.json"
+  },
+  "typecheck_exit": 0,
+  "notes": [
+    "Nie wyłączano F4, macierzy ani triggerów; bez pnpm install.",
+    "Nie dotykano procesu 9002 ani portów 19033–19035. Native runner wybiera własny losowy port.",
+    "DW-15-1192 i DW-15-1212 pozostają open; bez PASS sagi i kontroli ujemnej nie spełniają warunku zamknięcia."
+  ],
+  "python": {
+    "passed": 462,
+    "failed": 1,
+    "existing_red_names": [
+      "test_rls_hook_smoke_harness.py::test_r29_real_backend_built_config_if_present"
+    ],
+    "cause": "Ewaluacja istniejącego buildu głównego checkoutu uruchamia GP_PROCESS_MODE_REFUSED: process mode <none>.",
+    "baseline": "pytest-built-baseline.log: identyczny FAIL na zamrożonych plikach testu i uprzęży z HEAD super-repo; także z env .env.test."
+  },
+  "validators": {
+    "architecture_ad_carriers": "PASS",
+    "deferred_work_registry": "PASS",
+    "migration_registry": "PASS",
+    "gate_registry_parity": "PASS",
+    "money_path_symbol_inventory": "PASS",
+    "platform_boot_guards": "NEEDS-LIVE-RUN (O5 / framework-patch-guard PASS, 8 declared)"
+  },
+  "backend_tree_files": {
+    "integration-tests/http/story-3-3-runner.spec.ts": "0785c7a024a11d6ef36fe1151b551419438d1d4eb464b91e69a672c465efccc8",
+    "integration-tests/manual/story-3-3-r9-runner.cjs": "7c61d6951e5cd44f99b5d7d00f0b2a9beb7c2cefcc4bd0aba918c69847a66998",
+    "jest.config.js": "1a162f7a42a3839fb691f66f4f7edf2e9af9195e4d41cd5e6a61a9bc847d7eab",
+    "packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts": "dfa1d985ee3d9aceaefc1a8071ee4be603ccd871873082ca7bdaa1c480202393",
+    "packages/api/src/lib/boot/__tests__/core-test-runner-support.unit.spec.ts": "5805891562724ce2e4cbdcd8770cd80aef01a078edf5d832a950e13a5b54ff1d",
+    "packages/api/src/lib/boot/core-boot-phases.ts": "305a2560a2deb94fe1ea85ba116edff96d5a8f0803e5fddcb27365b92af7299c",
+    "packages/api/src/modules/voucher/loaders/__tests__/seed-fixtures-pg-connection.unit.spec.ts": "992ec420b86bf1cb8e705366cd1275a0b0f2920eb6105c845a3f221f83c40dfd",
+    "packages/api/src/modules/voucher/loaders/seed-fixtures.ts": "1fda4b0b9ecc829873afaa7f6842e3750cdfe590cc90572d6849265a9f6c7d5c",
+    "packages/api/src/lib/boot/post-hook-tasks.ts": "f63171a9440f4bc16ec49ff5fc47df1d49448e6a4e93518cd14649d79097be06"
+  }
+}

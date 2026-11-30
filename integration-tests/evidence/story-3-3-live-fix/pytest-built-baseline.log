@@ -1,0 +1,92 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_r29_real_backend_built_config_if_present _________________
+
+    def test_r29_real_backend_built_config_if_present():
+        """Kontrola dodatnia na realnym buildzie głównego checkoutu (gdy istnieje): default 10, bez NOT_MEASURED."""
+        real = Path("/home/robsz/prj/GP/GP/backend/.medusa/server/medusa-config.js")
+        if not real.is_file():
+            pytest.skip("brak realnego buildu backendu w głównym checkoucie")
+        import os as _os
+>       pm = h._eval_built_pool_max(_os.getpid(), real, None, "process_cwd_build")
+
+/tmp/gp33-python-baseline/_grow/tools/test_rls_hook_smoke_harness.py:1546: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pid = 6
+cfg = PosixPath('/home/robsz/prj/GP/GP/backend/.medusa/server/medusa-config.js')
+proc_root = None, cfg_source = 'process_cwd_build'
+
+    def _eval_built_pool_max(pid: int, cfg: Path, proc_root: str | None, cfg_source: str) -> dict:
+        """Ewaluacja `projectConfig.databaseDriverOptions.pool.max` zbudowanej konfiguracji w Node,
+        w cwd, środowisku i argv obserwowanego procesu (env nie trafia do evidence). Wynik:
+        pula nieustawiona / `max` nieobecne → default knex/tarn 10 (`default`); dodatnia liczba
+        całkowita → ta liczba (`config_evaluated`); każda inna wartość (null, NaN, Infinity, napis)
+        albo nieudana ewaluacja (rc≠0, brak/zły JSON, timeout) → NotMeasured (nigdy cichy default).
+    
+        Ograniczenia nazwane (R-46): `/proc/<pid>/environ` to env z chwili startu procesu (zmiany
+        `process.env` w trakcie działania nie są widoczne); `require` wykonuje kod konfiguracji
+        i jej zależności ponownie (ten sam kod, który backend wykonał na starcie) — ewaluacja biegnie
+        w osobnej grupie procesów, ubijanej w całości po timeoucie."""
+        root = proc_root or PROC_ROOT
+        env = _proc_env(pid, root)
+        env.setdefault("PATH", os.environ.get("PATH", ""))
+        argv = [a for a in _proc_read(Path(root) / str(pid) / "cmdline").decode("utf-8", "replace").split("\0") if a]
+        if "start" in argv:
+            env.setdefault("NODE_ENV", "production")  # medusa CLI `start` ustawia domyślnie production
+        base = {"path": str(cfg), "config_source": cfg_source, "method": "node_require_eval"}
+        nonce = os.urandom(8).hex()  # rekord ewaluatora nie do podrobienia przez wydruk konfiguracji
+        try:
+            proc = subprocess.Popen(["node", "-e", _NODE_POOL_EVAL, str(cfg), json.dumps(argv), nonce], cwd=str(cfg.parent),
+                                    env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                    start_new_session=True)
+        except OSError as e:
+            raise NotMeasured("pool_max_config_eval_failed", {**base, "error": repr(e)[:300]})
+        try:
+            stdout, stderr = proc.communicate(timeout=_POOL_EVAL_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, 9)
+            except OSError:
+                pass
+            # fix R-48: potomek z własną sesją (detached) omija killpg i może trzymać potoki —
+            # drugie czekanie jest ograniczone, potem potoki zamykamy (uprząż nie wisi).
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                for pipe in (proc.stdout, proc.stderr):
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+                proc.kill()
+                proc.wait(timeout=5)
+            raise NotMeasured("pool_max_config_eval_failed", {**base, "error": f"timeout_{_POOL_EVAL_TIMEOUT_S}s"})
+        finally:
+            try:
+                os.killpg(proc.pid, 9)  # potomkowie konfiguracji nie przeżywają pomiaru
+            except OSError:
+                pass
+        if proc.returncode != 0:
+            raise NotMeasured("pool_max_config_eval_failed",
+                              {**base, "rc": proc.returncode, "stderr": redact_text((stderr or "")[-300:])})
+        out = None
+        for line in reversed((stdout or "").splitlines()):
+            try:
+                cand = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(cand, dict) and cand.get("gp_pool_eval") == nonce:
+                out = cand
+                break
+        if out is None or (("error" not in out) and not isinstance(out.get("pool_defined"), bool)):
+            raise NotMeasured("pool_max_config_eval_failed", {**base, "rc": proc.returncode, "error": "no_eval_record"})
+        if "error" in out:
+>           raise NotMeasured("pool_max_config_eval_failed", {**base, "error": out["error"],
+                                                             "message": redact_text(str(out.get("message", "")))})
+E           rls_hook_smoke_harness.NotMeasured: pool_max_config_eval_failed
+
+/tmp/gp33-python-baseline/_grow/tools/rls_hook_smoke_harness.py:551: NotMeasured
+=========================== short test summary info ============================
+FAILED ../../../../../../../tmp/gp33-python-baseline/_grow/tools/test_rls_hook_smoke_harness.py::test_r29_real_backend_built_config_if_present
+1 failed in 1.75s

@@ -97,6 +97,12 @@ describe("ADR-276 runner — własny klon profilu przed odczytem konfiguracji", 
     expect(h.commands.some(c => /^(CREATE|DROP) DATABASE/.test(c))).toBe(false)
     expect(process.env.GP_INSTANCE_ID).toBeUndefined()
   })
+  it("jawna obca instancja odmawia przed DDL", async () => {
+    process.env.GP_INSTANCE_ID = "foreign"
+    const h = database()
+    await expect(beginRunnerSession(target, {}, h.deps)).rejects.toThrow("GP_TEST_RUNNER_TEMPLATE_MARKER_REFUSED")
+    expect(h.commands.some(c => /^(CREATE|DROP) DATABASE/.test(c))).toBe(false)
+  })
   it("istniejąca baza o dbName nie jest przejmowana ani kasowana", async () => {
     const h = database({ existing: true })
     await expect(beginRunnerSession(target, {}, h.deps)).rejects.toThrow("GP_TEST_RUNNER_DATABASE_ALREADY_EXISTS")
@@ -122,10 +128,39 @@ describe("ADR-276 runner — własny klon profilu przed odczytem konfiguracji", 
     const configured = runnerEnv(input)
     expect(new URL(configured.DATABASE_URL).pathname).toBe("/gp_mercur_pg_test")
     expect(new URL(configured.GP_CORE_DATABASE_URL).pathname).toBe("/gp_core_pg_test")
-    expect(configured.GP_INSTANCE_ID).toBeUndefined()
+    expect(configured.GP_INSTANCE_ID).toBe("gp-test")
     expect(configured.DB_USERNAME).toBe("owner")
     expect(configured.DB_PORT).toBe("55432")
     expect(input.GP_INSTANCE_ID).toBe("gp-test")
     expect(new URL(input.GP_MERCUR_DATABASE_URL).pathname).toBe("/gp_mercur_test")
+  })
+})
+
+
+describe("3.3-live L1/L2 — środowisko launchera", () => {
+  it("loadEnv z gp-dev nie ustala tożsamości runnera bez jawnej instancji", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path")
+    const { execFileSync } = require("node:child_process")
+    const root = path.resolve(__dirname, "../../../../../..")
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gp33-env-"))
+    try {
+      fs.writeFileSync(path.join(dir, ".env"), "GP_INSTANCE_ID=gp-dev\n")
+      const env: NodeJS.ProcessEnv = { ...process.env, TEST_TYPE: "integration:http", GP_TEST_RUNNER_TEMPLATE_DATABASE: "gp_mercur_pg_test" }
+      delete env.GP_INSTANCE_ID
+      const script = `require(${JSON.stringify(path.join(root, "jest.config.js"))});process.stdout.write(process.env.GP_INSTANCE_ID || "marker")`
+      expect(execFileSync(process.execPath, ["-e", script], { cwd: dir, env, encoding: "utf8" })).toBe("marker")
+      env.GP_INSTANCE_ID = "foreign"
+      expect(execFileSync(process.execPath, ["-e", script], { cwd: dir, env, encoding: "utf8" })).toBe("foreign")
+    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  })
+  it("lokalne URL-e używają localhost dla konfiguratora migracji test-utils, Redis przechodzi bez zmian", () => {
+    const { runnerEnv } = require("../../../../../../integration-tests/manual/story-3-3-r9-runner.cjs")
+    const result = runnerEnv({ GP_MERCUR_DATABASE_URL: "postgres://owner@127.0.0.1:55432/gp_mercur_test",
+      GP_CORE_DATABASE_URL: "postgres://owner@127.0.0.1:55432/gp_core_test", REDIS_URL: "redis://localhost:56379",
+      GP_WORKFLOW_ENGINE_DATABASE_PASSWORD: "unit-workflow", GP_AUTH_IDENTITY_DATABASE_PASSWORD: "unit-auth" })
+    expect(new URL(result.DATABASE_URL).hostname).toBe("localhost")
+    expect(new URL(result.GP_CORE_DATABASE_URL).hostname).toBe("localhost")
+    expect(result.REDIS_URL).toBe("redis://localhost:56379")
+    expect(result.GP_INSTANCE_ID).toBeUndefined()
   })
 })

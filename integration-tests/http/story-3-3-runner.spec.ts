@@ -6,7 +6,7 @@ import { isRlsPoolHookInstalled } from "../../packages/api/src/lib/rls-pool-hook
 jest.setTimeout(180_000)
 medusaIntegrationTestRunner({
   inApp: true,
-  env: { PORT: "", REDIS_URL: "" },
+  env: { PORT: "" },
   testSuite: ({ api, getContainer }) => {
     it.each([1, 2])("przypadek %s zaczyna się z hookiem F4 i odpowiada HTTP", async () => {
       expect(isRlsPoolHookInstalled(getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION))).toBe(true)

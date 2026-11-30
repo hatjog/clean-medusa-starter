@@ -4,6 +4,7 @@ import { ensureRlsPoolHook } from "../rls-observation-mode"
 import { isRlsPoolHookInstalled } from "../rls-pool-hook"
 import { registerSecretApiKeyAuthenticationAdapter } from "../secret-api-key-authentication"
 import { beginClosedCoreSubscriberFilter } from "./closed-core-subscribers"
+import { runPostHookTasks } from "./post-hook-tasks"
 
 export const CORE_BOOT_PATCH_VERSION = "gp-core-boot@1"
 type Container = { resolve: (key: string, options?: { allowUnregistered?: boolean }) => any }
@@ -72,6 +73,7 @@ export function createCoreBootPhases(deps: Dependencies) {
       await ensureRlsPoolHook(db, container.resolve(Keys.LOGGER), env)
       if (!isRlsPoolHookInstalled(db)) throw new Error("GP_RLS_HOOK_NOT_ARMED")
       await deps.prime(container)
+      await runPostHookTasks(db)
       s.armed = db.client
     },
     async ready(container: Container) { assertReady(container) },

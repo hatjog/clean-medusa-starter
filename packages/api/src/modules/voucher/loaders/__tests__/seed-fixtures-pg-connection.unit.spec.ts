@@ -9,7 +9,8 @@ import { marketContextStorage } from "../../../../lib/market-context"
 import { mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { isRlsPoolHookInstalled } from "../../../../lib/rls-pool-hook"
+import { runPostHookTasks } from "../../../../lib/boot/post-hook-tasks"
+import { installRlsPoolHook, isRlsPoolHookInstalled } from "../../../../lib/rls-pool-hook"
 
 type Seen = { sql: string; market: string | undefined; instance: string | undefined }
 
@@ -45,7 +46,36 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     jest.restoreAllMocks()
   })
 
-  it("ustawia rolę i GUC na jednym połączeniu seeda bez instalacji hooka", async () => {
+  it("L3: loader przed F4 nie pobiera połączenia", async () => {
+    const seen: Seen[] = [], acquires: Array<string | undefined> = []
+    const knex = fakeKnex(seen, acquires)
+    await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
+    expect(acquires).toEqual([])
+    expect(seen).toEqual([])
+  })
+
+  it.each(["develop", "exec"])("L3: %s wykonuje seed dopiero po F4, z aktywną kontrolą nośnika", async mode => {
+    const argv = process.argv
+    process.argv = [process.execPath, "/repo/node_modules/@medusajs/cli/cli.js", mode]
+    const seen: Seen[] = [], acquires: Array<string | undefined> = []
+    const knex = fakeKnex(seen, acquires)
+    const container = require("@medusajs/framework").container
+    jest.spyOn(container, "resolve").mockImplementation(() => knex)
+    const errors = jest.spyOn(console, "error").mockImplementation(() => undefined)
+    jest.spyOn(console, "log").mockImplementation(() => undefined)
+    try {
+      await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
+      expect(acquires).toEqual([])
+      await expect(runPostHookTasks(knex)).rejects.toThrow("GP_RLS_HOOK_NOT_ARMED")
+      installRlsPoolHook(knex)
+      await runPostHookTasks(knex)
+      expect(seen.some(s => /INSERT INTO voucher /.test(s.sql))).toBe(true)
+      expect(seen.every(s => s.market === "bonbeauty" && s.instance === "gp-test")).toBe(true)
+      expect(errors).not.toHaveBeenCalled()
+    } finally { process.argv = argv }
+  })
+
+  it("po F4 ustawia rolę i GUC na jednym połączeniu seeda", async () => {
     const seen: Seen[] = []
     const acquires: Array<string | undefined> = []
     jest.spyOn(console, "log").mockImplementation(() => undefined)
@@ -53,7 +83,11 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     expect(isRlsPoolHookInstalled(knex as never)).toBe(false)
     await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
 
-    expect(isRlsPoolHookInstalled(knex as never)).toBe(false)
+    expect(acquires).toEqual([])
+    await expect(runPostHookTasks(knex)).rejects.toThrow("GP_RLS_HOOK_NOT_ARMED")
+    installRlsPoolHook(knex)
+    await runPostHookTasks(knex)
+    expect(isRlsPoolHookInstalled(knex as never)).toBe(true)
     expect(acquires).toEqual(["bonbeauty"])
     const firstInsert = seen.findIndex((s) => /INSERT INTO voucher /.test(s.sql))
     const setRole = seen.findIndex((s) => /SET ROLE medusa_store/.test(s.sql))
@@ -127,7 +161,12 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
     const seen: Seen[] = []
     jest.spyOn(console, "error").mockImplementation(() => undefined)
     await expect(
-      voucherSeedFixturesLoader({ container: { __pg_connection__: fakeKnex(seen, []) } }),
+      (async () => {
+        const knex = fakeKnex(seen, [])
+        await voucherSeedFixturesLoader({ container: { __pg_connection__: knex } })
+        installRlsPoolHook(knex)
+        await runPostHookTasks(knex)
+      })(),
     ).rejects.toThrow()
     expect(seen).toEqual([])
   })

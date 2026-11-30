@@ -22,9 +22,10 @@
  * tu wyboru między naprawą fixture'ów a furtką `OR market_id IS NULL` w polityce:
  * furtka jest ZAKAZANA, więc naprawa idzie w fixture'ach.
  *
- * Loader ustawia rolę oraz GUC NA JEDNYM połączeniu z `PG_CONNECTION`, po czym
+ * Loader rejestruje seed dla F4, po uzbrojeniu wspólnej puli. Seed ustawia
+ * rolę oraz GUC NA JEDNYM połączeniu z `PG_CONNECTION`, po czym
  * je resetuje i oddaje połączenie. Nie instaluje globalnego hooka przy boocie
- * (Story 3.7, ADR-251 pkt 7). Rynek jest
+ * (ADR-276 F4). Rynek jest
  * JAWNY: `GP_VOUCHER_SEED_MARKET_ID` albo domyślnie `bonbeauty` (rynek, do którego
  * należą obaj fixture'owi sprzedawcy). Brak rynku = odmowa, nie `NULL`.
  */
@@ -33,6 +34,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { withScopedRlsConnection } from "../../../lib/rls-scoped-connection"
 import { resolveRlsConnectionSource } from "../../../lib/rls-connection-source"
+import { registerPostHookTask } from "../../../lib/boot/post-hook-tasks"
 import { runInSystemMarketContext } from "../../../lib/system-market-context"
 
 /** Domyślny rynek fixture'ów — jawny, nie `NULL` (Story 2.6 AC2). */
@@ -146,43 +148,52 @@ export default async function voucherSeedFixturesLoader(
       container,
       ContainerRegistrationKeys.PG_CONNECTION,
     )
-    await runInSystemMarketContext(
-      { markets: [marketId], origin: SEED_FIXTURES_ORIGIN },
-      async (market) => withScopedRlsConnection(source, async (client) => {
-        // Jedno połączenie seeda z jawną rolą i GUC; instalacja na całej puli
-        // przy boocie/migracji należy dopiero do Story 3.7 (ADR-251 pkt 7).
-        for (const fx of E2E_FIXTURES) {
-          await client.query(
-            `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_minor, currency_code, status, expires_at, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
-             ON CONFLICT (code) DO NOTHING`,
-            [
-              fx.code,
-              market,
-              fx.seller_id,
-              fx.seller_name,
-              fx.seller_handle,
-              fx.product_title,
-              fx.value_minor,
-              fx.currency_code,
-              fx.status,
-              fx.expires_at,
-            ]
-          )
-          for (const evt of fx.events) {
-            await client.query(
-              `INSERT INTO voucher_event (id, voucher_code, event_type, occurred_at, created_at)
-               VALUES ($1, $2, $3, $4, NOW())
-               ON CONFLICT (id) DO NOTHING`,
-              [evt.id, fx.code, evt.event_type, evt.occurred_at]
-            )
-          }
-        }
-      }),
-    )
-    console.log(
-      `[voucher/seed-fixtures] E2E fixtures seeded (idempotent, market_id=${marketId})`
-    )
+    // F4 uzbraja wspólną pulę przed nośnikiem systemowym, także w develop/exec.
+    const db = container?.[ContainerRegistrationKeys.PG_CONNECTION] ??
+      container?.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+    registerPostHookTask(db, async () => {
+      try {
+        await runInSystemMarketContext(
+          { markets: [marketId], origin: SEED_FIXTURES_ORIGIN },
+          async (market) => withScopedRlsConnection(source, async (client) => {
+            // Jedno połączenie seeda z jawną rolą i GUC, po instalacji hooka F4.
+            for (const fx of E2E_FIXTURES) {
+              await client.query(
+                `INSERT INTO voucher (code, market_id, seller_id, seller_name, seller_handle, product_title, value_minor, currency_code, status, expires_at, created_at, updated_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
+                 ON CONFLICT (code) DO NOTHING`,
+                [
+                  fx.code,
+                  market,
+                  fx.seller_id,
+                  fx.seller_name,
+                  fx.seller_handle,
+                  fx.product_title,
+                  fx.value_minor,
+                  fx.currency_code,
+                  fx.status,
+                  fx.expires_at,
+                ]
+              )
+              for (const evt of fx.events) {
+                await client.query(
+                  `INSERT INTO voucher_event (id, voucher_code, event_type, occurred_at, created_at)
+                   VALUES ($1, $2, $3, $4, NOW())
+                   ON CONFLICT (id) DO NOTHING`,
+                  [evt.id, fx.code, evt.event_type, evt.occurred_at]
+                )
+              }
+            }
+          }),
+        )
+        console.log(
+          `[voucher/seed-fixtures] E2E fixtures seeded (idempotent, market_id=${marketId})`
+        )
+      } catch (err) {
+        console.error("[voucher/seed-fixtures] Seed error:", err)
+        if (strict) throw err
+      }
+    })
   } catch (err) {
     console.error("[voucher/seed-fixtures] Seed error:", err)
     if (strict) throw err

@@ -1,5 +1,13 @@
 const { loadEnv } = require("@medusajs/utils");
+// Tożsamość runnera pochodzi z markera pg_profile, nigdy z deweloperskiego .env.
+// Jawna wartość operatora pozostaje do kontroli markera w beginRunnerSession.
+const runnerInstance = process.env.GP_INSTANCE_ID;
+const runnerTemplate = process.env.GP_TEST_RUNNER_TEMPLATE_DATABASE;
 loadEnv("test", process.cwd());
+if (runnerTemplate) {
+  if (runnerInstance === undefined) delete process.env.GP_INSTANCE_ID;
+  else process.env.GP_INSTANCE_ID = runnerInstance;
+}
 
 // UWAGA: czesc testow unit (init-market.unit.spec.ts) importuje z ../portal/.
 // Te testy musza isc z kontekstu monorepo GP (`GP/backend && yarn test:unit`).

@@ -4,12 +4,15 @@ function runnerEnv(input) {
   const env = { ...input }
   const owner = new URL(env.GP_MERCUR_DATABASE_URL || env.DATABASE_URL)
   const core = new URL(env.GP_CORE_DATABASE_URL)
+  // test-utils rozpoznaje lokalny PG po localhost i nie wymusza wtedy SSL.
+  for (const url of [owner, core]) {
+    if (['127.0.0.1', '[::1]'].includes(url.hostname)) url.hostname = 'localhost'
+  }
   owner.pathname = '/gp_mercur_pg_test'; core.pathname = '/gp_core_pg_test'
   env.DATABASE_URL = owner.href; env.GP_MERCUR_DATABASE_URL = owner.href; env.GP_CORE_DATABASE_URL = core.href
   env.GP_TEST_RUNNER_TEMPLATE_DATABASE = 'gp_mercur_pg_test'
   env.DB_HOST = owner.hostname; env.DB_PORT = owner.port || '5432'
   env.DB_USERNAME = decodeURIComponent(owner.username); env.DB_PASSWORD = decodeURIComponent(owner.password)
-  delete env.GP_INSTANCE_ID
   delete env.PORT
   for (const key of ['GP_WORKFLOW_ENGINE_DATABASE_PASSWORD', 'GP_AUTH_IDENTITY_DATABASE_PASSWORD']) {
     if (!env[key]?.trim()) throw new Error(`${key} is required from the secret store`)
@@ -22,7 +25,7 @@ function main() {
     return
   }
   const env = runnerEnv(process.env)
-  const result = spawnSync('pnpm', ['run', 'test:integration:http', 'integration-tests/http/story-3-3-runner.spec.ts'], { env, stdio: 'inherit' })
+  const result = spawnSync('pnpm', ['run', 'test:integration:http', 'integration-tests/http/story-3-3-runner.spec.ts', ...process.argv.slice(3)], { env, stdio: 'inherit' })
   process.exitCode = result.status ?? 1
 }
 module.exports = { runnerEnv }

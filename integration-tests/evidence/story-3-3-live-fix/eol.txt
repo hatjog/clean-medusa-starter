@@ -1,0 +1,10 @@
+git diff --stat == git diff --ignore-cr-at-eol --stat
+ integration-tests/http/story-3-3-runner.spec.ts    |  2 +-
+ integration-tests/manual/story-3-3-r9-runner.cjs   |  7 +-
+ jest.config.js                                     |  8 ++
+ .../boot/__tests__/core-boot-phases.unit.spec.ts   | 27 +++++++
+ .../core-test-runner-support.unit.spec.ts          | 37 ++++++++-
+ packages/api/src/lib/boot/core-boot-phases.ts      |  2 +
+ .../seed-fixtures-pg-connection.unit.spec.ts       | 47 +++++++++++-
+ .../src/modules/voucher/loaders/seed-fixtures.ts   | 89 ++++++++++++----------
+ 8 files changed, 172 insertions(+), 47 deletions(-)
