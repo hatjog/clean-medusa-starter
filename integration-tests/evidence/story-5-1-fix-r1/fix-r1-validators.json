@@ -1,0 +1,29 @@
+{
+  "minor-units-boundary-ast": {
+    "verdict": "PASS",
+    "findings": []
+  },
+  "set-type-parser-ban": {
+    "verdict": "PASS",
+    "findings": []
+  },
+  "envelope-amount-sum-ban": {
+    "verdict": "PASS",
+    "findings": []
+  },
+  "deferred-work-registry": {
+    "status": "ok",
+    "total": 454,
+    "open": 439,
+    "resolved": 15,
+    "findings": []
+  },
+  "architecture-ad-carriers": {
+    "verdict": "PASS",
+    "evidence": "fix-r1-ad-carriers.txt"
+  },
+  "money-single-integer-type": {
+    "verdict": "NEEDS-LIVE-RUN",
+    "exit_code": 2
+  }
+}

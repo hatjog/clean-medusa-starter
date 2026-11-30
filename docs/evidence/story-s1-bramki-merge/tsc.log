@@ -1,0 +1,1 @@
+packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts(12,40): error TS2307: Cannot find module '../../modules/voucher/migrations/1779026000000_operator_instance_scope' or its corresponding type declarations.

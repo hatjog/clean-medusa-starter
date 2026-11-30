@@ -1,0 +1,102 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-refund-ingress
+
+FAIL packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts
+  ● Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez recovery › KU-63.4: pełny zwrot bez mostu ⇒ HTTP 200 po zapisie recovery i trwałego alarmu
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 0
+
+      Object {
+        "received": true,
+    -   "recovery_count": 1,
+    -   "refund_processed": true,
+      }
+
+      113 |     const response = await post(f)
+      114 |     expect(response.statusCode).toBe(200)
+    > 115 |     expect(response.body).toMatchObject({ received: true, refund_processed: true, recovery_count: 1 })
+          |                           ^
+      116 |     expect(f.rows.recovery.size).toBe(1)
+      117 |     expect(f.rows.alarms.size).toBe(1)
+      118 |     expect(f.acquired()).toBe(2)
+
+      at Object.toMatchObject (packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts:115:27)
+
+  ● Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez recovery › awaria trwałego alarmu ⇒ HTTP 500, rollback recovery i możliwość retry Stripe
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 500
+    Received: 200
+
+      122 |   it("awaria trwałego alarmu ⇒ HTTP 500, rollback recovery i możliwość retry Stripe", async () => {
+      123 |     const f = fixture(true)
+    > 124 |     expect((await post(f)).statusCode).toBe(500)
+          |                                        ^
+      125 |     expect(f.rows.recovery.size).toBe(0)
+      126 |     expect(f.rows.audit.size).toBe(0)
+      127 |   })
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts:124:40)
+
+  ● Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez recovery › zwrot częściowy jest nazwanym 422, bez anulowania całych uprawnień
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 422
+    Received: 200
+
+      136 |     const f = fixture()
+      137 |     const response = await post(f, event({ amount_refunded: 150 }))
+    > 138 |     expect(response.statusCode).toBe(422)
+          |                                 ^
+      139 |     expect(response.body.reason).toBe("partial_refund_unsupported")
+      140 |     expect(f.acquired()).toBe(0)
+      141 |   })
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts:138:33)
+
+  ● Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez recovery › wspólny event dla N zamówień ma osobny dedup per jednostka, powtórka nie mnoży recovery
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 0
+
+      144 |     const f = fixture(false, ["order_refund_a", "order_refund_b"])
+      145 |     expect((await post(f)).statusCode).toBe(200)
+    > 146 |     expect(f.rows.recovery.size).toBe(2)
+          |                                  ^
+      147 |     expect(f.rows.audit.size).toBe(2)
+      148 |     expect((await post(f)).statusCode).toBe(200)
+      149 |     expect(f.rows.recovery.size).toBe(2)
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts:146:34)
+
+  ● Story 5.1 AC4 — podpisany HTTP charge.refunded przechodzi przez recovery › niekanoniczne event.id ⇒ HTTP 400 przed zapytaniem do bazy
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 400
+    Received: 200
+
+      154 |     const f = fixture()
+      155 |     const response = await post(f, { ...event(), id: " evt_refund_ingress " })
+    > 156 |     expect(response.statusCode).toBe(400)
+          |                                 ^
+      157 |     expect(response.body.reason).toBe("stripe_event_id_invalid")
+      158 |     expect(f.acquired()).toBe(0)
+      159 |   })
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts:156:33)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 1 passed, 6 total
+Snapshots:   0 total
+Time:        1.739 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

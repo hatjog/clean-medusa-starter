@@ -476,3 +476,20 @@ describe("voucher telemetry rollingVolumeLNE — dedup + zero-amount (VER-M1/VER
     expect(result.data_quality.ambiguous_lne_scope_included_count).toBe(0)
   })
 })
+
+describe("Story 5.1 r2 — dokładne rounding na realnej ścieżce LNE", () => {
+  const at = "2026-05-01T00:00:00Z", asOf = "2026-06-01T00:00:00Z"
+  it("FX 1 × 1.5 zaokrągla połówkę minor w górę", () => {
+    const event = issued("fx_r2", at, 1, { payload: { entitlement_id: "fx_r2", amount_minor: 1, currency: "GBP", is_lne: true } })
+    expect(rollingVolumeLNE([event], { profile: PROFILE, asOf, fx_rates_to_eur: { GBP: 1.5 } }).volume.minor).toBe(2)
+  })
+  it("próg 101 × 0.8 wymaga ceil do 81", () => {
+    for (const [amount, expected] of [[80, false], [81, true]] as const) {
+      expect(rollingVolumeLNE([issued("threshold_r2", at, amount)], { profile: PROFILE, asOf, threshold_minor: 101, early_warn_ratio: 0.8 }).early_warn).toBe(expected)
+    }
+  })
+  it("mały poprawny kurs w notacji wykładniczej nie jest odrzucany", () => {
+    const event = issued("fx_small", at, 10000000, { payload: { entitlement_id: "fx_small", amount_minor: 10000000, currency: "GBP", is_lne: true } })
+    expect(rollingVolumeLNE([event], { profile: PROFILE, asOf, fx_rates_to_eur: { GBP: 1e-7 } }).volume.minor).toBe(1)
+  })
+})

@@ -681,10 +681,11 @@ describe("odzysk Path Y — paczka mieszana, domknięcie i replay", () => {
     expect(h.sent.some((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(true)
   })
 
-  it("amount_minor niecałkowite NIE blokuje odzysku (L-1: pole nieczytane przez wystawienie)", async () => {
-    // `payment.amount` jest kolumną `numeric`; `Number(r.amount)` potrafi dać
-    // ułamek. Wystawienie tej wartości nie czyta — odmowa byłaby ryzykiem
-    // bez zysku.
+  it("Story 5.1 KU-63.5: amount_minor z ułamkiem grosza jest odmową, nie obcięciem", async () => {
+    // Do v1.17.0 ułamek był obcinany w dół (`25000.5` → `25000`, L-1: pole
+    // nieczytane przez wystawienie). ADR-263 / AD-63 (Story 5.1): część
+    // ułamkowa ≠ 0 to odmowa z kodem, nigdy obcięcie — wiersz zostaje
+    // nierozwiązany w tym samym kanale co pozostałe nieczytelne pola.
     const liveIssue = liveIssueEntitlementsPerLineWithinTx as jest.Mock
     liveIssue.mockReset()
     liveIssue.mockResolvedValueOnce(issuedOnce())
@@ -692,8 +693,12 @@ describe("odzysk Path Y — paczka mieszana, domknięcie i replay", () => {
 
     await run(h.container, { id: "order_1" })
 
-    expect(liveIssue).toHaveBeenCalledTimes(1)
-    expect(liveIssue.mock.calls[0][1].payload.amount_minor).toBe(25000)
+    expect(liveIssue).not.toHaveBeenCalled()
+    expect(h.sent.some((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
+    expect(h.logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining("marker Path Y nieodtwarzalny")
+    )
+    expect(h.logger.error).not.toHaveBeenCalled()
   })
 
   it("C2-L-3: marker BEZ amount_minor jest odmową, nie cichym zerem", async () => {

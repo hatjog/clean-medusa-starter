@@ -1,0 +1,64 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const value=row[k]; return value | 0] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-952/test_fix_r3_dynamic_bitwise_al0')
+body = 'const value=row[k]; return value | 0'
+
+    @pytest.mark.parametrize("body", [
+        "const value=row[k]; return value | 0",
+        "let value; value=row[k]; return ~~value",
+        "const read=(row,k)=>row[k]; return read(row,k) >>> 0",
+    ])
+    def test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:598: AssertionError
+_ test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[let value; value=row[k]; return ~~value] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-952/test_fix_r3_dynamic_bitwise_al1')
+body = 'let value; value=row[k]; return ~~value'
+
+    @pytest.mark.parametrize("body", [
+        "const value=row[k]; return value | 0",
+        "let value; value=row[k]; return ~~value",
+        "const read=(row,k)=>row[k]; return read(row,k) >>> 0",
+    ])
+    def test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:598: AssertionError
+_ test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const read=(row,k)=>row[k]; return read(row,k) >>> 0] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-952/test_fix_r3_dynamic_bitwise_al2')
+body = 'const read=(row,k)=>row[k]; return read(row,k) >>> 0'
+
+    @pytest.mark.parametrize("body", [
+        "const value=row[k]; return value | 0",
+        "let value; value=row[k]; return ~~value",
+        "const read=(row,k)=>row[k]; return read(row,k) >>> 0",
+    ])
+    def test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:598: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const value=row[k]; return value | 0]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[let value; value=row[k]; return ~~value]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const read=(row,k)=>row[k]; return read(row,k) >>> 0]
+3 failed, 124 deselected in 2.55s

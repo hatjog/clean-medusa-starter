@@ -1,0 +1,28 @@
+{
+  "total": 150,
+  "passed": 150,
+  "failed": 0,
+  "skipped": 0,
+  "suite_count": 11,
+  "start_time_epoch_ms": 1795990682819,
+  "failed_names": [],
+  "test_files": [
+    "packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts",
+    "packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts",
+    "packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts",
+    "packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts",
+    "packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts",
+    "packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts"
+  ],
+  "raw_report_sha256": "c03512f8186609320959b9997a2622116ad3009e3b4d7785b0c22255ba16cd3a",
+  "schema": "gp.story-fix.test-evidence/1",
+  "story": "5.1",
+  "round": 4,
+  "measurement": "targeted",
+  "source_sha256": "54481058c0926048b7cc291629ee7c8a7ae869209c6f2e0b741e781e128c9f92"
+}

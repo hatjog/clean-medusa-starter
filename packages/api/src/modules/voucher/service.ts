@@ -1,3 +1,4 @@
+import { fromPgNumeric, percentageMinorUnits } from "../../lib/payment/numeric-minor"
 /**
  * VoucherService — Medusa 2 module service.
  *
@@ -268,7 +269,7 @@ export function resolveAdminRemainingMinor(
   row: Record<string, unknown>,
   faceValue: number
 ): number {
-  if (row.remaining_amount != null) return Number(row.remaining_amount)
+  if (row.remaining_amount != null) return fromPgNumeric(row.remaining_amount)
   if (
     row.entitlement_type === EntitlementType.VOUCHER_SERVICE &&
     typeof row.state === "string" &&
@@ -625,7 +626,7 @@ export class VoucherService {
       seller_name: row.seller_name as string,
       seller_handle: row.seller_handle as string,
       product_title: row.product_title as string,
-      value_minor: Number(row.value_minor),
+      value_minor: fromPgNumeric(row.value_minor),
       currency_code: row.currency_code as string,
       status: row.status as VoucherRow["status"],
       expires_at: this.toDate(row.expires_at as string | Date | null),
@@ -661,7 +662,7 @@ export class VoucherService {
       vat_classification: (row.vat_classification ?? null) as VatClassification | null,
       reference_price_minor:
         row.reference_price_minor != null
-          ? Number(row.reference_price_minor)
+          ? fromPgNumeric(row.reference_price_minor)
           : null,
       state: row.state as EntitlementInstanceState,
       booking_pointer: (row.booking_pointer ?? null) as string | null,
@@ -669,7 +670,7 @@ export class VoucherService {
       expires_at: this.toDate(row.expires_at as string | Date | null),
       unpaid_extension_count: Number(row.unpaid_extension_count ?? 0),
       remaining_amount:
-        row.remaining_amount != null ? Number(row.remaining_amount) : null,
+        row.remaining_amount != null ? fromPgNumeric(row.remaining_amount) : null,
       created_at: new Date(row.created_at as string | Date),
       updated_at: new Date(row.updated_at as string | Date),
     }
@@ -1618,7 +1619,7 @@ export class VoucherService {
           cancellation.cutoff_hours
         )
       ) {
-        const feeAmount = Math.round((baseAmount * cancellation.fee_pct) / 100)
+        const feeAmount = percentageMinorUnits(fromPgNumeric(baseAmount), cancellation.fee_pct)
         if (feeAmount > 0) {
           if (cancellation.deduct_method === "forfeit_credit") {
             remainingAmount = Math.max(0, (current.remaining_amount ?? baseAmount) - feeAmount)
@@ -1857,7 +1858,7 @@ export class VoucherService {
         case "charge_partial": {
           // fee = round(base_amount * charge_pct / 100); remaining preserved (clamp >= 0)
           const pct = snapshotChargePct
-          feeAmount = Math.round((baseAmount * pct) / 100)
+          feeAmount = percentageMinorUnits(fromPgNumeric(baseAmount), pct)
           const currentRemaining = current.remaining_amount ?? baseAmount
           newRemainingAmount = Math.max(0, currentRemaining - feeAmount)
           newState = current.state // state stays (voucher still usable)

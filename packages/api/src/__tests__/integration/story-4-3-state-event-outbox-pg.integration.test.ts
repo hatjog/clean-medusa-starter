@@ -9,7 +9,7 @@ import { Client } from "pg"
 import { getRingBuffer, _resetRingBuffer } from "../../lib/alert-emit"
 
 import { Migration1779022000000 } from "../../modules/voucher/migrations/1779022000000_create_domain_event_outbox"
-import { Migration1779026000000 } from "../../modules/voucher/migrations/1779026000000_operator_instance_scope"
+import { Migration1779030000000 } from "../../modules/voucher/migrations/1779030000000_operator_instance_scope"
 import { Migration1779024000000 } from "../../modules/voucher/migrations/1779024000000_complete_state_event_outbox"
 import { createStripePaymentAuditWorkflowFromScope, StripePaymentAuditWorkflow } from "../../workflows/payment/stripe-payment-audit"
 import { createExpireEntitlementOperationFromScope } from "../../modules/voucher/workflows/expire-entitlement"
@@ -60,7 +60,7 @@ describeOrSkip("Story 4.3 — real producer under RLS and instance records (Post
     const sql: string[] = []
     await Migration1779022000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
     await Migration1779024000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
-    await Migration1779026000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
+    await Migration1779030000000.prototype.up.call({ addSql: (s: string) => sql.push(s) })
     await admin.transaction(async (trx) => { for (const s of sql) await trx.raw(s) })
     await admin.raw(`CREATE TABLE entitlement_instance (
       id text PRIMARY KEY, order_id text, entitlement_type text NOT NULL, state text NOT NULL,

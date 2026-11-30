@@ -1,0 +1,120 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_fix_r1_return_values_and_computed_keys[function read(row){return row.amount_minor}; const x=read(row); +x] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_return_values_and_0')
+body = 'function read(row){return row.amount_minor}; const x=read(row); +x'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row){return row.amount_minor}; const x=read(row); +x',
+        'const read=(row)=>row.amount_minor; const x=read(row); Number(x)',
+        'const key="amount_minor"; Number(row[key])',
+        'const key="amount_minor"; const alias=key; Number(row[alias])',
+    ])
+    def test_fix_r1_return_values_and_computed_keys(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:406: AssertionError
+_ test_fix_r1_return_values_and_computed_keys[const read=(row)=>row.amount_minor; const x=read(row); Number(x)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_return_values_and_1')
+body = 'const read=(row)=>row.amount_minor; const x=read(row); Number(x)'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row){return row.amount_minor}; const x=read(row); +x',
+        'const read=(row)=>row.amount_minor; const x=read(row); Number(x)',
+        'const key="amount_minor"; Number(row[key])',
+        'const key="amount_minor"; const alias=key; Number(row[alias])',
+    ])
+    def test_fix_r1_return_values_and_computed_keys(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:406: AssertionError
+_ test_fix_r1_return_values_and_computed_keys[const key="amount_minor"; Number(row[key])] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_return_values_and_2')
+body = 'const key="amount_minor"; Number(row[key])'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row){return row.amount_minor}; const x=read(row); +x',
+        'const read=(row)=>row.amount_minor; const x=read(row); Number(x)',
+        'const key="amount_minor"; Number(row[key])',
+        'const key="amount_minor"; const alias=key; Number(row[alias])',
+    ])
+    def test_fix_r1_return_values_and_computed_keys(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:406: AssertionError
+_ test_fix_r1_return_values_and_computed_keys[const key="amount_minor"; const alias=key; Number(row[alias])] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_return_values_and_3')
+body = 'const key="amount_minor"; const alias=key; Number(row[alias])'
+
+    @pytest.mark.parametrize('body', [
+        'function read(row){return row.amount_minor}; const x=read(row); +x',
+        'const read=(row)=>row.amount_minor; const x=read(row); Number(x)',
+        'const key="amount_minor"; Number(row[key])',
+        'const key="amount_minor"; const alias=key; Number(row[alias])',
+    ])
+    def test_fix_r1_return_values_and_computed_keys(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_minor_units_boundary(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:406: AssertionError
+_ test_fix_r1_assignment_and_interpolated_sql_sums[let total=0; for(const e of envelopes){total=total+e.amount_minor}] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_assignment_and_int0')
+body = 'let total=0; for(const e of envelopes){total=total+e.amount_minor}'
+
+    @pytest.mark.parametrize('body', [
+        'let total=0; for(const e of envelopes){total=total+e.amount_minor}',
+        'const column="amount_minor", group="payment_intent_id"; db.query(`SELECT SUM(${column}) FROM envelopes GROUP BY ${group}`)',
+    ])
+    def test_fix_r1_assignment_and_interpolated_sql_sums(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_envelope_amount_sum_ban(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:415: AssertionError
+_ test_fix_r1_assignment_and_interpolated_sql_sums[const column="amount_minor", group="payment_intent_id"; db.query(`SELECT SUM(${column}) FROM envelopes GROUP BY ${group}`)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-858/test_fix_r1_assignment_and_int1')
+body = 'const column="amount_minor", group="payment_intent_id"; db.query(`SELECT SUM(${column}) FROM envelopes GROUP BY ${group}`)'
+
+    @pytest.mark.parametrize('body', [
+        'let total=0; for(const e of envelopes){total=total+e.amount_minor}',
+        'const column="amount_minor", group="payment_intent_id"; db.query(`SELECT SUM(${column}) FROM envelopes GROUP BY ${group}`)',
+    ])
+    def test_fix_r1_assignment_and_interpolated_sql_sums(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_envelope_amount_sum_ban(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:415: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_return_values_and_computed_keys[function read(row){return row.amount_minor}; const x=read(row); +x]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_return_values_and_computed_keys[const read=(row)=>row.amount_minor; const x=read(row); Number(x)]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_return_values_and_computed_keys[const key="amount_minor"; Number(row[key])]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_return_values_and_computed_keys[const key="amount_minor"; const alias=key; Number(row[alias])]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_assignment_and_interpolated_sql_sums[let total=0; for(const e of envelopes){total=total+e.amount_minor}]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_assignment_and_interpolated_sql_sums[const column="amount_minor", group="payment_intent_id"; db.query(`SELECT SUM(${column}) FROM envelopes GROUP BY ${group}`)]
+6 failed, 70 deselected in 27.04s

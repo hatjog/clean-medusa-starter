@@ -1,0 +1,19 @@
+{
+  "schema": "gp.story-fix.smoke-derivation/1",
+  "story": "5.1",
+  "round": 5,
+  "diff_base": "2412ab6e4ae0a945236f9aef22b94fa03a7662cd",
+  "declared": [
+    "admin-gp",
+    "subscriber-bus",
+    "recovery-read-live",
+    "hook-install"
+  ],
+  "derived_minimal": [
+    "admin-gp",
+    "hook-install",
+    "subscriber-bus"
+  ],
+  "declared_missing": [],
+  "scope": "statyczne wyprowadzenie; bez sond live"
+}

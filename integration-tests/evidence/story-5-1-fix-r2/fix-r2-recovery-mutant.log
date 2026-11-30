@@ -1,0 +1,165 @@
+
+> @gp/api@0.0.1 test:unit /tmp/gp-story51-r2-mutants/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-refund-ingress-r2 --json --outputFile=/tmp/fix51-recovery-mutant.json
+
+FAIL packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › partial_refund_unsupported ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_amount_invalid ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_currency_missing ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_link_unresolved ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › refund_market_outside_roster ⇒ 200 + row + alarm, zero entitlement mutation
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      79 |     expect(response.statusCode).toBe(200)
+      80 |     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
+    > 81 |     expect(h.rows.size).toBe(1)
+         |                         ^
+      82 |     expect(h.alerts.size).toBe(1)
+      83 |     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
+      84 |       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+
+      at toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:81:25)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › failure of the atomic recovery/alarm statement is retryable 500
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 500
+    Received: 200
+
+      93 |   it("failure of the atomic recovery/alarm statement is retryable 500", async () => {
+      94 |     const h = harness({ failStore: true })
+    > 95 |     expect((await post(h, event({ amount_refunded: 150 }))).statusCode).toBe(500)
+         |                                                                         ^
+      96 |     expect(h.rows.size).toBe(0)
+      97 |     expect(h.alerts.size).toBe(0)
+      98 |   })
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:95:73)
+
+  ● Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook › the named exception refuses modified SQL and second acquisition
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 500
+    Received: 200
+
+      105 |         return original.call(this, connection, { ...query, sql: "SELECT * FROM entitlement_instance" })
+      106 |       }
+    > 107 |       expect((await post(h, event({ amount_refunded: 150 }))).statusCode).toBe(500)
+          |                                                                           ^
+      108 |       expect(h.rows.size).toBe(0)
+      109 |       expect(h.queries.some(sql => sql === "SELECT * FROM entitlement_instance")).toBe(false)
+      110 |     }
+
+      at Object.toBe (packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts:107:75)
+
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 1 passed, 10 total
+Snapshots:   0 total
+Time:        4.44 s
+Test results written to: ../../../fix51-recovery-mutant.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

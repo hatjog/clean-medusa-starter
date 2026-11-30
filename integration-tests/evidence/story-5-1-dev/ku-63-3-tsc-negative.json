@@ -1,0 +1,5 @@
+{
+  "exit_code": 2,
+  "expected": "TS2322/TS2345 number not assignable to MinorUnits at real posting/envelope/snapshot inputs",
+  "detected": true
+}

@@ -1,3 +1,4 @@
+import { fromPgNumeric } from "../../../lib/payment/numeric-minor"
 /**
  * expire-entitlement.ts — Story 4.2 (v1.11.0 Epic 4 / Wave 4 — lifecycle).
  *
@@ -464,10 +465,10 @@ export class ExpireEntitlementOperation {
         posting: {
           lifecycle_event: "EXPIRED",
           vat_classification: vatClassification,
-          net_minor: netMinor,
-          vat_minor: vatMinor,
-          remaining_gross_minor: remaining,
-          redeemed_gross_to_date_minor: priorRedeemedGross,
+          net_minor: fromPgNumeric(netMinor),
+          vat_minor: fromPgNumeric(vatMinor),
+          remaining_gross_minor: fromPgNumeric(remaining),
+          redeemed_gross_to_date_minor: fromPgNumeric(priorRedeemedGross),
           // EXPIRED dyskryminator deterministycznego transaction_id (ADR-139 D3).
           remaining_gross_snapshot: remaining,
           currency,
@@ -638,7 +639,7 @@ function mapExpirableRow(row: Record<string, unknown>): ExpirableEntitlement {
     entitlement_type: row.entitlement_type as EntitlementType,
     state: row.state as EntitlementInstanceState,
     remaining_amount:
-      row.remaining_amount != null ? Number(row.remaining_amount) : null,
+      row.remaining_amount != null ? fromPgNumeric(row.remaining_amount) : null,
     policy_snapshot: snapshotPolicy(snap),
     vat_classification:
       (row.vat_classification ?? null) as VatClassification | null,
@@ -753,7 +754,7 @@ class PostgresExpireEntitlementTx implements ExpireEntitlementTx {
       [entitlementId]
     )
     const row = res.rows[0]
-    return row ? Number(row.issued_gross_minor) : null
+    return row ? fromPgNumeric(row.issued_gross_minor) : null
   }
 
   /**

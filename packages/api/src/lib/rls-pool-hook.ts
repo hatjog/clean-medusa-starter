@@ -20,7 +20,8 @@ import { requireRuntimeInstanceId } from "./runtime-instance-identity"
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Knex } from "knex";
 
-import { marketContextStorage } from "./market-context";
+import { marketContextStorage, resolveRuntimeInstanceId } from "./market-context";
+import { REFUND_INGRESS_RECOVERY_SQL } from "./payment/refund-ingress-recovery-sql";
 import {
   isVerifiedOperatorAuthContext,
   type OperatorAuthContext,
@@ -1165,4 +1166,23 @@ export async function writeStateChangeRefusalWithoutMarketContext(
   const inserted = result?.rowCount ?? result?.rows?.length
   if (inserted !== 0 && inserted !== 1) throw new Error("GP_INSTANCE_RECORD_RESULT_MISSING")
   return inserted === 1
+}
+
+/** ADR-253 §3: stały INSERT-only DLQ + alarm. Nie udziela grantu odczytu rynku. */
+export async function writeStripeRefundRecoveryWithoutMarketContext(
+  db: RawWithBindings, bindings: [string, string, string, string, string, string, string, string]
+): Promise<void> {
+  if (!resolveRuntimeInstanceId() || bindings[1] !== resolveRuntimeInstanceId()) {
+    throw new RlsMarketContextRequiredError("invalid_instance_id")
+  }
+  const builder = db.raw(REFUND_INGRESS_RECOVERY_SQL, bindings) as {
+    toSQL?: () => { toNative: () => { sql: string } }
+  } & PromiseLike<unknown>
+  const allowedSql = typeof builder.toSQL === "function" ? builder.toSQL().toNative().sql : null
+  const grant: SellerMarketLookupGrant = { remaining: 1, allowedSql, exception: "stripe_refund_recovery_insert" }
+  try {
+    await sellerMarketLookupStorage.run(grant, async () => { await builder })
+  } finally {
+    grant.remaining = 0
+  }
 }

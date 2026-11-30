@@ -1,0 +1,31 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-payment-audit-refund-live-bridge
+
+FAIL packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts
+  ● C2-HIGH-1 — zwrot na wierszu wystawionym ŻYWĄ ścieżką payment.captured › KU-63.4: zwrot BEZ mostu zapisuje recovery i trwały alarm, bez retry ani backfillu
+
+    VoucherCodeBridgeMissingError: invalidateVoucherCode: most kod → uprawnienie nie zadziałał dla entitlement_id=ent_legacy_no_bridge (voucher_code=brak): uprawnienie typu VOUCHER_AMOUNT nie ma 'voucher_code' w policy_snapshot — kodu do unieważnienia nie da się wskazać
+
+      351 |     const type = (input.entitlement_type ?? "").trim()
+      352 |     if (VOUCHER_BACKED_ENTITLEMENT_TYPES.has(type)) {
+    > 353 |       throw new VoucherCodeBridgeMissingError(
+          |             ^
+      354 |         input.entitlement_id,
+      355 |         null,
+      356 |         `uprawnienie typu ${type} nie ma 'voucher_code' w policy_snapshot — ` +
+
+      at decideVoucherCodeInvalidation (packages/api/src/modules/voucher/voucher-code-state.ts:353:13)
+      at decideVoucherCodeInvalidation (packages/api/src/modules/voucher/voucher-code-state.ts:503:20)
+      at revokeEntitlementsOnRefund (packages/api/src/workflows/entitlements/issue-entitlement.ts:1344:28)
+      at packages/api/src/workflows/payment/stripe-payment-audit.ts:529:28
+      at StripePaymentAuditWorkflow.withTransaction (packages/api/src/workflows/payment/stripe-payment-audit.ts:713:24)
+      at StripePaymentAuditWorkflow.process (packages/api/src/workflows/payment/stripe-payment-audit.ts:290:20)
+      at Object.<anonymous> (packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts:387:20)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 3 passed, 4 total
+Snapshots:   0 total
+Time:        1.64 s, estimated 4 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

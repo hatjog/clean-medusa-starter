@@ -49,6 +49,8 @@ import {
   RELEASE_WEBHOOK_DELIVERY_SQL,
   RESERVE_WEBHOOK_DELIVERY_SQL,
   STRIPE_PATH_Y_WEBHOOK_PROVIDER,
+  DEFERRED_ISSUANCE_EVENT_SUFFIX,
+  DEFERRED_ISSUANCE_REASON,
 } from "../../../../../lib/payment/stripe-payment-intent-transport"
 import {
   liveIssueEntitlementsWithinTx,
@@ -390,7 +392,7 @@ describe("Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realn
 })
 
 describe("Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód)", () => {
-  it("brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe", async () => {
+  it("payment_intent.succeeded: brak linku ⇒ 503 link_unresolved, trwały marker i retry Stripe", async () => {
     const pg = makeFixturePg({ linkedOrderIds: [] })
     const { req, emitted } = makeReq(incidentEvent(), pg)
 
@@ -400,7 +402,22 @@ describe("Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny 
     expect(res.body.type).toBe("unresolved_link")
     expect(res.body.reason).toBe("link_unresolved")
     expect(emitted).toHaveLength(0)
-    expect(pg.webhookDeliveries.size).toBe(0)
+    // To przejściowy wyścig płatności z completeCart. Decyzja PO pkt 43
+    // (ACK + recovery) dotyczy osobnego wejścia charge.refunded, testowanego
+    // w stripe-refund-ingress-r2.unit.spec.ts: refund_link_unresolved.
+    expect([...pg.webhookDeliveries.keys()]).toEqual([
+      `${EVENT_ID}${DEFERRED_ISSUANCE_EVENT_SUFFIX}|${STRIPE_PATH_Y_WEBHOOK_PROVIDER}`,
+    ])
+    expect(JSON.parse(String([...pg.webhookDeliveries.values()][0]))).toMatchObject({
+      payment_intent_id: PAYMENT_INTENT_ID,
+      entitlement_issue_deferred_reason: DEFERRED_ISSUANCE_REASON,
+      deferred_by: "path-y-webhook-link-race",
+    })
+    expect(pg.entitlements.size).toBe(0)
+    expect(pg.eventProcessed.size).toBe(0)
+    expect((await post(req)).statusCode).toBe(503)
+    expect(pg.webhookDeliveries.size).toBe(1)
+    expect(emitted).toHaveLength(0)
   })
 
   it("stary link_unresolved kończy retry Stripe terminalnym 400", async () => {

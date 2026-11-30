@@ -1,0 +1,17 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'story-3-5-r2-hook-entrypoints|story-3-5-rls-hook-branches|stripe-payment-audit'
+
+PASS packages/api/src/__tests__/subscribers/story-3-5-rls-hook-branches.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts
+
+Test Suites: 7 passed, 7 total
+Tests:       87 passed, 87 total
+Snapshots:   0 total
+Time:        7.441 s, estimated 15 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

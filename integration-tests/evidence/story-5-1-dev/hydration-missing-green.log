@@ -1,0 +1,12 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-payment-audit.unit.spec --json --outputFile=/tmp/story-5-1/hydration-missing-green.json
+
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts
+
+Test Suites: 1 passed, 1 total
+Tests:       25 passed, 25 total
+Snapshots:   0 total
+Time:        1.736 s, estimated 2 s
+Test results written to: ../../../../../../../../../tmp/story-5-1/hydration-missing-green.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

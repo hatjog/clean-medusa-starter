@@ -1,0 +1,11 @@
+--- a/packages/api/src/workflows/payment/stripe-payment-audit.ts
++++ b/packages/api/src/workflows/payment/stripe-payment-audit.ts
+@@ -760,7 +760,7 @@
+       try {
+         await trx.rollback()
+         const failure = await completion
+-        if (failure) throw failure.error
++        // MUTANT N5: ignoruj brak potwierdzenia rollbacku
+       } catch (rollbackErr) {
+         const joined = new Error(
+           "ROLLBACK po bledzie transakcji NIE zostal potwierdzony: " +

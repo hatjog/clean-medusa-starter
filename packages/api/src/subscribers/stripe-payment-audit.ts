@@ -1,3 +1,4 @@
+import { fromPgNumeric } from "../lib/payment/numeric-minor"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
@@ -321,7 +322,7 @@ export async function hydrateStripePaymentAuditPayload(
       "unknown",
     amount_minor:
       data.amount_minor ??
-      (typeof row.amount_minor === "number" ? row.amount_minor : Number(row.amount_minor ?? 0)),
+      fromPgNumeric(row.amount_minor),
     currency: data.currency ?? readString(row.currency_code)?.toUpperCase(),
     ...refundFields,
   }
@@ -372,9 +373,7 @@ async function hydrateRefundFields(
 
   const refundMetadata = objectValue(row.refund_metadata)
   const refundAmountRaw =
-    typeof row.refund_amount === "number"
-      ? row.refund_amount
-      : Number(row.refund_amount ?? Number.NaN)
+    row.refund_amount == null ? null : fromPgNumeric(row.refund_amount)
 
   return {
     refund_id:
@@ -385,7 +384,7 @@ async function hydrateRefundFields(
       readNestedString(paymentData, ["latest_charge", "refund"]) ??
       null,
     refund_amount:
-      data.refund_amount ?? (Number.isFinite(refundAmountRaw) ? refundAmountRaw : null),
+      data.refund_amount ?? refundAmountRaw,
     refund_reason:
       data.refund_reason ??
       readNestedString(refundMetadata, ["reason"]) ??

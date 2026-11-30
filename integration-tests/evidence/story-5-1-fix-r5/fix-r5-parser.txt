@@ -1,0 +1,1 @@
+{"check": "set-type-parser-ban", "verdict": "PASS", "sites": 0, "findings": []}

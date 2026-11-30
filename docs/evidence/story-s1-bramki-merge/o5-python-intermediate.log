@@ -1,0 +1,52 @@
+...........................................ssss......................... [ 30%]
+........................................................................ [ 61%]
+...................F.......................................F............ [ 92%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+_ test_r2_named_instance_policies_are_proven_by_shape[1779024000000_complete_state_event_outbox] _
+
+stamp = '1779024000000_complete_state_event_outbox'
+
+    @pytest.mark.parametrize("stamp", ["1779024000000_complete_state_event_outbox", "1779026000000_refund_ingress_instance_dlq"])
+    def test_r2_named_instance_policies_are_proven_by_shape(stamp):
+        rel = f"GP/backend/packages/api/src/modules/voucher/migrations/{stamp}.ts"
+        text = (REPO / rel).read_text()
+        assert gate.policy_findings(rel, text) == []
+        for old, new in [("instance_id = current_setting", "instance_id <> current_setting"),
+                         ("= 'global'", "= 'foreign'"),
+                         ("FOR SELECT TO medusa_market_ops", "FOR ALL TO medusa_market_ops")]:
+            assert old in text
+>           assert gate.policy_findings(rel, text.replace(old, new))
+E           assert []
+E            +  where [] = <function policy_findings at 0x75ee8dd21c60>('GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts', 'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n')
+E            +    where <function policy_findings at 0x75ee8dd21c60> = gate.policy_findings
+E            +    and   'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n' = <built-in method replace of str object at 0x26ef48b0>('instance_id = current_setting', 'instance_id <> current_setting')
+E            +      where <built-in method replace of str object at 0x26ef48b0> = 'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n'.replace
+
+_grow/tools/test_validate_platform_boot_guards.py:522: AssertionError
+___________ test_r3_cross_file_typescript_alter_uses_effective_state ___________
+
+op_tree = PosixPath('/tmp/pytest-of-robsz/pytest-1332/test_r3_cross_file_typescript_0')
+
+    def test_r3_cross_file_typescript_alter_uses_effective_state(op_tree):
+        from test_operator_instance_scope import add
+        from _operator_instance_scope import INSTANCE_PREDICATE
+        add(op_tree, f'CREATE POLICY operator_no_market ON outside_ts TO medusa_market_ops USING ({_TPL})')
+        add(op_tree, f'ALTER POLICY operator_no_market ON outside_ts USING ({INSTANCE_PREDICATE})',
+            stamp='1779029000000')
+>       assert any('OPERATOR_INSTANCE_SCOPE_TEMPLATE' in f and 'outside_ts' in f
+                   for f in op_findings(op_tree))
+E       assert False
+E        +  where False = any(<generator object test_r3_cross_file_typescript_alter_uses_effective_state.<locals>.<genexpr> at 0x75ee8db442b0>)
+
+_grow/tools/test_validate_platform_boot_guards.py:595: AssertionError
+----------------------------- Captured stderr call -----------------------------
+O5 SUPERSEDED: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts:operator_instance_read → GP/backend/packages/api/src/modules/voucher/migrations/1779030000000_operator_instance_scope.ts
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:308: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:334: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:364: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:394: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_r2_named_instance_policies_are_proven_by_shape[1779024000000_complete_state_event_outbox]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_r3_cross_file_typescript_alter_uses_effective_state
+2 failed, 227 passed, 4 skipped in 12.28s

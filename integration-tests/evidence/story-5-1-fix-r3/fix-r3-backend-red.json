@@ -1,0 +1,18 @@
+{
+  "command": "pnpm run test:unit '(stripe-refund-ingress-r3|story-5-1-r3-money)'",
+  "baseline_backend_head": "50e8b5f35309dddec6b78f24099ceb14a192a301",
+  "failed": 10,
+  "passed": 6,
+  "failed_names": [
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI null ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI undefined ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI {\"id\": null} ⇒ recovery po charge.id, ACK i dedupe",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow brak PI i awaria zapisu ⇒ 500, bez fałszywego ACK",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow refund_redemptions_reversed_nonterminal ⇒ rollback audytu przed recovery i alarmem, potem 200",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow refund_entitlement_transition_invalid ⇒ rollback audytu przed recovery i alarmem, potem 200",
+    "Story 5.1 r3 — dokładny BigNumberJS na granicy providera initiate przekazuje BigNumberJS(1234) do SDK bez zmiany minor",
+    "Story 5.1 r3 — dokładny BigNumberJS na granicy providera refund przekazuje BigNumberJS(1234) do SDK bez zmiany minor",
+    "Story 5.1 r3 — dokładny BigNumberJS na granicy providera update przekazuje BigNumberJS(1234) do SDK bez zmiany minor",
+    "Story 5.1 r3 — dokładny BigNumberJS na granicy providera nie korzysta z toNumber/valueOf ani notacji wykładniczej"
+  ]
+}

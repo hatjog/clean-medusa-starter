@@ -1,3 +1,4 @@
+import { type MinorUnits } from "../../../lib/payment/numeric-minor"
 /**
  * voucher-ledger-reconciliation.test.ts — Story 2.6 AC3 (D2, inwariant kompletności).
  *
@@ -51,10 +52,10 @@ function expiredMpvRefAndSnapshot(
   const posting_input: VoucherPostingInput = {
     lifecycle_event: "EXPIRED",
     vat_classification: "MPV",
-    net_minor: 10000,
-    vat_minor: 2300,
-    remaining_gross_minor: remaining,
-    redeemed_gross_to_date_minor: 0,
+    net_minor: (10000 as MinorUnits),
+    vat_minor: (2300 as MinorUnits),
+    remaining_gross_minor: (remaining as MinorUnits),
+    redeemed_gross_to_date_minor: (0 as MinorUnits),
     transaction_id,
     occurred_at: "2026-09-01T00:00:00Z",
     scope: { instance_id: "gp-dev", market_id: "pl" },
@@ -90,10 +91,10 @@ function redeemedMpvRefAndSnapshot(
   const posting_input: VoucherPostingInput = {
     lifecycle_event: "REDEEMED",
     vat_classification: "MPV",
-    net_minor: 10000,
-    vat_minor: 2300,
-    redeemed_gross_minor: 6150,
-    redeemed_gross_to_date_minor: 0,
+    net_minor: (10000 as MinorUnits),
+    vat_minor: (2300 as MinorUnits),
+    redeemed_gross_minor: (6150 as MinorUnits),
+    redeemed_gross_to_date_minor: (0 as MinorUnits),
     transaction_id,
     occurred_at: "2026-07-01T00:00:00Z",
     scope: { instance_id: "gp-dev", market_id: "pl" },
@@ -186,10 +187,10 @@ describe("Story 2.6 AC3 — reconciliation inwariant kompletności (ADR-139 D2)"
       posting_input: {
         lifecycle_event: "REDEEMED",
         vat_classification: "SPV",
-        net_minor: 10000,
-        vat_minor: 2300,
-        redeemed_gross_minor: 12300,
-        redeemed_gross_to_date_minor: 0,
+        net_minor: (10000 as MinorUnits),
+        vat_minor: (2300 as MinorUnits),
+        redeemed_gross_minor: (12300 as MinorUnits),
+        redeemed_gross_to_date_minor: (0 as MinorUnits),
         transaction_id: tid,
         occurred_at: "2026-07-01T00:00:00Z",
         scope: { instance_id: "gp-dev", market_id: "pl" },

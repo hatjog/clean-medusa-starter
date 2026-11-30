@@ -1,0 +1,3 @@
+SKIP: gitlink super-repo wskazuje `825834a5f`, a zaczekoutowany `GP/backend` jest na `fe4447dde` — korpus NIE odpowiada stanowi, który deklaruje super-repo, więc trafienia (albo ich brak) nie mierzą tej allowlisty | activation trigger: git submodule update --init GP/backend (albo dokończ bump gitlinka)
+SKIP-ALL: db-connection-pool-allowlist — 0 wykonanych asercji, 1 pominiec
+db-connection-pool-allowlist: OK (1 skip)

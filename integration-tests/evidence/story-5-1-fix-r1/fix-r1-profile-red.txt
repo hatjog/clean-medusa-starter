@@ -1,0 +1,96 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+______ test_money_single_integer_type_rejects_stale_and_partial_evidence _______
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-864/test_money_single_integer_type0')
+
+    def test_money_single_integer_type_rejects_stale_and_partial_evidence(tmp_path):
+        import hashlib
+        import json
+
+        digest = vmpp.money_source_digest(ROOT)
+        def write_report(name, doc):
+            raw = json.dumps(doc).encode()
+            (tmp_path / name).write_bytes(raw)
+            return {"path": name, "sha256": hashlib.sha256(raw).hexdigest()}
+
+        jest = {"source_digest": digest, "numFailedTests": 0, "numPendingTests": 0, "numFailedTestSuites": 0,
+                "testResults": [{"name": "money-single-integer-type-pg.integration.test.ts",
+                                 "assertionResults": [{"fullName": k + ": measured", "status": "passed"}
+                                                      for k in ("KU-63.1", "KU-63.4", "KU-63.5", "KU-63.7")]}]}
+        mutant = {"control": {"result": "PASS", "observed_amounts": [420, 150]},
+                  "mutant": {"result": "FAIL_EXPECTED", "observed_amounts": [570, 570]},
+                  "source_digest": digest}
+        doc = {
+            "schema": "gp.money-single-integer-type/1", "status": "PASS", "source_digest": digest,
+            "measured_by": "independent-session", "author": "dev-session",
+            "environment": {"instance_id": "gp-test", "postgres_port": 55432, "database": "money_test"},
+            "reports": {"jest": write_report("jest.json", jest), "mutant": write_report("mutant.json", mutant)},
+        }
+        evidence = tmp_path / "evidence.json"
+        evidence.write_text(json.dumps(doc))
+        assert vmpp.money_single_integer_type(ROOT, evidence)["verdict"] == "PASS"
+        for bad_digest in (None, 'stale-source'):
+            doc['reports']['jest'] = write_report('jest.json', {**jest, 'source_digest': bad_digest})
+            evidence.write_text(json.dumps(doc))
+>           assert vmpp.money_single_integer_type(ROOT, evidence)['verdict'] == 'FAIL'
+E           AssertionError: assert 'PASS' == 'FAIL'
+E             - FAIL
+E             + PASS
+
+_grow/tools/test_validate_money_path_pg_profile.py:458: AssertionError
+__________ test_fix_r1_assembler_never_restamps_old_measurement[jest] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-864/test_fix_r1_assembler_never_re0')
+stale = 'jest'
+
+    @pytest.mark.parametrize('stale', ['jest', 'mutant'])
+    def test_fix_r1_assembler_never_restamps_old_measurement(tmp_path, stale):
+        import json
+        import subprocess
+        tool = tmp_path / '_grow/tools/validate_money_path_pg_profile.py'
+        tool.parent.mkdir(parents=True)
+        tool.write_text('def money_source_digest(root): return "current"\n')
+        out = tmp_path / '_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1'
+        out.mkdir(parents=True)
+        for kind, name in [('jest', 'money-pg-jest.json'), ('mutant', 'ku-63-2-mutant.json')]:
+            (out / name).write_text(json.dumps({'source_digest': 'old' if stale == kind else 'current'}))
+        before = {p.name: p.read_bytes() for p in out.iterdir()}
+        result = subprocess.run([sys.executable, str(ROOT / out.relative_to(tmp_path) / 'assemble-pg-evidence.py'),
+                                 '--root', str(tmp_path), '--measured-by', 'reviewer'], capture_output=True, text=True)
+        assert result.returncode != 0
+>       assert 'ponów pomiar' in result.stderr
+E       assert 'ponów pomiar' in 'Traceback (most recent call last):\n  File "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-...              ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n'
+E        +  where 'Traceback (most recent call last):\n  File "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-...              ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n' = CompletedProcess(args=['/usr/bin/python3', '/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i...             ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n').stderr
+
+_grow/tools/test_validate_money_path_pg_profile.py:488: AssertionError
+_________ test_fix_r1_assembler_never_restamps_old_measurement[mutant] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-864/test_fix_r1_assembler_never_re1')
+stale = 'mutant'
+
+    @pytest.mark.parametrize('stale', ['jest', 'mutant'])
+    def test_fix_r1_assembler_never_restamps_old_measurement(tmp_path, stale):
+        import json
+        import subprocess
+        tool = tmp_path / '_grow/tools/validate_money_path_pg_profile.py'
+        tool.parent.mkdir(parents=True)
+        tool.write_text('def money_source_digest(root): return "current"\n')
+        out = tmp_path / '_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1'
+        out.mkdir(parents=True)
+        for kind, name in [('jest', 'money-pg-jest.json'), ('mutant', 'ku-63-2-mutant.json')]:
+            (out / name).write_text(json.dumps({'source_digest': 'old' if stale == kind else 'current'}))
+        before = {p.name: p.read_bytes() for p in out.iterdir()}
+        result = subprocess.run([sys.executable, str(ROOT / out.relative_to(tmp_path) / 'assemble-pg-evidence.py'),
+                                 '--root', str(tmp_path), '--measured-by', 'reviewer'], capture_output=True, text=True)
+        assert result.returncode != 0
+>       assert 'ponów pomiar' in result.stderr
+E       assert 'ponów pomiar' in 'Traceback (most recent call last):\n  File "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-...              ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n'
+E        +  where 'Traceback (most recent call last):\n  File "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-...              ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n' = CompletedProcess(args=['/usr/bin/python3', '/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i...             ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File "<frozen os>", line 685, in __getitem__\nKeyError: \'DATABASE_URL\'\n').stderr
+
+_grow/tools/test_validate_money_path_pg_profile.py:488: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_money_single_integer_type_rejects_stale_and_partial_evidence
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_fix_r1_assembler_never_restamps_old_measurement[jest]
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_fix_r1_assembler_never_restamps_old_measurement[mutant]
+3 failed, 81 deselected in 5.36s

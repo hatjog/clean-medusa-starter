@@ -1,3 +1,4 @@
+import { fromPgNumeric, formatMinorUnitsLocalized } from "../../lib/payment/numeric-minor"
 /**
  * Multi-vendor PDF voucher generator (cleanup-52 / TF-117: engine swap done).
  *
@@ -313,27 +314,13 @@ const PDF_BCP47: Record<VoucherPdfLocale, string> = {
 }
 
 /** Format the voucher value buyer-facing: PLN → "260 zł" (whole amounts drop decimals). */
-function formatVoucherValue(
-  valueMinor: number,
-  currencyCode: string,
-  locale: VoucherPdfLocale,
-): string {
-  const value = valueMinor / 100
+export function formatVoucherValue(valueMinor: number, currencyCode: string, locale: VoucherPdfLocale): string {
   const code = (currencyCode || "PLN").toUpperCase()
-  const bcp47 = PDF_BCP47[locale] ?? "pl-PL"
-  if (code === "PLN") {
-    const whole = Math.round(value * 100) % 100 === 0
-    const num = new Intl.NumberFormat(bcp47, {
-      minimumFractionDigits: whole ? 0 : 2,
-      maximumFractionDigits: 2,
-    }).format(value)
-    return `${num} zł`
-  }
-  try {
-    return new Intl.NumberFormat(bcp47, { style: "currency", currency: code }).format(value)
-  } catch {
-    return `${value.toFixed(2)} ${code}`
-  }
+  const value = fromPgNumeric(valueMinor)
+  const language = PDF_BCP47[locale] ?? "pl-PL"
+  return code === "PLN"
+    ? `${formatMinorUnitsLocalized(value, code, language, { trimWhole: true })} zł`
+    : formatMinorUnitsLocalized(value, code, language, { currencyStyle: true })
 }
 
 /**

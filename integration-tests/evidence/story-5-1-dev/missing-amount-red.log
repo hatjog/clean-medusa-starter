@@ -1,0 +1,47 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit payment-audit-missing-amount
+
+FAIL packages/api/src/lib/payment/__tests__/payment-audit-missing-amount.unit.spec.ts
+  ● Story 5.1 — brak kwoty nie staje się zerem w kopercie pieniądza › paid: brak źródła kwoty daje nazwaną odmowę
+
+    expect(received).toThrow(expected)
+
+    Expected constructor: MinorUnitsRefusalError
+
+    Received function did not throw
+
+       9 |     const result = { envelope: { currency: "PLN" } } as Parameters<typeof build>[0]
+      10 |     expect(() => build(result, { order_id: "order", payment_intent_id: "pi", market_id: "bonbeauty" }))
+    > 11 |       .toThrow(MinorUnitsRefusalError)
+         |        ^
+      12 |   })
+      13 | })
+      14 |
+
+      at toThrow (packages/api/src/lib/payment/__tests__/payment-audit-missing-amount.unit.spec.ts:11:8)
+
+  ● Story 5.1 — brak kwoty nie staje się zerem w kopercie pieniądza › refunded: brak źródła kwoty daje nazwaną odmowę
+
+    expect(received).toThrow(expected)
+
+    Expected constructor: MinorUnitsRefusalError
+
+    Received function did not throw
+
+       9 |     const result = { envelope: { currency: "PLN" } } as Parameters<typeof build>[0]
+      10 |     expect(() => build(result, { order_id: "order", payment_intent_id: "pi", market_id: "bonbeauty" }))
+    > 11 |       .toThrow(MinorUnitsRefusalError)
+         |        ^
+      12 |   })
+      13 | })
+      14 |
+
+      at toThrow (packages/api/src/lib/payment/__tests__/payment-audit-missing-amount.unit.spec.ts:11:8)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        1.702 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

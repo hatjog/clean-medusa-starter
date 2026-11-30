@@ -21,6 +21,7 @@
  */
 
 import type { VatClassification } from "../vat-resolver"
+import { fromPgNumeric, type MinorUnits } from "../../../lib/payment/numeric-minor"
 
 // ---------------------------------------------------------------------------
 // Layer 1 — entitlement_type canonical taxonomy
@@ -298,7 +299,15 @@ export class EntitlementTransitionError extends Error {
  * stored verbatim so post-issue profile edits never retroactively alter an
  * already-issued entitlement (regulamin § 12 immutability invariant).
  */
-export type EntitlementPolicySnapshot = Readonly<Record<string, unknown>>
+const MONETARY_POLICY_FIELDS = [
+  "amount_minor", "net_minor", "vat_minor", "face_value_minor",
+  "reference_price_minor", "reference_amount_minor", "remaining_amount",
+] as const
+
+export type EntitlementPolicyInput = Record<string, unknown> &
+  Partial<Record<(typeof MONETARY_POLICY_FIELDS)[number], MinorUnits>>
+
+export type EntitlementPolicySnapshot = Readonly<EntitlementPolicyInput>
 
 /**
  * Produce the immutable policy snapshot taken at ISSUED time. Returns a deeply
@@ -306,9 +315,15 @@ export type EntitlementPolicySnapshot = Readonly<Record<string, unknown>>
  * after issue.
  */
 export function snapshotPolicy(
-  policy: Record<string, unknown>
+  policy: EntitlementPolicyInput
 ): EntitlementPolicySnapshot {
-  return deepFreeze(structuredClone(policy))
+  const snapshot = structuredClone(policy)
+  for (const field of MONETARY_POLICY_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(snapshot, field) && snapshot[field] !== undefined) {
+      snapshot[field] = fromPgNumeric(snapshot[field])
+    }
+  }
+  return deepFreeze(snapshot)
 }
 
 /**

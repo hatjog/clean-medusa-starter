@@ -1,0 +1,40 @@
+{
+  "schema": "gp.story-fix.verification/1",
+  "story": "5.1",
+  "round": 2,
+  "fixed": 5,
+  "deferred": 1,
+  "input": "5.1-r2",
+  "new_red_names": [],
+  "checks": {
+    "full_unit_names": "PASS; 7 pre-existing red names -> 3, no new",
+    "focused_backend": "374 passed",
+    "pg_profile": "12 passed; author measurement only",
+    "python_ast_pg_contracts": "227 passed",
+    "python_boot_guards": "92 passed",
+    "typecheck": "PASS",
+    "architecture": "PASS",
+    "deferred_registry": "PASS, 450 open",
+    "migration_registry": "PASS",
+    "event_contracts": "PASS; one inherited catalog-only skip",
+    "operator_context_carrier": "PASS",
+    "system_market_context_adoption": "PASS",
+    "db_connection_pool_allowlist": "SKIP; super-repo merge gitlink pending",
+    "population_assembly": "PASS",
+    "money_single_integer_type_independent": "NEEDS-LIVE-RUN"
+  },
+  "original_dispositions": {
+    "M-0": "FIXED",
+    "DW-15-848": "FIXED",
+    "DW-15-868": "FIXED",
+    "DW-15-888": "FIXED",
+    "DW-15-908": "FIXED",
+    "DW-15-928": "DEFERRED DW-15-948"
+  },
+  "additional_review_carriers": [
+    "DW-15-968",
+    "DW-15-988",
+    "DW-15-1008"
+  ],
+  "live_runbook": "fix-r2-live-runbook.md"
+}

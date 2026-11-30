@@ -1,0 +1,17 @@
+{
+  "mutant": "remove recordIngressRefusal call",
+  "workspace": "isolated copy; worktree untouched",
+  "source_sha256": "a92df5369289965204cf3baed099166a0e99e0cbeebcef044b323d9d0304e73c",
+  "returncode": 1,
+  "killed_by": [
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook failure of the atomic recovery/alarm statement is retryable 500",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook partial_refund_unsupported ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_currency_missing ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_link_unresolved ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_market_outside_roster ⇒ 200 + row + alarm, zero entitlement mutation",
+    "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook the named exception refuses modified SQL and second acquisition"
+  ]
+}

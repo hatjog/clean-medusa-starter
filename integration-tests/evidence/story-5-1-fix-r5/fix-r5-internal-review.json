@@ -1,0 +1,96 @@
+{
+  "schema": "gp.story-fix.internal-review/1",
+  "story": "5.1",
+  "round": 5,
+  "scope": "lokalny review poprawek Dev; nie niezależny odbiór NFR-1 ani pomiar live",
+  "layers": {
+    "blind_hunter": "13 uwag",
+    "edge_case_hunter": [],
+    "verification_gap_reviewer": "No verification gaps found."
+  },
+  "findings": [
+    {
+      "id": "B-1",
+      "category": "patch",
+      "finding": "Runbook zatrzymuje shell po błędzie",
+      "disposition": "set -e w blokach poleceń."
+    },
+    {
+      "id": "B-2",
+      "category": "patch",
+      "finding": "Diff uprzęży czyta commity",
+      "disposition": "Jawny warunek: sesja główna commituje super i gitlink oraz uruchamia proces z tych samych rewizji."
+    },
+    {
+      "id": "B-3",
+      "category": "defer",
+      "finding": "Brak klasyfikacji katalogów webhook/workflow był obecny przed rundą",
+      "disposition": "DW-15-1068, właściciel 2.3; osobna deklaracja i replay 5.1 pozostają jawne."
+    },
+    {
+      "id": "B-4",
+      "category": "patch",
+      "finding": "Brak testu packaged gitlink → powierzchnia",
+      "disposition": "Parametryzowany test changed_files_expands_submodule_gitlinks dla obu układów z asercją derive_surfaces."
+    },
+    {
+      "id": "B-5",
+      "category": "reject",
+      "finding": "Test frontmatter nie porównuje historii git",
+      "disposition": "Pełne statyczne porównanie rzeczywistego diffu jest w fix-r5-smoke-derivation.json; testy hermetyczne mierzą gitlink i oba układy bez sprzęgania całego pytest z historycznymi gitlinkami innych checkoutów."
+    },
+    {
+      "id": "B-6",
+      "category": "patch",
+      "finding": "CLI resend nie dowodzi statusu HTTP dostawy",
+      "disposition": "Runbook wymaga zachowania historii statusu/odpowiedzi Stripe powiązanych z event ID i oddziela zlecenie dostawy od odbioru."
+    },
+    {
+      "id": "B-7",
+      "category": "patch",
+      "finding": "Brak dowodu dedupe żywej powtórki",
+      "disposition": "Runbook ma odczyt przed i po dwóch potwierdzonych dostawach oraz checker dokładnie jednego, niezmienionego rekordu badanego event ID."
+    },
+    {
+      "id": "B-8",
+      "category": "patch",
+      "finding": "Smoke szyny nie dowodzi kwot N=2",
+      "disposition": "Runbook wymaga osobnego odczytu kwot i identyfikatorów linii/uprawnień/snapshotów/kodów/outboxu; status NEEDS-LIVE-RUN do pomiaru."
+    },
+    {
+      "id": "B-9",
+      "category": "patch",
+      "finding": "Dowolny 200 operatora nie dowodzi badanego rekordu",
+      "disposition": "Runbook rozróżnia refund bez mostu od odmowy ingressu i sprawdza payload_ref.stripe_event_id w snapshotach operatora dla osobnego świeżego eventu."
+    },
+    {
+      "id": "B-10",
+      "category": "reject",
+      "finding": "Atrapa unit nie wykonuje SQL powiązania alarmu",
+      "disposition": "Jawna granica: unit sprawdza parametry; istniejący refund-ingress-recovery-pg.integration.test.ts mierzy realne zapytanie (alarm po dedup_key i powiązany charge_id). PG pozostaje NEEDS-LIVE-RUN, bez deklarowania dowodu DB z mapy fixture."
+    },
+    {
+      "id": "B-11",
+      "category": "reject",
+      "finding": "Mapy fixture same nie dowodzą ON CONFLICT na bazie",
+      "disposition": "Istniejący profil PG wykonuje dwie dostawy i liczy jeden DLQ/alarm; nie zmieniano tej semantyki w rundzie. Raport i runbook wymagają niezależnego pomiaru, a fixture nie zastępuje PG."
+    },
+    {
+      "id": "B-12",
+      "category": "patch",
+      "finding": "Kontrola KU-63.2 nie wiązała kwot z tożsamością",
+      "disposition": "Dodane asercje liczby kopert i entitlement/order/payment/instance/market IDs przed sprawdzeniem kwot produktu/mutanta."
+    },
+    {
+      "id": "B-13",
+      "category": "patch",
+      "finding": "Raport pełnego unit jeszcze nie istniał podczas review",
+      "disposition": "Przegląd odbył się w trakcie testów. Raport fix-r5-regression.json i pełne wyniki before/after muszą istnieć przed końcową deklaracją i commitem evidence."
+    }
+  ],
+  "followup": {
+    "B-1..B-12": "Reviewer potwierdził rozliczenie; nie znalazł pozostałych konkretnych defektów poprawek.",
+    "B-13": "CLOSED: raport AFTER istnieje; 405 tych samych plików testowych, 5541 testów, zbiory nazw 3 → 2; new_red=[], brak nowej suity bez asercji. Dowód: fix-r5-regression.json i oba pełne raporty unit.",
+    "PG_live": "NEEDS-LIVE-RUN"
+  }
+}

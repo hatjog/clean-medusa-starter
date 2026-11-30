@@ -1,0 +1,33 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-s1-bramki-pre-push/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'stripe-refund-ingress|numeric-minor|refund-ingress-recovery|state-event-outbox|reissue-lost-code|issue-retention|stripe-payment-audit|rls-pool-hook|on-order-placed-stripe-retry-providers' --json --outputFile=docs/evidence/story-s1-bramki-merge/unit-after.json
+
+PASS packages/api/src/__tests__/lib/rls-pool-hook.state-change-refusal.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts (11.359 s)
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts (6.782 s)
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts (5.287 s)
+PASS packages/api/src/__tests__/lib/rls-pool-hook.fail-closed.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts
+PASS packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts (7.708 s)
+PASS packages/api/src/__tests__/lib/rls-pool-hook.observation-mode.unit.spec.ts (6.452 s)
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts (7.154 s)
+PASS packages/api/src/__tests__/lib/rls-pool-hook.sales-channel-market-map.unit.spec.ts (7.741 s)
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts (6.842 s)
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts (5.395 s)
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts (5.529 s)
+PASS packages/api/src/__tests__/lib/rls-pool-hook.operator-context.unit.spec.ts (7.81 s)
+PASS packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts (8.023 s)
+PASS packages/api/src/__tests__/lib/rls-pool-hook.seller-market-lookup.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/state-event-outbox-r1.unit.test.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.unit.spec.ts
+PASS packages/api/src/__tests__/lib/payment/numeric-minor.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/numeric-minor.unit.test.ts
+
+Test Suites: 22 passed, 22 total
+Tests:       267 passed, 267 total
+Snapshots:   0 total
+Time:        111.271 s
+Test results written to: docs/evidence/story-s1-bramki-merge/unit-after.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

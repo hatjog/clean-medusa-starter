@@ -1,0 +1,22 @@
+{
+  "total": 13,
+  "passed": 11,
+  "failed": 2,
+  "skipped": 0,
+  "suite_count": 1,
+  "start_time_epoch_ms": 1795990067940,
+  "failed_names": [
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow r4 N5: refund_entitlement_transition_invalid i timeout ROLLBACK ⇒ 500 bez recovery/alarmu, także po spóźnionym ACK",
+    "Story 5.1 r3 — podpisany refund bez PI i trwałe odmowy workflow r4 N5: refund_redemptions_reversed_nonterminal i timeout ROLLBACK ⇒ 500 bez recovery/alarmu, także po spóźnionym ACK"
+  ],
+  "test_files": [
+    "packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r3.unit.spec.ts"
+  ],
+  "raw_report_sha256": "d892bf5af2b4df52166075b6083fe7402b21c8f7d2b8b0d593046a22adefcb1f",
+  "schema": "gp.story-fix.test-evidence/1",
+  "story": "5.1",
+  "round": 4,
+  "measurement": "red",
+  "production_revision": "d9f545adfe5a720c1d237a8f8d529ce6e141279b",
+  "note": "Przed fixem: 2 nowe timeouty czerwone (HTTP 200 i 1 recovery/alarm zamiast 500 i 0); późniejsze dodatnie kontrole rozszerzyły suitę."
+}

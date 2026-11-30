@@ -1,3 +1,4 @@
+import { minorUnits, addMinorUnits, subtractMinorUnits, proportionalMinorUnits, type MinorUnits } from "../../lib/payment/numeric-minor"
 /**
  * Posting profile `voucher_liability_only_v1` — Story 2.3 (v1.11.0 Epic 2 / Wave 2).
  *
@@ -167,8 +168,8 @@ export type LedgerScope = {
 export type LedgerLine = {
   ledger_entry_id: string
   account: string
-  debit_minor: number
-  credit_minor: number
+  debit_minor: MinorUnits
+  credit_minor: MinorUnits
   metadata?: Record<string, unknown>
 }
 
@@ -225,11 +226,11 @@ export type VoucherPostingInput = {
   /** Konsumowane z resolvera Story 2.2; profil NIE reklasyfikuje (single source). */
   vat_classification: VatClassification
   /** Netto (ex-VAT) całego vouchera przy emisji, minor units. */
-  net_minor: number
+  net_minor: MinorUnits
   /** VAT całego vouchera przy emisji, minor units. */
-  vat_minor: number
+  vat_minor: MinorUnits
   /** REDEEMED: zrealizowane brutto w tym evencie (proporcjonalnie), minor units. */
-  redeemed_gross_minor?: number
+  redeemed_gross_minor?: MinorUnits
   /**
    * REDEEMED/EXPIRED: SKUMULOWANE zrealizowane brutto PRZED tym eventem
    * (redeemed-to-date, bez bieżącego eventu), minor units. Default 0.
@@ -241,16 +242,16 @@ export type VoucherPostingInput = {
    * resztę zaokrąglenia). Przy EXPIRED służy do policzenia rezydualnego
    * zawieszonego VAT (vat − recognized-to-date) oraz egzekucji Σ ≤ brutto.
    */
-  redeemed_gross_to_date_minor?: number
+  redeemed_gross_to_date_minor?: MinorUnits
   /** EXPIRED: niewykorzystane brutto na moment wygaśnięcia (breakage), minor units. */
-  remaining_gross_minor?: number
+  remaining_gross_minor?: MinorUnits
   /**
    * REFUNDED (v1.15.0 Story 5.7, ADR-178 §2.3): brutto ODWRACANEJ realizacji,
    * minor units. ZAWSZE DODATNIE — znak niesie `kind` wiersza kanonicznego,
    * nie liczba (ADR-178 A7: ujemne kwoty w tabeli kwotowej to klasa błędów,
    * w której każdy konsument musi pamiętać o znaku).
    */
-  reversed_gross_minor?: number
+  reversed_gross_minor?: MinorUnits
   /**
    * REFUNDED: brutto odwrócone WCZEŚNIEJSZYMI odwróceniami tego uprawnienia
    * (bez bieżącego), minor units.
@@ -265,14 +266,14 @@ export type VoucherPostingInput = {
    * ZERA przy zbilansowanym per-wpis ledgerze — `assertBalanced` tego nie łapie,
    * bo każdy wpis z osobna jest poprawny.
    */
-  reversed_gross_to_date_minor?: number
+  reversed_gross_to_date_minor?: MinorUnits
   /**
    * REFUNDED: brutto zrealizowane do tej pory (Σ REDEMPTION), minor units.
    * Sufit odwrócenia: Σ odwróceń nie może przekroczyć Σ realizacji — ledger
    * dopuszczałby inaczej over-reversal strukturalnie, bo jedynym guardem było
    * porównanie z brutto vouchera.
    */
-  redeemed_gross_total_minor?: number
+  redeemed_gross_total_minor?: MinorUnits
   // koperta `ledger-transaction.v1`
   transaction_id: string
   occurred_at: string
@@ -390,7 +391,7 @@ export function resolveVoucherPostingProfile(
 }
 
 function assertNonNegativeInteger(value: number, label: string): void {
-  if (!Number.isInteger(value) || value < 0) {
+  if (!Number.isSafeInteger(value) || value < 0) {
     throw new VoucherPostingInvariantError(
       `${label} musi być nieujemną liczbą całkowitą (minor units), otrzymano: ${value}`
     )
@@ -408,8 +409,8 @@ export function assertBalanced(lines: ReadonlyArray<LedgerLine>): void {
       `double-entry wymaga ≥2 linii, otrzymano: ${lines.length}`
     )
   }
-  let debits = 0
-  let credits = 0
+  let debits = 0n
+  let credits = 0n
   for (const line of lines) {
     assertNonNegativeInteger(line.debit_minor, "debit_minor")
     assertNonNegativeInteger(line.credit_minor, "credit_minor")
@@ -421,8 +422,8 @@ export function assertBalanced(lines: ReadonlyArray<LedgerLine>): void {
         `linia ${line.ledger_entry_id} musi mieć dokładnie jedną stronę dodatnią (debit=${line.debit_minor}, credit=${line.credit_minor})`
       )
     }
-    debits += line.debit_minor
-    credits += line.credit_minor
+    debits += BigInt(line.debit_minor)
+    credits += BigInt(line.credit_minor)
   }
   if (debits !== credits) {
     throw new VoucherPostingInvariantError(
@@ -437,14 +438,11 @@ export function assertBalanced(lines: ReadonlyArray<LedgerLine>): void {
 
 /** VAT proporcjonalny do brutto (deterministyczne zaokrąglenie). */
 function proportionalVat(
-  vatMinor: number,
-  portionGrossMinor: number,
-  totalGrossMinor: number
-): number {
-  if (totalGrossMinor === 0) {
-    return 0
-  }
-  return Math.round((vatMinor * portionGrossMinor) / totalGrossMinor)
+  vatMinor: MinorUnits,
+  portionGrossMinor: MinorUnits,
+  totalGrossMinor: MinorUnits
+): MinorUnits {
+  return proportionalMinorUnits(vatMinor, portionGrossMinor, totalGrossMinor)
 }
 
 function buildEnvelope(
@@ -477,14 +475,14 @@ function line(
   suffix: string,
   account: string,
   side: "debit" | "credit",
-  amountMinor: number,
+  amountMinor: MinorUnits,
   note: string
 ): LedgerLine {
   return {
     ledger_entry_id: `${input.transaction_id}:${suffix}`,
     account,
-    debit_minor: side === "debit" ? amountMinor : 0,
-    credit_minor: side === "credit" ? amountMinor : 0,
+    debit_minor: side === "debit" ? amountMinor : minorUnits(0),
+    credit_minor: side === "credit" ? amountMinor : minorUnits(0),
     metadata: { note },
   }
 }
@@ -552,17 +550,17 @@ function generateIssued(input: VoucherPostingInput, profile: VoucherPostingProfi
 function generateRedeemed(input: VoucherPostingInput, profile: VoucherPostingProfile): VoucherPostingResult {
   assertNonNegativeInteger(input.vat_minor, "vat_minor")
   assertNonNegativeInteger(input.net_minor, "net_minor")
-  const redeemedGross = input.redeemed_gross_minor ?? 0
+  const redeemedGross = input.redeemed_gross_minor ?? minorUnits(0)
   assertNonNegativeInteger(redeemedGross, "redeemed_gross_minor")
-  const priorRedeemedGross = input.redeemed_gross_to_date_minor ?? 0
+  const priorRedeemedGross = input.redeemed_gross_to_date_minor ?? minorUnits(0)
   assertNonNegativeInteger(priorRedeemedGross, "redeemed_gross_to_date_minor")
 
-  const totalGross = input.net_minor + input.vat_minor
+  const totalGross = addMinorUnits(input.net_minor, input.vat_minor)
   // Σ-enforcement (launcher MEDIUM): redeemed-to-date + ten event NIE może
   // przekroczyć brutto vouchera — over-redeem odrzucany fail-closed. Pełna
   // egzekucja idempotencji/append-only po transaction_id należy do warstwy
   // wołającej / maszyny stanów (Story 3.x); tu minimalny guard kumulatywny.
-  const cumulativeRedeemedGross = priorRedeemedGross + redeemedGross
+  const cumulativeRedeemedGross = addMinorUnits(priorRedeemedGross, redeemedGross)
   if (cumulativeRedeemedGross > totalGross) {
     throw new VoucherPostingInvariantError(
       `over-redeem: redeemed-to-date (${priorRedeemedGross}) + redeemed_gross_minor (${redeemedGross}) = ${cumulativeRedeemedGross} > brutto vouchera (${totalGross})`
@@ -582,8 +580,10 @@ function generateRedeemed(input: VoucherPostingInput, profile: VoucherPostingPro
   // dla DOWOLNEGO podziału partial-redeemów Σ recognized == suspended (ostatni
   // event absorbuje resztę zaokrąglenia, suspense netuje do 0 po pełnym redeemie).
   const vatRedeemed =
-    proportionalVat(input.vat_minor, cumulativeRedeemedGross, totalGross) -
-    proportionalVat(input.vat_minor, priorRedeemedGross, totalGross)
+    subtractMinorUnits(
+      proportionalVat(input.vat_minor, cumulativeRedeemedGross, totalGross),
+      proportionalVat(input.vat_minor, priorRedeemedGross, totalGross)
+    )
   if (vatRedeemed === 0) {
     return {
       posted: false,
@@ -637,13 +637,13 @@ function generateRedemptionReversal(
 ): VoucherPostingResult {
   assertNonNegativeInteger(input.vat_minor, "vat_minor")
   assertNonNegativeInteger(input.net_minor, "net_minor")
-  const reversedGross = input.reversed_gross_minor ?? 0
+  const reversedGross = input.reversed_gross_minor ?? minorUnits(0)
   assertNonNegativeInteger(reversedGross, "reversed_gross_minor")
-  const priorReversedGross = input.reversed_gross_to_date_minor ?? 0
+  const priorReversedGross = input.reversed_gross_to_date_minor ?? minorUnits(0)
   assertNonNegativeInteger(priorReversedGross, "reversed_gross_to_date_minor")
 
-  const totalGross = input.net_minor + input.vat_minor
-  const cumulativeReversedGross = priorReversedGross + reversedGross
+  const totalGross = addMinorUnits(input.net_minor, input.vat_minor)
+  const cumulativeReversedGross = addMinorUnits(priorReversedGross, reversedGross)
   if (cumulativeReversedGross > totalGross) {
     throw new VoucherPostingInvariantError(
       `over-reverse: reversed-to-date (${priorReversedGross}) + reversed_gross_minor (${reversedGross}) = ${cumulativeReversedGross} > brutto vouchera (${totalGross})`
@@ -678,8 +678,10 @@ function generateRedemptionReversal(
   // resztach zaokrągleń i pozwala zdjąć z `vat:output` więcej, niż tam
   // kiedykolwiek trafiło (patrz `reversed_gross_to_date_minor`).
   const vatReversed =
-    proportionalVat(input.vat_minor, cumulativeReversedGross, totalGross) -
-    proportionalVat(input.vat_minor, priorReversedGross, totalGross)
+    subtractMinorUnits(
+      proportionalVat(input.vat_minor, cumulativeReversedGross, totalGross),
+      proportionalVat(input.vat_minor, priorReversedGross, totalGross)
+    )
   if (vatReversed === 0) {
     return {
       posted: false,
@@ -734,12 +736,12 @@ function generateRedemptionReversal(
 function generateBreakage(input: VoucherPostingInput, profile: VoucherPostingProfile): VoucherPostingResult {
   assertNonNegativeInteger(input.vat_minor, "vat_minor")
   assertNonNegativeInteger(input.net_minor, "net_minor")
-  const remainingGross = input.remaining_gross_minor ?? 0
+  const remainingGross = input.remaining_gross_minor ?? minorUnits(0)
   assertNonNegativeInteger(remainingGross, "remaining_gross_minor")
-  const priorRedeemedGross = input.redeemed_gross_to_date_minor ?? 0
+  const priorRedeemedGross = input.redeemed_gross_to_date_minor ?? minorUnits(0)
   assertNonNegativeInteger(priorRedeemedGross, "redeemed_gross_to_date_minor")
 
-  const totalGross = input.net_minor + input.vat_minor
+  const totalGross = addMinorUnits(input.net_minor, input.vat_minor)
   if (remainingGross > totalGross) {
     throw new VoucherPostingInvariantError(
       `remaining_gross_minor (${remainingGross}) > brutto vouchera (${totalGross})`
@@ -765,7 +767,7 @@ function generateBreakage(input: VoucherPostingInput, profile: VoucherPostingPro
     // SPV: VAT już rozpoznany przy emisji — breakage tylko z netto
     // niewykorzystanego salda (proporcjonalnie; brak konta suspense).
     const vatRemaining = proportionalVat(input.vat_minor, remainingGross, totalGross)
-    const netRemaining = remainingGross - vatRemaining
+    const netRemaining = subtractMinorUnits(remainingGross, vatRemaining)
     if (netRemaining === 0) {
       // Degenerate (np. salda w całości VAT-only): brak netto liability do
       // derecognition; VAT już rozpoznany przy emisji → no-op księgowy (LOW:
@@ -803,8 +805,8 @@ function generateBreakage(input: VoucherPostingInput, profile: VoucherPostingPro
   // lifecycle (redeemy + breakage reszty) `vat:output:suspense` netuje do 0.
   // Samobilansujące: Dr liability(netto) + Dr suspense(vat) = Cr breakage(brutto).
   const recognizedToDate = proportionalVat(input.vat_minor, priorRedeemedGross, totalGross)
-  const vatRemaining = input.vat_minor - recognizedToDate
-  const netRemaining = remainingGross - vatRemaining
+  const vatRemaining = subtractMinorUnits(input.vat_minor, recognizedToDate)
+  const netRemaining = subtractMinorUnits(remainingGross, vatRemaining)
   if (netRemaining < 0) {
     // Niespójne wejście: rezydualny VAT > niewykorzystane brutto (np. prior
     // redeemed niespójny z remaining). Fail-closed zamiast linii ujemnej.

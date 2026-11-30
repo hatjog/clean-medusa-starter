@@ -1,7 +1,7 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 
 /** Accepted ADR-278: instance carrier has no market dimension; read-only operator variant. */
-export class Migration1779026000000 extends Migration {
+export class Migration1779030000000 extends Migration {
   async up(): Promise<void> {
     this.addSql(`GRANT gp_runtime_recovery_migrator TO CURRENT_USER`)
     this.addSql(`DROP POLICY IF EXISTS operator_instance_read ON instance_state_event_record`)

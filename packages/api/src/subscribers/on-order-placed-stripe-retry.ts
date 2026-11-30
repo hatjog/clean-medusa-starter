@@ -655,8 +655,8 @@ export function buildPathYRecoveryInput(
   //
   // Zostaje granica, która COŚ znaczy: kwota ujemna to nie zaokrąglenie,
   // tylko wiersz płatności, którego nie umiemy przeczytać. Wartość
-  // niecałkowita jest normalizowana w dół do grosza, bo taką właśnie
-  // precyzję niesie jednostka minor.
+  // niecałkowita (ułamek grosza) jest od Story 5.1 v1.17.0 ODMOWĄ, nie
+  // obcięciem (ADR-263, KU-63.5) — `numericMinorStringToSafeInteger` daje `null`.
   //
   // C2-L-3 (review cyklu 2): `null`/`NaN` NIE schodzi już po cichu do `0`.
   // Bezpieczeństwo tamtej linii opierało się na fakcie ZEWNĘTRZNYM wobec tego
