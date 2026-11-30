@@ -6,6 +6,13 @@ const reads = () => [
   { variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: true as const, instance_id: "gp-test", target, pool_errors: [] as string[] },
 ]
 describe("ADR-276 R2(d) — tożsamość osobnej puli", () => {
+  it("odmawia URL-a właściciela maskowanego opcją SET ROLE przed połączeniem", () => {
+    const read = jest.fn(() => reads())
+    const url = new URL("postgres://owner@h/db_test")
+    url.searchParams.set("options", "-c role=gp_auth_identity")
+    expect(checkBootInstanceIdentity({ GP_AUTH_IDENTITY_DATABASE_URL: url.href }, read)).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
+    expect(read).not.toHaveBeenCalled()
+  })
   it("wymaga tej samej bazy, serwera, portu i roli stacka", () => {
     expect(evaluateBootInstanceIdentity("gp-test", reads()).allowed).toBe(true)
     for (const key of ["database", "address", "port", "stack_role"] as const) {

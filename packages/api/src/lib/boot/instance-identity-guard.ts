@@ -206,6 +206,19 @@ export function checkBootInstanceIdentity(
 ): BootIdentityVerdict {
   const configuration = checkBootConfigIdentity(env);
   if (!configuration.allowed) return configuration;
+  // LOGIN musi być rolą puli. SET ROLE w parametrach URL właściciela nie
+  // zmienia jego session_user i nie jest dopuszczalną tożsamością połączenia.
+  for (const [variable, expected] of [
+    ["GP_WORKFLOW_ENGINE_DATABASE_URL", "gp_workflow_engine"],
+    ["GP_AUTH_IDENTITY_DATABASE_URL", "gp_auth_identity"],
+  ]) {
+    if (!env[variable]?.trim()) continue;
+    try {
+      if (decodeURIComponent(new URL(env[variable]!).username) !== expected) throw new Error("pool_login_role");
+    } catch {
+      return { allowed: false, code: "GP_MODULE_POOL_ROLE_REFUSED", detail: `${variable}: URL must log in as ${expected}` };
+    }
+  }
   const reads = read(env);
   for (const variable of ["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"]) {
     if (env[variable]?.trim() && !reads.some(r => r.variable === variable)) {
