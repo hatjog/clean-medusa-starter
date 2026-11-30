@@ -262,8 +262,8 @@ export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaRes
 
 export function buildAdminCoreRouteMiddlewares(deps: AdminCoreDeps = {}): AdminCoreRouteMiddleware[] {
   return [
-    { matcher: "/auth/*", middlewares: [authDedicatedRbacMiddleware] },
     { matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] },
+    { matcher: "/auth/*", middlewares: [authDedicatedRbacMiddleware] },
     { matcher: "/auth/user/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },
     { matcher: "/auth/seller/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },
   ]
