@@ -69,6 +69,19 @@
       "status": "REFUSED"
     },
     {
+      "role": "gp_workflow_engine",
+      "control": "GRANT CREATE ON SCHEMA pg_catalog",
+      "errors": [
+        "schemas"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_workflow_engine",
+      "control": "temporary-relation-ownership",
+      "status": "REFUSED"
+    },
+    {
       "role": "gp_auth_identity",
       "control": "exact-matrix",
       "status": "PASS"
@@ -122,6 +135,19 @@
       "errors": [
         "schemas"
       ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "GRANT CREATE ON SCHEMA pg_catalog",
+      "errors": [
+        "schemas"
+      ],
+      "status": "REFUSED"
+    },
+    {
+      "role": "gp_auth_identity",
+      "control": "temporary-relation-ownership",
       "status": "REFUSED"
     }
   ]

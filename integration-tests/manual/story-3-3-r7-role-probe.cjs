@@ -53,6 +53,7 @@ async function main() {
         'GRANT UPDATE (instance_id) ON gp_meta.stack_marker',
         'GRANT USAGE ON SEQUENCE public.gp_r7_probe_sequence',
         'GRANT CREATE ON SCHEMA public',
+        'GRANT CREATE ON SCHEMA pg_catalog',
       ];
       for (const sql of mutations) {
         await c.query('SAVEPOINT mutant');
@@ -70,6 +71,13 @@ async function main() {
       await c.query(`GRANT ${role} TO medusa_store`);
       assert((await audit()).includes('memberships'));
       await c.query('ROLLBACK TO SAVEPOINT mutant');
+      await c.query('SAVEPOINT owned_temp');
+      await c.query(`SET LOCAL ROLE ${role}`);
+      await c.query('CREATE TEMP TABLE gp_r7_owned_temp (id text)');
+      await c.query('RESET ROLE');
+      assert((await audit()).includes('owners'), 'temporary relation ownership must refuse too');
+      results.push({ role, control: 'temporary-relation-ownership', status: 'REFUSED' });
+      await c.query('ROLLBACK TO SAVEPOINT owned_temp');
     }
     await c.query('ROLLBACK');
     assert.equal((await c.query("SELECT rolname FROM pg_roles WHERE rolname IN ('gp_workflow_engine','gp_auth_identity')")).rowCount, 0);

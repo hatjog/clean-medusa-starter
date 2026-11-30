@@ -47,6 +47,8 @@ describe("ADR-276 R2(c) — macierz efektywnych uprawnień", () => {
     expect(MODULE_POOL_AUDIT_SQL).toContain("has_column_privilege(current_user, a.attrelid, a.attnum, p)")
     expect(MODULE_POOL_AUDIT_SQL).toContain("has_table_privilege(current_user, c.oid, p)")
     expect(MODULE_POOL_AUDIT_SQL).toContain("has_sequence_privilege(current_user, c.oid, p)")
+    expect(MODULE_POOL_AUDIT_SQL).toContain("FROM pg_class c JOIN pg_namespace n")
+    expect(MODULE_POOL_AUDIT_SQL).toContain("p = 'CREATE' OR")
   })
 })
 

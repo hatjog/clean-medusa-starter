@@ -13,7 +13,8 @@ WITH ns AS (
 SELECT jsonb_build_object(
  'role', (SELECT to_jsonb(r) - 'rolpassword' FROM pg_roles r WHERE rolname = current_user),
  'owners', COALESCE((SELECT jsonb_agg(name) FROM (
-   SELECT 'relation:' || relation AS name FROM rels WHERE relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+   SELECT 'relation:' || n.nspname || '.' || c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
    UNION ALL SELECT 'schema:' || nspname FROM pg_namespace WHERE nspowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
    UNION ALL SELECT 'function:' || oid::text FROM pg_proc WHERE proowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
  ) o), '[]'::jsonb),
@@ -26,8 +27,10 @@ SELECT jsonb_build_object(
  'sequences', COALESCE((SELECT jsonb_agg(relation || ':' || p) FROM rels c
    CROSS JOIN unnest(ARRAY['USAGE','SELECT','UPDATE']) p
    WHERE relkind = 'S' AND has_sequence_privilege(current_user, c.oid, p)), '[]'::jsonb),
- 'schemas', COALESCE((SELECT jsonb_agg(nspname || ':' || p) FROM ns n
-   CROSS JOIN unnest(ARRAY['USAGE','CREATE']) p WHERE has_schema_privilege(current_user, n.oid, p)), '[]'::jsonb),
+ 'schemas', COALESCE((SELECT jsonb_agg(nspname || ':' || p) FROM pg_namespace n
+   CROSS JOIN unnest(ARRAY['USAGE','CREATE']) p
+   WHERE (p = 'CREATE' OR (nspname <> 'information_schema' AND nspname !~ '^pg_'))
+     AND has_schema_privilege(current_user, n.oid, p)), '[]'::jsonb),
  'column_grants', COALESCE((SELECT jsonb_agg(relation || ':' || attname || ':' || x.privilege_type)
    FROM attrs a CROSS JOIN LATERAL aclexplode(a.attacl) x
    WHERE x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname = current_user))
