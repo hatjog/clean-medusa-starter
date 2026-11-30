@@ -1,0 +1,13 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'dedicated-workflows|module-dedicated-pool-config' --json --outputFile=integration-tests/evidence/story-3-3-r7/workflows-green.json
+
+PASS packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       16 passed, 16 total
+Snapshots:   0 total
+Time:        2.526 s, estimated 8 s
+Test results written to: integration-tests/evidence/story-3-3-r7/workflows-green.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

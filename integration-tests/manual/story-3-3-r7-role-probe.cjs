@@ -27,6 +27,16 @@ async function main() {
     }
     await c.query('CREATE SEQUENCE public.gp_r7_probe_sequence');
     await c.query(MODULE_POOL_ROLES_UP_SQL);
+    for (const denied of ['medusa_store', 'medusa_market_ops']) {
+      await c.query('SAVEPOINT denied');
+      await c.query(`SET LOCAL ROLE ${denied}`);
+      let code;
+      try { await c.query('SELECT * FROM public.workflow_execution'); }
+      catch (error) { code = error.code; }
+      await c.query('ROLLBACK TO SAVEPOINT denied');
+      assert.equal(code, '42501', `${denied} cannot read workflow history`);
+      results.push({ role: denied, control: 'workflow-history', status: 'REFUSED' });
+    }
     for (const role of ['gp_workflow_engine','gp_auth_identity']) {
       const audit = async () => {
         await c.query(`SET LOCAL ROLE ${role}`);

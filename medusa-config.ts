@@ -11,6 +11,7 @@ import { loadEnv } from "@medusajs/framework/utils";
 // Required: modules ARRAY form (wrapper iterates `.some()` on config.modules).
 // Conversion z record → array w tej commit.
 import { withMercur } from "@mercurjs/core/with-mercur";
+import { dedicatedPoolsInstall } from "./packages/api/src/lib/boot/module-dedicated-pool-config";
 import { buildTranslationModuleConfig } from "./packages/api/src/lib/translation-ff-config";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
@@ -22,6 +23,26 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd());
 const moduleRoot = (subpath: string) =>
   path.resolve(__dirname, "packages/api/src/modules", subpath);
 const translationModules = buildTranslationModuleConfig(process.env, process.argv);
+
+// ADR-276: konfiguracja jawna, bez fallbacku na połączenie właściciela.
+const useDedicatedPools = dedicatedPoolsInstall(process.env, process.argv, ["GP_WORKFLOW_ENGINE_DATABASE_URL"]);
+const corePoolModules = [
+  {
+    key: "workflows",
+    resolve: "@medusajs/medusa/workflow-engine-inmemory",
+    options: {
+      database: {
+        clientUrl: process.env.GP_WORKFLOW_ENGINE_DATABASE_URL,
+        pool: { min: 0, max: 4 },
+        driverOptions: { connection: { application_name: "gp-workflow-engine" } },
+      },
+    },
+  },
+];
+const coreModules = useDedicatedPools ? corePoolModules : corePoolModules.map(module => {
+  const { database, ...options } = module.options;
+  return { ...module, options };
+});
 
 module.exports = withMercur({
   // admin.disable defaults to true via withMercur wrapper (still set explicit
@@ -53,6 +74,7 @@ module.exports = withMercur({
   // `@medusajs/medusa/rbac` if not in the array (we omit explicit rbac entry
   // and let wrapper handle it).
   modules: [
+    ...coreModules,
     {
       key: "payment",
       resolve: "@medusajs/payment",
