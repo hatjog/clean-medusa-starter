@@ -1,0 +1,15 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'auth-dedicated-rbac|auth-identity-login|auth-rbac-scope|dedicated-workflows' --json --outputFile=integration-tests/evidence/story-3-3-r7/auth-green.json
+
+PASS packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       50 passed, 50 total
+Snapshots:   0 total
+Time:        6.263 s
+Test results written to: integration-tests/evidence/story-3-3-r7/auth-green.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

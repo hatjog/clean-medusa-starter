@@ -1,3 +1,4 @@
+import { authDedicatedPoolConfigured, authDedicatedRbacMiddleware } from "./auth-dedicated-rbac"
 /**
  * v1.17.0 Story 3.3 (AD-79, ADR-253 pkt 1 (a)/(b)) — class `admin-core`.
  *
@@ -208,6 +209,7 @@ export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
  * No ALS grant spans next(), no shared auth service is modified.
  */
 export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  if (authDedicatedPoolConfigured()) return next()
   captureAdminCoreRuntimeRegistry(req)
   const service = req.scope.resolve(Modules.AUTH) as unknown as {
     authenticate: (provider: string, data: unknown) => Promise<{ success?: boolean; error?: string; authIdentity?: { app_metadata?: Record<string, unknown> } }>
@@ -260,6 +262,7 @@ export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaRes
 
 export function buildAdminCoreRouteMiddlewares(deps: AdminCoreDeps = {}): AdminCoreRouteMiddleware[] {
   return [
+    { matcher: "/auth/*", middlewares: [authDedicatedRbacMiddleware] },
     { matcher: ADMIN_CORE_MATCHER, middlewares: [createAdminCoreMarketMiddleware(deps)] },
     { matcher: "/auth/user/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },
     { matcher: "/auth/seller/emailpass", method: ["GET", "POST"], middlewares: [authIdentityLookupMiddleware] },

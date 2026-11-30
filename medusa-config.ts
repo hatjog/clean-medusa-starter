@@ -25,8 +25,20 @@ const moduleRoot = (subpath: string) =>
 const translationModules = buildTranslationModuleConfig(process.env, process.argv);
 
 // ADR-276: konfiguracja jawna, bez fallbacku na połączenie właściciela.
-const useDedicatedPools = dedicatedPoolsInstall(process.env, process.argv, ["GP_WORKFLOW_ENGINE_DATABASE_URL"]);
+const useDedicatedPools = dedicatedPoolsInstall(process.env, process.argv, ["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"]);
 const corePoolModules = [
+  {
+    key: "auth",
+    resolve: "@medusajs/medusa/auth",
+    options: {
+      providers: [{ resolve: "@medusajs/medusa/auth-emailpass", id: "emailpass" }],
+      database: {
+        clientUrl: process.env.GP_AUTH_IDENTITY_DATABASE_URL,
+        pool: { min: 0, max: 4 },
+        driverOptions: { connection: { application_name: "gp-auth-identity" } },
+      },
+    },
+  },
   {
     key: "workflows",
     resolve: "@medusajs/medusa/workflow-engine-inmemory",

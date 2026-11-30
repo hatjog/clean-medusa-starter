@@ -8,9 +8,10 @@ export function dedicatedPoolsInstall(
   variables: readonly string[],
   guard: (env: NodeJS.ProcessEnv) => BootIdentityVerdict = checkBootInstanceIdentity,
 ): boolean {
-  if (env.TEST_TYPE === "unit" || detectProcessMode(argv) === "build") return false
+  const detected = detectProcessMode(argv)
+  if (detected === "build" || (detected === null && env.TEST_TYPE === "unit")) return false
   const { installsHook } = resolveProcessMode(argv, {
-    integrationTestRunner: ["integration:http", "integration:modules"].includes(env.TEST_TYPE || ""), env,
+    integrationTestRunner: detected === null && ["integration:http", "integration:modules"].includes(env.TEST_TYPE || ""), env,
   })
   if (!installsHook) return false
   for (const variable of variables) {
