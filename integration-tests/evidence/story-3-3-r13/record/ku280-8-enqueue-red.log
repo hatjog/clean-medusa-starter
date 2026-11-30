@@ -1,0 +1,30 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts --testNamePattern KU-280.8/9
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● ADR-280 P4 › KU-280.8/9: sonda rejestruje odbiorcę, enqueue i uzbrojoną dostawę
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ArrayContaining [ObjectContaining {"operation": "emit", "recipients": 1, "wildcard_recipients": 0}, ObjectContaining {"event": "store.store.created", "operation": "enqueue"}, ObjectContaining {"armed": true, "operation": "deliver", "pid": 557, "workerMode": "shared"}]
+    Received: [{"armed": false, "event": "store.store.created", "operation": "emit", "phase": "createDefaults", "pid": 557, "recipients": 1, "wildcard_recipients": 0, "workerMode": "shared"}, {"armed": true, "event": "store.store.created", "operation": "deliver", "phase": "F5", "pid": 557, "subscriber": "gp-s1b-delivery-probe", "workerMode": "shared"}]
+
+      58 |     const doc = c.document()
+      59 |     expect(doc.probe_run).toBe(true)
+    > 60 |     expect(doc.events).toEqual(expect.arrayContaining([
+         |                        ^
+      61 |       expect.objectContaining({operation:"emit",recipients:1,wildcard_recipients:0}),
+      62 |       expect.objectContaining({operation:"enqueue",event:"store.store.created"}),
+      63 |       expect.objectContaining({operation:"deliver",armed:true,workerMode:"shared",pid:process.pid}),
+
+      at Object.toEqual (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:60:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        4.968 s, estimated 5 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=1

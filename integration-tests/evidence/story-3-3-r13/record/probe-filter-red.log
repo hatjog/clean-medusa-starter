@@ -1,0 +1,28 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● ADR-280 P4 › KU-280.8/9: sonda rejestruje odbiorcę, enqueue i uzbrojoną dostawę
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: "store.store.created"
+    Received array: []
+
+      57 |     const container = {resolve: () => bus}
+      58 |     f.f2Begin(container); f.f2End(container)
+    > 59 |     expect(filtered).toContain("store.store.created")
+         |                      ^
+      60 |     await bus.emit({name:"store.store.created"})
+      61 |     await f.f4(container); f.f5(container)
+      62 |     await handlers.get("store.store.created")?.[0]({name:"store.store.created"})
+
+      at Object.toContain (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:59:22)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 passed, 20 total
+Snapshots:   0 total
+Time:        3.596 s, estimated 7 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

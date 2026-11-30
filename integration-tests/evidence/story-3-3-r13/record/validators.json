@@ -1,0 +1,7 @@
+{
+  "architecture-ad-carriers": "PASS",
+  "deferred-work-registry": "PASS",
+  "gate-registry-parity": "PASS",
+  "platform-boot-guards/core-surface-dispositions": "FAIL KU-79.18 — STOP ADR-280; DW-15-1310",
+  "new_unit_red_names": []
+}

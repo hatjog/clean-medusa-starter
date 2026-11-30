@@ -1,0 +1,58 @@
+{
+  "platform-boot-guards": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_platform_boot_guards.py",
+      "--root",
+      ".",
+      "--runtime-registry-json",
+      "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/final-built/a/shared/owned-server-runtime.343.json",
+      "--runtime-registry-run-id",
+      "05f28a0b-e957-4729-9d5b-b465032c72bd",
+      "--s1b-capture-json",
+      "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/final-built/a/shared/owned-server.343.json",
+      "--json"
+    ],
+    "rc": 3,
+    "log": "platform-boot-guards-final.log"
+  },
+  "architecture-ad-carriers": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_architecture_ad_carriers.py",
+      "--root",
+      "."
+    ],
+    "rc": 0,
+    "log": "architecture-ad-carriers-final.log"
+  },
+  "deferred-work-registry": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_deferred_work_registry.py",
+      "--root",
+      "."
+    ],
+    "rc": 0,
+    "log": "deferred-work-registry-final.log"
+  },
+  "gate-registry-parity": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_gate_registry_parity.py",
+      "--root",
+      "."
+    ],
+    "rc": 0,
+    "log": "gate-registry-parity-final.log"
+  },
+  "runtime-inventory": {
+    "command": [
+      "node",
+      "GP/backend/scripts/story-3-3-core-runtime-inventory.cjs",
+      "--check"
+    ],
+    "rc": 0,
+    "log": "runtime-inventory-final.log"
+  }
+}

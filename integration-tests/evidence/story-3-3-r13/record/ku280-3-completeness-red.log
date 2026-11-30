@@ -1,0 +1,30 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts --testNamePattern KU-280.3
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● ADR-280 P4 › KU-280.3: acquire bez zapytania wymusza NEEDS-LIVE-RUN mimo ukończonego F5
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: "acquire_without_observed_query"
+    Received array: ["no_knex_queries_observed", "empty_database_first_defaults_delivery_requires_joint_measurement", "post_F4_acquire_dispositions_require_review"]
+
+      100 |     const f = c.wrapCallbacks({async f4() {}, f5() {}})
+      101 |     await f.f4({resolve(){}}); f.f5()
+    > 102 |     expect(c.document().not_measured).toContain("acquire_without_observed_query")
+          |                                       ^
+      103 |     expect(c.document().status).toBe("NEEDS-LIVE-RUN")
+      104 |   })
+      105 |   it("P4(b): pg hook_control bez celu tabelowego", () => {
+
+      at Object.toContain (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:102:39)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        5.133 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=1

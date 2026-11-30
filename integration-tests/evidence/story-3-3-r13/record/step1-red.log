@@ -1,0 +1,60 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts (9.866 s)
+  ● ADR-280 P4 › KU-280.1/2: raw omijający query i transakcja dziedziczą pulę połączenia
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      22 |     await Object.create(db)._query(conn,{sql:"insert into store_currency(id) values ('secret')"})
+      23 |     const d = c.document()
+    > 24 |     expect(d.queries).toHaveLength(1)
+         |                       ^
+      25 |     expect(d.queries[0]).toMatchObject({tables:["store_currency"],pool:{id:d.acquires[0].pool.id,source:"shared_pg_connection"}})
+      26 |     expect(JSON.stringify(d)).not.toContain("secret")
+      27 |   })
+
+      at Object.toHaveLength (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:24:23)
+
+  ● ADR-280 P4 › KU-280.3: acquire bez zapytania wymusza NEEDS-LIVE-RUN mimo ukończonego F5
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: "acquire_without_observed_query"
+    Received array: ["no_knex_queries_observed", "empty_database_first_defaults_delivery_requires_joint_measurement", "post_F4_acquire_dispositions_require_review"]
+
+      33 |     const f = c.wrapCallbacks({async f4() {}, f5() {}})
+      34 |     await f.f4({resolve(){}}); f.f5()
+    > 35 |     expect(c.document().not_measured).toContain("acquire_without_observed_query")
+         |                                       ^
+      36 |     expect(c.document().status).toBe("NEEDS-LIVE-RUN")
+      37 |   })
+      38 |   it("P4(b): pg hook_control bez celu tabelowego", () => {
+
+      at Object.toContain (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:35:39)
+
+  ● ADR-280 P4 › P4(b): pg hook_control bez celu tabelowego
+
+    TypeError: c.instrumentPg is not a function
+
+      39 |     const c = createCollector({runId:"pg"})
+      40 |     class PG {query(_sql: unknown) {return {rows:[]}}}
+    > 41 |     c.instrumentPg(PG)
+         |       ^
+      42 |     new PG().query("SELECT set_config('app.gp_market_id','secret',false)")
+      43 |     expect(c.document().queries[0]).toMatchObject({kind:"hook_control",tables:[]})
+      44 |     expect(JSON.stringify(c.document())).not.toContain("secret")
+
+      at Object.instrumentPg (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:41:7)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 13 passed, 16 total
+Snapshots:   0 total
+Time:        10.059 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

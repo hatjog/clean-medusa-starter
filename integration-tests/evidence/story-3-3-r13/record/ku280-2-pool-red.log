@@ -1,0 +1,30 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts --testNamePattern KU-280.1/2
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● ADR-280 P4 › KU-280.1/2: raw omijający query i transakcja dziedziczą pulę połączenia
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: undefined
+
+      89 |     const d = c.document()
+      90 |     expect(d.queries).toHaveLength(1)
+    > 91 |     expect(d.acquires[0].query_count).toBe(1)
+         |                                       ^
+      92 |     expect(d.queries[0]).toMatchObject({tables:["store_currency"],pool:{id:d.acquires[0].pool.id,source:"shared_pg_connection"}})
+      93 |     expect(JSON.stringify(d)).not.toContain("secret")
+      94 |   })
+
+      at Object.toBe (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:91:39)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        1.507 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=1

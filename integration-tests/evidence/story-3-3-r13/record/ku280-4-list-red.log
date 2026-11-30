@@ -1,0 +1,35 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts --testNamePattern KU-280.4/6
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● ADR-280 P4 › KU-280.4/6: źródło listy to fragment, a fazy są rozłączne
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "store_currency",
+    - ]
+    + Array []
+
+      22 |         const f=c.wrapCallbacks({f2End(){},async f3(){}})
+      23 |         f.f2End();await new PG()._query({}, {sql:"select * from "+table})
+    > 24 |         expect(c.document().pre_F4_relations_outside_closed_list).toEqual([table])
+         |                                                                   ^
+      25 |         await f.f3();await new PG()._query({}, {sql:"select * from store"})
+      26 |         expect(c.document().pre_F4_relations_outside_closed_list).toContain("store")
+      27 |       }
+
+      at Object.toEqual (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:24:67)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        4.775 s, estimated 5 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=1

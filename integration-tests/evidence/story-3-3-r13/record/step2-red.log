@@ -1,0 +1,124 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_____________________ test_adr280_list_is_data_equal_to_p1 _____________________
+
+    def test_adr280_list_is_data_equal_to_p1():
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:648: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+_______________ test_adr280_removed_table_is_red[store_currency] _______________
+
+table = 'store_currency'
+
+    @pytest.mark.parametrize("table", ["store_currency", "price_preference", "publishable_api_key_sales_channel"])
+    def test_adr280_removed_table_is_red(table):
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+______________ test_adr280_removed_table_is_red[price_preference] ______________
+
+table = 'price_preference'
+
+    @pytest.mark.parametrize("table", ["store_currency", "price_preference", "publishable_api_key_sales_channel"])
+    def test_adr280_removed_table_is_red(table):
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+_____ test_adr280_removed_table_is_red[publishable_api_key_sales_channel] ______
+
+table = 'publishable_api_key_sales_channel'
+
+    @pytest.mark.parametrize("table", ["store_currency", "price_preference", "publishable_api_key_sales_channel"])
+    def test_adr280_removed_table_is_red(table):
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+_____________ test_adr280_phase_crossing_is_red[store_currency-F3] _____________
+
+table = 'store_currency', phase = 'F3'
+
+    @pytest.mark.parametrize("table,phase", [("store_currency","F3"),("rbac_role","createDefaults")])
+    def test_adr280_phase_crossing_is_red(table, phase):
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:665: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+_________ test_adr280_phase_crossing_is_red[rbac_role-createDefaults] __________
+
+table = 'rbac_role', phase = 'createDefaults'
+
+    @pytest.mark.parametrize("table,phase", [("store_currency","F3"),("rbac_role","createDefaults")])
+    def test_adr280_phase_crossing_is_red(table, phase):
+>       rules, tables, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:665: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+__________ test_adr280_probe_and_incomplete_query_capture_cannot_pass __________
+
+    def test_adr280_probe_and_incomplete_query_capture_cannot_pass():
+>       rules, _, capture = s1b_fixture()
+
+_grow/tools/test_validate_platform_boot_guards.py:671: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def s1b_fixture():
+        rules = json.loads((REPO / gate.ADMIN_CORE_FRAGMENT).read_text())["surfaces"]
+>       tables = next(r for r in rules if r["name"] == "admin-core:module-loaders")["template"]["boot_phase_tables"]
+E       KeyError: 'boot_phase_tables'
+
+_grow/tools/test_validate_platform_boot_guards.py:637: KeyError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_list_is_data_equal_to_p1
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_removed_table_is_red[store_currency]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_removed_table_is_red[price_preference]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_removed_table_is_red[publishable_api_key_sales_channel]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_phase_crossing_is_red[store_currency-F3]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_phase_crossing_is_red[rbac_role-createDefaults]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_probe_and_incomplete_query_capture_cannot_pass
+7 failed, 165 deselected in 0.37s

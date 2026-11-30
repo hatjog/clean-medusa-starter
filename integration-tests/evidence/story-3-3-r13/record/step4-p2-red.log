@@ -1,0 +1,68 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_adr280_p2_catalog_violation_fails[relrowsecurity] ____________
+
+field = 'relrowsecurity'
+
+    @pytest.mark.parametrize('field', ['relrowsecurity', 'relforcerowsecurity', 'has_market_column'])
+    def test_adr280_p2_catalog_violation_fails(field):
+        rules, tables, capture = s1b_fixture()
+        rows = [dict(relname=t, relrowsecurity=False, relforcerowsecurity=False, has_market_column=False)
+                for phase in ('createDefaults','F3') for t in tables[phase]]
+        guard = {'schema':'gp.s1b.boot-tables-guard/1', 'capture_run_id':'r13', 'rows':rows}
+        assert gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['not_measured'] == []
+        rows[2][field] = True
+>       assert any('BOOT_TABLES_GUARD_FAIL' in f for f in gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['findings'])
+E       assert False
+E        +  where False = any(<generator object test_adr280_p2_catalog_violation_fails.<locals>.<genexpr> at 0x7b373f8e3e00>)
+
+_grow/tools/test_validate_platform_boot_guards.py:662: AssertionError
+_________ test_adr280_p2_catalog_violation_fails[relforcerowsecurity] __________
+
+field = 'relforcerowsecurity'
+
+    @pytest.mark.parametrize('field', ['relrowsecurity', 'relforcerowsecurity', 'has_market_column'])
+    def test_adr280_p2_catalog_violation_fails(field):
+        rules, tables, capture = s1b_fixture()
+        rows = [dict(relname=t, relrowsecurity=False, relforcerowsecurity=False, has_market_column=False)
+                for phase in ('createDefaults','F3') for t in tables[phase]]
+        guard = {'schema':'gp.s1b.boot-tables-guard/1', 'capture_run_id':'r13', 'rows':rows}
+        assert gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['not_measured'] == []
+        rows[2][field] = True
+>       assert any('BOOT_TABLES_GUARD_FAIL' in f for f in gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['findings'])
+E       assert False
+E        +  where False = any(<generator object test_adr280_p2_catalog_violation_fails.<locals>.<genexpr> at 0x7b373f6f81e0>)
+
+_grow/tools/test_validate_platform_boot_guards.py:662: AssertionError
+__________ test_adr280_p2_catalog_violation_fails[has_market_column] ___________
+
+field = 'has_market_column'
+
+    @pytest.mark.parametrize('field', ['relrowsecurity', 'relforcerowsecurity', 'has_market_column'])
+    def test_adr280_p2_catalog_violation_fails(field):
+        rules, tables, capture = s1b_fixture()
+        rows = [dict(relname=t, relrowsecurity=False, relforcerowsecurity=False, has_market_column=False)
+                for phase in ('createDefaults','F3') for t in tables[phase]]
+        guard = {'schema':'gp.s1b.boot-tables-guard/1', 'capture_run_id':'r13', 'rows':rows}
+        assert gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['not_measured'] == []
+        rows[2][field] = True
+>       assert any('BOOT_TABLES_GUARD_FAIL' in f for f in gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['findings'])
+E       assert False
+E        +  where False = any(<generator object test_adr280_p2_catalog_violation_fails.<locals>.<genexpr> at 0x7b373f53f780>)
+
+_grow/tools/test_validate_platform_boot_guards.py:662: AssertionError
+____________ test_adr280_p2_stale_and_missing_catalog_rows_not_pass ____________
+
+    def test_adr280_p2_stale_and_missing_catalog_rows_not_pass():
+        rules, _, capture = s1b_fixture()
+        guard = {'schema':'gp.s1b.boot-tables-guard/1', 'capture_run_id':'old', 'rows':[]}
+>       assert 'boot_tables_guard_stale_or_incomplete' in gate.s1b_capture_report(REPO,rules,capture,'r13',guard)['not_measured']
+E       AssertionError: assert 'boot_tables_guard_stale_or_incomplete' in []
+
+_grow/tools/test_validate_platform_boot_guards.py:668: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_p2_catalog_violation_fails[relrowsecurity]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_p2_catalog_violation_fails[relforcerowsecurity]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_p2_catalog_violation_fails[has_market_column]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_adr280_p2_stale_and_missing_catalog_rows_not_pass
+4 failed, 172 deselected in 1.09s

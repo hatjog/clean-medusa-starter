@@ -1,0 +1,14 @@
+{
+  "schema": "gp.s1b.core-defaults-sha256/1",
+  "adr": "ADR-280",
+  "version": "2.14.2",
+  "files": {
+    "dist/defaults/workflows/create-defaults.js": "4b705b9e7f73b8eab9e7e26a16f3b0ad1c843c5286126f62589078cb8c4648df",
+    "dist/defaults/steps/create-default-store.js": "102e34f49a21287307b4813ea4de77e5036724f9481ac10903d64ca048bfbc88",
+    "dist/sales-channel/steps/create-default-sales-channel.js": "c45f38906083e78734c957484cff071c576fe1962044acf6b1c0023b0ed16a2d",
+    "dist/store/workflows/create-stores.js": "45f576d80f72af32d0102a4922cf9b2cff2c5588d5a3ace40a62a6388d550cb7",
+    "dist/pricing/steps/update-price-preferences-as-array.js": "82eb6472e7c92aec8da0d2c5e963e0d33a55495175179211279d25e985ee45bd",
+    "dist/api-key/steps/link-sales-channels-to-publishable-key.js": "695ab7613ed1670301ddc029c67d90d641ed2c95d2b4a38185409ece3dbbce27"
+  },
+  "boot_phase_tables_sha256": "f60d88579c85d95876900162c56b66e2a6a72fe1e0de752433d2481d01947d35"
+}

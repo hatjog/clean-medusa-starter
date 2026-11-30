@@ -1,0 +1,181 @@
+{
+  "schema": "gp.s1b.capture/1",
+  "probe_run": false,
+  "status": "NEEDS-LIVE-RUN",
+  "capture_run_id": "33097195-5cd0-47d0-ae0e-43b56a2c872a",
+  "launch_id": "fb2d68be-4f7a-49f6-bb80-658b21876308",
+  "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.386.json",
+  "pid": 386,
+  "mode": "start",
+  "worker_mode": "shared",
+  "armed": false,
+  "phases": [],
+  "queries": [
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "gp_meta.stack_marker"
+      ],
+      "target_resolution": "relations",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at [eval]:55:25",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    },
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "gp_meta.stack_marker"
+      ],
+      "target_resolution": "relations",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at [eval]:55:25",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    },
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "gp_meta.stack_marker"
+      ],
+      "target_resolution": "relations",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at [eval]:55:25",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    },
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "LATERAL",
+        "attrs",
+        "c.relation",
+        "ns",
+        "pg_attribute",
+        "pg_auth_members",
+        "pg_class",
+        "pg_namespace",
+        "pg_proc",
+        "pg_roles",
+        "relation",
+        "rels",
+        "unnest"
+      ],
+      "target_resolution": "unresolved",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at auditModulePoolRole ([eval]:13:29)",
+        "    at [eval]:58:44",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    },
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "gp_meta.stack_marker"
+      ],
+      "target_resolution": "relations",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at [eval]:55:25",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    },
+    {
+      "phase": "F1",
+      "armed": false,
+      "kind": "query",
+      "tables": [
+        "LATERAL",
+        "attrs",
+        "c.relation",
+        "ns",
+        "pg_attribute",
+        "pg_auth_members",
+        "pg_class",
+        "pg_namespace",
+        "pg_proc",
+        "pg_roles",
+        "relation",
+        "rels",
+        "unnest"
+      ],
+      "target_resolution": "unresolved",
+      "stack": [
+        "    at recordQuery (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:141:138)",
+        "    at Client.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:150:17)",
+        "    at auditModulePoolRole ([eval]:13:29)",
+        "    at [eval]:58:44",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "source": "pg_direct"
+      },
+      "result": "succeeded"
+    }
+  ],
+  "acquires": [],
+  "events": [],
+  "pre_F4_relations_outside_closed_list": [
+    "LATERAL",
+    "attrs",
+    "c.relation",
+    "gp_meta.stack_marker",
+    "ns",
+    "pg_attribute",
+    "pg_auth_members",
+    "pg_class",
+    "pg_namespace",
+    "pg_proc",
+    "pg_roles",
+    "relation",
+    "rels",
+    "unnest"
+  ],
+  "not_measured": [
+    "F5_not_completed",
+    "F4_not_confirmed",
+    "unresolved_query_targets",
+    "pre_F4_relations_require_ADR_disposition",
+    "empty_database_first_defaults_delivery_requires_joint_measurement",
+    "post_F4_acquire_dispositions_require_review"
+  ]
+}

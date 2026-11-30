@@ -1,0 +1,95 @@
+{
+  "rc": 3,
+  "capture": "owned-server.343.json",
+  "run_id": "33097195-5cd0-47d0-ae0e-43b56a2c872a",
+  "pid": 343,
+  "status": "NEEDS-LIVE-RUN",
+  "probe_run": false,
+  "armed": true,
+  "outside": [
+    "currency",
+    "fulfillment_provider",
+    "locale",
+    "notification_provider",
+    "payment_provider",
+    "rbac_policy",
+    "rbac_role",
+    "rbac_role_policy",
+    "region_country",
+    "set",
+    "tax_provider",
+    "workflow_execution"
+  ],
+  "not_measured": [
+    "unresolved_query_targets",
+    "pre_F4_relations_require_ADR_disposition",
+    "queries_during_F4_hook_transition_require_review",
+    "empty_database_first_defaults_delivery_requires_joint_measurement",
+    "post_F4_acquire_dispositions_require_review"
+  ],
+  "queries": 500,
+  "acquires": 94,
+  "guard": "PASS",
+  "events": [
+    {
+      "operation": "emit",
+      "event": "sales_channel.sales-channel.created",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    },
+    {
+      "operation": "emit",
+      "event": "store.store.created",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    },
+    {
+      "operation": "emit",
+      "event": "store.store-currency.created",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    },
+    {
+      "operation": "emit",
+      "event": "pricing.price-preference.created",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    },
+    {
+      "operation": "emit",
+      "event": "api_key.api-key.created",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    },
+    {
+      "operation": "emit",
+      "event": "LinkPublishableApiKeySalesChannel.attached",
+      "phase": "createDefaults",
+      "recipients": 0,
+      "wildcard_recipients": 0,
+      "pid": 343,
+      "workerMode": "shared",
+      "armed": false
+    }
+  ]
+}
