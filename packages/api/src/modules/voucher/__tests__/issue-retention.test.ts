@@ -608,7 +608,7 @@ afterAll(() => {
 })
 
 describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", () => {
-  it("koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji", async () => {
+  it("koperta rynku: instance_id runtime; ADR-278 brak rynku ⇒ odmowa, zero retencji, rekord instancji", async () => {
     const withMarket = entitlement({ id: "ent_ret_43", market_id: "pl" })
     const a = workflowWith([withMarket])
     const r1 = await a.workflow.issueRetention({
@@ -622,15 +622,20 @@ describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", ()
 
     const noMarket = entitlement({ id: "ent_ret_44", market_id: null })
     const b = workflowWith([noMarket])
-    const r2 = await b.workflow.issueRetention({
-      entitlement_id: noMarket.id, amount: 550, reason: "Retention (4.3, bez rynku).",
+    await expect(b.workflow.issueRetention({
+      entitlement_id: noMarket.id, amount: 550, reason: "Retention (ADR-278, bez rynku).",
       admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
       idempotency_key: "entitlement:ent_ret_44:retention",
-    })
-    expect(r2.event).toBeNull()
+    })).rejects.toMatchObject({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" })
     expect(b.emit).not.toHaveBeenCalled()
-    expect(r2.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
-    expect(b.store.instanceScopedRecords).toHaveLength(1)
+    expect(b.store.outbox).toHaveLength(0)
+    expect(b.store.all()).toHaveLength(1)
+    expect(b.store.get(noMarket.id)?.state).toBe("ACTIVE")
+    expect(b.store.instanceScopedRecords).toEqual([expect.objectContaining({
+      event_type: "issue_retention_refused_without_market",
+      scope: { instance_id: "gp-test-4-3", market_id: null },
+      payload: expect.objectContaining({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" }),
+    })])
   })
 })
 

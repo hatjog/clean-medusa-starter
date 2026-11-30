@@ -1,3 +1,4 @@
+import { appendInstanceScopedRecordOnClient } from "../state-event-producer"
 import { appendOutboxEvent, SELECT_PENDING_OUTBOX_SQL, validateOutboxEnvelope } from "../domain-event-outbox"
 
 const common = {
@@ -31,4 +32,14 @@ describe("Story 4.3 R-0/R-4 — wszystkie istniejące koperty i kolejność outb
       event_type: "gp.entitlements.entitlement_refunded.v1", payload: { entitlement_id: "ent_1" } }
     expect(validateOutboxEnvelope(event)).toEqual(event)
   })
+})
+
+
+it("KU-278.6 instance carrier refuses successful state-change event types before SQL", async () => {
+  const query = jest.fn()
+  await expect(appendInstanceScopedRecordOnClient({ query }, {
+    scope: { instance_id: "gp-test", market_id: null }, event_type: "gp.entitlements.entitlement_lost_code_reissued.v1",
+    occurred_at: "2026-11-30T00:00:00Z", idempotency_key: "mutant", entitlement_id: "ent", payload: {},
+  })).rejects.toMatchObject({ error_code: "GP_INSTANCE_RECORD_EVENT_TYPE_NOT_ALLOWED" })
+  expect(query).not.toHaveBeenCalled()
 })

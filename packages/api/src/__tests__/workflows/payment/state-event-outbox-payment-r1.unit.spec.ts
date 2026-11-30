@@ -197,3 +197,20 @@ describe("Story 4.3 R-0: payment and existing genesis producers persist before C
     expect(eventBus.emit).not.toHaveBeenCalled()
   })
 })
+
+
+it("KU-278.6 captured genesis without market commits one refusal, zero state/outbox and returns ACK-safe result", async () => {
+  const { client, eventBus, workflow } = fixture()
+  const result = await workflow.process("payment.captured", { ...payload(true), market_id: null }, now)
+  expect(result.envelope.entitlement_issue_failed_reason).toBe("GP_STATE_CHANGE_MARKET_REQUIRED")
+  expect(client.entitlements.size).toBe(0)
+  expect(client.vouchers.size).toBe(0)
+  expect(outboxEvents(client)).toEqual([])
+  expect(client.instanceRecords).toEqual([expect.objectContaining({
+    event_type: "entitlement_genesis_active_refused_without_market",
+    payload: expect.objectContaining({ order_id: "order-r1", amount_minor: 19900,
+      error_code: "GP_STATE_CHANGE_MARKET_REQUIRED", recovery_state: "pending_market_resolution" }),
+  })])
+  expect(client.queries).toContain("COMMIT")
+  expect(eventBus.emit).not.toHaveBeenCalled()
+})

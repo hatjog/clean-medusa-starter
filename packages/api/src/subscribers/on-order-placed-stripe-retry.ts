@@ -106,6 +106,8 @@ import { DeadLetterRefusedError, isEventDeadLettered, recordEventDeadLetter } fr
 import { deliverAlert, type AlertDeliveryResult, type DeliverAlertDeps } from "../lib/alert-channel"
 import { emitStructuredAlert, type StructuredAlertPayload } from "../lib/alert-emit"
 import {
+  buildStateChangeMarketRefusal,
+  alarmStateChangeMarketRefusal,
   appendInstanceScopedRecordOnClient,
   resolveEnvelopeMarketId,
 } from "../modules/voucher/state-event-producer"
@@ -863,6 +865,7 @@ export default async function onOrderPlacedStripeRetry({
     // wewnętrzny emit zostawiłby phantom-event przy rollbacku (KONTRAKT
     // ATOMOWOŚCI w `entitlement-transition-wiring`).
     const transitionEvents: TransitionEventEnvelope[] = []
+    const committedRefusals: import("../modules/voucher/state-event-producer").InstanceScopedRecord[] = []
     try {
       // Story 8.7 (DW-15-374): pod zainstalowanym hookiem RLS wybór i odzysk
       // biegną PER RYNEK (kontekst rynku wiersza); bez hooka — jedna transakcja.
@@ -908,6 +911,17 @@ export default async function onOrderPlacedStripeRetry({
             continue
           }
           try {
+            if (resolveEnvelopeMarketId(row.market_id) === null) {
+              const denied = buildStateChangeMarketRefusal("entitlement_genesis_active", orderId,
+                `stripe-retry:${row.event_id}:${orderId}`, new Date(), { order_id: orderId,
+                  amount_minor: numericMinorStringToSafeInteger(row.amount_minor), currency: row.currency,
+                  payment_intent_id: row.payment_intent_id ?? null, recovery_owner: "ops-recovery",
+                  recovery_source: "on-order-placed-stripe-retry" })
+              await appendInstanceScopedRecordOnClient(client, denied.record)
+              committedRefusals.push(denied.record)
+              logger.error?.(`${denied.refusal.error_code} order_id=${orderId} event_id=${row.event_id}`)
+              continue
+            }
             if (row.provider === STRIPE_PATH_Y_WEBHOOK_PROVIDER) {
               const input = buildPathYRecoveryInput(row, orderId)
               // Story 8.4 fix (checkpoint PO): odzysk Path Y jest ścieżką
@@ -1061,19 +1075,7 @@ export default async function onOrderPlacedStripeRetry({
             const genesisMarketId = resolveEnvelopeMarketId(row.market_id)
             for (const issued of result.results) {
               if (issued.idempotent) continue
-              if (genesisMarketId === null) {
-                // Story 4.3 (AD-78, KU-59.4): bez rynku NIE ma koperty rynku z
-                // wartownikiem — wiersz o zakresie instancji w tej transakcji.
-                await appendInstanceScopedRecordOnClient(client, {
-                  scope: { instance_id: runtimeInstanceId, market_id: null },
-                  event_type: "entitlement_genesis_active_without_market",
-                  occurred_at: issuedAt.toISOString(),
-                  idempotency_key: `genesis-active:${issued.entitlement_id}`,
-                  entitlement_id: issued.entitlement_id,
-                  payload: { order_id: orderId ?? null },
-                })
-                continue
-              }
+              if (genesisMarketId === null) throw new Error("GP_STATE_CHANGE_MARKET_REQUIRED")
               const { event } = await wireEntitlementTransitionPersisted(
                 { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => issuedAt },
                 buildGenesisActiveTransition({
@@ -1220,6 +1222,7 @@ export default async function onOrderPlacedStripeRetry({
           }
         }
       }))
+      for (const refused of committedRefusals) alarmStateChangeMarketRefusal(refused)
     } catch (err) {
       if (err instanceof DeadLetterPendingError) {
         try {

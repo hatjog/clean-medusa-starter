@@ -1,3 +1,4 @@
+import { writeStateChangeRefusalWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { runInWorkflowMarketContext, WorkflowMarketContextError, type WorkflowMarketScope } from "../../lib/workflow-market-context"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
@@ -42,6 +43,9 @@ import {
   requireRuntimeInstanceId,
 } from "../../lib/runtime-instance-identity"
 import {
+  buildStateChangeMarketRefusal,
+  alarmStateChangeMarketRefusal,
+  STATE_CHANGE_MARKET_REQUIRED,
   appendInstanceScopedRecordOnClient,
   appendStateEventOnClient,
   requireEnvelopeMarketId,
@@ -275,6 +279,23 @@ export class StripePaymentAuditWorkflow {
     // instancji producenta, także captured bez order_id. Ambient RLS nie
     // zastępuje GP_INSTANCE_ID; odmowa musi poprzedzać acquire i dedup.
     const runtimeInstanceId = requireRuntimeInstanceId("stripe-payment-audit")
+    if (eventType === "payment.captured" && payload.order_id && resolveEnvelopeMarketId(payload.market_id) === null) {
+      const denied = buildStateChangeMarketRefusal("entitlement_genesis_active", payload.order_id,
+        `stripe:${payload.event_id}:${payload.order_id}`, now, { order_id: payload.order_id, amount_minor: payload.amount_minor ?? null,
+          currency: payload.currency ?? null, payment_intent_id: payload.payment_intent_id ?? null,
+          recovery_owner: "ops-recovery", recovery_source: "stripe-payment-audit" })
+      if (isPgPool(this.db)) {
+        await this.withTransaction(client => appendInstanceScopedRecordOnClient(client, denied.record))
+      } else {
+        await writeStateChangeRefusalWithoutMarketContext(this.db, denied.record)
+      }
+      alarmStateChangeMarketRefusal(denied.record)
+      const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
+      envelope.entitlement_issue_failed_reason = STATE_CHANGE_MARKET_REQUIRED
+      this.logger?.error?.(STATE_CHANGE_MARKET_REQUIRED, { order_id: payload.order_id, amount_minor: payload.amount_minor ?? null })
+      return { event_id: payload.event_id as string, envelope, deduplicated: false }
+    }
+
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {
       if (scope.instance_id !== runtimeInstanceId) {
         throw new WorkflowMarketContextError("gp-stripe-payment-audit-workflow", "producer and RLS instances conflict")
@@ -432,19 +453,7 @@ export class StripePaymentAuditWorkflow {
             const genesisMarketId = resolveEnvelopeMarketId(payload.market_id)
             for (const issued of multi.results) {
               if (issued.idempotent) continue
-              if (genesisMarketId === null) {
-                // Story 4.3 (AD-78, KU-59.4): bez rynku NIE ma koperty rynku z
-                // wartownikiem — wiersz o zakresie instancji w tej transakcji.
-                await appendInstanceScopedRecordOnClient(client, {
-                  scope: { instance_id: runtimeInstanceId, market_id: null },
-                  event_type: "entitlement_genesis_active_without_market",
-                  occurred_at: now.toISOString(),
-                  idempotency_key: `genesis-active:${issued.entitlement_id}`,
-                  entitlement_id: issued.entitlement_id,
-                  payload: { order_id: payload.order_id ?? null },
-                })
-                continue
-              }
+              if (genesisMarketId === null) throw new Error(STATE_CHANGE_MARKET_REQUIRED)
               const { event } = await wireEntitlementTransitionPersisted(
                 { appendAudit, appendOutbox: (event) => appendStateEventOnClient(client, event), clock: () => now },
                 buildGenesisActiveTransition({
@@ -606,6 +615,10 @@ export class StripePaymentAuditWorkflow {
     now = new Date()
   ): Promise<void> {
     if (result.deduplicated) return
+    if (result.envelope.entitlement_issue_failed_reason === STATE_CHANGE_MARKET_REQUIRED) {
+      emitAuditLog(this.logger, result.envelope)
+      return
+    }
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-emit", () =>
       this.emitInContext(result, payload, now), result.market_context)
   }

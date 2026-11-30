@@ -15,6 +15,8 @@
  *   If RESET fails on release, the connection is destroyed (not returned dirty).
  */
 
+import { assertInstanceScopedRecord, STATE_CHANGE_MARKET_REQUIRED } from "../modules/voucher/state-event-producer"
+import { requireRuntimeInstanceId } from "./runtime-instance-identity"
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Knex } from "knex";
 
@@ -1134,4 +1136,29 @@ export async function assertRlsObservationModeAllowed(
   const grant: RlsObservationModeGrant = Object.freeze({ recorder, database: databaseName as string });
   OBSERVATION_GRANT_BRAND.add(grant);
   return grant;
+}
+
+
+export const STATE_CHANGE_REFUSAL_EXCEPTION = "state_change_market_refusal" as const
+export const STATE_CHANGE_REFUSAL_SQL =
+  "WITH scope AS MATERIALIZED (SELECT set_config('app.gp_instance_id', ?, true)) " +
+  "INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at) " +
+  "SELECT ?, ?, ?, ?, ?::jsonb, ?::timestamptz FROM scope ON CONFLICT (id) DO NOTHING"
+
+/** ADR-278: a fixed append-only refusal; never an operator context or a generic SQL grant. */
+export async function writeStateChangeRefusalWithoutMarketContext(
+  db: RawWithBindings,
+  record: import("../modules/voucher/state-event-producer").InstanceScopedRecord
+): Promise<void> {
+  // This entry only permits refusal events, never payment audit or a business effect.
+  assertInstanceScopedRecord(record)
+  if (!record.event_type.endsWith("_refused_without_market") || record.payload.error_code !== STATE_CHANGE_MARKET_REQUIRED
+      || !SAFE_ID_RE.test(record.scope.instance_id) || record.scope.market_id !== null
+      || record.scope.instance_id !== requireRuntimeInstanceId("state_change_market_refusal")) {
+    throw new Error("GP_STATE_CHANGE_REFUSAL_INVALID")
+  }
+  const builder = db.raw(STATE_CHANGE_REFUSAL_SQL, [record.scope.instance_id,
+    `instance:${record.scope.instance_id}:${record.idempotency_key}`, record.scope.instance_id,
+    record.entitlement_id, record.event_type, JSON.stringify(record), record.occurred_at]) as FixedReadBuilder
+  await runFixedBuilderWithoutMarketContext(builder, STATE_CHANGE_REFUSAL_EXCEPTION)
 }
