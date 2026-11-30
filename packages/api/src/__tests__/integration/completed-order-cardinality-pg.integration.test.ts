@@ -102,6 +102,7 @@ runOrSkip("Story 3.6 — endpoint mostkowy niesie KOLEKCJĘ zamówień (realny P
       CREATE TABLE IF NOT EXISTS ${FIXTURE_SCHEMA}."order" (
         id text PRIMARY KEY,
         status text NOT NULL DEFAULT 'pending',
+        display_id integer NULL,
         created_at timestamptz NOT NULL DEFAULT now(),
         deleted_at timestamptz NULL
       );
@@ -146,9 +147,9 @@ runOrSkip("Story 3.6 — endpoint mostkowy niesie KOLEKCJĘ zamówień (realny P
     // Koszyk DWUSPRZEDAWCOWY: dwa zamówienia w jednej grupie, różne `created_at`
     // — bo to sortowanie po `created_at` wybierało dotąd jedno z nich.
     await db("order").insert([
-      { id: ORDER_A, created_at: new Date("2026-08-06T10:00:00Z") },
-      { id: ORDER_B, created_at: new Date("2026-08-06T10:00:02Z") },
-      { id: ORDER_SOLO, created_at: new Date("2026-08-06T10:00:05Z") },
+      { id: ORDER_A, display_id: 1041, created_at: new Date("2026-08-06T10:00:00Z") },
+      { id: ORDER_B, display_id: 1042, created_at: new Date("2026-08-06T10:00:02Z") },
+      { id: ORDER_SOLO, display_id: 1050, created_at: new Date("2026-08-06T10:00:05Z") },
     ])
     await db("order_cart").insert([
       { order_id: ORDER_A, cart_id: CART_TWO_SELLERS },
@@ -387,6 +388,49 @@ runOrSkip("Story 3.6 — endpoint mostkowy niesie KOLEKCJĘ zamówień (realny P
     expect(body.orders.every((o) => o.terminal && o.terminal_reason === "terminal")).toBe(true)
     expect(body.open_order_ids).toEqual([])
     expect(body.purchase_state).toBe("complete")
+  })
+
+  // ── v1.17.0 Story 6.3 (AC1, AC2; DW-15-014, DW-15-344 p.1) ──────────────────
+  it("6.3 AC1: order-set dwóch sprzedawców — oba zamówienia z `display_id` (nie ULID)", async () => {
+    const body = (await callRoute(db, CART_TWO_SELLERS)).body as {
+      orders: Array<{ order_id: string; display_id: number | null }>
+      expected_order_ids: string[]
+    }
+    expect(body.orders.map((o) => [o.order_id, o.display_id])).toEqual([
+      [ORDER_A, 1041],
+      [ORDER_B, 1042],
+    ])
+    expect(new Set(body.expected_order_ids)).toEqual(new Set([ORDER_A, ORDER_B]))
+  })
+
+  it("6.3 AC2: blok otwartych zamówień niesie `display_id` także dla zamówienia BRAKUJĄCEGO w koszyku", async () => {
+    const ORDER_C = "order_01STORY63SELLERC"
+    await db("order").insert([{ id: ORDER_C, display_id: 1043, created_at: new Date("2026-08-06T10:00:03Z") }])
+    await db("order_group_order").insert([{ order_id: ORDER_C, order_group_id: GROUP_ID }])
+    const body = (await callRoute(db, CART_TWO_SELLERS)).body as {
+      open_order_ids: string[]
+      open_orders: Array<{ order_id: string; display_id: number | null }>
+    }
+    expect(body.open_orders.find((o) => o.order_id === ORDER_C)).toEqual({ order_id: ORDER_C, display_id: 1043 })
+    expect(body.open_orders.map((o) => o.order_id)).toEqual(body.open_order_ids)
+    expect(body.open_orders.every((o) => typeof o.display_id === "number")).toBe(true)
+  })
+
+  it("6.3 AC2: soft-deleted członkostwo w INNEJ grupie zostawia cudze zamówienia poza `expected_order_ids` i `open_orders`", async () => {
+    const FOREIGN = "order_01STORY63FOREIGN"
+    const OTHER_GROUP = "ordgrp_01STORY63OTHER"
+    await db("order").insert([{ id: FOREIGN, display_id: 9999, created_at: new Date("2026-08-06T10:00:04Z") }])
+    await db("order_group").insert([{ id: OTHER_GROUP, cart_id: "cart_01STORY63OTHER" }])
+    await db("order_group_order").insert([
+      { order_id: ORDER_B, order_group_id: OTHER_GROUP, deleted_at: new Date() },
+      { order_id: FOREIGN, order_group_id: OTHER_GROUP },
+    ])
+    const body = (await callRoute(db, CART_TWO_SELLERS)).body as {
+      expected_order_ids: string[]
+      open_orders: Array<{ order_id: string }>
+    }
+    expect(new Set(body.expected_order_ids)).toEqual(new Set([ORDER_A, ORDER_B]))
+    expect(body.open_orders.map((o) => o.order_id)).not.toContain(FOREIGN)
   })
 
   it("brak identyfikatora koszyka → 400 `invalid_request`", async () => {

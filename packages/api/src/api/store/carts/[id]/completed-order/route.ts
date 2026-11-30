@@ -41,6 +41,56 @@ type CompletedOrderRow = {
   order_id: string
   order_group_id: string | null
   status: string | null
+  display_id: number | string | null
+}
+
+/**
+ * v1.17.0 Story 6.3 (DW-15-344 p.1): numer zamówienia widoczny dla kupującej
+ * to `display_id` — ten sam co `/user/orders` i maile — nigdy ULID `order_01…`.
+ * Brak wartości to `null` (powierzchnia ma go nazwać), nie identyfikator wewnętrzny.
+ */
+export function normalizeDisplayId(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+/**
+ * v1.17.0 Story 6.3 (AD-60, AD-67): JEDYNA definicja zbioru oczekiwanego
+ * order-setu (`expectedOrderSet`). Zbiór jest czytany z grup zakupu koszyka —
+ * niezależnie od `order_cart` — z filtrem `deleted_at IS NULL` na `order`,
+ * `order_group_order` i `order_group` (Story 8.3, DW-15-344 p.2): soft-deleted
+ * grupa albo soft-deleted członkostwo w INNEJ grupie nie wciąga cudzych
+ * zamówień. Koszyk bez grupy (jeden sprzedawca) oczekuje dokładnie tego,
+ * co wyprodukował.
+ */
+export async function expectedOrderSet(
+  db: Knex,
+  cartId: string,
+  receivedIds: readonly string[]
+): Promise<Array<{ order_id: string; display_id: number | null }>> {
+  const groupRows = await db<{ order_id: string; display_id: number | string | null }>(
+    "order_group_order as ogo"
+  )
+    .distinct({ order_id: "ogo.order_id", display_id: "o.display_id" })
+    .join({ og: "order_group" }, "og.id", "ogo.order_group_id")
+    .join({ o: "order" }, "o.id", "ogo.order_id")
+    .whereNull("o.deleted_at")
+    .whereNull("ogo.deleted_at")
+    .whereNull("og.deleted_at")
+    .where((q) => {
+      q.where("og.cart_id", cartId).orWhereIn(
+        "og.id",
+        db("order_group_order")
+          .select("order_group_id")
+          .whereIn("order_id", [...receivedIds])
+          .whereNull("deleted_at")
+      )
+    })
+    .orderBy("ogo.order_id", "asc")
+  return groupRows.map((row) => ({
+    order_id: row.order_id,
+    display_id: normalizeDisplayId(row.display_id),
+  }))
 }
 
 type PaymentStatusRow = {
@@ -152,6 +202,7 @@ export async function GET(
       order_id: "o.id",
       order_group_id: "og.id",
       status: "o.status",
+      display_id: "o.display_id",
     })
     .join({ o: "order" }, "o.id", "oc.order_id")
     .leftJoin({ ogo: "order_group_order" }, "ogo.order_id", "o.id")
@@ -175,29 +226,14 @@ export async function GET(
 
   // Story 8.6 (AC2): the EXPECTED set of the order-set is read from the order
   // group(s) of this cart — independently of `order_cart` — so the consumer
-  // compares two SETS OF IDS, not a count with itself. A cart without a group
-  // (single seller) expects exactly what it produced.
-  const groupRows = await db<{ order_id: string }>("order_group_order as ogo")
-    .distinct({ order_id: "ogo.order_id" })
-    .join({ og: "order_group" }, "og.id", "ogo.order_group_id")
-    .join({ o: "order" }, "o.id", "ogo.order_id")
-    .whereNull("o.deleted_at")
-    .whereNull("ogo.deleted_at")
-    // Story 8.3 (DW-15-344 p.2): a soft-deleted group or a soft-deleted
-    // membership in ANOTHER group must not pull foreign orders into the set.
-    .whereNull("og.deleted_at")
-    .where((q) => {
-      q.where("og.cart_id", cartId).orWhereIn(
-        "og.id",
-        db("order_group_order")
-          .select("order_group_id")
-          .whereIn("order_id", receivedIds)
-          .whereNull("deleted_at")
-      )
-    })
-    .orderBy("ogo.order_id", "asc")
-  const groupIds = groupRows.map((row) => row.order_id)
-  const expectedIds = groupIds.length > 0 ? groupIds : [...receivedIds]
+  // compares two SETS OF IDS, not a count with itself. Story 6.3: one
+  // definition (`expectedOrderSet`, AD-60).
+  const expectedEntries = await expectedOrderSet(db, cartId, receivedIds)
+  const expectedIds =
+    expectedEntries.length > 0 ? expectedEntries.map((entry) => entry.order_id) : [...receivedIds]
+  const displayIdByOrder = new Map<string, number | null>()
+  for (const entry of expectedEntries) displayIdByOrder.set(entry.order_id, entry.display_id)
+  for (const row of liveRows) displayIdByOrder.set(row.order_id, normalizeDisplayId(row.display_id))
 
   const paymentRows = await db<PaymentStatusRow>("order_payment_collection as opc")
     .select({ order_id: "opc.order_id", payment_status: "pc.status" })
@@ -216,6 +252,7 @@ export async function GET(
     const paymentStatuses = paymentStatusesByOrder.get(row.order_id) ?? []
     return {
       order_id: row.order_id,
+      display_id: normalizeDisplayId(row.display_id),
       order_group_id: row.order_group_id ?? null,
       status: row.status ?? null,
       payment_statuses: paymentStatuses,
@@ -256,6 +293,12 @@ export async function GET(
     order_count: orders.length,
     expected_order_ids: expectedIds,
     open_order_ids: Array.from(new Set(openIds)),
+    // Story 6.3 (DW-15-344 p.1): otwarte zamówienia RAZEM z numerem widocznym
+    // dla kupującej — blok otwartych zamówień nie renderuje ULID-a.
+    open_orders: Array.from(new Set(openIds)).map((id) => ({
+      order_id: id,
+      display_id: displayIdByOrder.get(id) ?? null,
+    })),
     purchase_state: setsEqual && openIds.length === 0 ? "complete" : "incomplete",
     order_id: backwardCompatNewest.order_id,
     order_group_id: backwardCompatNewest.order_group_id,

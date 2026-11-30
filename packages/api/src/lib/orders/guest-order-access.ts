@@ -21,6 +21,18 @@
  * zmiana ma zostać W TYM pliku — trasy przekazują nieprzezroczysty `proof`
  * i nie wiedzą, czym on jest.
  *
+ * ── Order-set (v1.17.0 Story 6.3, AD-67, DW-15-140 a) ───────────────────────
+ * Koszyk multi-seller rodzi N zamówień. Dowód koszyka jest testem
+ * PRZYNALEŻNOŚCI pojedynczego zamówienia (`cartProducedOrder`) — dla zbioru
+ * wołający pyta ten punkt decyzyjny o KAŻDE zamówienie
+ * (`authorizeOrderSet` w `payment-status/helpers.ts`), a odmowa dla jednego
+ * jest odmową dla zbioru. Identyfikator koszyka podany jako `order_id` nie jest
+ * już redukowany do najnowszego zamówienia (`resolveOrderIdsByCartId` zwraca
+ * zbiór, N > 1 = jawna odmowa 409). Przegląd wszystkich wołających:
+ * `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/6-3/guest-order-access-callers.md`.
+ * Człony (b) awaria SQL jako `no_proof` i (c) `req.ip` z `x-forwarded-for`
+ * pozostają poza zakresem 6.3 (DW-15-140, decyzja 503 vs 401 należy do PO).
+ *
  * ── Czego ten moduł NIE robi ────────────────────────────────────────────────
  * Nie sprawdza rynku (market guard należy do trasy, bo zależy od
  * `marketContextStorage`) i nie decyduje o kodach HTTP — zwraca decyzję,

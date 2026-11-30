@@ -86,6 +86,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/completed-order-cardinality-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "voucher-line-quantity-race-pg") {
+  // v1.17.0 Story 6.3 (AC4, DW-15-330 p.2) — wyscig dwoch dodan vouchera przez realny
+  // straznik i blokade doradcza PG. DATABASE_URL = IZOLOWANA baza *_test (gp-test 55432).
+  module.exports.testMatch = [
+    "**/packages/api/src/api/middlewares/__tests__/voucher-line-quantity-race-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "cart-completion-psp-authority-pg") {
   // v1.16.0 Story 8.2/8.6 — autorytet PSP i blokada completion (ADR-233) na realnym
   // Postgresie (TEMP-lustra, schemat fixture puli sagi, proces potomny trzymajacy blokade).

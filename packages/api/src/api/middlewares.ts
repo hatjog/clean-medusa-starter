@@ -23,7 +23,10 @@ import { paymentStatusRateLimitMiddleware } from "./middlewares/payment-status-r
 import { storeEntitlementsRateLimitMiddleware } from "./middlewares/store-entitlements-rate-limit";
 import { upstreamOrderAccessGuardMiddleware } from "./middlewares/upstream-order-access-guard";
 import { cartCompletionAuthorizationGuardMiddleware } from "./middlewares/cart-completion-authorization-guard";
-import { voucherLineQuantityGuardMiddleware } from "./middlewares/voucher-line-quantity-guard";
+import {
+  voucherCartCreateQuantityGuardMiddleware,
+  voucherLineQuantityGuardMiddleware,
+} from "./middlewares/voucher-line-quantity-guard";
 import { cartCompletionPspAuthorityMiddleware } from "./middlewares/cart-completion-psp-authority";
 import { paymentSessionReinitGuardMiddleware } from "./middlewares/payment-session-reinit-guard";
 import {
@@ -1267,7 +1270,15 @@ export default defineMiddlewares({
     {
       method: "ALL",
       matcher: "/store/carts*",
-      middlewares: [cartMarketGuardMiddleware, customerResponseSanitizerMiddleware],
+      // Story 6.3 (DW-15-330 p.1, KU-67.3): natywne `POST /store/carts` przyjmuje
+      // `items[]` — ta sama reguła krotności przy tworzeniu koszyka. Wpięte w
+      // istniejący wpis (zapadka DW-15-475 zabrania nowych tras inline);
+      // strażnik działa wyłącznie dla POST na dokładnej ścieżce `/store/carts`.
+      middlewares: [
+        cartMarketGuardMiddleware,
+        voucherCartCreateQuantityGuardMiddleware,
+        customerResponseSanitizerMiddleware,
+      ],
     },
     // Multi-vendor metadata augmentation (story v160-cleanup-12a).
     // Runs on /store/products (list) and /store/products/:id (detail).

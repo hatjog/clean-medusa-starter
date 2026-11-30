@@ -9,12 +9,14 @@ jest.mock("@medusajs/core-flows", () => ({
 }))
 
 import {
-  resolveOrderByCartId,
+  OrderSetIdentifierError,
+  resolveOrderIdsByCartId,
   retrieveOrderByStatusIdentifier,
   withComputedPaymentStatus,
 } from "../../../api/store/orders/[id]/payment-status/helpers"
 import { marketContextStorage } from "../../../lib/market-context"
 import { GET as paymentStatusGET } from "../../../api/store/orders/[id]/payment-status/route"
+import { GET as entitlementsGET } from "../../../api/store/entitlements/route"
 import {
   assertOrderAccess,
   parseCartProof,
@@ -37,7 +39,7 @@ describe("order payment-status identifier resolution", () => {
       },
     } as any
 
-    await expect(resolveOrderByCartId(req, "cart_123")).resolves.toBe("ord_123")
+    await expect(resolveOrderIdsByCartId(req, "cart_123")).resolves.toEqual(["ord_123"])
   })
 
   it("falls back from cart.id to order lookup when direct retrieveOrder misses", async () => {
@@ -471,5 +473,195 @@ describe("retrieveOrderByStatusIdentifier — NOT_FOUND z modułu", () => {
     await expect(
       retrieveOrderByStatusIdentifier(req, { retrieveOrder }, "ord_1")
     ).rejects.toThrow("db down")
+  })
+})
+
+/**
+ * v1.17.0 Story 6.3 (AC1, AD-67, DW-15-014, DW-15-140 a) — KU-67.2.
+ *
+ * Atrapa symuluje BAZĘ, nie wynik: zwraca tyle wierszy, ile pozwala SQL
+ * (`LIMIT n` w zapytaniu obcina zbiór). Mutant przywracający `LIMIT 1`
+ * w `resolveOrderIdsByCartId` daje tu jeden wiersz i przypadki N=2 CZERWIENIEJĄ.
+ */
+describe("Story 6.3 — rozwinięcie koszyka w order-set bez cichej redukcji (KU-67.2)", () => {
+  const SET_ROWS = [{ id: "ord_seller_a" }, { id: "ord_seller_b" }]
+
+  function dbLike(rows: Array<{ id: string }>, capture?: { sql?: string }) {
+    return {
+      raw: async (sql: string) => {
+        if (capture) capture.sql = sql
+        const limit = /\bLIMIT\s+(\d+)/i.exec(sql)
+        return { rows: limit ? rows.slice(0, Number(limit[1])) : rows }
+      },
+    }
+  }
+
+  function reqWith(rows: Array<{ id: string }>, extra: Record<string, unknown> = {}, capture?: { sql?: string }) {
+    return {
+      scope: {
+        resolve: (key: string) => {
+          if (key === ContainerRegistrationKeys.PG_CONNECTION) return dbLike(rows, capture)
+          if (key === Modules.ORDER && extra.orderModule) return extra.orderModule
+          if (key === "logger") return { info: () => undefined, warn: () => undefined, error: () => undefined }
+          throw new Error(`unexpected resolve ${key}`)
+        },
+      },
+      ...extra,
+    } as any
+  }
+
+  it("KU-67.2: koszyk z DWOMA zamówieniami rozwija się w DWA identyfikatory (N=2 → brak redukcji do 1)", async () => {
+    const capture: { sql?: string } = {}
+    await expect(resolveOrderIdsByCartId(reqWith(SET_ROWS, {}, capture), "cart_multi")).resolves.toEqual([
+      "ord_seller_a",
+      "ord_seller_b",
+    ])
+    expect(capture.sql).not.toMatch(/LIMIT\s+1\b/i)
+  })
+
+  it("KU-67.2: retrieveOrderByStatusIdentifier dla N=2 JAWNIE odmawia (OrderSetIdentifierError z pełną listą), nie wybiera elementu", async () => {
+    const retrieveOrder = jest.fn().mockResolvedValue(null)
+    const err = await retrieveOrderByStatusIdentifier(reqWith(SET_ROWS), { retrieveOrder }, "cart_multi").then(
+      () => null,
+      (e: unknown) => e
+    )
+    expect(err).toBeInstanceOf(OrderSetIdentifierError)
+    expect((err as OrderSetIdentifierError).orderIds).toEqual(["ord_seller_a", "ord_seller_b"])
+    // Tylko odczyt bezpośredni — żadne zamówienie zbioru nie zostało „wybrane".
+    expect(retrieveOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it("KU-67.2: handler payment-status z identyfikatorem koszyka N=2 → 409 `order_set_requires_order_id` z OBOMA zamówieniami", async () => {
+    const orders: Record<string, Record<string, unknown>> = {
+      ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1", sales_channel_id: "sc_1" },
+      ord_seller_b: { id: "ord_seller_b", customer_id: "cus_1", sales_channel_id: "sc_1" },
+    }
+    const orderModule = {
+      retrieveOrder: async (id: string) => orders[id] ?? null,
+    }
+    const req = reqWith(SET_ROWS, {
+      orderModule,
+      params: { id: "cart_multi" },
+      query: {},
+      auth_context: { actor_id: "cus_1" },
+    })
+    const state: { status?: number; body?: any } = {}
+    const res = {
+      status(code: number) {
+        state.status = code
+        return this
+      },
+      json(payload: unknown) {
+        state.body = payload
+        return this
+      },
+    }
+    await marketContextStorage.run({ market_id: "bonbeauty", sales_channel_id: "sc_1" }, () =>
+      paymentStatusGET(req, res as any)
+    )
+    expect(state.status).toBe(409)
+    expect(state.body).toMatchObject({
+      type: "order_set_requires_order_id",
+      order_ids: ["ord_seller_a", "ord_seller_b"],
+      order_count: 2,
+    })
+  })
+
+  it("handler: order-set z cudzym zamówieniem w zbiorze → 404 (odmowa dla zbioru, nie częściowa lista)", async () => {
+    const orders: Record<string, Record<string, unknown>> = {
+      ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1" },
+      ord_seller_b: { id: "ord_seller_b", customer_id: "cus_obca" },
+    }
+    const req = reqWith(SET_ROWS, {
+      orderModule: { retrieveOrder: async (id: string) => orders[id] ?? null },
+      params: { id: "cart_multi" },
+      query: {},
+      auth_context: { actor_id: "cus_1" },
+    })
+    const state: { status?: number; body?: any } = {}
+    const res = {
+      status(code: number) {
+        state.status = code
+        return this
+      },
+      json(payload: unknown) {
+        state.body = payload
+        return this
+      },
+    }
+    await paymentStatusGET(req, res as any)
+    expect(state.status).toBe(404)
+    expect(state.body?.order_ids).toBeUndefined()
+  })
+
+  // Runda fix 2 (checkpoint PO; decyzja PO 2026-08-01: odmowa 404 bez wyroczni
+  // istnienia): kontrola rynku fail-closed dla KAŻDEGO zamówienia zbioru PRZED
+  // ujawnieniem `order_ids`, na realnych handlerach payment-status i entitlements.
+  describe.each([
+    ["payment-status", (req: any, res: any) => paymentStatusGET(req, res)],
+    ["entitlements", (req: any, res: any) => entitlementsGET(req, res)],
+  ])("order-set a izolacja rynku — handler %s", (_name, handler) => {
+    function run(
+      context: { market_id: string; sales_channel_id: string } | null,
+      salesChannels: [string | null, string | null]
+    ) {
+      const orders: Record<string, Record<string, unknown>> = {
+        ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1", sales_channel_id: salesChannels[0] },
+        ord_seller_b: { id: "ord_seller_b", customer_id: "cus_1", sales_channel_id: salesChannels[1] },
+      }
+      const req = reqWith(SET_ROWS, {
+        orderModule: { retrieveOrder: async (id: string) => orders[id] ?? null },
+        params: { id: "cart_multi" },
+        query: { order_id: "cart_multi" },
+        auth_context: { actor_id: "cus_1" },
+      })
+      const state: { status?: number; body?: any } = {}
+      const res = {
+        status(code: number) {
+          state.status = code
+          return this
+        },
+        json(payload: unknown) {
+          state.body = payload
+          return this
+        },
+      }
+      const call = () => handler(req, res)
+      return (context ? marketContextStorage.run(context, call) : call()).then(() => state)
+    }
+
+    it("host rynku lokalnego (sc_local) i zbiór z sc_local → 409 z pełną listą", async () => {
+      const state = await run({ market_id: "local", sales_channel_id: "sc_local" }, ["sc_local", "sc_local"])
+      expect(state.status).toBe(409)
+      expect(state.body?.order_ids).toEqual(["ord_seller_a", "ord_seller_b"])
+    })
+
+    it("host innego rynku (sc_foreign) → 404 bez `order_ids` (jak dla N=1)", async () => {
+      const state = await run({ market_id: "foreign", sales_channel_id: "sc_foreign" }, ["sc_local", "sc_local"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+      expect(state.body?.order_count).toBeUndefined()
+    })
+
+    it("brak kontekstu rynku → 404 bez `order_ids` (fail-closed)", async () => {
+      const state = await run(null, ["sc_local", "sc_local"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+    })
+
+    it("jedno zamówienie zbioru z innego rynku → 404 dla CAŁEGO zbioru", async () => {
+      const state = await run({ market_id: "local", sales_channel_id: "sc_local" }, ["sc_local", "sc_foreign"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+    })
+  })
+
+  it("N=1 bez zmian: jedyne zamówienie koszyka jest rozwiązane jak dotąd", async () => {
+    const retrieveOrder = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "ord_seller_a", customer_id: null })
+    const order = await retrieveOrderByStatusIdentifier(reqWith([SET_ROWS[0]]), { retrieveOrder }, "cart_solo")
+    expect(order).toMatchObject({ id: "ord_seller_a" })
   })
 })
