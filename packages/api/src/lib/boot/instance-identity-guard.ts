@@ -49,7 +49,7 @@ export function bootGuardTargets(env: NodeJS.ProcessEnv): { variable: string; ur
 }
 
 export type BootMarkerRead =
-  | { variable: string; ok: true; instance_id: string | null; target?: { database: string; address: string | null; port: number | null; stack_role: string }; pool_errors?: string[] }
+  | { variable: string; ok: true; instance_id: string | null; login_role?: string; target?: { database: string; address: string | null; port: number | null; stack_role: string }; pool_errors?: string[] }
   | { variable: string; ok: false; error: string };
 
 export type BootIdentityVerdict =
@@ -73,7 +73,8 @@ export function evaluateBootInstanceIdentity(
   for (const read of reads) {
     const dedicated = ["GP_WORKFLOW_ENGINE_DATABASE_URL", "GP_AUTH_IDENTITY_DATABASE_URL"].includes(read.variable);
     if (dedicated) {
-      if (!read.ok || !Array.isArray(read.pool_errors) || read.pool_errors.length) {
+      const expectedLogin = read.variable === "GP_AUTH_IDENTITY_DATABASE_URL" ? "gp_auth_identity" : "gp_workflow_engine";
+      if (!read.ok || read.login_role !== expectedLogin || !Array.isArray(read.pool_errors) || read.pool_errors.length) {
         return { allowed: false, code: "GP_MODULE_POOL_ROLE_REFUSED", detail: `${read.variable}: dedicated pool role matrix refused` };
       }
       if (!primary?.ok || !primary.target || !read.target || !read.instance_id ||
@@ -124,11 +125,11 @@ const auditModulePoolRole = ${auditModulePoolRole.toString()};
     const c = new Client({ connectionString: t.url, connectionTimeoutMillis: 5000 });
     try {
       await c.connect();
-      const r = await c.query("SELECT instance_id, stack_role, current_database() AS database, inet_server_addr()::text AS address, inet_server_port() AS port FROM gp_meta.stack_marker WHERE singleton");
+      const r = await c.query("SELECT instance_id, stack_role, session_user AS login_role, current_database() AS database, inet_server_addr()::text AS address, inet_server_port() AS port FROM gp_meta.stack_marker WHERE singleton");
       const row = r.rows[0];
       const expected = { GP_WORKFLOW_ENGINE_DATABASE_URL: "gp_workflow_engine", GP_AUTH_IDENTITY_DATABASE_URL: "gp_auth_identity" }[t.variable];
       const pool_errors = expected ? await auditModulePoolRole(c, expected, MODULE_POOL_AUDIT_SQL) : undefined;
-      out.push({ variable: t.variable, ok: true, instance_id: row ? row.instance_id : null,
+      out.push({ variable: t.variable, ok: true, instance_id: row ? row.instance_id : null, login_role: row ? row.login_role : undefined,
         target: row ? { database: row.database, address: row.address, port: row.port, stack_role: row.stack_role } : undefined, pool_errors });
     } catch (e) {
       if (e && (e.code === "42P01" || e.code === "3F000")) out.push({ variable: t.variable, ok: true, instance_id: null });

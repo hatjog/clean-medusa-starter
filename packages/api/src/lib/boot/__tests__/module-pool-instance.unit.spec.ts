@@ -3,9 +3,13 @@ import { bootGuardTargets, checkBootInstanceIdentity, evaluateBootInstanceIdenti
 const target = { database: "gp_mercur_pg_test", address: "127.0.0.1", port: 5432, stack_role: "pg_profile" }
 const reads = () => [
   { variable: "DATABASE_URL", ok: true as const, instance_id: "gp-test", target },
-  { variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: true as const, instance_id: "gp-test", target, pool_errors: [] as string[] },
+  { variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: true as const, instance_id: "gp-test", login_role: "gp_auth_identity", target, pool_errors: [] as string[] },
 ]
 describe("ADR-276 R2(d) — tożsamość osobnej puli", () => {
+  it("odmawia sesji właściciela nawet przy pozornie zgodnej macierzy current_user", () => {
+    const r = reads(); r[1].login_role = "owner"
+    expect(evaluateBootInstanceIdentity("gp-test", r)).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
+  })
   it("odmawia URL-a właściciela maskowanego opcją SET ROLE przed połączeniem", () => {
     const read = jest.fn(() => reads())
     const url = new URL("postgres://owner@h/db_test")
