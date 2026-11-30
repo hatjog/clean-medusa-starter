@@ -31,6 +31,9 @@ export function dedicatedPoolsInstall(
 export function assertCoreModulePools(config: any, installs: boolean, env: NodeJS.ProcessEnv): void {
   if (!installs) return
   const modules = Array.isArray(config.modules) ? config.modules : Object.entries(config.modules || {}).map(([key, value]) => ({ key, ...(value as object) }))
+  for (const module of modules) {
+    if (module.options?.database && !["auth", "workflows"].includes(module.key)) throw new Error(`GP_MODULE_POOL_CONFIG_REFUSED: ${module.key}`)
+  }
   for (const [key, resolve, variable, application] of [
     ["workflows", "@medusajs/medusa/workflow-engine-inmemory", "GP_WORKFLOW_ENGINE_DATABASE_URL", "gp-workflow-engine"],
     ["auth", "@medusajs/medusa/auth", "GP_AUTH_IDENTITY_DATABASE_URL", "gp-auth-identity"],

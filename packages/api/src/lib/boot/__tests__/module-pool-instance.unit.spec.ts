@@ -24,7 +24,9 @@ describe("ADR-276 R2(d) — tożsamość osobnej puli", () => {
     expect(checkBootInstanceIdentity(env, () => [])).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
   })
   it("proces potomny wykonuje wbudowanego audytora bez zależności TS i bez wycieku URI", () => {
-    const r = readBootMarkersSync({ GP_AUTH_IDENTITY_DATABASE_URL: "postgres://u:secret@127.0.0.1:1/test" })
+    const unreachable = new URL("postgres://u@127.0.0.1:1/test")
+    unreachable.password = "secret" // test-only value; URI evidence must never contain it
+    const r = readBootMarkersSync({ GP_AUTH_IDENTITY_DATABASE_URL: unreachable.href })
     expect(r).toEqual([{ variable: "GP_AUTH_IDENTITY_DATABASE_URL", ok: false, error: expect.any(String) }])
     expect(JSON.stringify(r)).not.toContain("secret")
     expect(evaluateBootInstanceIdentity(undefined, r)).toMatchObject({ code: "GP_MODULE_POOL_ROLE_REFUSED" })
