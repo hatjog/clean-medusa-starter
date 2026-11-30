@@ -27,3 +27,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     return { event: BOOKING_CONFIRMED_EVENT, emitted: 1, market_id: data.market_id ?? null }
   })
 }
+
+// ADR-273: disabled smoke surfaces are absent from the native route registry.
+import { defineFileConfig } from "@medusajs/framework/utils"
+import { evaluateSmokeTriggerGate } from "../../../../../../lib/smoke-job-triggers"
+defineFileConfig({ isDisabled: () => !evaluateSmokeTriggerGate(process.env).enabled })

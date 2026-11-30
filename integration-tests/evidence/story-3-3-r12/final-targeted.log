@@ -1,0 +1,13 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts packages/api/src/api/admin/operator/smoke/__tests__/outbox-relay-trigger.unit.spec.ts --json --outputFile=integration-tests/evidence/story-3-3-r12/final-targeted.json
+
+PASS packages/api/src/api/admin/operator/smoke/__tests__/outbox-relay-trigger.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       80 passed, 80 total
+Snapshots:   0 total
+Time:        4.904 s
+Test results written to: integration-tests/evidence/story-3-3-r12/final-targeted.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

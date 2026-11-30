@@ -1,0 +1,148 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts --json --outputFile=integration-tests/evidence/story-3-3-r12/r1-red.json
+
+FAIL packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › r12: translation=false ocenia warunek i oba mutanty bez pomijania tras
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 6
+    + Received  + 1
+
+      Object {
+    -   "incomplete": false,
+    -   "runtime_configuration": Object {
+    -     "feature_flags": Object {
+    -       "translation": false,
+    -     },
+    -   },
+    +   "incomplete": true,
+      }
+
+      60 |       h.deps.inventory.surfaces = [route]
+      61 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+    > 62 |       expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { feature_flags: { translation: enabled } } })
+         |                           ^
+      63 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      64 |       expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+      65 |     } finally { FeatureFlag.setFlag("translation", old) }
+
+      at toMatchObject (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:62:27)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › r12: translation=true ocenia warunek i oba mutanty bez pomijania tras
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 5
+    + Received  + 0
+
+      Object {
+        "incomplete": false,
+    -   "runtime_configuration": Object {
+    -     "feature_flags": Object {
+    -       "translation": true,
+    -     },
+    -   },
+      }
+
+      60 |       h.deps.inventory.surfaces = [route]
+      61 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+    > 62 |       expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { feature_flags: { translation: enabled } } })
+         |                           ^
+      63 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      64 |       expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+      65 |     } finally { FeatureFlag.setFlag("translation", old) }
+
+      at toMatchObject (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:62:27)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › r12: smoke=undefined zapisuje konfigurację procesu i ocenia oba mutanty
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 7
+    + Received  + 1
+
+      Object {
+    -   "incomplete": false,
+    -   "runtime_configuration": Object {
+    -     "env": Object {
+    -       "GP_SMOKE_JOB_TRIGGERS": null,
+    -     },
+    -     "smoke_test_instance": true,
+    -   },
+    +   "incomplete": true,
+      }
+
+      76 |       h.deps.inventory.surfaces = [route]
+      77 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+    > 78 |       expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { env: { GP_SMOKE_JOB_TRIGGERS: value === undefined ? null : value === "1" ? "1" : "other" }, smoke_test_instance: true } })
+         |                           ^
+      79 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      80 |       expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+      81 |     } finally { process.env = saved }
+
+      at toMatchObject (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:78:27)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › r12: smoke=true zapisuje konfigurację procesu i ocenia oba mutanty
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 7
+    + Received  + 1
+
+      Object {
+    -   "incomplete": false,
+    -   "runtime_configuration": Object {
+    -     "env": Object {
+    -       "GP_SMOKE_JOB_TRIGGERS": "other",
+    -     },
+    -     "smoke_test_instance": true,
+    -   },
+    +   "incomplete": true,
+      }
+
+      76 |       h.deps.inventory.surfaces = [route]
+      77 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+    > 78 |       expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { env: { GP_SMOKE_JOB_TRIGGERS: value === undefined ? null : value === "1" ? "1" : "other" }, smoke_test_instance: true } })
+         |                           ^
+      79 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      80 |       expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+      81 |     } finally { process.env = saved }
+
+      at toMatchObject (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:78:27)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › r12: smoke=1 zapisuje konfigurację procesu i ocenia oba mutanty
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 6
+    + Received  + 0
+
+      Object {
+        "incomplete": false,
+    -   "runtime_configuration": Object {
+    -     "env": Object {
+    -       "GP_SMOKE_JOB_TRIGGERS": "1",
+    -     },
+    -     "smoke_test_instance": true,
+    -   },
+      }
+
+      76 |       h.deps.inventory.surfaces = [route]
+      77 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+    > 78 |       expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { env: { GP_SMOKE_JOB_TRIGGERS: value === undefined ? null : value === "1" ? "1" : "other" }, smoke_test_instance: true } })
+         |                           ^
+      79 |       h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      80 |       expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+      81 |     } finally { process.env = saved }
+
+      at toMatchObject (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:78:27)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 15 passed, 20 total
+Snapshots:   0 total
+Time:        1.575 s, estimated 4 s
+Test results written to: integration-tests/evidence/story-3-3-r12/r1-red.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,21 @@
+{
+  "names": [
+    "gp_story_33_r12_d0c350c1_test",
+    "gp_story_core_33_r12_d0c350c1_test"
+  ],
+  "created": [
+    "gp_story_33_r12_d0c350c1_test",
+    "gp_story_core_33_r12_d0c350c1_test"
+  ],
+  "status": "CLONED",
+  "cleanup": [
+    {
+      "name": "gp_story_33_r12_d0c350c1_test",
+      "status": "DROPPED"
+    },
+    {
+      "name": "gp_story_core_33_r12_d0c350c1_test",
+      "status": "DROPPED"
+    }
+  ]
+}

@@ -51,9 +51,11 @@ function buildInventory(source = fs.readFileSync(path.join(dir, "startowy.json")
       static_evidence: template.static_evidence, live_status: template.live_status })
   }
   return {
+    runtime_load_conditions: rules.find(r => r.name === "admin-core:runtime-load-conditions")?.template?.runtime_load_conditions ?? {},
     source: "startowy.json + admin-core.json (v1.17.0)",
     source_sha256: crypto.createHash("sha256").update(source).update(fragment).digest("hex"),
-    surfaces: [...new Set([...JSON.parse(source).surfaces, ...rules].map(s => s.name).filter(n => /^(route|job|subscriber):/.test(n)))].sort(),
+    surfaces: [...new Set([...JSON.parse(source).surfaces, ...rules].map(s => s.name).filter(n => /^(route|job|subscriber):/.test(n)).concat(
+      Object.keys(rules.find(r => r.name === "admin-core:runtime-load-conditions")?.template?.runtime_load_conditions ?? {})))].sort(),
     pending_dispositions: [...new Set(pending)].sort(), declared_dispositions: declared,
   }
 }

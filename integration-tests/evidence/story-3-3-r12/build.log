@@ -1,0 +1,21 @@
+
+> @gp/api@0.0.1 build /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> medusa build && node ./scripts/mirror-built-api-routes.mjs
+
+Error: EROFS: read-only file system, open '/home/robsz/.config/medusa/config.json.2963521804'
+    at Object.openSync (node:fs:556:18)
+    at writeFileSync [as sync] (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/write-file-atomic@3.0.3/node_modules/write-file-atomic/index.js:205:13)
+    at Configstore.set all [as all] (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/configstore@5.0.1/node_modules/configstore/index.js:61:20)
+    at new Configstore (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/configstore@5.0.1/node_modules/configstore/index.js:25:13)
+    at Object.<anonymous> (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+cli@2.14.2_@types+node@22.19.17/node_modules/@medusajs/cli/src/util/package-manager.ts:5:16)
+    at Module._compile (node:internal/modules/cjs/loader:1873:14)
+    at node:internal/modules/cjs/loader:2013:10
+    at Object.require.extensions.<computed> [as .js] (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.5.7_@swc+helpers@0.5.21__@types+node@22.19.17_typescript@5.9.3/node_modules/ts-node/src/index.ts:1608:43)
+    at Module.load (node:internal/modules/cjs/loader:1596:32)
+    at Module._load (node:internal/modules/cjs/loader:1398:12) {
+  errno: -30,
+  code: 'EROFS',
+  syscall: 'open',
+  path: '/home/robsz/.config/medusa/config.json.2963521804'
+}
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { ContainerRegistrationKeys as Keys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys as Keys, Modules, FeatureFlag } from "@medusajs/framework/utils"
 import { _resetRlsPoolHook, installRlsPoolHook } from "../../rls-pool-hook"
 import { expectedModeSurfaces, publishCoreRuntimeRegistry } from "../core-runtime-registry"
 import inventory from "../core-runtime-inventory.json"
@@ -50,6 +50,53 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
       if (previous === undefined) delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
       else process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED = previous
     }
+  })
+  it.each(Object.entries(inventory.runtime_load_conditions).filter(([, c]) => c.kind === "feature_flag").flatMap(([route]) =>
+    ["shared", "server", "worker"].flatMap(mode => [false, true].map(enabled => [route, mode, enabled] as const))))(
+    "r12: %s mode=%s translation=%s ocenia oba mutanty", (route, mode, enabled) => {
+    const old = FeatureFlag.isFeatureEnabled("translation")
+    try {
+      FeatureFlag.setFlag("translation", enabled)
+      const h = setup(mode), expected = enabled && mode !== "worker"
+      Object.assign(h.deps.inventory, { runtime_load_conditions: inventory.runtime_load_conditions })
+      h.deps.inventory.surfaces = [route]
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: expected ? [route] : [] })
+      expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { feature_flags: { translation: enabled } } })
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: expected ? [] : [route] })
+      expect(h.capture()).toMatchObject(expected ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+    } finally { FeatureFlag.setFlag("translation", old) }
+  })
+  it.each(["production", "database_test", "worker"])("r12: smoke qualification %s i mutant obecności", basis => {
+    const saved = { ...process.env }
+    try {
+      process.env.GP_INSTANCE_ID = "gp-prod"
+      process.env.GP_SMOKE_JOB_TRIGGERS = "1"
+      process.env.DATABASE_URL = basis === "production" ? "postgres://u@h/gp_prod" : "postgres://u@h/gp_story_33_test"
+      const h = setup(basis === "worker" ? "worker" : "server"), expected = basis === "database_test"
+      const routes = Object.entries(inventory.runtime_load_conditions).filter(([, c]) => c.kind === "smoke_test").map(([name]) => name)
+      Object.assign(h.deps.inventory, { runtime_load_conditions: inventory.runtime_load_conditions })
+      h.deps.inventory.surfaces = routes
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: expected ? routes : [] })
+      expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { smoke_test_instance: basis !== "production" } })
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: expected ? [] : routes })
+      expect(h.capture()).toMatchObject(expected ? { incomplete: true, missing: routes.slice().sort() } : { incomplete: true, unexpected: routes.slice().sort() })
+    } finally { process.env = saved }
+  })
+  it.each([undefined, "true", "1"])("r12: smoke=%s zapisuje konfigurację procesu i ocenia oba mutanty", value => {
+    const saved = { ...process.env }
+    try {
+      process.env.GP_INSTANCE_ID = "gp-test"
+      if (value === undefined) delete process.env.GP_SMOKE_JOB_TRIGGERS
+      else process.env.GP_SMOKE_JOB_TRIGGERS = value
+      const enabled = value === "1", h = setup("server")
+      const route = "route:POST /admin/operator/smoke/jobs/domain-event-outbox-relay/tick"
+      Object.assign(h.deps.inventory, { runtime_load_conditions: inventory.runtime_load_conditions })
+      h.deps.inventory.surfaces = [route]
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [route] : [] })
+      expect(h.capture()).toMatchObject({ incomplete: false, runtime_configuration: { env: { GP_SMOKE_JOB_TRIGGERS: value === undefined ? null : value === "1" ? "1" : "other" }, smoke_test_instance: true } })
+      h.collect.mockReturnValue({ ...h.collect(), surfaces: enabled ? [] : [route] })
+      expect(h.capture()).toMatchObject(enabled ? { incomplete: true, missing: [route] } : { incomplete: true, unexpected: [route] })
+    } finally { process.env = saved }
   })
   it("brak hooka jest incomplete; producent nie rzuca w HTTP", () => {
     expect(setup("shared", false).capture()).toMatchObject({ hook_installed: false, incomplete: true })

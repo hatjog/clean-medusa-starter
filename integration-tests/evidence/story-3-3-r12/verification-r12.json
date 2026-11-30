@@ -1,0 +1,26 @@
+{
+  "schema": "gp.story33.r12.verification/1",
+  "super_baseline": "dd12c0fc0c713797b44c44ba8336197111473718",
+  "backend_baseline": "0a9b825667cfd856585f3d9362a1398787691b0a",
+  "impact": {
+    "suites": 48,
+    "passed": 1043,
+    "failed": 1,
+    "new_red": [],
+    "comparison": "unit-regression.json; baseline r11, unchanged H6 failure"
+  },
+  "final_targeted": {
+    "suites": 2,
+    "passed": 80,
+    "failed": 0
+  },
+  "typecheck_rc": 0,
+  "build_rc": 0,
+  "live_status": "PARTIAL",
+  "runtime_measured": true,
+  "deferred": [
+    "DW-15-1260",
+    "DW-15-1261"
+  ],
+  "sprint_status_sha256": "6e668baa1f52b563bb0d9284e33054e9159549619b56cd1ee78f41ea8261f8e2"
+}

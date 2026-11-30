@@ -1,0 +1,10 @@
+{
+  "baseline": "story-3-3-r11/impact-unit-r11-final.json",
+  "before_red": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "after_red": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "new_red": []
+}

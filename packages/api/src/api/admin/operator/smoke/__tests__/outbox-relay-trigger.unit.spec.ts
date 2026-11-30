@@ -4,6 +4,8 @@ jest.mock("../../../../../jobs/domain-event-outbox-relay", () => ({
 }))
 
 import { DomainEventOutboxError } from "../../../../../modules/voucher/domain-event-outbox"
+import { execFileSync } from "node:child_process"
+import { resolve } from "node:path"
 
 const savedEnv = { ...process.env }
 beforeEach(() => {
@@ -32,6 +34,47 @@ async function trigger(actor: string | undefined = "operator_42", loggerFails = 
 }
 
 describe("Story 4.2 R4 — tick rzeczywistego przekaźnika outboxu", () => {
+  it("r12: rzeczywisty RoutesLoader pomija wyłączone pliki i ładuje dokładnie trzy smoke trasy", () => {
+    const script = `
+      const path = require("node:path")
+      const { RoutesLoader } = require(path.join(path.dirname(require.resolve("@medusajs/framework/http")), "routes-loader.js"))
+      ;(async () => {
+        const loader = new RoutesLoader()
+        await loader.scanDir(process.env.GP_R12_ROUTES_DIR)
+        process.stdout.write(JSON.stringify(loader.getRoutes().map(r => r.method + " " + r.matcher).sort()))
+        process.exit(0)
+      })().catch(() => process.exit(1))
+    `
+    const load = (flag: string) => JSON.parse(execFileSync(process.execPath, ["-r", "ts-node/register/transpile-only", "-e", script], {
+      cwd: resolve(__dirname, "../../../../../../../.."),
+      env: { ...process.env, GP_R12_ROUTES_DIR: resolve(__dirname, ".."), GP_SMOKE_JOB_TRIGGERS: flag, GP_INSTANCE_ID: "gp-test" },
+      encoding: "utf8", timeout: 60000,
+    }))
+    expect(load("0")).toEqual([])
+    expect(load("1")).toEqual([
+      "POST /events/booking-appointment-confirmed", "POST /jobs/domain-event-outbox-relay/tick", "POST /jobs/entitlement-expiry-sweeper/tick",
+    ])
+  }, 120000)
+  it.each([
+    "../jobs/domain-event-outbox-relay/tick/route",
+    "../jobs/entitlement-expiry-sweeper/tick/route",
+    "../events/booking-appointment-confirmed/route",
+  ])("r12: natywna konfiguracja ładowania %s używa ścisłej flagi i instancji testowej", route => {
+    const { isFileDisabled } = jest.requireActual("@medusajs/framework/utils")
+    require(route)
+    const file = require.resolve(route)
+    expect(isFileDisabled(file)).toBe(false)
+    process.env.GP_SMOKE_JOB_TRIGGERS = "true"
+    expect(isFileDisabled(file)).toBe(true)
+    delete process.env.GP_SMOKE_JOB_TRIGGERS
+    expect(isFileDisabled(file)).toBe(true)
+    process.env.GP_SMOKE_JOB_TRIGGERS = "1"
+    process.env.GP_INSTANCE_ID = "gp-prod"
+    process.env.DATABASE_URL = "postgres://u@h/gp_prod"
+    expect(isFileDisabled(file)).toBe(true)
+    process.env.DATABASE_URL = "postgres://u@h/gp_story_33_test"
+    expect(isFileDisabled(file)).toBe(false)
+  })
   it("wywołuje wejście joba z kontenerem żądania, zwraca wyniki i audyt", async () => {
     const results = [{ market_id: "bonbeauty", delivered: ["outbox_42"], retried: [], dead_lettered: [], deferred: [], skipped_locked: false }]
     mockRelay.mockImplementation(async () => results)

@@ -1,6 +1,55 @@
 {
+  "runtime_load_conditions": {
+    "route:GET /admin/locales": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:GET /admin/locales/:code": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:GET /admin/translations": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:GET /admin/translations/settings": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:GET /admin/translations/statistics": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:GET /store/locales": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:POST /admin/translations/batch": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:POST /admin/translations/settings/batch": {
+      "kind": "feature_flag",
+      "key": "translation"
+    },
+    "route:POST /admin/operator/smoke/jobs/domain-event-outbox-relay/tick": {
+      "kind": "smoke_test",
+      "env": "GP_SMOKE_JOB_TRIGGERS",
+      "equals": "1"
+    },
+    "route:POST /admin/operator/smoke/jobs/entitlement-expiry-sweeper/tick": {
+      "kind": "smoke_test",
+      "env": "GP_SMOKE_JOB_TRIGGERS",
+      "equals": "1"
+    },
+    "route:POST /admin/operator/smoke/events/booking-appointment-confirmed": {
+      "kind": "smoke_test",
+      "env": "GP_SMOKE_JOB_TRIGGERS",
+      "equals": "1"
+    }
+  },
   "source": "startowy.json + admin-core.json (v1.17.0)",
-  "source_sha256": "5a30f36eb20a0e036e52afbe58c6eff54f788baa7592f2268c77b375894012cb",
+  "source_sha256": "614a908beba1479b65fda064b513e0d530a88700e13595da01b16b98012cd35a",
   "surfaces": [
     "job:gp:alert-delivery-retry",
     "job:gp:alert-evaluator-cron",
@@ -514,6 +563,7 @@
     "route:POST /admin/operator/security-gates",
     "route:POST /admin/operator/smoke-gate-ratify",
     "route:POST /admin/operator/smoke/events/booking-appointment-confirmed",
+    "route:POST /admin/operator/smoke/jobs/domain-event-outbox-relay/tick",
     "route:POST /admin/operator/smoke/jobs/entitlement-expiry-sweeper/tick",
     "route:POST /admin/order-changes/:id",
     "route:POST /admin/order-edits",

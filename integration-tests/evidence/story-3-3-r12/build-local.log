@@ -1,0 +1,24 @@
+
+> @gp/api@0.0.1 build /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> medusa build && node ./scripts/mirror-built-api-routes.mjs
+
+╔════════════════════════════════════════════════════════════════════════╗
+║                                                                        ║
+║   Medusa collects anonymous usage analytics                            ║
+║   to help improve Medusa for all users.                                ║
+║                                                                        ║
+║   If you'd like to opt-out, you can use `medusa telemetry --disable`   ║
+║                                                                        ║
+║                                                                        ║
+╚════════════════════════════════════════════════════════════════════════╝
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Using flag MEDUSA_FF_RBAC from project config with value true
+[32minfo[39m:    Generating types...
+[32minfo[39m:    No link to load from /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+draft-order@2.14.2_@medusajs+admin-sdk@2.14.2_@medusajs+cli@2.14.2_@types+nod_9fe0cc0dd9bd9bb3a3d1b8f53ba97ef0/node_modules/@medusajs/draft-order/.medusa/server/src/links. skipped.
+[32minfo[39m:    Types generated successfully
+[32minfo[39m:    Starting build...
+[32minfo[39m:    Compiling backend source...
+[32minfo[39m:    Removing existing ".medusa/server" folder
+[32minfo[39m:    Skipping admin build, since its disabled inside the medusa-config file
+[32minfo[39m:    Backend build completed successfully (58.86s)
+[mirror-built-api-routes] mirrored api, subscribers, jobs, links, loaders, workflows → .medusa/server/src/ (built-mode route loader can now resolve /v1/*, /store/*, /admin/* custom routes)
