@@ -5,11 +5,13 @@
  */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
+import { Client } from "pg"
+import { getRingBuffer, _resetRingBuffer } from "../../lib/alert-emit"
 
 import { Migration1779022000000 } from "../../modules/voucher/migrations/1779022000000_create_domain_event_outbox"
 import { Migration1779026000000 } from "../../modules/voucher/migrations/1779026000000_operator_instance_scope"
 import { Migration1779024000000 } from "../../modules/voucher/migrations/1779024000000_complete_state_event_outbox"
-import { createStripePaymentAuditWorkflowFromScope } from "../../workflows/payment/stripe-payment-audit"
+import { createStripePaymentAuditWorkflowFromScope, StripePaymentAuditWorkflow } from "../../workflows/payment/stripe-payment-audit"
 import { createExpireEntitlementOperationFromScope } from "../../modules/voucher/workflows/expire-entitlement"
 import { appendInstanceScopedRecordOnClient } from "../../modules/voucher/state-event-producer"
 import { appendOutboxEvent, relayOutboxForMarket, outboxIdOf, type EnvelopeV1, type OutboxKnexLike } from "../../modules/voucher/domain-event-outbox"
@@ -229,6 +231,52 @@ describeOrSkip("Story 4.3 — real producer under RLS and instance records (Post
       VALUES (?, ?, ?, 'gp.entitlements.entitlement_issued.v1', '{}'::jsonb, now())`,
     [`${RUN}_malformed`, INSTANCE, `${RUN}_malformed`])))
       .rejects.toThrow(/check constraint/)
+  })
+
+  it("review KU-278.6: PgPool refusal binds a fresh medusa_store session, commits one alarm and deduplicates replay", async () => {
+    const client = new Client({ connectionString: process.env.DATABASE_URL })
+    await client.connect()
+    try {
+      await client.query(`SET search_path TO ${RUN}`)
+      await client.query("SET ROLE medusa_store")
+      expect((await client.query("SELECT current_setting('app.gp_instance_id', true) AS instance")).rows[0].instance).toBeNull()
+      _resetRingBuffer()
+      let commits = 0
+      const adapter = {
+        async query<T = Record<string, unknown>>(sql: string, bindings: ReadonlyArray<unknown> = []) {
+          if (sql === "COMMIT" && commits === 0) {
+            expect(getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")).toEqual([])
+          }
+          const result = await client.query(sql, [...bindings])
+          if (sql === "COMMIT") commits++
+          return { rows: result.rows as T[], rowCount: result.rowCount }
+        },
+        release() {},
+      }
+      const workflow = new StripePaymentAuditWorkflow({ connect: async () => adapter }, undefined, logger)
+      const order = `${RUN}_paid_without_market`
+      const input = { event_id: `${RUN}_paid_event`, request_id: `${RUN}_paid_request`,
+        payment_intent_id: `${RUN}_pi`, payment_id: `${RUN}_payment`, order_id: order,
+        market_id: null, amount_minor: 1234, currency: "PLN", payment_method_type: "card", processing_country: "PL" }
+      expect((await workflow.process("payment.captured", input)).deduplicated).toBe(false)
+      expect(commits).toBe(1)
+      const alarms = getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")
+      expect(alarms).toHaveLength(1)
+      expect(alarms[0]).toMatchObject({ context: { instance_id: INSTANCE, order_id: order, amount_minor: 1234 } })
+      expect((await workflow.process("payment.captured", input)).deduplicated).toBe(true)
+      expect(getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")).toEqual(alarms)
+      const persisted = (await admin.raw(`SELECT instance_id, record FROM instance_state_event_record WHERE record->'payload'->>'order_id' = ?`, [order])).rows
+      expect(persisted).toHaveLength(1)
+      expect(persisted[0]).toMatchObject({ instance_id: INSTANCE, record: {
+        event_type: "entitlement_genesis_active_refused_without_market",
+        payload: { order_id: order, amount_minor: 1234, error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" },
+      } })
+      expect((await admin.raw("SELECT count(*)::int AS n FROM entitlement_instance WHERE order_id = ?", [order])).rows[0].n).toBe(0)
+      expect((await admin.raw("SELECT count(*)::int AS n FROM domain_event_outbox WHERE envelope->'payload'->>'order_id' = ?", [order])).rows[0].n).toBe(0)
+      expect((await client.query("SELECT current_setting('app.gp_instance_id', true) AS instance")).rows[0].instance).toBe("")
+    } finally {
+      await client.end()
+    }
   })
 
   it("R-4: equal occurred_at preserves insertion order even when hashes sort in reverse", async () => {

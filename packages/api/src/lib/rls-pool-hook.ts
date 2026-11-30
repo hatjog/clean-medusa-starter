@@ -1143,13 +1143,13 @@ export const STATE_CHANGE_REFUSAL_EXCEPTION = "state_change_market_refusal" as c
 export const STATE_CHANGE_REFUSAL_SQL =
   "WITH scope AS MATERIALIZED (SELECT set_config('app.gp_instance_id', ?, true)) " +
   "INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at) " +
-  "SELECT ?, ?, ?, ?, ?::jsonb, ?::timestamptz FROM scope ON CONFLICT (id) DO NOTHING"
+  "SELECT ?, ?, ?, ?, ?::jsonb, ?::timestamptz FROM scope ON CONFLICT (id) DO NOTHING RETURNING id"
 
 /** ADR-278: a fixed append-only refusal; never an operator context or a generic SQL grant. */
 export async function writeStateChangeRefusalWithoutMarketContext(
   db: RawWithBindings,
   record: import("../modules/voucher/state-event-producer").InstanceScopedRecord
-): Promise<void> {
+): Promise<boolean> {
   // This entry only permits refusal events, never payment audit or a business effect.
   assertInstanceScopedRecord(record)
   if (!record.event_type.endsWith("_refused_without_market") || record.payload.error_code !== STATE_CHANGE_MARKET_REQUIRED
@@ -1160,5 +1160,9 @@ export async function writeStateChangeRefusalWithoutMarketContext(
   const builder = db.raw(STATE_CHANGE_REFUSAL_SQL, [record.scope.instance_id,
     `instance:${record.scope.instance_id}:${record.idempotency_key}`, record.scope.instance_id,
     record.entitlement_id, record.event_type, JSON.stringify(record), record.occurred_at]) as FixedReadBuilder
-  await runFixedBuilderWithoutMarketContext(builder, STATE_CHANGE_REFUSAL_EXCEPTION)
+  const result = await runFixedBuilderWithoutMarketContext(builder, STATE_CHANGE_REFUSAL_EXCEPTION) as
+    { rowCount?: number | null; rows?: unknown[] } | undefined
+  const inserted = result?.rowCount ?? result?.rows?.length
+  if (inserted !== 0 && inserted !== 1) throw new Error("GP_INSTANCE_RECORD_RESULT_MISSING")
+  return inserted === 1
 }

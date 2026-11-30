@@ -117,9 +117,9 @@ export function resolveEnvelopeMarketId(
 export async function appendInstanceScopedRecordOnClient(
   client: PgQueryClient,
   record: InstanceScopedRecord
-): Promise<void> {
+): Promise<boolean> {
   assertInstanceScopedRecord(record)
-  await client.query(
+  const result = await client.query(
     `INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6)
      ON CONFLICT (id) DO NOTHING`,
@@ -132,6 +132,10 @@ export async function appendInstanceScopedRecordOnClient(
       record.occurred_at,
     ]
   )
+  const inserted = (result as { rowCount?: number | null } | undefined)?.rowCount
+  if (inserted !== 0 && inserted !== 1) throw new Error("GP_INSTANCE_RECORD_RESULT_MISSING")
+  return inserted === 1
+
 }
 
 export const STATE_EVENT_MARKET_REQUIRED = "GP_STATE_EVENT_MARKET_REQUIRED" as const

@@ -1,4 +1,5 @@
 import { getRingBuffer, _resetRingBuffer } from "../../lib/alert-emit"
+import { installRlsPoolHook } from "../../lib/rls-pool-hook"
 import { handleStateOutboxSql, outboxEvents } from "../helpers/state-event-outbox-fake"
 /**
  * on-order-placed-stripe-retry-providers.unit.spec.ts — odzysk wystawienia po
@@ -270,6 +271,7 @@ function makeHarness(
       sent.push({ sql, values })
       const outbox = handleStateOutboxSql(client, sql, values)
       if (outbox) return outbox
+      if (sql.includes("INSERT INTO instance_state_event_record")) return { rows: [], rowCount: 1 }
       if (sql === FIND_DEFERRED_CAPTURES_SQL) {
         return { rows, rowCount: rows.length }
       }
@@ -307,6 +309,49 @@ function makeHarness(
   }
   return { sent, client, logger, eventBus, container }
 }
+
+it("review DW-15-1048: active hook filters marketless recovery before the H5-A refusal branch", async () => {
+  const h = makeHarness([makeRow({ market_id: null })])
+  const connection = { query: async (sql: string, values: unknown[] = []) => h.client.query(sql, values) }
+  const db = {
+    client: {
+      acquireConnection: async () => connection,
+      releaseConnection: async (_connection: unknown) => undefined,
+      destroyRawConnection: async (_connection: unknown) => undefined,
+    },
+    async transaction<T>(work: (trx: { raw: (sql: string, values?: readonly unknown[]) => Promise<unknown> }) => Promise<T>): Promise<T> {
+      const conn = await this.client.acquireConnection()
+      try {
+        await conn.query("BEGIN")
+        const value = await work({ raw: async (sql, values = []) => {
+          let i = 0
+          // Knex repeats bindings for reused $1; this fixture keys its data by the source SELECT.
+          const text = sql.includes("FROM webhook_event_processed wep") ? FIND_DEFERRED_CAPTURES_SQL
+            : sql.replace(/\?/g, () => `$${++i}`)
+          return conn.query(text, [...values])
+        } })
+        await conn.query("COMMIT")
+        return value
+      } catch (error) {
+        await conn.query("ROLLBACK")
+        throw error
+      } finally { await this.client.releaseConnection(conn) }
+    },
+  }
+  installRlsPoolHook(db as never, h.logger)
+  const container = { resolve(key: string) {
+    if (key === "__pg_connection__") return db
+    if (key === "gp_market_loader") return { listActive: async () => ["bonbeauty"] }
+    return h.container.resolve(key)
+  } }
+  const result = await run(container, { id: "order-one" })
+  expect(h.sent.some(q => q.sql === "SET ROLE medusa_store")).toBe(true)
+  expect(h.sent.some(q => q.sql === FIND_DEFERRED_CAPTURES_SQL)).toBe(true)
+  expect(result.outside_roster).toEqual([{ order_id: "order-one", event_id: "evt_1#deferred-issuance", market_id: null }])
+  expect(h.sent.some(q => q.sql.includes("INSERT INTO instance_state_event_record"))).toBe(false)
+  expect(h.sent.some(q => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
+  expect(h.logger.error).not.toHaveBeenCalledWith(expect.stringContaining("GP_STATE_CHANGE_MARKET_REQUIRED"))
+})
 
 async function run(container: unknown, data: Record<string, unknown>): Promise<StripeRetryRunResult> {
   return (onOrderPlacedStripeRetry as unknown as (args: unknown) => Promise<StripeRetryRunResult>)({

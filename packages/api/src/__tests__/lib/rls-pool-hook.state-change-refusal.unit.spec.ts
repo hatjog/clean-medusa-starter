@@ -10,7 +10,7 @@ afterEach(() => { if (prior === undefined) delete process.env.GP_INSTANCE_ID; el
 
 function fixture(opts: { altered?: boolean; second?: boolean; uncompiled?: boolean } = {}) {
   const queries: string[] = []; const bindings: unknown[][] = []
-  const connection = { query: jest.fn(async (sql: string) => { queries.push(sql); return { rows: [] } }) }
+  const connection = { query: jest.fn(async (sql: string) => { queries.push(sql); return { rows: [], rowCount: 1 } }) }
   const client = {
     acquireConnection: async () => connection,
     releaseConnection: jest.fn(async (_connection?: unknown) => undefined),
@@ -26,11 +26,12 @@ function fixture(opts: { altered?: boolean; second?: boolean; uncompiled?: boole
     const run = async () => {
       const c = await client.acquireConnection()
       try {
-        await c.query(opts.altered ? "SELECT * FROM entitlement_instance" : compiled)
+        const result = await c.query(opts.altered ? "SELECT * FROM entitlement_instance" : compiled)
         if (opts.second) await c.query(compiled)
+        return result
       } finally { await client.releaseConnection(c) }
     }
-    let p: Promise<void> | undefined
+    let p: Promise<{ rows: never[]; rowCount: number }> | undefined
     return { then: (a: unknown, b: unknown) => (p ??= run()).then(a as never, b as never),
       ...(opts.uncompiled ? {} : { toSQL: () => ({ toNative: () => ({ sql: compiled }) }) }) }
   } }
@@ -44,7 +45,7 @@ function refusal() {
 
 it("ADR-278 fixed refusal SQL uses one named grant, runtime instance and parameterised payload", async () => {
   const h = fixture()
-  await writeStateChangeRefusalWithoutMarketContext(h.db as never, refusal())
+  expect(await writeStateChangeRefusalWithoutMarketContext(h.db as never, refusal())).toBe(true)
   expect(h.queries.filter(q => q.includes("INSERT INTO instance_state_event_record"))).toHaveLength(1)
   expect(h.queries).not.toContain("BEGIN")
   expect(h.bindings[0][0]).toBe("gp-test")

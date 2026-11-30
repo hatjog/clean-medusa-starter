@@ -917,9 +917,11 @@ export default async function onOrderPlacedStripeRetry({
                   amount_minor: numericMinorStringToSafeInteger(row.amount_minor), currency: row.currency,
                   payment_intent_id: row.payment_intent_id ?? null, recovery_owner: "ops-recovery",
                   recovery_source: "on-order-placed-stripe-retry" })
-              await appendInstanceScopedRecordOnClient(client, denied.record)
-              committedRefusals.push(denied.record)
-              logger.error?.(`${denied.refusal.error_code} order_id=${orderId} event_id=${row.event_id}`)
+              const inserted = await appendInstanceScopedRecordOnClient(client, denied.record)
+              if (inserted) {
+                committedRefusals.push(denied.record)
+                logger.error?.(`${denied.refusal.error_code} order_id=${orderId} event_id=${row.event_id}`)
+              }
               continue
             }
             if (row.provider === STRIPE_PATH_Y_WEBHOOK_PROVIDER) {

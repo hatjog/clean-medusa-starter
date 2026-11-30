@@ -284,16 +284,21 @@ export class StripePaymentAuditWorkflow {
         `stripe:${payload.event_id}:${payload.order_id}`, now, { order_id: payload.order_id, amount_minor: payload.amount_minor ?? null,
           currency: payload.currency ?? null, payment_intent_id: payload.payment_intent_id ?? null,
           recovery_owner: "ops-recovery", recovery_source: "stripe-payment-audit" })
+      let inserted: boolean
       if (isPgPool(this.db)) {
-        await this.withTransaction(client => appendInstanceScopedRecordOnClient(client, denied.record))
+        inserted = await this.withTransaction(async client => {
+          // Bound runtime scope is local to this transaction, including fresh medusa_store sessions.
+          await client.query("SELECT set_config('app.gp_instance_id', $1, true)", [runtimeInstanceId])
+          return appendInstanceScopedRecordOnClient(client, denied.record)
+        })
       } else {
-        await writeStateChangeRefusalWithoutMarketContext(this.db, denied.record)
+        inserted = await writeStateChangeRefusalWithoutMarketContext(this.db, denied.record)
       }
-      alarmStateChangeMarketRefusal(denied.record)
+      if (inserted) alarmStateChangeMarketRefusal(denied.record)
       const envelope = buildPaymentAuditEnvelope(eventType, payload, now)
       envelope.entitlement_issue_failed_reason = STATE_CHANGE_MARKET_REQUIRED
-      this.logger?.error?.(STATE_CHANGE_MARKET_REQUIRED, { order_id: payload.order_id, amount_minor: payload.amount_minor ?? null })
-      return { event_id: payload.event_id as string, envelope, deduplicated: false }
+      if (inserted) this.logger?.error?.(STATE_CHANGE_MARKET_REQUIRED, { order_id: payload.order_id, amount_minor: payload.amount_minor ?? null })
+      return { event_id: payload.event_id as string, envelope, deduplicated: !inserted }
     }
 
     return runInWorkflowMarketContext(payload.market_id, "gp-stripe-payment-audit-workflow", async (scope) => {

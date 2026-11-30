@@ -36,7 +36,7 @@ describe("3.3 R2 runtime evidence from enforcing HTTP process", () => {
     const h = setup()
     collect.mockReturnValue({ schema: "gp.sm1.runtime-registry/1", surfaces: ["subscriber:medusa:test"] })
     captureAdminCoreRuntimeRegistry(h.req)
-    expect(collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.eventBus })
+    expect(collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.eventBus, adminCoreRollout: "off" })
     expect(JSON.parse(readFileSync(process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_OUT!, "utf8"))).toMatchObject({
       schema: "gp.sm1.runtime-registry/1", pid: process.pid, hook_installed: true, surfaces: ["subscriber:medusa:test"],
     })
