@@ -1,6 +1,6 @@
 {
   "source": "startowy.json + admin-core.json (v1.17.0)",
-  "source_sha256": "b54d5b1d18e782259bff25ec3c13d2557a2c922d6d00d8cd4d2231c7ba95c85e",
+  "source_sha256": "7e16c9b1bea4eed44a75c372ba0665820f54b99094cb97290b85964dee8d176c",
   "surfaces": [
     "job:gp:alert-delivery-retry",
     "job:gp:alert-evaluator-cron",
@@ -819,14 +819,108 @@
     "subscriber:medusa:payment-webhook",
     "subscriber:mercur:payout-webhook"
   ],
-  "pending_dispositions": [
-    "admin-core:route-auth",
-    "admin-core:route-auth.per_actor.customer",
-    "admin-core:route-auth.per_actor.seller",
-    "admin-core:route-auth.per_actor.user",
-    "admin-core:route-auth.other_auth_routes",
-    "admin-core:core-payout-and-notifications",
-    "admin-core:workflow-engine",
-    "admin-core:module-loaders"
+  "pending_dispositions": [],
+  "declared_dispositions": [
+    {
+      "name": "admin-core:route-auth",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:route-auth.per_actor.customer",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:route-auth.per_actor.seller",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:route-auth.per_actor.user",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:route-auth.other_auth_routes",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+        "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:core-payout-and-notifications",
+      "kind": "adr_exception",
+      "adr": "ADR-276",
+      "mechanism": "surface_closed",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:workflow-engine",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "module_dedicated_pool",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "admin-core:module-loaders",
+      "adr": "ADR-276",
+      "kind": "adr_exception",
+      "mechanism": "boot_phase",
+      "status": "declared",
+      "static_evidence": [
+        "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts"
+      ],
+      "live_status": "NEEDS-LIVE-RUN"
+    }
   ]
 }

@@ -1,0 +1,34 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-boot-phases.unit.spec --testNamePattern=r9: --json --outputFile=integration-tests/evidence/story-3-3-r9/r1-before.json
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts
+  ● ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem › r9: decyzje oczekujące na pomiar żywy przechodzą do kontroli łatki
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "GP_CORE_BOOT_PATCH_MISSING"
+    Received message:   "GP_CORE_BOOT_DISPOSITIONS_PENDING: DW-15-1152"
+
+          35 |   // Kontynuacja musi zamknąć dyspozycje na podstawie S-1b, a nie wyzerować licznik.
+          36 |   if (inventory.pending_dispositions.length) {
+        > 37 |     throw new Error("GP_CORE_BOOT_DISPOSITIONS_PENDING: DW-15-1152")
+             |           ^
+          38 |   }
+          39 |   const resolveFile = (pkg: string, file: string) => join(dirname(require.resolve(`${pkg}/package.json`)), file)
+          40 |   verifyCoreBootPatchFiles(resolveFile)
+
+      at registerCoreBootPhases (packages/api/src/lib/boot/register-core-boot-phases.ts:37:11)
+      at packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts:28:42
+      at Object.<anonymous> (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/toThrowMatchers.js:74:11)
+      at Object.throwingMatcher [as toThrow] (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:320:21)
+      at Object.toThrow (packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts:28:60)
+      at Object.toThrow (packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts:28:60)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 9 skipped, 10 total
+Snapshots:   0 total
+Time:        2.156 s, estimated 10 s
+Test results written to: integration-tests/evidence/story-3-3-r9/r1-before.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

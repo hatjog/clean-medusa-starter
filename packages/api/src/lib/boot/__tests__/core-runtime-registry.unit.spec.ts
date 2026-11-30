@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { ContainerRegistrationKeys as Keys, Modules } from "@medusajs/framework/utils"
 import { _resetRlsPoolHook, installRlsPoolHook } from "../../rls-pool-hook"
 import { expectedModeSurfaces, publishCoreRuntimeRegistry } from "../core-runtime-registry"
+import inventory from "../core-runtime-inventory.json"
 
 describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
   let dir: string
@@ -17,7 +18,7 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
       key === Keys.CONFIG_MODULE ? { projectConfig: { workerMode: mode } } : undefined }
     const collect = jest.fn(() => ({ schema: "gp.sm1.runtime-registry/1" as const, surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"],
       counts: {}, routes_source: "process_router" as const, producer: "backend process (observation mode start)" as const, not_captured: [] as string[] }))
-    const deps = { collect, inventory: { source: "fixture", source_sha256: "fixture", surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"], pending_dispositions: [] as string[] }, out: join(dir, "runtime.json"), runId: "unit-run" }
+    const deps = { collect, inventory: { source: "fixture", source_sha256: "fixture", surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"], pending_dispositions: [] as string[], declared_dispositions: inventory.declared_dispositions }, out: join(dir, "runtime.json"), runId: "unit-run" }
     const capture = () => { publishCoreRuntimeRegistry(container, { _router: router }, [], deps); return JSON.parse(readFileSync(deps.out, "utf8")) }
     return { container, deps, collect, db, bus, router, capture }
   }
@@ -26,6 +27,8 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
     expect(h.capture()).toMatchObject({ capture_run_id: "unit-run", pid: process.pid, hook_installed: true, phase: "post_registration", pending_dispositions: [], incomplete: false,
       admin_core_rollout: process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED === "1", counts_by_kind: { route: 1, subscriber: 1, job: 1 } })
     expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus })
+    expect(h.capture().declared_dispositions).toHaveLength(8)
+    expect(h.capture().declared_dispositions.every((d: any) => d.live_status === "NEEDS-LIVE-RUN")).toBe(true)
   })
   it("brak hooka jest incomplete; producent nie rzuca w HTTP", () => {
     expect(setup("shared", false).capture()).toMatchObject({ hook_installed: false, incomplete: true })

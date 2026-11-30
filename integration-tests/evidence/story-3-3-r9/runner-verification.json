@@ -1,0 +1,68 @@
+{
+  "scope": "3.3-r9 R-2 + review corrections",
+  "unit_suites": 4,
+  "unit_tests": 55,
+  "new_red_names": [],
+  "tsc_exit_code": 0,
+  "framework_patch_guard": "PASS",
+  "mutants": [
+    {
+      "mutant": "fixture-close",
+      "exit_code": 1,
+      "failed_names": [
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki drugi przypadek zamyka runtime i owner fixture, czyści instancje, awaituje nowe F3/F4"
+      ]
+    },
+    {
+      "mutant": "migration-pool",
+      "exit_code": 1,
+      "failed_names": [
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki migracje i linki używają owner config, runtime wraca do dedykowanych pul",
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki drugi przypadek zamyka runtime i owner fixture, czyści instancje, awaituje nowe F3/F4"
+      ]
+    },
+    {
+      "mutant": "module-shutdown",
+      "exit_code": 1,
+      "failed_names": [
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki błąd startu runtime zamyka nową pulę i usuwa instancje"
+      ]
+    },
+    {
+      "mutant": "reapply-overrides",
+      "exit_code": 1,
+      "failed_names": [
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki runtime nie nakłada ponownie caller.env z URL-em źródłowego core po rebasing"
+      ]
+    },
+    {
+      "mutant": "runtime-ready",
+      "exit_code": 1,
+      "failed_names": [
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki migracje i linki używają owner config, runtime wraca do dedykowanych pul",
+        "ADR-276 R2(f) — natywny test-utils, dwa przypadki drugi przypadek zamyka runtime i owner fixture, czyści instancje, awaituje nowe F3/F4"
+      ]
+    }
+  ],
+  "patch_sha256": "3ed85892153411795510999dddd2c55a4e2689a4051813a3cd327ebcf02f1f46",
+  "session_safety": [
+    "before configLoaderOverride, clone owner-held Mercur/core *_pg_test templates with matching positive pg_profile markers",
+    "never reuse or DROP a pre-existing caller dbName; drop only provenance-bound newly created clones",
+    "source templates are read-only; no ALTER ROLE/password; dedicated URLs use named environment secrets and cloned grants",
+    "close loaded module resources on failed app startup; shutdown own runtime and own pools before plain DROP",
+    "no pg-god.shutdown, pg_terminate_backend, FORCE, owner fallback or hook bypass",
+    "apply caller.env once before clone rebasing; startApp env is empty; all modified environment restored"
+  ],
+  "installation": "NEEDS-LIVE-RUN: main session pnpm install only",
+  "native_pg_runner": "NEEDS-LIVE-RUN: node integration-tests/manual/story-3-3-r9-runner.cjs --run",
+  "required_templates": [
+    "gp_mercur_pg_test",
+    "gp_core_pg_test"
+  ],
+  "limitations": [
+    "Native test-utils source patched in a temporary directory; framework/app/pools controlled in unit tests.",
+    "The two-case full GP HTTP suite has not run against PostgreSQL.",
+    "Story 8.3 saga fixture deliberately omits GP source context; compatibility with mandatory F4 remains explicitly deferred by parent."
+  ],
+  "full_unit_package": "NOT_RUN by explicit 3.3-r9 instruction; main session measures full failed-name sets"
+}

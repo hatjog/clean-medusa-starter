@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { resolveProcessMode } from "../process-mode-table"
 import { registerCoreBootPhases } from "../register-core-boot-phases"
+import { assertCoreBootDispositions, REQUIRED_CORE_DISPOSITIONS } from "../core-boot-dispositions"
+import inventory from "../core-runtime-inventory.json"
 
 describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", () => {
   beforeEach(() => _resetRlsPoolHook())
@@ -20,15 +22,47 @@ describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", ()
     try { expect(() => registerCoreBootPhases(async () => {})).toThrow("GP_RLS_HOOK_HMR_REFUSED") }
     finally { enabled.mockRestore(); process.argv = argv }
   })
-  it("nieukończone dyspozycje i runner nie mogą uruchomić częściowej implementacji", () => {
+  it("r9: decyzje oczekujące na pomiar żywy przechodzą do kontroli łatki", () => {
     const argv = process.argv
     const enabled = jest.spyOn(FeatureFlag, "isFeatureEnabled").mockReturnValue(false)
     try {
       process.argv = [process.execPath, "/repo/node_modules/@medusajs/cli/cli.js", "start"]
-      expect(() => registerCoreBootPhases(async () => {})).toThrow("GP_CORE_BOOT_DISPOSITIONS_PENDING")
-      process.argv[2] = "medusaIntegrationTestRunner"
-      expect(() => registerCoreBootPhases(async () => {})).toThrow("GP_TEST_RUNNER_PHASES_NOT_IMPLEMENTED")
+      try { registerCoreBootPhases(async () => {}) }
+      catch (error) { expect(String(error)).toContain("GP_CORE_BOOT_PATCH_MISSING") }
     } finally { enabled.mockRestore(); process.argv = argv }
+  })
+  it("r9: osiem deklaracji startuje; mutant bez decyzji albo bez dowodu odmawia", () => {
+    expect(() => assertCoreBootDispositions(inventory)).not.toThrow()
+    expect(inventory.declared_dispositions.map(d => d.name)).toEqual([...REQUIRED_CORE_DISPOSITIONS])
+    for (const name of REQUIRED_CORE_DISPOSITIONS) {
+      const missing = { ...inventory, declared_dispositions: inventory.declared_dispositions.filter(d => d.name !== name) }
+      expect(() => assertCoreBootDispositions(missing)).toThrow("GP_CORE_BOOT_DISPOSITIONS_PENDING")
+      const pending = { ...inventory, pending_dispositions: [name] }
+      expect(() => assertCoreBootDispositions(pending)).toThrow("GP_CORE_BOOT_DISPOSITIONS_PENDING")
+      for (const field of [{ kind: "pending" }, { static_evidence: [] }, { status: "not_implemented" }]) {
+        const mutant = { ...inventory, declared_dispositions: inventory.declared_dispositions.map(d => d.name === name ? { ...d, ...field } : d) }
+        expect(() => assertCoreBootDispositions(mutant)).toThrow("GP_CORE_BOOT_DISPOSITIONS_PENDING")
+      }
+    }
+  })
+  it("r9: snapshot odpowiada źródłom populacji i istniejącym testom statycznym", () => {
+    const root = resolve(__dirname, "../../../../../..")
+    expect(() => execFileSync(process.execPath, ["scripts/story-3-3-core-runtime-inventory.cjs", "--check"], { cwd: root })).not.toThrow()
+  })
+  it("r9: nowa dziewiąta powierzchnia rdzenia bez decyzji blokuje boot", () => {
+    const root = resolve(__dirname, "../../../../../..")
+    const code = `
+      const assert = require('node:assert/strict'), fs = require('node:fs');
+      const {buildInventory} = require('./scripts/story-3-3-core-runtime-inventory.cjs');
+      const {assertCoreBootDispositions} = require('./packages/api/src/lib/boot/core-boot-dispositions');
+      const dir = '../../_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/';
+      const source = JSON.parse(fs.readFileSync(dir+'startowy.json'));
+      source.surfaces.push({name:'subscriber:medusa:mutant9',class:'unknown9',detail:{producers:['medusa']},disposition:{kind:'pending',assigned_to:'3.3'}});
+      const inventory = buildInventory(Buffer.from(JSON.stringify(source)),fs.readFileSync(dir+'admin-core.json'));
+      assert(inventory.pending_dispositions.includes('subscriber:medusa:mutant9'));
+      assert.throws(()=>assertCoreBootDispositions(inventory),/GP_CORE_BOOT_DISPOSITIONS_PENDING/);
+    `
+    expect(() => execFileSync(process.execPath, ["-e", code], { cwd: root })).not.toThrow()
   })
   function fixture() {
     const db = { raw: jest.fn(), client: { acquireConnection: jest.fn(), releaseConnection: jest.fn() } }

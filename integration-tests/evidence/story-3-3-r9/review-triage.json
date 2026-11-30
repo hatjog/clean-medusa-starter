@@ -1,0 +1,99 @@
+{
+  "review_layers": [
+    "blind",
+    "edge",
+    "verification-gap"
+  ],
+  "items": [
+    {
+      "id": "blind-1",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Generator analizuje wszystkie powierzchnie rdzenia i nowe pending reguły; mutant dziewiątej powierzchni odmawia bootu."
+    },
+    {
+      "id": "blind-2/edge-2",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "beginRunnerSession wiąże oba klony pg_profile i dedykowane URL-e; kontroluje markery, role i własność; cleanup/restore testowane bez PG."
+    },
+    {
+      "id": "blind-3",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Błąd przed startApp-return wywołuje loadedApplication.onApplicationShutdown, niszczy własne pule i clearInstances; mutant module-shutdown czerwony."
+    },
+    {
+      "id": "blind-4/edge-3",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "FROM a,b oraz DROP TABLE rozpoznane; nierozstrzygalne SQL jawne w not_measured."
+    },
+    {
+      "id": "blind-5",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Outcome succeeded/refused/error z error_code/error_name bez treści błędu; test prawdziwej klasy odmowy hooka."
+    },
+    {
+      "id": "blind-6",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "WeakMap identyfikuje pule; shared PG i dedykowane application_name oznaczone bez URI."
+    },
+    {
+      "id": "blind-7/edge-4",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Bounded shutdown własnej grupy: SIGTERM, grace 5s, SIGKILL; forcedKill odrzuca kompletność."
+    },
+    {
+      "id": "blind-8/edge-6",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Sygnały launchera sprzątają własną grupę; supervisor exit czeka ograniczenie na potomków."
+    },
+    {
+      "id": "blind-9",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Runbook jawnie eksportuje absolutne GP_CONFIG_ROOT."
+    },
+    {
+      "id": "blind-10/edge-5",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Unikalny GP_R9_SESSION i fatalna odmowa WAIT_F5; test wykonuje helper z pomiarem starym i aktualnym."
+    },
+    {
+      "id": "blind-11",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Runbook opisuje przejście declared/NLR -> implemented/PASS po hook+mutant (ADR-276 R4); test wymusza status implemented."
+    },
+    {
+      "id": "blind-12",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Gotowy launcher --run oraz suite story-3-3-runner.spec.ts z dwoma przypadkami. Pierwsze zdarzenie na pustej bazie pozostaje jawnym pomiarem DW-15-1130/1151."
+    },
+    {
+      "id": "verification-1",
+      "category": "patch",
+      "status": "FIXED",
+      "resolution": "Subprocess NODE_OPTIONS z prawdziwym Knex i loaderem; oba mutanty automatycznego interceptu rc=1."
+    },
+    {
+      "id": "edge-1",
+      "category": "reject",
+      "status": "REJECTED",
+      "resolution": "Istniejące fixture native w repo używają withMercur i rejestrują obie zamknięte pary. F2 pozostaje dokładnie zgodne z ADR-276; nie dodano nieuzgodnionej konfiguracji pomijającej filtr."
+    },
+    {
+      "id": "integration-8.3",
+      "category": "intent_gap",
+      "status": "DEFERRED",
+      "resolution": "DW-15-1192: fixture 8.3 jawnie bez GP nośnika rynku vs obowiązkowy runtime F4. Bez bypassu hooka, bez fałszywego claimu integrowalności."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "scope": "3.3-r9 R-3 collector and review fixes",
+  "commands": {
+    "unit": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit s1b-collector.unit.spec",
+    "mutants": "same env; GP_S1B_AUTOLOAD_MUTANT=no-knex or no-loader; pnpm run test:unit s1b-collector.unit.spec --testNamePattern=NODE_OPTIONS"
+  },
+  "records": [
+    {
+      "evidence": "s1b-review-red.json",
+      "passed": 0,
+      "failed": 2,
+      "failed_names": [
+        "S-1b collector r9 review: comma FROM and DROP TABLE cannot hide relation targets",
+        "S-1b collector r9 review: records rejection by per-instance RLS acquire before prototype invocation"
+      ]
+    },
+    {
+      "evidence": "s1b-preload-no-knex-red.json",
+      "passed": 0,
+      "failed": 1,
+      "failed_names": [
+        "S-1b collector r9 NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration"
+      ]
+    },
+    {
+      "evidence": "s1b-preload-no-loader-red.json",
+      "passed": 0,
+      "failed": 1,
+      "failed_names": [
+        "S-1b collector r9 NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration"
+      ]
+    },
+    {
+      "evidence": "s1b-unit.json",
+      "passed": 13,
+      "failed": 0,
+      "failed_names": []
+    }
+  ],
+  "node_syntax_check": 0,
+  "live_status": "NEEDS-LIVE-RUN",
+  "no_stack_or_database_started": true,
+  "full_unit_not_run": true
+}

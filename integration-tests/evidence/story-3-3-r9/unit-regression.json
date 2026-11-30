@@ -1,0 +1,14 @@
+{
+  "scope": "targeted; full package NOT_RUN by explicit 3.3-r9 instruction",
+  "before": {
+    "suites": 9,
+    "passed": 110,
+    "red_names": []
+  },
+  "after": {
+    "suites": 15,
+    "passed": 176,
+    "red_names": []
+  },
+  "new_red_names": []
+}

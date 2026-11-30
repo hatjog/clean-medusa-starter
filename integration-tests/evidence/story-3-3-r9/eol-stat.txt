@@ -1,0 +1,14 @@
+ package.json                                       |   3 +-
+ .../lib/__tests__/framework-patch-guard.test.ts    |   4 +
+ .../boot/__tests__/core-boot-patches.unit.spec.ts  |  39 ++++++-
+ .../boot/__tests__/core-boot-phases.unit.spec.ts   |  42 +++++++-
+ .../__tests__/core-runtime-registry.unit.spec.ts   |   5 +-
+ .../src/lib/boot/core-boot-patch-integrity.json    |   7 ++
+ .../api/src/lib/boot/core-runtime-inventory.json   | 114 +++++++++++++++++++--
+ packages/api/src/lib/boot/core-runtime-registry.ts |  10 +-
+ .../api/src/lib/boot/register-core-boot-phases.ts  |  30 +++---
+ patches/README.md                                  |  16 ++-
+ pnpm-lock.yaml                                     |  26 +++--
+ 11 files changed, 247 insertions(+), 49 deletions(-)
+
+ignore-cr-at-eol: identical

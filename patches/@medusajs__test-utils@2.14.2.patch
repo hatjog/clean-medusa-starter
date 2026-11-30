@@ -1,0 +1,250 @@
+--- a/dist/medusa-test-runner.js
++++ b/dist/medusa-test-runner.js
+@@ -1,6 +1,27 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.medusaIntegrationTestRunner = medusaIntegrationTestRunner;
++exports.__gpTestRunnerPhasesPatch = "gp-core-boot@1";
++// ADR-276: wyłącznie kopia modułów owner; runtime options.database zostają bez zmian.
++async function gpWithOwnerModules(container, work) {
++    const { configManager } = require("@medusajs/framework/config");
++    const local = container.resolve(utils_1.ContainerRegistrationKeys.CONFIG_MODULE);
++    const targets = [...new Set([local, configManager.config])];
++    const saved = targets.map(config => [config, config.modules]);
++    for (const [config, modules] of saved) {
++        const copy = (key, value) => {
++            if (!["auth", "workflows"].includes(key) || !value || typeof value !== "object") return value;
++            const options = { ...value.options };
++            delete options.database;
++            return { ...value, options };
++        };
++        config.modules = Array.isArray(modules) ? modules.map(value => copy(value.key, value))
++            : Object.fromEntries(Object.entries(modules).map(([key, value]) => [key, copy(key, value)]));
++    }
++    try { return await work(); }
++    finally { for (const [config, modules] of saved) config.modules = modules; }
++}
++exports.__gpWithOwnerModules = gpWithOwnerModules;
+ const awilix_1 = require("@medusajs/framework/awilix");
+ const logger_1 = require("@medusajs/framework/logger");
+ const migrations_1 = require("@medusajs/framework/migrations");
+@@ -22,7 +43,7 @@
+         const moduleName = config.moduleName ?? (0, ulid_1.ulid)();
+         this.dbName =
+             config.dbName ??
+-                `medusa-${moduleName.toLowerCase()}-integration-${tempName}`;
++                `medusa-${moduleName.toLowerCase()}-integration-${tempName}_test`;
+         this.schema = config.schema ?? "public";
+         this.cwd = config.cwd ?? config.medusaConfigFile ?? process.cwd();
+         this.modulesConfigPath = config.medusaConfigFile ?? this.cwd;
+@@ -64,11 +85,65 @@
+             },
+         });
+     }
++    gpSupport() {
++        const fs = require("node:fs");
++        const path = require("node:path");
++        let directory = path.resolve(this.cwd);
++        while (true) {
++            const packageFile = path.join(directory, "package.json");
++            if (fs.existsSync(packageFile) && JSON.parse(fs.readFileSync(packageFile, "utf8")).name === "@gp/api") {
++                return require(path.join(directory, "integration-tests/gp-core-runner.ts"));
++            }
++            const parent = path.dirname(directory);
++            if (parent === directory) throw new Error("GP_TEST_RUNNER_SUPPORT_MISSING");
++            directory = parent;
++        }
++    }
++    async gpStartRuntime() {
++        const { container, MedusaAppLoader } = await import("@medusajs/framework");
++        const support = this.gpSupport();
++        support.assertRunnerDatabase(this.dbConfig.clientUrl);
++        const runtimePool = support.createRunnerPool(this.dbConfig);
++        let applicationShutdown;
++        this.loadedApplication = null;
++        try {
++            container.register({ [utils_1.ContainerRegistrationKeys.PG_CONNECTION]: (0, awilix_1.asValue)(runtimePool) });
++            support.registerRunnerPhases(container.resolve(utils_1.ContainerRegistrationKeys.CONFIG_MODULE));
++            const appLoader = new MedusaAppLoader({ medusaConfigPath: this.modulesConfigPath, cwd: this.cwd });
++            this.loadedApplication = await appLoader.load();
++            const { shutdown, container: appContainer, port } = await (0, medusa_test_runner_utils_1.startApp)({ cwd: this.modulesConfigPath, env: {} });
++            applicationShutdown = shutdown;
++            this.globalContainer = appContainer;
++            this.shutdown = async () => {
++                await shutdown();
++                this.apiUtils?.cancelToken?.source?.cancel("Request canceled by shutdown");
++            };
++            const { default: axios } = await import("axios");
++            const source = axios.CancelToken.source();
++            this.apiUtils = axios.create({ baseURL: `http://localhost:${port}`, cancelToken: source.token });
++            this.apiUtils.cancelToken = { source };
++            const gp = require("@medusajs/medusa/loaders/index").__gpBootPhasesCallbacks;
++            if (!gp || typeof gp.ready !== "function") throw new Error("GP_BOOT_PHASE_CALLBACKS_MISSING");
++            await gp.ready(appContainer);
++        } catch (error) {
++            try {
++                if (applicationShutdown) await applicationShutdown();
++                else await this.loadedApplication?.onApplicationShutdown?.();
++            } finally {
++                await runtimePool.destroy();
++                await (0, medusa_test_runner_utils_1.clearInstances)();
++            }
++            throw error;
++        }
++    }
++
+     async initializeDatabase() {
+         try {
+-            logger_1.logger.info(`Creating database ${this.dbName}`);
+-            await this.dbUtils.create(this.dbName);
+-            this.dbUtils.pgConnection_ = await (0, medusa_test_runner_utils_1.initDb)();
++            this.gpSupport().assertRunnerDatabase(this.dbConfig.clientUrl);
++            if (this.gpSession?.ownedDatabase !== this.dbName) throw new Error("GP_TEST_RUNNER_CLONE_NOT_OWNED");
++            // Session helper już utworzył własny klon pg_profile; żadnego reuse cudzej DB.
++            // Narzędzia DDL/teardown mają własną pulę owner, nigdy PG_CONNECTION runtime.
++            this.dbUtils.pgConnection_ = this.gpSupport().createRunnerPool(this.dbConfig);
+         }
+         catch (error) {
+             logger_1.logger.error(`Error initializing database: ${error?.message}`);
+@@ -93,45 +168,29 @@
+             await this.hooks.beforeServerStart(container);
+         }
+         await this.initializeDatabase();
+-        const migrator = new migrations_1.Migrator({ container });
+-        await migrator.ensureMigrationsTable();
+-        logger_1.logger.info(`Migrating database with core migrations and links ${this.dbName}`);
+-        await (0, medusa_test_runner_utils_1.migrateDatabase)(appLoader);
+-        await (0, medusa_test_runner_utils_1.syncLinks)(appLoader, this.modulesConfigPath, container, logger_1.logger);
+-        await (0, medusa_test_runner_utils_1.clearInstances)();
+-        this.loadedApplication = await appLoader.load();
+-        try {
+-            const { shutdown, container: appContainer, port, } = await (0, medusa_test_runner_utils_1.startApp)({
+-                cwd: this.modulesConfigPath,
+-                env: this.env,
++        const migrationPool = this.gpSupport().createRunnerPool(this.dbConfig);
++        container.register({ [utils_1.ContainerRegistrationKeys.PG_CONNECTION]: (0, awilix_1.asValue)(migrationPool) });
++        try {
++            await gpWithOwnerModules(container, async () => {
++                const migrator = new migrations_1.Migrator({ container });
++                await migrator.ensureMigrationsTable();
++                await (0, medusa_test_runner_utils_1.migrateDatabase)(appLoader);
++                await (0, medusa_test_runner_utils_1.syncLinks)(appLoader, this.modulesConfigPath, container, logger_1.logger);
+             });
+-            this.globalContainer = appContainer;
+-            this.shutdown = async () => {
+-                await shutdown();
+-                if (this.apiUtils?.cancelToken?.source) {
+-                    this.apiUtils.cancelToken.source.cancel("Request canceled by shutdown");
+-                }
+-            };
+-            const { default: axios } = (await import("axios"));
+-            const cancelTokenSource = axios.CancelToken.source();
+-            this.apiUtils = axios.create({
+-                baseURL: `http://localhost:${port}`,
+-                cancelToken: cancelTokenSource.token,
+-            });
+-            this.apiUtils.cancelToken = { source: cancelTokenSource };
+-        }
+-        catch (error) {
+-            logger_1.logger.error(`Error starting the app: ${error?.message}`);
+-            await this.cleanup();
+-            throw error;
+-        }
+-    }
++        } finally {
++            try { await (0, medusa_test_runner_utils_1.clearInstances)(); }
++            finally { await migrationPool.destroy(); }
++        }
++        await this.gpStartRuntime();
++    }
++
+     async cleanup() {
+         try {
+             process.removeAllListeners("SIGTERM");
+             process.removeAllListeners("SIGINT");
+-            await this.dbUtils.shutdown(this.dbName);
+             await this.shutdown();
++            await this.dbUtils.pgConnection_?.destroy();
++            this.dbUtils.pgConnection_ = null;
+             await (0, medusa_test_runner_utils_1.clearInstances)();
+             if (this.apiUtils?.cancelToken?.source) {
+                 this.apiUtils.cancelToken.source.cancel("Cleanup");
+@@ -148,13 +207,20 @@
+         }
+         catch (error) {
+             logger_1.logger.error("Error during cleanup:", error?.message);
++        } finally {
++            try {
++                if (this.gpSession?.ownedDatabase === this.dbName) await this.gpSession.cleanup();
++            } finally {
++                this.gpSession?.restore();
++                this.gpSession = null;
++            }
+         }
+     }
+     async beforeAll() {
+         try {
+             this.setupProcessHandlers();
++            this.gpSession = await this.gpSupport().beginRunnerSession(this.dbConfig, this.env);
+             await (0, medusa_test_runner_utils_1.configLoaderOverride)(this.cwd, this.dbConfig);
+-            (0, medusa_test_runner_utils_1.applyEnvVarsToProcess)(this.env);
+             await this.setupApplication();
+         }
+         catch (error) {
+@@ -169,23 +235,33 @@
+         }
+         await this.afterEach();
+         const container = this.globalContainer;
++        this.gpSupport().assertRunnerDatabase(this.dbConfig.clientUrl);
++        // Stary serwer i moduły nie mogą dotykać fazy fixture ani jej puli owner.
++        await this.shutdown();
++        await (0, medusa_test_runner_utils_1.clearInstances)();
+         const copiedContainer = (0, utils_1.createMedusaContainer)({}, container);
+-        try {
+-            const { MedusaAppLoader } = await import("@medusajs/framework");
+-            const medusaAppLoader = new MedusaAppLoader({
+-                container: copiedContainer,
+-                medusaConfigPath: this.modulesConfigPath,
+-                cwd: this.cwd,
++        const fixturePool = this.gpSupport().createRunnerPool(this.dbConfig);
++        copiedContainer.register({ [utils_1.ContainerRegistrationKeys.PG_CONNECTION]: (0, awilix_1.asValue)(fixturePool) });
++        let fixture;
++        try {
++            await gpWithOwnerModules(copiedContainer, async () => {
++                const { MedusaAppLoader } = await import("@medusajs/framework");
++                const fixtureLoader = new MedusaAppLoader({ container: copiedContainer, medusaConfigPath: this.modulesConfigPath, cwd: this.cwd });
++                fixture = await fixtureLoader.load();
++                await (0, core_flows_1.createDefaultsWorkflow)(copiedContainer).run();
+             });
+-            await medusaAppLoader.runModulesLoader();
+-            await (0, core_flows_1.createDefaultsWorkflow)(copiedContainer).run();
+-        }
+-        catch (error) {
+-            await copiedContainer.dispose?.();
+-            logger_1.logger.error("Error running modules loaders:", error?.message);
+-            throw error;
+-        }
+-    }
++        } finally {
++            try { await fixture?.onApplicationShutdown?.(); }
++            finally {
++                await (0, medusa_test_runner_utils_1.clearInstances)();
++                await fixturePool.destroy();
++                await copiedContainer.dispose?.();
++            }
++        }
++        // Nowe instancje, świeża pula runtime; startApp awaituje F2–F5 przed HTTP.
++        await this.gpStartRuntime();
++    }
++
+     async afterEach() {
+         try {
+             await (0, wait_workflow_executions_1.waitWorkflowExecutions)(this.globalContainer);
+@@ -217,6 +293,7 @@
+         };
+     }
+ }
++exports.__gpMedusaTestRunner = MedusaTestRunner;
+ function medusaIntegrationTestRunner({ moduleName, dbName, medusaConfigFile, schema = "public", env = {}, debug = false, inApp = false, testSuite, hooks, cwd, disableAutoTeardown, }) {
+     const runner = new MedusaTestRunner({
+         moduleName,

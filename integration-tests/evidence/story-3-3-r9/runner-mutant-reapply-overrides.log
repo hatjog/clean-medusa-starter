@@ -1,0 +1,30 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-test-runner.unit.spec.ts -t 'runtime nie nakłada ponownie' --json --outputFile=integration-tests/evidence/story-3-3-r9/runner-mutant-reapply-overrides.json
+
+FAIL packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts
+  ● ADR-276 R2(f) — natywny test-utils, dwa przypadki › runtime nie nakłada ponownie caller.env z URL-em źródłowego core po rebasing
+
+    expect(received).resolves.toBeUndefined()
+
+    Received promise rejected instead of resolved
+    Rejected to value: [Error: source overrides re-applied after rebasing]
+
+      182 |     const h = loadRunner()
+      183 |     h.runner.env = { GP_CORE_DATABASE_URL: "postgres://owner@localhost/gp_core_pg_test" }
+    > 184 |     await expect(h.runner.setupApplication()).resolves.toBeUndefined()
+          |           ^
+      185 |     expect(h.order).toContain("ready")
+      186 |   })
+      187 |   it("brak potwierdzenia uzbrojenia odmawia przed ciałem testu i zamyka runtime", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.expect (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:184:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 11 skipped, 12 total
+Snapshots:   0 total
+Time:        1.703 s, estimated 4 s
+Test results written to: integration-tests/evidence/story-3-3-r9/runner-mutant-reapply-overrides.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

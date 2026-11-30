@@ -1,0 +1,47 @@
+{
+  "round": "3.3-r9",
+  "result": "partial",
+  "baseline_super": "4aa2f3151e793c286ff40508e376d71461f4455b",
+  "baseline_sub": "f4fd874cbd63359202e9d56f0e5c29c4469fb82c",
+  "dispositions": {
+    "R-1": "FIXED",
+    "R-2": "DEFERRED DW-15-1192 (native fixture 8.3 context conflict); patch and unit proofs delivered",
+    "R-3": "FIXED",
+    "R-4": "FIXED"
+  },
+  "unit": {
+    "scope": "targeted; full package NOT_RUN by explicit 3.3-r9 instruction",
+    "before": {
+      "suites": 9,
+      "passed": 110,
+      "red_names": []
+    },
+    "after": {
+      "suites": 15,
+      "passed": 176,
+      "red_names": []
+    },
+    "new_red_names": []
+  },
+  "typecheck_exit": 0,
+  "python": {
+    "passed": 155,
+    "failed_names": [
+      "_grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo"
+    ],
+    "baseline_equal": true,
+    "new_red_names": []
+  },
+  "validators": {
+    "architecture_ad_carriers": "PASS",
+    "deferred_work_registry": "PASS",
+    "gate_registry_parity": "PASS",
+    "db_connection_pool_allowlist": "PASS",
+    "framework_patch_guard": "PASS",
+    "core_surface_dispositions": "NEEDS-LIVE-RUN: no current runtime; 8 declared / 0 pending"
+  },
+  "eol_stat_identical": true,
+  "full_unit_package": "NEEDS-LIVE-RUN main session, compare full failed-name sets",
+  "live": "NEEDS-LIVE-RUN main session; no stack, pnpm install, existing process termination, push, PR, merge, stash or bypass in this round",
+  "super_changes": "left uncommitted per instruction"
+}

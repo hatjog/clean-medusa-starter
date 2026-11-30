@@ -1,0 +1,48 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-test-runner.unit.spec.ts -t 'migracje i linki|drugi przypadek' --json --outputFile=integration-tests/evidence/story-3-3-r9/runner-mutant-migration-pool.json
+
+FAIL packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts (6.875 s)
+  ● ADR-276 R2(f) — natywny test-utils, dwa przypadki › migracje i linki używają owner config, runtime wraca do dedykowanych pul
+
+    permission denied: restricted module pool
+
+      46 |   const owner = () => !config.modules.auth.options.database && !config.modules.workflows.options.database
+      47 |   const deps = {
+    > 48 |     migrateDatabase: async () => { order.push("migrate"); if (!owner()) throw new Error("permission denied: restricted module pool") },
+         |                                                                               ^
+      49 |     syncLinks: async () => { order.push("links"); if (!owner()) throw new Error("permission denied: restricted module pool") },
+      50 |     clearInstances: async () => { order.push("clear") },
+      51 |     configLoaderOverride: async () => {}, applyEnvVarsToProcess: () => {},
+
+      at migrateDatabase (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:48:79)
+      at ../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:285:51
+      at gpWithOwnerModules (../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:88:11)
+      at MedusaTestRunner.setupApplication (../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:281:5)
+      at Object.<anonymous> (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:106:5)
+
+  ● ADR-276 R2(f) — natywny test-utils, dwa przypadki › drugi przypadek zamyka runtime i owner fixture, czyści instancje, awaituje nowe F3/F4
+
+    permission denied: restricted module pool
+
+      46 |   const owner = () => !config.modules.auth.options.database && !config.modules.workflows.options.database
+      47 |   const deps = {
+    > 48 |     migrateDatabase: async () => { order.push("migrate"); if (!owner()) throw new Error("permission denied: restricted module pool") },
+         |                                                                               ^
+      49 |     syncLinks: async () => { order.push("links"); if (!owner()) throw new Error("permission denied: restricted module pool") },
+      50 |     clearInstances: async () => { order.push("clear") },
+      51 |     configLoaderOverride: async () => {}, applyEnvVarsToProcess: () => {},
+
+      at migrateDatabase (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:48:79)
+      at ../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:285:51
+      at gpWithOwnerModules (../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:88:11)
+      at MedusaTestRunner.setupApplication (../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_@medusajs+core-flows@2.14.2_patch_hash=cfee73104032eeb64875_d4dfc49491dbc3054aa0e2d81aa2a77f/node_modules/@medusajs/test-utils/src/medusa-test-runner.ts:281:5)
+      at Object.<anonymous> (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:116:5)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 7 skipped, 9 total
+Snapshots:   0 total
+Time:        7.302 s, estimated 9 s
+Test results written to: integration-tests/evidence/story-3-3-r9/runner-mutant-migration-pool.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -19,5 +19,12 @@
     "patch": "@medusajs__translation@2.14.2.patch",
     "sha256": "37eae0c5784d6efc17332a9f54df352473f16e20554825b0c3d4b61bdb95fce0",
     "patch_hash": "159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc"
+  },
+  {
+    "package": "@medusajs/test-utils",
+    "file": "dist/medusa-test-runner.js",
+    "patch": "@medusajs__test-utils@2.14.2.patch",
+    "sha256": "373bd05940089e62eb34b213b8b7330dce9199b572b45dc6049813291e7c1836",
+    "patch_hash": "3ed85892153411795510999dddd2c55a4e2689a4051813a3cd327ebcf02f1f46"
   }
 ]

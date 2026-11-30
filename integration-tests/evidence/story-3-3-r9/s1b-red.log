@@ -1,0 +1,29 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit s1b-collector.unit.spec --json --outputFile=integration-tests/evidence/story-3-3-r9/s1b-unit.json
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● S-1b collector r9 › stale capture, failed phase and abnormal exit never count as current measurement
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: undefined
+
+      77 |     expect(summarizeCaptures([{ ...doc, capture_run_id: "old-run" }], opts).complete).toBe(false)
+      78 |     expect(summarizeCaptures([{ ...doc, phases: [...phases, { phase: "ready", result: "failed" }] }], opts).complete).toBe(false)
+    > 79 |     expect(summarizeCaptures([doc], { ...opts, exitCode: 1 }).complete).toBe(false)
+         |                                                                         ^
+      80 |     expect(summarizeCaptures([doc], { ...opts, exitCode: null, signal: "SIGTERM", stoppedByCollector: true }).complete).toBe(true)
+      81 |     expect(summarizeCaptures([doc], { ...opts, exitCode: null, signal: "SIGTERM", stoppedByCollector: false }).complete).toBe(false)
+      82 |     expect(summarizeCaptures([{ ...doc, phases: phases.filter(p => p.phase !== "f3") }], opts).complete).toBe(false)
+
+      at Object.toBe (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:79:73)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 6 passed, 7 total
+Snapshots:   0 total
+Time:        4.624 s
+Test results written to: integration-tests/evidence/story-3-3-r9/s1b-unit.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

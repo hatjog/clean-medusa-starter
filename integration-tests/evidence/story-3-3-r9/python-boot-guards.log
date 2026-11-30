@@ -1,0 +1,44 @@
+............F...........................F............................... [ 77%]
+..................F..                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_fpg_real_backend_tree_passes_pre_push_and_full ______________
+
+    def test_fpg_real_backend_tree_passes_pre_push_and_full() -> None:
+        if not (REPO / gate.LOCKFILE).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+        rep = gate.framework_patch_report(REPO, "pre-push", env={})
+>       assert rep["findings"] == [], rep["findings"]
+E       AssertionError: ['P1 README_ENTRY_MISSING: @medusajs__test-utils@2.14.2.patch (lockfile key @medusajs/test-utils@2.14.2)']
+E       assert ['P1 README_E...tils@2.14.2)'] == []
+E         Left contains one more item: 'P1 README_ENTRY_MISSING: @medusajs__test-utils@2.14.2.patch (lockfile key @medusajs/test-utils@2.14.2)'
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:189: AssertionError
+_____________________ test_operator_carrier_passes_on_repo _____________________
+
+    def test_operator_carrier_passes_on_repo():
+        if not (REPO / gate.HOOK_TS).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+>       assert op_findings(REPO) == []
+E       assert ["O5 OPERATOR... = 'global')"] == []
+E         Left contains one more item: "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_even...and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:408: AssertionError
+_____________ test_8_3_mutant_patch_file_removed_entry_kept_fails ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-1321/test_8_3_mutant_patch_file_rem0')
+
+    def test_8_3_mutant_patch_file_removed_entry_kept_fails(tmp_path: Path) -> None:
+        root = _real_backend_copy(tmp_path)
+>       assert _fpg(root) == []
+E       AssertionError: assert ['P1 README_E...tils@2.14.2)'] == []
+E         Left contains one more item: 'P1 README_ENTRY_MISSING: @medusajs__test-utils@2.14.2.patch (lockfile key @medusajs/test-utils@2.14.2)'
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:770: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_fpg_real_backend_tree_passes_pre_push_and_full
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_8_3_mutant_patch_file_removed_entry_kept_fails
+3 failed, 90 passed in 43.94s

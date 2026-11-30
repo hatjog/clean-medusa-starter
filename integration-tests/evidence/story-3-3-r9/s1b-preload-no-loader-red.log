@@ -1,0 +1,37 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit s1b-collector.unit.spec --testNamePattern=NODE_OPTIONS --json --outputFile=integration-tests/evidence/story-3-3-r9/s1b-preload-no-loader-red.json
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts (7.143 s)
+  ● S-1b collector r9 › NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "armed": true,
+    +   "armed": false,
+        "capture_run_id": "preload-test-run",
+        "launch_id": "preload-test-launch",
+        "pid": 46,
+      }
+
+      201 |     const pid = JSON.parse(stdout.trim().split("\n").pop()!).pid
+      202 |     const doc = JSON.parse(readFileSync(output.replace(/\.json$/, "") + "." + pid + ".json", "utf8"))
+    > 203 |     expect(doc).toMatchObject({ capture_run_id: "preload-test-run", launch_id: "preload-test-launch", pid, armed: true })
+          |                 ^
+      204 |     expect(doc.queries).toHaveLength(1)
+      205 |     expect(doc.queries[0]).toMatchObject({ phase: "F1", tables: ["public.sales_channel"] })
+      206 |     expect(doc.acquires).toHaveLength(1)
+
+      at Object.toMatchObject (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:203:17)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 12 skipped, 13 total
+Snapshots:   0 total
+Time:        7.405 s
+Test results written to: integration-tests/evidence/story-3-3-r9/s1b-preload-no-loader-red.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

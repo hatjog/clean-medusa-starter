@@ -179,4 +179,18 @@ A new patch or a new target file without a row in `PATCH_MARKERS` fails the chec
 | **Regression test** | core-boot-patches.unit.spec.ts; core-boot-phases.unit.spec.ts |
 | **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i mutanty; usunięcie wymaga nowego ADR. |
 
-Runner test-utils R2(f) i drugi przypadek pozostają niewdrożone (DW-15-1151). S-1 odmawia trybu runnera. Rejestr może zawierać pending/incomplete, co oznacza NEEDS-LIVE-RUN (DW-15-1152). Nowe wpisy patchedDependencies w package.json zgodnie ze zleceniem r8; stare pozostają w pnpm-workspace.yaml, bez wspólnych kluczy. Sesja główna wykona pnpm install --no-frozen-lockfile, bez takiego polecenia w worktree.
+### `@medusajs__test-utils@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/test-utils@2.14.2` |
+| **Lockfile hash** | `3ed85892153411795510999dddd2c55a4e2689a4051813a3cd327ebcf02f1f46` |
+| **Last verified** | 2026-11-30 — patch w katalogu tymczasowym, dwa przypadki runnera i mutanty; instalacja NEEDS-LIVE-RUN |
+| **Story** | v1.17.0 3.3-r9, ADR-276 R2(f), KU-79.25 |
+| **Fix** | Migracje/syncLinks na kopii konfiguracji owner bez auth/workflows.options.database; osobna pula DDL/teardown; od drugiego przypadku owner fixture z zamknięciem i clearInstances, następnie świeża pula wykonania, awaitowane F3/F4 i ready przed ciałem testu. |
+| **Regression test** | core-test-runner.unit.spec.ts; core-boot-patches.unit.spec.ts; framework-patch-guard.test.ts |
+| **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i dwa przypadki runnera z mutantami; usunięcie wymaga nowego ADR. |
+
+Cztery łatki ADR-276 są zadeklarowane. S-1 sprawdza znacznik i skrót test-utils wyłącznie w runnerze. Przed configLoaderOverride helper tworzy dwie własne, nieistniejące bazy Mercur/core z jawnych szablonów `*_pg_test` (właściciel + dodatni marker `pg_profile`, zgodny z `GP_CORE_DATABASE_URL`). Granty dziedziczy z przygotowanego szablonu; hasła bierze ze zmiennych `GP_WORKFLOW_ENGINE_DATABASE_PASSWORD` i `GP_AUTH_IDENTITY_DATABASE_PASSWORD`, nie zmienia globalnych haseł ról. Dedykowane URL-e otrzymują cel własnego klonu przed ładowaniem konfiguracji i pełnym audytem ról. Cleanup zamyka własną aplikację i pule, następnie kasuje zwykłym DROP wyłącznie oba klony z dowodem utworzenia w tej sesji (bez pg-god.shutdown) i odtwarza środowisko operatora. Zajęty template lub istniejący cel = odmowa, bez kończenia sesji PostgreSQL.
+
+Reprodukcja dwóch przypadków pełnej GP: po instalacji łatek, migracjach i provisioningu obu profili `gp_mercur_pg_test`/`gp_core_pg_test`, w głównym checkoucie backendu, ze źródłowym `.env.test` i `unset GP_INSTANCE_ID`: `node integration-tests/manual/story-3-3-r9-runner.cjs --run`. Helper wiąże czasową tożsamość procesu z dodatnim markerem odczytanym z obu profili i przywraca brak `GP_INSTANCE_ID` po sesji. Uruchomienie pozostaje NEEDS-LIVE-RUN; jednostkowe testy mierzą kod łatki w katalogu tymczasowym i kontrolowane pule. Fixture sagi 8.3 bez kontekstu GP wymaga niezależnego pomiaru z obowiązkowym hookiem; nie dodano obejścia.

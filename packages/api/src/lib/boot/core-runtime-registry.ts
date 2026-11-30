@@ -5,8 +5,13 @@ import { ContainerRegistrationKeys as Keys, Modules } from "@medusajs/framework/
 import { collectRuntimeSurfaceRegistry, RUNTIME_REGISTRY_SCHEMA } from "../runtime-surface-registry"
 import { isRlsPoolHookInstalled } from "../rls-pool-hook"
 import inventory from "./core-runtime-inventory.json"
+import type { CoreDeclaration } from "./core-boot-dispositions"
 
 type Container = { resolve: (key: string) => any }
+type RuntimeInventory = {
+  source: string; source_sha256: string; surfaces: string[]; pending_dispositions: string[]
+  declared_dispositions?: CoreDeclaration[]
+}
 const closedSubscribers = new Set(["subscriber:mercur:payout-webhook", "subscriber:medusa:configurable-notifications"])
 export function expectedModeSurfaces(names: readonly string[], workerMode: string): string[] {
   if (!["shared", "server", "worker"].includes(workerMode)) throw new Error("GP_RUNTIME_WORKER_MODE_INVALID")
@@ -16,7 +21,7 @@ export function expectedModeSurfaces(names: readonly string[], workerMode: strin
 
 export function publishCoreRuntimeRegistry(container: Container, app: any,
   rejected: Array<{ subscriberId: string; event: string }>, deps: {
-    collect: typeof collectRuntimeSurfaceRegistry; inventory: typeof inventory; out?: string; runId?: string
+    collect: typeof collectRuntimeSurfaceRegistry; inventory: RuntimeInventory; out?: string; runId?: string
   } = {
     collect: collectRuntimeSurfaceRegistry,
     inventory,
@@ -27,7 +32,8 @@ export function publishCoreRuntimeRegistry(container: Container, app: any,
   let doc: Record<string, unknown> = { schema: RUNTIME_REGISTRY_SCHEMA, pid: process.pid,
     capture_run_id: deps.runId ?? null,
     hook_installed: false, phase: "post_registration", admin_core_rollout: process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED === "1",
-    rejected_subscribers: rejected, pending_dispositions: deps.inventory.pending_dispositions }
+    rejected_subscribers: rejected, pending_dispositions: deps.inventory.pending_dispositions,
+    declared_dispositions: deps.inventory.declared_dispositions ?? [] }
   try {
     const workerMode = container.resolve(Keys.CONFIG_MODULE)?.projectConfig?.workerMode
     const expected = expectedModeSurfaces(deps.inventory.surfaces, workerMode)

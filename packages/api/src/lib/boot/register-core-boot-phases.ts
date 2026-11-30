@@ -7,12 +7,13 @@ import { resolveProcessMode } from "./process-mode-table"
 import integrity from "./core-boot-patch-integrity.json"
 import inventory from "./core-runtime-inventory.json"
 import { FeatureFlag } from "@medusajs/framework/utils"
+import { assertCoreBootDispositions } from "./core-boot-dispositions"
 
 let registered = false
 export function isCoreBootPhasesRegistered(): boolean { return registered }
 
-export function verifyCoreBootPatchFiles(resolveFile: (pkg: string, file: string) => string) {
-  for (const entry of integrity) {
+export function verifyCoreBootPatchFiles(resolveFile: (pkg: string, file: string) => string, runner = false) {
+  for (const entry of integrity.filter(e => runner || e.package !== "@medusajs/test-utils")) {
     const bytes = readFileSync(resolveFile(entry.package, entry.file), "utf8").replace(/\r\n/g, "\n")
     if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
       throw new Error(`GP_CORE_BOOT_PATCH_MISSING: ${entry.package}`)
@@ -21,26 +22,23 @@ export function verifyCoreBootPatchFiles(resolveFile: (pkg: string, file: string
 }
 
 /** S-1: odmowa jest błędem loadera modułu, awaitowanym przez MedusaAppLoader. */
-export function registerCoreBootPhases(prime: (container: any) => Promise<void>) {
+export function registerCoreBootPhases(prime: (container: any) => Promise<void>, options: { integrationTestRunner?: boolean } = {}) {
   const decision = resolveProcessMode(process.argv, { env: process.env,
-    integrationTestRunner: ["integration:http", "integration:modules"].includes(process.env.TEST_TYPE ?? "") })
+    integrationTestRunner: options.integrationTestRunner === true || ["integration:http", "integration:modules"].includes(process.env.TEST_TYPE ?? "") })
   if (!decision.installsHook) return
   if (FeatureFlag.isFeatureEnabled("backend_hmr")) throw new Error("GP_RLS_HOOK_HMR_REFUSED")
-  // Runner ma inny lifecycle pul. Brak gotowej czwartej łatki jest jawną odmową,
-  // nie fallbackiem do konfiguracji właściciela albo do uzbrojonej puli fixture.
-  if (decision.mode === "medusaIntegrationTestRunner") {
-    throw new Error("GP_TEST_RUNNER_PHASES_NOT_IMPLEMENTED: DW-15-1151")
-  }
-  // Częściowe wdrożenie nie otwiera okna na niezatwierdzone acquire bootu.
-  // Kontynuacja musi zamknąć dyspozycje na podstawie S-1b, a nie wyzerować licznik.
-  if (inventory.pending_dispositions.length) {
-    throw new Error("GP_CORE_BOOT_DISPOSITIONS_PENDING: DW-15-1152")
-  }
+  assertCoreBootDispositions(inventory)
   const resolveFile = (pkg: string, file: string) => join(dirname(require.resolve(`${pkg}/package.json`)), file)
-  verifyCoreBootPatchFiles(resolveFile)
+  const runner = decision.mode === "medusaIntegrationTestRunner"
+  verifyCoreBootPatchFiles(resolveFile, runner)
+  if (runner && require(resolveFile("@medusajs/test-utils", "dist/medusa-test-runner.js")).__gpTestRunnerPhasesPatch !== CORE_BOOT_PATCH_VERSION) {
+    throw new Error("GP_CORE_BOOT_PATCH_MISSING: @medusajs/test-utils")
+  }
   const loader = require(resolveFile("@medusajs/medusa", "dist/loaders/index.js"))
   if (loader.__gpBootPhasesPatch !== CORE_BOOT_PATCH_VERSION) throw new Error("GP_CORE_BOOT_PATCH_MISSING")
-  if (registered) return
+  // Runner kończy poprzedni runtime przed następnym przypadkiem, ale ponownie
+  // używa globalnego kontenera. Stan F2–F5 musi należeć do nowej puli/cyklu.
+  if (registered && !runner) return
   loader.__gpBootPhasesCallbacks = createCoreBootPhases({ prime, publish: publishCoreRuntimeRegistry })
   registered = true
 }

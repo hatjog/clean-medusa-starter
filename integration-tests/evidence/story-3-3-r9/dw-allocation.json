@@ -1,0 +1,49 @@
+{
+  "maxima": {
+    "main": 1068,
+    "worktree": 1172,
+    "refs/heads/grow/v1.17.0-sprint-1": 1068,
+    "refs/heads/story/v1.17.0-1-1-straznik-bazy-testowej-i-bootstrap-zywego-stacka": 425,
+    "refs/heads/story/v1.17.0-1-2-config-load-apply-zachowuje-runtime": 441,
+    "refs/heads/story/v1.17.0-1-3-gp-test-ma-wlasna-tozsamosc-dla-obu-rynkow": 438,
+    "refs/heads/story/v1.17.0-1-4-baseline-regresji-backendu-jako-producent-zbioru-nazw": 450,
+    "refs/heads/story/v1.17.0-10-1-inwentarz-typed-client-i-pakiet-testow-panelu": 409,
+    "refs/heads/story/v1.17.0-2-1-sonda-s1-siedziby-latki-frameworka-i-bootu": 446,
+    "refs/heads/story/v1.17.0-2-2-latka-frameworka-store-od-drugiego-zadania": 452,
+    "refs/heads/story/v1.17.0-2-3-uprzaz-smoke-pod-hookiem-jedna-komenda": 468,
+    "refs/heads/story/v1.17.0-2-4-integralnosc-latek-i-reweryfikacja-latki-mercura": 472,
+    "refs/heads/story/v1.17.0-2-5-szkielet-przebiegu-podrozy-fr40": 470,
+    "refs/heads/story/v1.17.0-2-8-mapa-kontekstu-rynku-jeden-odczyt-i-uniewaznianie": 467,
+    "refs/heads/story/v1.17.0-3-1-populacja-powierzchni-na-sha-i-klasa-wejsc-bez-rynku": 476,
+    "refs/heads/story/v1.17.0-3-2-kontekst-operatorski-trzecim-stanem-hooka": 477,
+    "refs/heads/story/v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku": 1152,
+    "refs/heads/story/v1.17.0-3-4-trasy-vendor-i-workflowy-gp-z-kontekstem-rynku": 708,
+    "refs/heads/story/v1.17.0-3-5-joby-i-subscribery-gp-z-kontekstem-per-rynek": 563,
+    "refs/heads/story/v1.17.0-3-6-allowlista-puli-db-bez-terminow": 535,
+    "refs/heads/story/v1.17.0-4-1-tor-pieniadza-wylacznie-przez-pg-connection": 484,
+    "refs/heads/story/v1.17.0-4-2-outbox-transakcyjny-toru-pieniadza": 708,
+    "refs/heads/story/v1.17.0-4-3-emisja-zdarzen-stanu-kompletna": 750,
+    "refs/heads/story/v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float": 1068,
+    "refs/heads/story/v1.17.0-5-3-panel-realizuje-voucher-pod-hookiem-z-sesja-member": 775,
+    "refs/heads/story/v1.17.0-6-1-resolver-powrotu-mowi-prawde-o-pobraniu": 647,
+    "refs/heads/story/v1.17.0-6-4-koszyk-nie-klamie-o-pozycjach": 458,
+    "refs/heads/story/v1.17.0-6-5-storefront-nie-wywraca-strony-i-nie-deklaruje-oferty": 461,
+    "refs/heads/story/v1.17.0-8-1-alarm-i-odczyt-recovery-na-zywym-backendzie": 483,
+    "refs/heads/story/v1.17.0-8-3-latka-core-flows-cancel-na-requires-more": 708,
+    "refs/heads/story/v1.17.0-9-1-nosniki-bootstrapu-wydania-i-pierwszy-zielony-pomiar": 421,
+    "refs/heads/story/v1.17.0-9-2-pokrycie-retro-action-itemow-walidatorem": 419,
+    "refs/heads/story/v1.17.0-9-3-dyspozycja-rejestru-i-walidator-zbiorow-id": 435,
+    "refs/heads/story/v1.17.0-9-4-nosniki-architektury-w-wydaniu-i-ratyfikacja-obejsc": 444,
+    "refs/heads/story/v1.17.0-9-5-bramka-kompilacji-w-pre-push": 443,
+    "refs/heads/story/v1.17.0-9-7-nosnik-ma-produkcyjny-call-site": 467,
+    "refs/heads/story/v1.17.0-s1-bramki-pre-push": 1172
+  },
+  "chosen": 1192,
+  "rule": "max(main,worktree before reallocation,active_release_refs)+20",
+  "rejected_attempts": [
+    {
+      "id": 1172,
+      "reason": "concurrent allocation on story/v1.17.0-s1-bramki-pre-push detected by registry validator"
+    }
+  ]
+}

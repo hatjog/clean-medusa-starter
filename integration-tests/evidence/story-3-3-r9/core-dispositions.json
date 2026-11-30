@@ -1,0 +1,112 @@
+{
+  "gate": "platform-boot-guards",
+  "verdict": "NEEDS-LIVE-RUN",
+  "profile": "pre-push",
+  "checks": [
+    {
+      "check_id": "core-surface-dispositions",
+      "verdict": "NEEDS-LIVE-RUN",
+      "findings": [],
+      "covered": 1070,
+      "non_core_pending": 131,
+      "runtime_registry_measured": false,
+      "pending_dispositions": [],
+      "declared_dispositions": [
+        {
+          "name": "admin-core:route-auth",
+          "deferred_ref": "DW-15-1128",
+          "static_evidence": [
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.customer",
+          "deferred_ref": "DW-15-1128",
+          "static_evidence": [
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.seller",
+          "deferred_ref": "DW-15-1128",
+          "static_evidence": [
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.user",
+          "deferred_ref": "DW-15-1128",
+          "static_evidence": [
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:route-auth.other_auth_routes",
+          "deferred_ref": "DW-15-1128",
+          "static_evidence": [
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts",
+            "GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:core-payout-and-notifications",
+          "deferred_ref": "DW-15-772",
+          "static_evidence": [
+            "GP/backend/packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:workflow-engine",
+          "deferred_ref": "DW-15-1129",
+          "static_evidence": [
+            "GP/backend/packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        },
+        {
+          "name": "admin-core:module-loaders",
+          "deferred_ref": "DW-15-774",
+          "static_evidence": [
+            "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        }
+      ],
+      "not_measured": [
+        {
+          "tests": [
+            "KU-79.7"
+          ],
+          "reason": "runtime_registry_missing_or_invalid",
+          "command": "capture gp.sm1.runtime-registry/1 from gp-test; --runtime-registry-json <path> --runtime-registry-run-id <fresh capture id>"
+        },
+        {
+          "tests": [
+            "AC2",
+            "AC3"
+          ],
+          "reason": "declared_dispositions_need_live_run",
+          "command": "run the Story 3.3 r9 post-integration runbook; declaration permits boot, never a carrier flip"
+        }
+      ]
+    }
+  ]
+}

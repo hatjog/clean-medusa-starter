@@ -1,0 +1,13 @@
+{
+  "baseline_commit": "4aa2f3151e793c286ff40508e376d71461f4455b",
+  "baseline_findings": [
+    "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+  ],
+  "after_findings": [
+    "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+  ],
+  "same": true,
+  "baseline_red_names": [
+    "test_operator_carrier_passes_on_repo"
+  ]
+}

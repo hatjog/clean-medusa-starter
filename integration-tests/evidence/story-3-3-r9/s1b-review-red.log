@@ -1,0 +1,55 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit s1b-collector.unit.spec --testNamePattern=review: --json --outputFile=integration-tests/evidence/story-3-3-r9/s1b-review-red.json
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● S-1b collector r9 › review: comma FROM and DROP TABLE cannot hide relation targets
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      85 |   it("review: comma FROM and DROP TABLE cannot hide relation targets", () => {
+      86 |     const from = targets("select * from sales_channel, voucher_instance where true")
+    > 87 |     expect(from.target_resolution === "unresolved" || from.tables.includes("voucher_instance")).toBe(true)
+         |                                                                                                 ^
+      88 |     const drop = targets("DROP TABLE public.voucher_instance")
+      89 |     expect(drop.target_resolution === "unresolved" || drop.tables.includes("public.voucher_instance")).toBe(true)
+      90 |     expect(drop.target_resolution).not.toBe("tableless")
+
+      at Object.toBe (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:87:97)
+
+  ● S-1b collector r9 › review: records rejection by per-instance RLS acquire before prototype invocation
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 7
+    + Received  + 1
+
+    - Array [
+    -   ObjectContaining {
+    -     "armed": true,
+    -     "disposition": "shared_pool_hook",
+    -     "result": "refused",
+    -   },
+    - ]
+    + Array []
+
+      102 |     await expect(db.client.acquireConnection()).rejects.toBe(refusal)
+      103 |     expect(original).not.toHaveBeenCalled()
+    > 104 |     expect(h.c.document().acquires).toEqual([expect.objectContaining({ armed: true, result: "refused", disposition: "shared_pool_hook" })])
+          |                                     ^
+      105 |     expect(JSON.stringify(h.c.document())).not.toContain("sensitive-acquire-denial")
+      106 |   })
+      107 |   it("NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration", () => {
+
+      at Object.toEqual (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:104:37)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 8 skipped, 10 total
+Snapshots:   0 total
+Time:        3.147 s, estimated 4 s
+Test results written to: integration-tests/evidence/story-3-3-r9/s1b-review-red.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

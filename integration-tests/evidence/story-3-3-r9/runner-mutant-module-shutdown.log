@@ -1,0 +1,29 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-test-runner.unit.spec.ts -t 'błąd startu runtime' --json --outputFile=integration-tests/evidence/story-3-3-r9/runner-mutant-module-shutdown.json
+
+FAIL packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts
+  ● ADR-276 R2(f) — natywny test-utils, dwa przypadki › błąd startu runtime zamyka nową pulę i usuwa instancje
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > -1
+    Received:   -1
+
+      167 |     await expect(h.runner.setupApplication()).rejects.toThrow("startup failed")
+      168 |     expect(h.pools[2].closed).toBe(true)
+    > 169 |     expect(h.order.indexOf("runtime-shutdown")).toBeGreaterThan(-1)
+          |                                                 ^
+      170 |     expect(h.order.indexOf("runtime-shutdown")).toBeLessThan(h.order.lastIndexOf("close:2"))
+      171 |     expect(h.order.at(-1)).toBe("clear")
+      172 |   })
+
+      at Object.toBeGreaterThan (packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts:169:49)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 10 skipped, 11 total
+Snapshots:   0 total
+Time:        1.912 s, estimated 3 s
+Test results written to: integration-tests/evidence/story-3-3-r9/runner-mutant-module-shutdown.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

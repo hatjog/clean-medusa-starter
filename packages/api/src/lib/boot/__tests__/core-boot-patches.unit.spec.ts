@@ -3,8 +3,9 @@ import os from "node:os"
 import path from "node:path"
 import Module from "node:module"
 import { execFileSync } from "node:child_process"
-import { ContainerRegistrationKeys as Keys } from "@medusajs/framework/utils"
-import { verifyCoreBootPatchFiles } from "../register-core-boot-phases"
+import { ContainerRegistrationKeys as Keys, FeatureFlag } from "@medusajs/framework/utils"
+import { verifyCoreBootPatchFiles, registerCoreBootPhases } from "../register-core-boot-phases"
+import inventory from "../core-runtime-inventory.json"
 
 const root = path.resolve(__dirname, "../../../../../..")
 const records = require("../core-boot-patch-integrity.json") as Array<{package: string; file: string; patch: string}>
@@ -32,6 +33,38 @@ function compile(source: string, filename: string, mocks: Record<string, unknown
 afterEach(() => { for (const p of scratch.splice(0)) fs.rmSync(p, { recursive: true, force: true }) })
 
 describe("ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2", () => {
+  it("r9: S-1 rejestruje boot z deklaracjami; pending odmawia; drugi runtime runnera ma świeży stan", () => {
+    const files = records.map(entry => ({ entry, ...patched(entry) }))
+    const sources = new Map(files.map(p => [p.original, p.source]))
+    const loaderFile = files.find(p => p.entry.package === "@medusajs/medusa")!.original
+    const runnerFile = files.find(p => p.entry.package === "@medusajs/test-utils")!.original
+    const loader: any = { __gpBootPhasesPatch: "gp-core-boot@1" }
+    jest.doMock(loaderFile, () => loader)
+    jest.doMock(runnerFile, () => ({ __gpTestRunnerPhasesPatch: "gp-core-boot@1" }))
+    const read = fs.readFileSync
+    const readSpy = jest.spyOn(fs, "readFileSync").mockImplementation(((file: any, options: any) =>
+      sources.has(String(file)) ? sources.get(String(file))! : (read as any)(file, options)) as any)
+    const enabled = jest.spyOn(FeatureFlag, "isFeatureEnabled").mockReturnValue(false)
+    const argv = process.argv
+    try {
+      process.argv = [process.execPath, "/repo/node_modules/@medusajs/cli/cli.js", "start"]
+      expect(() => registerCoreBootPhases(async () => {})).not.toThrow()
+      expect(loader.__gpBootPhasesCallbacks.f4).toEqual(expect.any(Function))
+      ;(inventory.pending_dispositions as string[]).push("admin-core:mutant")
+      expect(() => registerCoreBootPhases(async () => {})).toThrow("GP_CORE_BOOT_DISPOSITIONS_PENDING")
+      inventory.pending_dispositions.pop()
+      const first = loader.__gpBootPhasesCallbacks
+      registerCoreBootPhases(async () => {}, { integrationTestRunner: true })
+      const second = loader.__gpBootPhasesCallbacks
+      registerCoreBootPhases(async () => {}, { integrationTestRunner: true })
+      expect(second).not.toBe(first)
+      expect(loader.__gpBootPhasesCallbacks).not.toBe(second)
+    } finally {
+      inventory.pending_dispositions.length = 0; process.argv = argv
+      readSpy.mockRestore(); enabled.mockRestore()
+      jest.dontMock(loaderFile); jest.dontMock(runnerFile)
+    }
+  })
   function boot(mutant?: string, workerMode = "shared", maintenance = false) {
     mutant = mutant ?? process.env.GP_BOOT_TEST_MUTANT
     const entry = records.find(r => r.package === "@medusajs/medusa")!
@@ -107,7 +140,7 @@ describe("ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2", () => {
     fs.appendFileSync(files.get("@medusajs/medusa")!, "\n// mutant preserved marker\n")
     expect(() => verifyCoreBootPatchFiles(pkg => files.get(pkg)!)).toThrow("GP_CORE_BOOT_PATCH_MISSING")
   })
-  it.each(records.filter(r => r.package !== "@medusajs/medusa"))("F3 $package czeka na synchronizację; lifecycle nie powtarza jej", async entry => {
+  it.each(records.filter(r => ["@medusajs/rbac", "@medusajs/translation"].includes(r.package)))("F3 $package czeka na synchronizację; lifecycle nie powtarza jej", async entry => {
     const p = patched(entry)
     if (process.env.GP_BOOT_TEST_MUTANT === "detached-sync") {
       p.source = p.source.replace("await this.onApplicationStart();", "void this.onApplicationStart();")
