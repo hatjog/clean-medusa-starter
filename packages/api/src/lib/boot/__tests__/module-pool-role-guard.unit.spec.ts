@@ -49,3 +49,9 @@ describe("ADR-276 R2(c) — macierz efektywnych uprawnień", () => {
     expect(MODULE_POOL_AUDIT_SQL).toContain("has_sequence_privilege(current_user, c.oid, p)")
   })
 })
+
+
+it("rollback ról wymaga jawnej dyspozycji zamiast usuwać zastane role", async () => {
+  const { Migration20261130120000ModuleDedicatedPoolRoles } = require("../../../migrations/Migration20261130120000ModuleDedicatedPoolRoles")
+  await expect(Migration20261130120000ModuleDedicatedPoolRoles.prototype.down.call({})).rejects.toThrow("GP_MODULE_POOL_ROLLBACK_REQUIRES_OPERATOR_DISPOSITION")
+})

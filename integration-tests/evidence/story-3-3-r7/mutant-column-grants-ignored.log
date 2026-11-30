@@ -1,0 +1,60 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit module-pool-role-guard --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r7/mutant-column-grants-ignored.json
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts
+  ● ADR-276 R2(c) — macierz efektywnych uprawnień › KU-79.24 odmawia nadmiaru column_grants public.customer:email:SELECT
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not []
+
+      30 |   ])("KU-79.24 odmawia nadmiaru %s %s", async (key, extra) => {
+      31 |     const s: any = fixture(); s[key].push(extra)
+    > 32 |     expect(await audit(s)).not.toEqual([])
+         |                                ^
+      33 |   })
+      34 |   it("odmawia niepełnego DML zamiast OR przywilejów", async () => {
+      35 |     const s = fixture(); s.tables = s.tables.filter(x => !x.endsWith(":INSERT"))
+
+      at toEqual (packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts:32:32)
+
+  ● ADR-276 R2(c) — macierz efektywnych uprawnień › KU-79.24 odmawia nadmiaru column_grants gp_meta.stack_marker:instance_id:UPDATE
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not []
+
+      30 |   ])("KU-79.24 odmawia nadmiaru %s %s", async (key, extra) => {
+      31 |     const s: any = fixture(); s[key].push(extra)
+    > 32 |     expect(await audit(s)).not.toEqual([])
+         |                                ^
+      33 |   })
+      34 |   it("odmawia niepełnego DML zamiast OR przywilejów", async () => {
+      35 |     const s = fixture(); s.tables = s.tables.filter(x => !x.endsWith(":INSERT"))
+
+      at toEqual (packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts:32:32)
+
+  ● ADR-276 R2(c) — macierz efektywnych uprawnień › KU-79.24 odmawia nadmiaru columns gp_meta.stack_marker:id:UPDATE
+
+    expect(received).not.toEqual(expected) // deep equality
+
+    Expected: not []
+
+      30 |   ])("KU-79.24 odmawia nadmiaru %s %s", async (key, extra) => {
+      31 |     const s: any = fixture(); s[key].push(extra)
+    > 32 |     expect(await audit(s)).not.toEqual([])
+         |                                ^
+      33 |   })
+      34 |   it("odmawia niepełnego DML zamiast OR przywilejów", async () => {
+      35 |     const s = fixture(); s.tables = s.tables.filter(x => !x.endsWith(":INSERT"))
+
+      at toEqual (packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts:32:32)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 16 passed, 19 total
+Snapshots:   0 total
+Time:        0.654 s, estimated 1 s
+Test results written to: integration-tests/evidence/story-3-3-r7/mutant-column-grants-ignored.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

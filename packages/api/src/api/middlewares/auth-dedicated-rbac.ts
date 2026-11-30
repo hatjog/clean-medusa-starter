@@ -14,10 +14,10 @@ export function authDedicatedPoolConfigured(): boolean {
  */
 export function authDedicatedRbacMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   if (!authDedicatedPoolConfigured()) return next()
-  const path = ((req as any).originalUrl || req.url || "").split("?")[0].replace(/\/$/, "").toLowerCase()
+  const path = decodeURIComponent(((req as any).originalUrl || req.url || "").split("?")[0]).replace(/\/$/, "").toLowerCase()
   const refresh = path === "/auth/token/refresh"
   const userRoute = /^\/auth\/user\/[^/]+(?:\/(?:register|callback))?$/.test(path)
-  if (!userRoute && !(refresh && (req as MedusaRequest & { auth_context?: { actor_type?: string } }).auth_context?.actor_type === "user")) return next()
+  if (!userRoute && !refresh) return next()
   const service = req.scope.resolve(Modules.AUTH) as any
   const scoped = Object.create(service)
 
@@ -55,7 +55,8 @@ export function authDedicatedRbacMiddleware(req: MedusaRequest, _res: MedusaResp
   if (refresh) {
     scoped.retrieveAuthIdentity = async (...args: unknown[]) => {
       const identity = await service.retrieveAuthIdentity(...args)
-      await rolesForIdentity(identity)
+      // authenticate ustawia auth_context PO globalnym middleware /auth/*.
+      if ((req as MedusaRequest & { auth_context?: { actor_type?: string } }).auth_context?.actor_type === "user") await rolesForIdentity(identity)
       return identity
     }
   }

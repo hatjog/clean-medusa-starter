@@ -13,7 +13,7 @@ const { loadDatabaseConfig } = require(path.join(utilsRoot, "modules-sdk/load-mo
 const { InMemoryDistributedTransactionStorage } = require(path.join(
   path.dirname(require.resolve("@medusajs/workflow-engine-inmemory/package.json")), "dist/utils/workflow-orchestrator-storage.js"))
 
-export function loadCoreConfig(installs: boolean, env: NodeJS.ProcessEnv = {}) {
+export function loadCoreConfig(installs: boolean, env: NodeJS.ProcessEnv = { GP_AUTH_IDENTITY_DATABASE_URL: "postgres://gp_auth_identity@h/db_test", GP_WORKFLOW_ENGINE_DATABASE_URL: "postgres://gp_workflow_engine@h/db_test" }) {
   const filename = path.resolve(process.cwd(), "medusa-config.ts")
   const source = transpileModule(fs.readFileSync(filename, "utf8"), { compilerOptions: { module: ModuleKind.CommonJS, esModuleInterop: true } }).outputText
   const module: any = { exports: {} }
@@ -22,7 +22,7 @@ export function loadCoreConfig(installs: boolean, env: NodeJS.ProcessEnv = {}) {
     process: { env, argv: ["node", "medusa", "start"], cwd: () => process.cwd() }, require: (name: string) => {
       if (name === "@medusajs/framework/utils") return { loadEnv: jest.fn() }
       if (name === "@mercurjs/core/with-mercur") return { withMercur: (x: unknown) => x }
-      if (name.includes("module-dedicated-pool-config")) return { dedicatedPoolsInstall: guard }
+      if (name.includes("module-dedicated-pool-config")) return { dedicatedPoolsInstall: guard, assertCoreModulePools: require("../module-dedicated-pool-config").assertCoreModulePools }
       if (name.includes("translation-ff-config")) return { buildTranslationModuleConfig: () => [] }
       return require(name)
     } }, { filename })
@@ -45,7 +45,7 @@ describe("ADR-276 KU-79.12/13/15 — natywny silnik inmemory", () => {
     return { db, driver }
   }
   it("wiąże jawny clientUrl, aplikację i wielkość puli; CLI migracji bez database", () => {
-    const { config, guard } = loadCoreConfig(true, { GP_WORKFLOW_ENGINE_DATABASE_URL: "postgres://gp_workflow_engine@h/db_test", EXECUTION_CONTEXT: "medusa-cloud" })
+    const { config, guard } = loadCoreConfig(true, { GP_WORKFLOW_ENGINE_DATABASE_URL: "postgres://gp_workflow_engine@h/db_test", GP_AUTH_IDENTITY_DATABASE_URL: "postgres://gp_auth_identity@h/db_test", EXECUTION_CONTEXT: "medusa-cloud" })
     const module = config.modules.find((m: any) => m.key === "workflows")
     expect(module.resolve).toBe("@medusajs/medusa/workflow-engine-inmemory")
     const db = loadDatabaseConfig("workflows", module.options)

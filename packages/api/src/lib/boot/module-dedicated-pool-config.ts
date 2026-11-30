@@ -26,3 +26,21 @@ export function dedicatedPoolsInstall(
   if (!verdict.allowed) throw new Error(`${verdict.code}: ${verdict.detail}`)
   return true
 }
+
+/** Kontrola rozwiązanej konfiguracji, także po transformacji withMercur/defineConfig. */
+export function assertCoreModulePools(config: any, installs: boolean, env: NodeJS.ProcessEnv): void {
+  if (!installs) return
+  const modules = Array.isArray(config.modules) ? config.modules : Object.entries(config.modules || {}).map(([key, value]) => ({ key, ...(value as object) }))
+  for (const [key, resolve, variable, application] of [
+    ["workflows", "@medusajs/medusa/workflow-engine-inmemory", "GP_WORKFLOW_ENGINE_DATABASE_URL", "gp-workflow-engine"],
+    ["auth", "@medusajs/medusa/auth", "GP_AUTH_IDENTITY_DATABASE_URL", "gp-auth-identity"],
+  ]) {
+    const found = modules.filter((m: any) => m.key === key)
+    if (found.length !== 1 || found[0].resolve !== resolve) throw new Error(`GP_MODULE_POOL_ENGINE_REFUSED: ${key}`)
+    const db = found[0].options?.database
+    if (!db || !env[variable]?.trim() || db.clientUrl !== env[variable] || db.connection || db.host ||
+        db.pool?.min !== 0 || db.pool?.max !== 4 || db.driverOptions?.connection?.application_name !== application) {
+      throw new Error(`GP_MODULE_POOL_CONFIG_REFUSED: ${key}`)
+    }
+  }
+}

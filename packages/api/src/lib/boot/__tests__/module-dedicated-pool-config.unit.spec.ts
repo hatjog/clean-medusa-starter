@@ -1,4 +1,4 @@
-import { dedicatedPoolsInstall } from "../module-dedicated-pool-config"
+import { dedicatedPoolsInstall, assertCoreModulePools } from "../module-dedicated-pool-config"
 
 describe("ADR-276 — osobne pule wyłącznie w trybach instalujących", () => {
   const variables = ["GP_WORKFLOW_ENGINE_DATABASE_URL"]
@@ -26,5 +26,22 @@ describe("ADR-276 — osobne pule wyłącznie w trybach instalujących", () => {
     expect(() => dedicatedPoolsInstall(env, ["node", "medusa", "start"], variables,
       () => ({ allowed: false, code: "GP_MODULE_POOL_ROLE_REFUSED", detail: "matrix" }))).toThrow("GP_MODULE_POOL_ROLE_REFUSED")
     expect(() => dedicatedPoolsInstall(env, ["node", "medusa", "unknown"], variables, guard)).toThrow("GP_PROCESS_MODE_REFUSED")
+  })
+})
+
+
+describe("ADR-276 KU-79.15 — odmowa po rozwiązaniu konfiguracji", () => {
+  const env = { GP_WORKFLOW_ENGINE_DATABASE_URL: "postgres://gp_workflow_engine@h/db_test", GP_AUTH_IDENTITY_DATABASE_URL: "postgres://gp_auth_identity@h/db_test" }
+  const modules = () => [
+    { key: "workflows", resolve: "@medusajs/medusa/workflow-engine-inmemory", options: { database: { clientUrl: env.GP_WORKFLOW_ENGINE_DATABASE_URL, pool: { min: 0, max: 4 }, driverOptions: { connection: { application_name: "gp-workflow-engine" } } } } },
+    { key: "auth", resolve: "@medusajs/medusa/auth", options: { database: { clientUrl: env.GP_AUTH_IDENTITY_DATABASE_URL, pool: { min: 0, max: 4 }, driverOptions: { connection: { application_name: "gp-auth-identity" } } } } },
+  ]
+  it("akceptuje array i rozwiązany record, odmawia Redis i puli wspólnej", () => {
+    expect(() => assertCoreModulePools({ modules: modules() }, true, env)).not.toThrow()
+    expect(() => assertCoreModulePools({ modules: Object.fromEntries(modules().map(({ key, ...m }) => [key, m])) }, true, env)).not.toThrow()
+    const redis = modules(); redis[0].resolve = "@medusajs/medusa/workflow-engine-redis"
+    expect(() => assertCoreModulePools({ modules: redis }, true, env)).toThrow("GP_MODULE_POOL_ENGINE_REFUSED")
+    const shared: any[] = modules(); delete shared[0].options.database
+    expect(() => assertCoreModulePools({ modules: shared }, true, env)).toThrow("GP_MODULE_POOL_CONFIG_REFUSED")
   })
 })

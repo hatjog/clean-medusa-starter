@@ -3,6 +3,16 @@
   "roles_cleaned": true,
   "results": [
     {
+      "role": "medusa_store",
+      "control": "workflow-history",
+      "status": "REFUSED"
+    },
+    {
+      "role": "medusa_market_ops",
+      "control": "workflow-history",
+      "status": "REFUSED"
+    },
+    {
       "role": "gp_workflow_engine",
       "control": "exact-matrix",
       "status": "PASS"

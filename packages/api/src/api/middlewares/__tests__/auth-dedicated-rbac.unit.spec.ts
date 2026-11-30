@@ -50,6 +50,7 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
   const cases = [
     ["[actor_type]/[auth_provider]", "POST", "/auth/user/emailpass"],
     ["[actor_type]/[auth_provider]", "GET", "/auth/user/emailpass"],
+    ["[actor_type]/[auth_provider]", "POST", "/auth/%75ser/emailpass"],
     ["[actor_type]/[auth_provider]/register", "POST", "/auth/user/emailpass/register"],
     ["[actor_type]/[auth_provider]/callback", "GET", "/auth/user/oauth/callback"],
     ["[actor_type]/[auth_provider]/callback", "POST", "/auth/user/oauth/callback"],
@@ -60,7 +61,10 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     const req: any = { originalUrl: url, scope, params: { actor_type: "user", auth_provider: "emailpass" },
       auth_context: { actor_type: "user", actor_id: "verified_user", auth_identity_id: "auth_test", auth_provider: "emailpass" },
       body: { user_id: "attacker" } }
+    const verifiedContext = req.auth_context
+    delete req.auth_context
     authDedicatedRbacMiddleware(req, {} as never, jest.fn())
+    req.auth_context = verifiedContext // natywne authenticate wykonuje się później
     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
     await native(route, method)(req, res)
     const token = res.json.mock.calls[0][0].token
@@ -77,7 +81,10 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     const h = harness(true)
     const req: any = { originalUrl: url, scope: h.root.createScope(), params: { actor_type: "user", auth_provider: "emailpass" },
       auth_context: { actor_type: "user", auth_identity_id: "auth_test" } }
+    const verifiedContext = req.auth_context
+    delete req.auth_context
     authDedicatedRbacMiddleware(req, {} as never, jest.fn())
+    req.auth_context = verifiedContext // natywne authenticate wykonuje się później
     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
     expect(res.json).not.toHaveBeenCalled()

@@ -1,0 +1,257 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit auth-dedicated-rbac --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r7/mutant-no-role-adapter.json
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] POST otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] GET otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] POST otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/register POST otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/callback GET otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/callback POST otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › token/refresh POST otrzymuje role zweryfikowanej tożsamości
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: ["role_user"]
+    Received: undefined
+
+      71 |     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString())
+      72 |     expect(claims.actor_id).toBe("verified_user")
+    > 73 |     expect(claims.app_metadata.roles).toEqual(["role_user"])
+         |                                       ^
+      74 |     expect(h.bindings).toEqual([["verified_user"]])
+      75 |     expect(h.graph).not.toHaveBeenCalled()
+      76 |     expect(h.root.resolve(Modules.AUTH)).toBe(h.auth)
+
+      at toEqual (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:73:39)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] POST odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] GET odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider] POST odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/register POST odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/callback GET odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › [actor_type]/[auth_provider]/callback POST odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+  ● ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user › token/refresh POST odmawia JWT po błędzie ról
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      87 |     req.auth_context = verifiedContext // natywne authenticate wykonuje się później
+      88 |     const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    > 89 |     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
+         |           ^
+      90 |     expect(res.json).not.toHaveBeenCalled()
+      91 |   })
+      92 |   it("register bez user_id nie próbuje odczytu ról", async () => {
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts:89:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       14 failed, 3 passed, 17 total
+Snapshots:   0 total
+Time:        1.718 s, estimated 2 s
+Test results written to: integration-tests/evidence/story-3-3-r7/mutant-no-role-adapter.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

@@ -26,12 +26,13 @@ async function main() {
       await c.query(`CREATE TABLE IF NOT EXISTS public.${t} (id text, instance_id text, email text)`);
     }
     await c.query('CREATE SEQUENCE public.gp_r7_probe_sequence');
+    await c.query('GRANT SELECT (id) ON public.workflow_execution TO medusa_store, medusa_market_ops');
     await c.query(MODULE_POOL_ROLES_UP_SQL);
     for (const denied of ['medusa_store', 'medusa_market_ops']) {
       await c.query('SAVEPOINT denied');
       await c.query(`SET LOCAL ROLE ${denied}`);
       let code;
-      try { await c.query('SELECT * FROM public.workflow_execution'); }
+      try { await c.query('SELECT id FROM public.workflow_execution'); }
       catch (error) { code = error.code; }
       await c.query('ROLLBACK TO SAVEPOINT denied');
       assert.equal(code, '42501', `${denied} cannot read workflow history`);

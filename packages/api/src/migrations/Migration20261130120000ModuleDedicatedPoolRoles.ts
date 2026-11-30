@@ -14,15 +14,18 @@ GRANT USAGE ON SCHEMA public, gp_meta TO gp_workflow_engine, gp_auth_identity;
 GRANT SELECT ON gp_meta.stack_marker TO gp_workflow_engine, gp_auth_identity;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.workflow_execution TO gp_workflow_engine;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.auth_identity, public.provider_identity TO gp_auth_identity;
-REVOKE ALL ON public.workflow_execution FROM medusa_store, medusa_market_ops;
+REVOKE ALL ON public.workflow_execution FROM PUBLIC, medusa_store, medusa_market_ops;
+DO $$ DECLARE c record; BEGIN
+  FOR c IN SELECT attname FROM pg_attribute WHERE attrelid = 'public.workflow_execution'::regclass AND attnum > 0 AND NOT attisdropped LOOP
+    EXECUTE format('REVOKE SELECT (%I), INSERT (%I), UPDATE (%I), REFERENCES (%I) ON public.workflow_execution FROM PUBLIC, medusa_store, medusa_market_ops', c.attname, c.attname, c.attname, c.attname);
+  END LOOP;
+END $$;
 `
 
 export class Migration20261130120000ModuleDedicatedPoolRoles extends Migration {
   async up(): Promise<void> { this.addSql(MODULE_POOL_ROLES_UP_SQL) }
   async down(): Promise<void> {
-    // Nie przywracamy szerokich grantów workflow; rollback konfiguracji wymaga decyzji.
-    this.addSql(`REVOKE ALL ON public.workflow_execution, public.auth_identity, public.provider_identity, gp_meta.stack_marker FROM gp_workflow_engine, gp_auth_identity;
-      REVOKE ALL ON SCHEMA public, gp_meta FROM gp_workflow_engine, gp_auth_identity;
-      DROP ROLE gp_workflow_engine; DROP ROLE gp_auth_identity;`)
+    // Role mogły istnieć przed up(), a REVOKE historii nie wolno odwracać automatem.
+    throw new Error("GP_MODULE_POOL_ROLLBACK_REQUIRES_OPERATOR_DISPOSITION")
   }
 }

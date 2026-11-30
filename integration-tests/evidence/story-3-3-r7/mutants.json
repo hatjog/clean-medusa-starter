@@ -1,0 +1,73 @@
+{
+  "all_refused": true,
+  "results": [
+    {
+      "name": "refresh-before-authenticate",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user token/refresh POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user token/refresh POST otrzymuje role zweryfikowanej tożsamości"
+      ]
+    },
+    {
+      "name": "encoded-actor-bypass",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST otrzymuje role zweryfikowanej tożsamości"
+      ]
+    },
+    {
+      "name": "no-role-adapter",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] GET odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] GET otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider] POST otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/callback GET odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/callback GET otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/callback POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/callback POST otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/register POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user [actor_type]/[auth_provider]/register POST otrzymuje role zweryfikowanej tożsamości",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user token/refresh POST odmawia JWT po błędzie ról",
+        "ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user token/refresh POST otrzymuje role zweryfikowanej tożsamości"
+      ]
+    },
+    {
+      "name": "redis-engine",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.12/13/15 — natywny silnik inmemory wiąże jawny clientUrl, aplikację i wielkość puli; CLI migracji bez database"
+      ]
+    },
+    {
+      "name": "shared-workflow-pool",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 KU-79.12/13/15 — natywny silnik inmemory wiąże jawny clientUrl, aplikację i wielkość puli; CLI migracji bez database"
+      ]
+    },
+    {
+      "name": "column-grants-ignored",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 R2(c) — macierz efektywnych uprawnień KU-79.24 odmawia nadmiaru column_grants gp_meta.stack_marker:instance_id:UPDATE",
+        "ADR-276 R2(c) — macierz efektywnych uprawnień KU-79.24 odmawia nadmiaru column_grants public.customer:email:SELECT",
+        "ADR-276 R2(c) — macierz efektywnych uprawnień KU-79.24 odmawia nadmiaru columns gp_meta.stack_marker:id:UPDATE"
+      ]
+    },
+    {
+      "name": "relation-privileges-collapsed",
+      "rc": 1,
+      "red_names": [
+        "ADR-276 R2(c) — macierz efektywnych uprawnień KU-79.24 odmawia nadmiaru tables gp_meta.stack_marker:INSERT",
+        "ADR-276 R2(c) — macierz efektywnych uprawnień KU-79.24 odmawia nadmiaru tables public.workflow_execution:TRUNCATE",
+        "ADR-276 R2(c) — macierz efektywnych uprawnień odmawia niepełnego DML zamiast OR przywilejów"
+      ]
+    }
+  ]
+}

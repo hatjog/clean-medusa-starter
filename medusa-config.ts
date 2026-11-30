@@ -11,7 +11,7 @@ import { loadEnv } from "@medusajs/framework/utils";
 // Required: modules ARRAY form (wrapper iterates `.some()` on config.modules).
 // Conversion z record → array w tej commit.
 import { withMercur } from "@mercurjs/core/with-mercur";
-import { dedicatedPoolsInstall } from "./packages/api/src/lib/boot/module-dedicated-pool-config";
+import { dedicatedPoolsInstall, assertCoreModulePools } from "./packages/api/src/lib/boot/module-dedicated-pool-config";
 import { buildTranslationModuleConfig } from "./packages/api/src/lib/translation-ff-config";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
@@ -56,7 +56,7 @@ const coreModules = useDedicatedPools ? corePoolModules : corePoolModules.map(mo
   return { ...module, options };
 });
 
-module.exports = withMercur({
+const config = withMercur({
   // admin.disable defaults to true via withMercur wrapper (still set explicit
   // for clarity); admin Vite/static panel is Sprint 2 territory.
   admin: {
@@ -228,3 +228,6 @@ module.exports = withMercur({
     },
   ],
 });
+
+assertCoreModulePools(config, useDedicatedPools, process.env);
+module.exports = config;
