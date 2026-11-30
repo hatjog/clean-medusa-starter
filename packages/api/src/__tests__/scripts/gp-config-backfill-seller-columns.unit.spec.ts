@@ -216,6 +216,37 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
     expect(service.update).not.toHaveBeenCalled()
   })
 
+  // Story 1.5 (AC1, AD-75, DW-15-381) — bez `marketId` (argv i GP_MARKET_ID puste)
+  // entrypoint NIE bierze domyślnego rynku: wrapper AD-53 odmawia nazwanym błędem
+  // AD-21 PRZED listą sellerów. Zakres „wszyscy sellerzy" przez entrypoint jest
+  // dziś nieosiągalny (konflikt litery AC1 z AD-21) — pozycja DW-15-1330.
+  it('Story 1.5: bez marketId — nazwana odmowa zamiast domyślnego rynku, zero odczytów', async () => {
+    const previousMarket = process.env.GP_MARKET_ID
+    delete process.env.GP_MARKET_ID
+    try {
+      const service = makeService([needsBackfill()])
+      await expect(gpConfigBackfillSellerColumns({
+        container: makeContainer(service), args: [],
+      } as any)).rejects.toMatchObject({ name: 'SystemMarketContextError' })
+      expect(service.list).not.toHaveBeenCalled()
+      expect(service.update).not.toHaveBeenCalled()
+    } finally {
+      if (previousMarket === undefined) delete process.env.GP_MARKET_ID
+      else process.env.GP_MARKET_ID = previousMarket
+    }
+  })
+
+  it('Story 1.5: z marketId w argv filtruje do sellerów tego rynku', async () => {
+    const own = seller({ id: 'seller-a', handle: 'a' }, { market_id: 'bonbeauty', seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+    const other = seller({ id: 'seller-b', handle: 'b' }, { market_id: 'testmarketb', seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+    const service = makeService([own, other])
+    const summary = await gpConfigBackfillSellerColumns({
+      container: makeContainer(service), args: ['testmarketb'],
+    } as any)
+    expect(summary.market_id).toBe('testmarketb')
+    expect(summary.scanned).toBe(1)
+  })
+
   // Cykl 7 R8 — `medusa exec` odrzuca `--apply` (yargs strict: „Unknown
   // argument: apply"), więc argv NIE JEST osiągalnym kanałem operatorskim.
   // Jedyny kanał, którym operator może realnie włączyć zapis, to zmienna

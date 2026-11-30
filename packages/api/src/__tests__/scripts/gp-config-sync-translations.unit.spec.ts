@@ -359,7 +359,7 @@ describe("gp-config-sync-translations", () => {
     }
 
     await expect(
-      gpConfigSyncTranslations({ container: container as never, args: [] })
+      gpConfigSyncTranslations({ container: container as never, args: ["gp-test"] })
     ).resolves.toEqual({
       ok: true,
       skipped: true,
@@ -378,7 +378,7 @@ describe("gp-config-sync-translations", () => {
     }
 
     await expect(
-      gpConfigSyncTranslations({ container: container as never, args: [] })
+      gpConfigSyncTranslations({ container: container as never, args: ["gp-test"] })
     ).rejects.toThrow(/cannot be disabled by MEDUSA_FF_TRANSLATION=false in test/)
     expect(container.resolve).not.toHaveBeenCalled()
   })

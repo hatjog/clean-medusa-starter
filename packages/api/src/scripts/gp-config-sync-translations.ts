@@ -1,3 +1,4 @@
+import { requireSyncInstance } from "./gp-config-sync-target"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -129,7 +130,7 @@ function parseBooleanFlag(args: string[] | undefined, flag: string): boolean {
 }
 
 function parseEntrypointArgs(args: string[] | undefined): TranslationEntrypointArgs {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-translations", args?.[0])
   const marketId = (args?.[1] ?? process.env.GP_MARKET_ID)?.trim()
   const configRoot = (
     process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")
@@ -196,7 +197,7 @@ export async function loadMarketSupportedLocaleCodes(
     throw new Error("GP_MARKET_ID is required to resolve market.yaml supported_locales")
   }
 
-  const instanceId = (options.instanceId ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-translations", options.instanceId)
   const configRoot = (
     options.configRoot ?? process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")
   ).trim()

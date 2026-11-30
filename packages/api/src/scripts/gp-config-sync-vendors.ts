@@ -1,3 +1,4 @@
+import { requireSyncInstance, requireSyncMarket } from "./gp-config-sync-target"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 /**
  * gp-config-sync-vendors.ts — vendor sync from gp-config to backend (v1.5.0).
@@ -303,8 +304,8 @@ function parseArgs(args: string[] | undefined): {
   forceVendorOverwriteIgnoredReason?: string
   prune: boolean
 } {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
-  const marketId = (args?.[1] ?? process.env.GP_MARKET_ID ?? "bonbeauty").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-vendors", args?.[0])
+  const marketId = requireSyncMarket("gp-config-sync-vendors", args?.[1])
   const configRoot = (process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")).trim()
   const dryRun = parseDryRunFlag(args)
   const overwrite = parseOverwriteFlag(args)
@@ -743,6 +744,26 @@ export type VendorStatusRejection = {
   reason: typeof VENDOR_STATUS_UNRECOGNIZED
 }
 
+/**
+ * Story 1.5 (D16, ratyfikowane przez PO 2026-11-22 —
+ * `_bmad-output/releases/v1.17.0/planning-artifacts/prds/decisions-2026-11-21.md`:
+ * „`seller.status` należy do operatora, sync go nie odwiesza”).
+ *
+ * Sprzedawca już `suspended` (pauza operatora, `POST /admin/sellers/:id/pause`)
+ * NIE jest odwieszany przez sync: config może go tylko utrzymać w zawieszeniu
+ * albo zaostrzyć (`terminated`). Zwraca `null`, gdy kolumny `status` nie wolno
+ * pisać tym runem.
+ */
+export function resolveSyncSellerStatusWrite(
+  existingStatus: string | null | undefined,
+  configStatus: "pending_approval" | "open" | "suspended" | "terminated"
+): "pending_approval" | "open" | "suspended" | "terminated" | null {
+  if (existingStatus === "suspended" && configStatus !== "suspended" && configStatus !== "terminated") {
+    return null
+  }
+  return configStatus
+}
+
 export function vendorStatusToSellerStatus(status: string | undefined): VendorStatusMapping {
   switch (status) {
     case "pending_approval":
@@ -1053,7 +1074,16 @@ export async function upsertSeller(
   const updatePayloadColumns: Record<string, unknown> = {
     handle,
     currency_code: currencyCode,
-    status: sellerStatus,
+  }
+  // D16 — pauza operatora jest nietykalna dla syncu.
+  const statusWrite = resolveSyncSellerStatusWrite(existingSeller.status, sellerStatus)
+  if (statusWrite !== null) {
+    updatePayloadColumns.status = statusWrite
+  } else {
+    console.log(
+      `Seller '${handle}': status 'suspended' ustawiony przez operatora ZACHOWANY ` +
+        `(config: '${sellerStatus}'; D16 — sync nie odwiesza)`
+    )
   }
   if (vendor.email !== undefined) updatePayloadColumns.email = vendor.email
   if (vendor.phone !== undefined) updatePayloadColumns.phone = vendor.phone

@@ -9,7 +9,7 @@
  * Pattern follows sync-vendors-ownership.test.ts (story 7.7).
  */
 
-import { upsertSeller } from '../../scripts/gp-config-sync-vendors'
+import { resolveSyncSellerStatusWrite, upsertSeller } from '../../scripts/gp-config-sync-vendors'
 
 // ---- In-memory store ----
 
@@ -200,5 +200,36 @@ describe('upsertSeller — idempotency with multiple vendors', () => {
     expect(snap2).toEqual(snap1)
     expect(snap3).toEqual(snap1)
     expect(inMemorySellers.size).toBe(2)
+  })
+})
+
+// Story 1.5 (D16, KU-75.4) — pauza operatora przeżywa pełny sync.
+describe('upsertSeller — D16: seller.status z pauzy operatora nietykalny dla syncu', () => {
+  it('sprzedawca zawieszony przez operatora pozostaje zawieszony po 3 runach syncu (config: onboarded)', async () => {
+    const sellerService = makeSellerService()
+    await upsertSeller(sellerService, TEST_VENDOR, false, 'bonbeauty')
+    const seller = inMemorySellers.get('kremidotyk')
+    // POST /admin/sellers/:id/pause — operator zawiesza sprzedawcę.
+    inMemorySellers.set('kremidotyk', { ...seller, status: 'suspended' })
+
+    for (let run = 0; run < 3; run++) {
+      await upsertSeller(sellerService, TEST_VENDOR, false, 'bonbeauty')
+    }
+
+    expect(inMemorySellers.get('kremidotyk').status).toBe('suspended')
+    for (const call of sellerService.update.mock.calls) {
+      expect(call[1]).not.toHaveProperty('status')
+    }
+    // pozostałe pola config_wins nadal synchronizowane
+    expect(sellerService.update.mock.calls[0][1].email).toBe(TEST_VENDOR.email)
+  })
+
+  it('config może zaostrzyć zawieszenie do terminated, ale nie odwiesić', () => {
+    expect(resolveSyncSellerStatusWrite('suspended', 'open')).toBeNull()
+    expect(resolveSyncSellerStatusWrite('suspended', 'pending_approval')).toBeNull()
+    expect(resolveSyncSellerStatusWrite('suspended', 'suspended')).toBe('suspended')
+    expect(resolveSyncSellerStatusWrite('suspended', 'terminated')).toBe('terminated')
+    expect(resolveSyncSellerStatusWrite('open', 'suspended')).toBe('suspended')
+    expect(resolveSyncSellerStatusWrite('pending_approval', 'open')).toBe('open')
   })
 })
