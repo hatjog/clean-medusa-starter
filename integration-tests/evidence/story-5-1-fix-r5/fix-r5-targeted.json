@@ -1,0 +1,111 @@
+{
+  "schema": "gp.story-fix.targeted-results/1",
+  "story": "5.1",
+  "round": 5,
+  "total": 25,
+  "passed": 25,
+  "failed": 0,
+  "skipped": 0,
+  "assertions": [
+    {
+      "name": "Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realnym wejściu metadata TYLKO z session_id + link w bazie ⇒ envelope zbudowany i entitlement ISSUED",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realnym wejściu metadata z order_id ale BEZ market_id ⇒ rynek dobrany z kontekstu zamówienia",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — łańcuch webhook → envelope → issuance na realnym wejściu market_id z order.metadata ma pierwszeństwo spójne z rdzeniem issuance",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) payment_intent.succeeded: brak linku ⇒ 503 link_unresolved, trwały marker i retry Stripe",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) stary link_unresolved kończy retry Stripe terminalnym 400",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) jedna payment_collection z dwoma zamówieniami ⇒ dwie koperty i vouchery dla obu",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) metadata jednego zamówienia NIE ucina batcha z linku",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) link wskazuje zamówienia z różnych rynków ⇒ 400 link_ambiguous",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) zamówienie nie istnieje ⇒ 400 order_not_found (inna klasa niż brak linku)",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) rynku nie da się przypisać ⇒ 400 market_unresolved, BEZ podstawiania domyślnego",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) sprzeczne przypisania rynku ⇒ 400 market_ambiguous (cicha podmiana byłaby gorsza)",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) zły podpis ⇒ 400 invalid_signature i baza NIE jest pytana",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — idempotencja obu warstw po naprawie ponowna dostawa TEGO SAMEGO zdarzenia bez settlement ⇒ 500 (D-35 p.4), druga emisja NIE zachodzi",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — idempotencja obu warstw po naprawie DWA różne evt_ dla tego samego PI ⇒ dwie emisje, ale JEDEN entitlement",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 AC4 — idempotencja obu warstw po naprawie awaria emisji ⇒ 500 i ZWOLNIONA rezerwacja (ponowienie Stripe wciąż działa)",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook partial_refund_unsupported ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_amount_or_currency_invalid ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_currency_missing ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_link_unresolved ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook refund_market_outside_roster ⇒ 200 + row + alarm, zero entitlement mutation",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook failure of the atomic recovery/alarm statement is retryable 500",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook the named exception refuses modified SQL and second acquisition",
+      "status": "passed"
+    },
+    {
+      "name": "Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert under hook the exception statement has no RETURNING, domain read or entitlement write",
+      "status": "passed"
+    }
+  ]
+}

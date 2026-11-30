@@ -80,8 +80,13 @@ describe("Story 5.1 r2 PO43 — signed refusal → atomic existing DLQ/alert und
     expect(response.body).toMatchObject({ reason, recovery_recorded: true, refund_processed: false })
     expect(h.rows.size).toBe(1)
     expect(h.alerts.size).toBe(1)
+    expect([...h.alerts.values()]).toEqual([...h.rows.keys()])
     expect([...h.rows.values()][0]).toMatchObject({ instance_id: "gp-test", market_id: null, reason,
       payload_ref: { reason, stripe_event_id: "evt_r2", payment_intent_id: "pi_r2", charge_id: "ch_r2", refund_ids: ["re_r2"] } })
+    if (reason === "refund_link_unresolved") {
+      expect([...h.rows.values()][0].payload_ref).toMatchObject({ amount_minor: 570, currency: "PLN" })
+      expect(response.body).toMatchObject({ received: true, refund_processed: false, recovery_recorded: true })
+    }
     expect(h.queries.some(sql => /UPDATE entitlement_instance|INSERT INTO voucher|webhook_event_processed/.test(sql))).toBe(false)
     expect(h.emit).not.toHaveBeenCalled()
     await post(h, input)

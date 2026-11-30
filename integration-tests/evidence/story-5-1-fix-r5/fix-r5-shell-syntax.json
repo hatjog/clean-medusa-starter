@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-live-runbook.md",
+      "block": 1,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-live-runbook.md",
+      "block": 2,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-live-runbook.md",
+      "block": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-live-runbook.md",
+      "block": 4,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-live-runbook.md",
+      "block": 5,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 1,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 2,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 4,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 5,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 6,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 7,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 8,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 9,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "file": "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md",
+      "block": 10,
+      "returncode": 0,
+      "stderr": ""
+    }
+  ]
+}

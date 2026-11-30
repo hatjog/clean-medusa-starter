@@ -1,0 +1,11 @@
+WorkflowMarketContextError: gp-stripe-payment-audit-emit: explicit market and instance required before acquire
+    at runInWorkflowMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend/packages/api/src/lib/workflow-market-context.ts:26:11)
+    at StripePaymentAuditWorkflow.emit (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend/packages/api/src/workflows/payment/stripe-payment-audit.ts:373:73)
+    at measure (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs:34:18)
+    at /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs:42:25
+    at Object.<anonymous> (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs:45:3)
+    at Module._compile (node:internal/modules/cjs/loader:1873:14)
+    at Object.<anonymous> (node:internal/modules/cjs/loader:2013:10)
+    at Module.load (node:internal/modules/cjs/loader:1596:32)
+    at Module._load (node:internal/modules/cjs/loader:1398:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)

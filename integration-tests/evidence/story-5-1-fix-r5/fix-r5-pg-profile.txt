@@ -1,0 +1,9 @@
+{
+  "tool": "validate_money_path_pg_profile",
+  "check": "money-single-integer-type",
+  "verdict": "NEEDS-LIVE-RUN",
+  "reason": "live_evidence_not_measured",
+  "commands": [
+    "runbook-live.md"
+  ]
+}

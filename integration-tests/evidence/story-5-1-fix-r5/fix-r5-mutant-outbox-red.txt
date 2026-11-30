@@ -1,0 +1,7 @@
+{"instrumentation":"observation only; original assertions unchanged","mutant":false,"observed_amounts":[]}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+true !== false
+
+    at measure (/tmp/story-5-1-r5-original-mutant-observed.cjs:39:10)
+    at async /tmp/story-5-1-r5-original-mutant-observed.cjs:43:19
