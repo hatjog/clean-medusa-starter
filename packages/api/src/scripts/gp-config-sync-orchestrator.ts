@@ -890,12 +890,25 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
           }
 
           await withStageEnv(orchestratorArgs, async () => {
+            // Story 1.5 AC2 / DW-15-142 — wariant „linkowanie SPL po katalogu”.
+            // Cykl: katalog czyta wiersze `seller` (bramka statusu + vendor
+            // pricing), a sprzedawcy tworzą SPL z produktów w BAZIE. Po DROP DB
+            // katalog bez sellerów emitował „sellers with slug lack runtime row”.
+            // Przebieg wstępny sprzedawców (wiersze `seller`; linki kończą się
+            // wtedy `missing_product`, bez zapisu) idzie PRZED katalogiem, a
+            // etap `sync-vendors` niżej zostaje etapem linkowania SPL po
+            // katalogu — idempotentny, więc drugi przebieg domyka linki.
+            // Relay sygnałów (ownership/adresy/statusy) tylko z etapu właściwego.
+            await invokeStageEntrypoint(gpConfigSyncVendors, container, stageArgs, {
+              stage: "sync-catalog",
+              sink: stageExitSignals,
+            })
             await invokeStageEntrypoint(gpConfigSyncCatalog, container, stageArgs, {
               stage: "sync-catalog",
               sink: stageExitSignals,
             })
           })
-          return "catalog sync completed"
+          return "catalog sync completed (seller rows bootstrapped before catalog)"
         },
       },
       {

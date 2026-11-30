@@ -1,4 +1,10 @@
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
+import { marketContextStorage } from "../lib/market-context"
+import {
+  isOutsideRoster,
+  runPerRosterMarket,
+  SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE,
+} from "../lib/system-market-roster"
 /**
  * `gp-config-backfill-seller-columns` — idempotentna ścieżka naprawcza dla
  * sellerów, którym seed trafił do LUSTRA zamiast do kolumny encji.
@@ -59,7 +65,8 @@ import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
  *   # zapis:
  *   GP_BACKFILL_APPLY=true pnpm gp-config-backfill-seller-columns bonbeauty backfill-apply
  *
- * Bez `marketId` obejmuje wszystkich sellerów; z `marketId` — tylko tych
+ * Bez `marketId` iteruje po WSZYSTKICH rynkach rostera instancji, każdy pod
+ * własnym kontekstem rynku (decyzja PO pkt 54); z `marketId` — tylko sellerzy
  * z `metadata.gp.market_id === marketId`.
  */
 
@@ -140,6 +147,8 @@ export type SellerColumnBackfillSummary = {
   }
   plans: SellerColumnBackfillPlan[]
   warnings: string[]
+  /** Tryb rostera: wynik per rynek (porażka rynku = nazwana odmowa tylko dla niego). */
+  markets?: Array<{ market_id: string; status: "ok" | "failed"; error_code?: string; error_class?: string }>
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -216,39 +225,21 @@ async function listSellers(sellerModuleService: any): Promise<Record<string, unk
   throw new Error("Seller module service exposes neither list() nor listSellers()")
 }
 
-async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
-  const positional = (args ?? []).filter((arg) => !arg.startsWith("--"))
-  const marketId = (positional[0] ?? process.env.GP_MARKET_ID ?? "").trim() || null
-  const applyDecision = resolveBackfillApply(args)
-  const apply = applyDecision.enabled
+type BackfillScope = {
+  /** Rynek filtra sellerów; `null` tylko w trybie rostera (patrz niżej). */
+  marketId: string | null
+  /** Rynki rostera, gdy skrypt biegnie bez `marketId` (decyzja PO pkt 54). */
+  roster?: readonly string[]
+}
 
-  const summary: SellerColumnBackfillSummary = {
-    ok: true,
-    apply,
-    market_id: marketId,
-    scanned: 0,
-    planned: 0,
-    applied: 0,
-    skipped: { column_not_empty: 0, not_seeded: 0, registry_empty: 0 },
-    plans: [],
-    warnings: applyDecision.ignoredReason ? [applyDecision.ignoredReason] : [],
-  }
-
-  const sellerModuleService = resolveService(container, [
-    "seller",
-    "sellerModuleService",
-    "seller_module",
-    "ISellerModuleService",
-  ])
-
+async function backfillSellersOfMarket(
+  sellerModuleService: any,
+  marketId: string,
+  apply: boolean,
+  summary: SellerColumnBackfillSummary
+): Promise<void> {
   const allSellers = await listSellers(sellerModuleService)
-  const sellers = marketId
-    ? allSellers.filter((seller) => {
-        const metadata = isRecord(seller.metadata) ? seller.metadata : {}
-        const gp = isRecord(metadata.gp) ? metadata.gp : {}
-        return gp.market_id === marketId
-      })
-    : allSellers
+  const sellers = allSellers.filter((seller) => sellerMarketId(seller) === marketId)
 
   for (const seller of sellers) {
     summary.scanned += 1
@@ -274,11 +265,33 @@ async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
       )
     }
   }
+}
 
+function sellerMarketId(seller: Record<string, unknown>): string | null {
+  const metadata = isRecord(seller.metadata) ? seller.metadata : {}
+  const gp = isRecord(metadata.gp) ? metadata.gp : {}
+  return typeof gp.market_id === "string" && gp.market_id.trim() !== "" ? gp.market_id : null
+}
+
+function newSummary(apply: boolean, marketId: string | null, ignoredReason?: string): SellerColumnBackfillSummary {
+  return {
+    ok: true,
+    apply,
+    market_id: marketId,
+    scanned: 0,
+    planned: 0,
+    applied: 0,
+    skipped: { column_not_empty: 0, not_seeded: 0, registry_empty: 0 },
+    plans: [],
+    warnings: ignoredReason ? [ignoredReason] : [],
+  }
+}
+
+function finishSummary(summary: SellerColumnBackfillSummary): SellerColumnBackfillSummary {
   summary.ok = summary.warnings.length === 0
   console.log(JSON.stringify(summary, null, 2))
 
-  if (!apply && summary.planned > 0) {
+  if (!summary.apply && summary.planned > 0) {
     console.log(
       `\n${summary.planned} seller(s) require a backfill. ` +
         `Re-run with ${BACKFILL_APPLY_ENV}=true and ${BACKFILL_APPLY_POSITIONAL} to write.`
@@ -288,8 +301,102 @@ async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
   if (!summary.ok) {
     process.exitCode = 1
   }
-
   return summary
 }
 
-export default withMedusaExecMarketContext("gp-config-backfill-seller-columns", gpConfigBackfillSellerColumns, "first-market")
+function resolveSellerService(container: any): any {
+  return resolveService(container, [
+    "seller",
+    "sellerModuleService",
+    "seller_module",
+    "ISellerModuleService",
+  ])
+}
+
+/** Ścieżka z jawnym rynkiem — biegnie pod nośnikiem AD-53 tego rynku. */
+async function gpConfigBackfillSellerColumns({ container, args }: ExecArgs) {
+  const positional = (args ?? []).filter((arg) => !arg.startsWith("--"))
+  const marketId = (positional[0] ?? process.env.GP_MARKET_ID ?? "").trim() || null
+  const applyDecision = resolveBackfillApply(args)
+  const summary = newSummary(applyDecision.enabled, marketId, applyDecision.ignoredReason)
+  if (!marketId) {
+    // Nieosiągalne pod wrapperem AD-53 (brak rynku = odmowa wrappera); bez
+    // domyślnego rynku, bez wyjątku AD-21.
+    throw new Error("gp-config-backfill-seller-columns: brak marketId w kontekście rynku")
+  }
+  await backfillSellersOfMarket(resolveSellerService(container), marketId, applyDecision.enabled, summary)
+  return finishSummary(summary)
+}
+
+const BACKFILL_ORIGIN = { surface: "workflow" as const, name: "medusa-exec:gp-config-backfill-seller-columns" }
+
+/**
+ * Story 1.5 AC1 — decyzja PO 2026-12-01 pkt 54 (`decisions-2026-11-22.md`):
+ * bez `marketId` skrypt iteruje po WSZYSTKICH rynkach z rostera, każdy pod
+ * własnym kontekstem rynku (AD-21/AD-53 bez wyjątku). „Wszyscy sellerzy” =
+ * suma po rynkach rostera. Rynek, którego kontekst nie powstaje albo którego
+ * przebieg pada, jest NAZWANĄ odmową tylko dla niego (`runPerRosterMarket`).
+ * Seller z rynkiem spoza rostera (albo bez rynku) nie jest cicho pominięty:
+ * nazwany warning `GP_SYSTEM_ROW_OUTSIDE_ROSTER` i niezerowy kod wyjścia.
+ */
+export async function gpConfigBackfillSellerColumnsAcrossRoster({ container, args }: ExecArgs) {
+  const applyDecision = resolveBackfillApply(args)
+  const apply = applyDecision.enabled
+  const summary = newSummary(apply, null, applyDecision.ignoredReason)
+  const sellerModuleService = resolveSellerService(container)
+  const logger = { error: (m: string, meta?: unknown) => console.error(m, meta ?? "") }
+
+  let roster: readonly string[] = []
+  const outcomes = await runPerRosterMarket(container, BACKFILL_ORIGIN, logger, async (marketId, markets) => {
+    roster = markets
+    await backfillSellersOfMarket(sellerModuleService, marketId, apply, summary)
+    return marketId
+  })
+
+  summary.markets = outcomes.map((o) => ({
+    market_id: o.market_id,
+    status: o.status,
+    ...(o.status === "failed" ? { error_code: o.error_code, error_class: o.error_class } : {}),
+  }))
+  for (const outcome of outcomes) {
+    if (outcome.status === "failed") {
+      summary.warnings.push(
+        `${outcome.error_code}: rynek '${outcome.market_id}' odmówiony (${outcome.error_class}) — pozostałe rynki przetworzone`
+      )
+    }
+  }
+
+  // Rynki rostera mogły paść przed callbackiem; roster bierzemy z wyników.
+  if (roster.length === 0) roster = outcomes.map((o) => o.market_id)
+  const outside = (await listSellers(sellerModuleService)).filter((seller) =>
+    isOutsideRoster(sellerMarketId(seller), roster)
+  )
+  if (outside.length > 0) {
+    summary.warnings.push(
+      `${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: ${outside.length} seller(s) poza rosterem ` +
+        `(${outside.map((s) => String(s.handle ?? s.id ?? "?")).join(", ")}) — brak kontekstu rynku, nieprzetworzeni`
+    )
+  }
+
+  return finishSummary(summary)
+}
+
+const marketScoped = withMedusaExecMarketContext(
+  "gp-config-backfill-seller-columns",
+  gpConfigBackfillSellerColumns,
+  "first-market"
+)
+
+function hasDeclaredMarket(args: readonly string[]): boolean {
+  if (args.some((arg) => arg === "--market" || /^(?:--)?market=/.test(arg))) return true
+  const positional = args.filter(
+    (arg) => arg.length > 0 && !arg.startsWith("--") && arg !== BACKFILL_APPLY_POSITIONAL && !/^instance=/.test(arg)
+  )
+  return positional.length > 0 || (process.env.GP_MARKET_ID ?? "").trim() !== "" || Boolean(marketContextStorage.getStore())
+}
+
+export default async function gpConfigBackfillSellerColumnsEntrypoint(input: ExecArgs) {
+  return hasDeclaredMarket(input.args ?? [])
+    ? marketScoped(input)
+    : gpConfigBackfillSellerColumnsAcrossRoster(input)
+}

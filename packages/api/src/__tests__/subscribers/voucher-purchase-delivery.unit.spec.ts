@@ -7,8 +7,10 @@
 
 import {
   extractPurchaseDeliveryTrigger,
+  findMarketContactPlaceholders,
   handleVoucherPurchaseDelivery,
   MARKET_LOCALES_UNAVAILABLE_ERROR_CODE,
+  MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE,
   STALE_QUEUED_THRESHOLD_MS,
   type PurchaseDeliveryDeps,
   type PurchaseDeliverySource,
@@ -2166,5 +2168,42 @@ describe("R-2.3-L9 — porzucone `queued` jest widoczne jako `warn`, nie `info`"
         (e) => e.level === "info" && e.message.includes("inny konsument"),
       ),
     ).toBe(true)
+  })
+})
+
+// ── Story 1.5 (AC4) — decyzja PO 2026-12-01 pkt 54: strażnik placeholderów ──
+
+describe("Story 1.5 AC4 — placeholder market.yaml zatrzymuje wysyłkę maila (fail-closed)", () => {
+  it.each([
+    ["platform@example.com", "https://dev.bonbeauty.pl", ["support_email"]],
+    ["test@testmarketb.dev.local", "testmarketb.dev.local", ["support_email", "market_url"]],
+    ["kontakt@bonbeauty.pl", "https://shop.example.org", ["market_url"]],
+    ["kontakt@bonbeauty.pl", "https://dev.bonbeauty.pl", []],
+  ])("findMarketContactPlaceholders(%s, %s) ⇒ %j", (supportEmail, marketUrl, expected) => {
+    expect(findMarketContactPlaceholders({ supportEmail, marketUrl })).toEqual(expected)
+  })
+
+  it.each([
+    ["platform@example.com", "https://dev.bonbeauty.pl"],
+    ["kontakt@bonbeauty.pl", "https://testmarketb.dev.local"],
+  ])("kontakt rynku %s / %s ⇒ nazwany błąd rynku, zero wysyłki", async (support_email, market_url) => {
+    const { deps, sql, dispatchCalls } = makeDeps({
+      runtimeConfig: { ...DEFAULT_RUNTIME_CONFIG, support_email, market_url },
+    })
+
+    const result = await handleVoucherPurchaseDelivery(envelope("ISSUED"), deps)
+
+    expect(dispatchCalls).toHaveLength(0)
+    expect(result.outcome).toBe("failed")
+    expect(result.error_code).toBe(MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE)
+    expect(result.market_id).toBe(MARKET_ID)
+    expect(sql.dispatch[0]?.error_code).toBe(MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE)
+  })
+
+  it("kontrola dodatnia: realny kontakt rynku ⇒ mail wychodzi", async () => {
+    const { deps, dispatchCalls } = makeDeps({})
+    const result = await handleVoucherPurchaseDelivery(envelope("ISSUED"), deps)
+    expect(result.outcome).toBe("sent")
+    expect(dispatchCalls).toHaveLength(1)
   })
 })
