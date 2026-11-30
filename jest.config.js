@@ -112,6 +112,13 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/rls/voucher-module-rls.integration.spec.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-2-6-search-market-scope-pg") {
+  // v1.17.0 Story 2.6 (AC2, KU-57.2) — warstwa gp.market_id wyszukiwania na
+  // REALNYM PostgreSQL. DATABASE_URL musi wskazywać bazę *_test (gp-test);
+  // fikstury w transakcji z ROLLBACK.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/rls/search-market-scope.integration.spec.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "voucher-redemption-pg") {
   // v1.15.0 Story 5.7 (FR-12a/b/c, AI-2.2) — kanoniczna `voucher_redemption`
   // OŻYWIONA, na REALNYM Postgresie: DDL wykonany z plików migracji, ruch rolą

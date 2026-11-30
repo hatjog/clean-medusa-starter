@@ -496,3 +496,101 @@ describe("Story 2.3 — productListMarketScopeMiddleware fail-closed", () => {
     }
   });
 });
+
+/**
+ * v1.17.0 Story 2.6 (AC1 DW-15-068, AC4 ADR-262) — kształt REALNEGO wejścia.
+ * Pod `app.use` Express ustawia `req.path === "/"`, a pełna ścieżka żyje
+ * w `originalUrl`. Brama wejściowa musi odmówić niezależnie od tego kształtu,
+ * a log odmowy musi nieść pełną ścieżkę `/store/products`.
+ */
+describe("Story 2.6 — listing: odmowa fail-closed w kształcie realnego wejścia", () => {
+  let logger: { warn: jest.Mock };
+
+  function makeRealShapeReq(query: Record<string, unknown> = {}) {
+    const req = makeReq(logger, query);
+    req.path = "/";
+    req.url = "/?limit=12";
+    req.baseUrl = "/store/products";
+    req.originalUrl = "/store/products?limit=12&fields=%2Bmetadata";
+    return req;
+  }
+
+  beforeEach(() => {
+    mockListProductIdsForSalesChannel.mockReset();
+    mockListProductIdsForSalesChannel.mockResolvedValue(["prod_bb"]);
+    logger = { warn: jest.fn() };
+    _resetForTest();
+  });
+
+  it("AC1: req.path='/' + originalUrl=/store/products bez kanału ⇒ 403 z kodem, scoping nie pominięty", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await marketContextStorage.run(PARTIAL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, next);
+    });
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({
+      message: MARKET_SCOPE_UNRESOLVABLE_MESSAGE,
+      reason: "sales_channel_id_missing",
+    });
+    expect(mockListProductIdsForSalesChannel).not.toHaveBeenCalled();
+    const [, payload] = logger.warn.mock.calls[0];
+    expect(payload.path).toBe("/store/products");
+    expect(payload.gate).toBe("request");
+  });
+
+  it("AC1: realne wejście bez ŻADNEGO kontekstu ⇒ 403 context_missing (nigdy pusta 200)", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await productListMarketScopeMiddleware(req, res as any, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(403);
+    expect((res.body as { reason: string }).reason).toBe("context_missing");
+  });
+
+  it("AC4: listing bonbeauty z produktem testmarketb w ciele ⇒ produkt testmarketb nie wychodzi", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await marketContextStorage.run(FULL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, next);
+      await (res as any).json({
+        products: [
+          { id: "prod_bb", metadata: { gp: { market_id: "bonbeauty" } } },
+          { id: "prod_tmb", metadata: { gp: { market_id: "testmarketb" } } },
+        ],
+        count: 2,
+      });
+    });
+
+    expect(next).toHaveBeenCalled();
+    const ids = (res.body as { products: Array<{ id: string }> }).products.map((p) => p.id);
+    expect(ids).toEqual(["prod_bb"]);
+    expect(ids).not.toContain("prod_tmb");
+  });
+
+  it("AC4: odczyt celowany (handle) produktu testmarketb w kontekście bonbeauty ⇒ odmowa 403", async () => {
+    const req = makeRealShapeReq({ handle: "tmb-handle" });
+    const res = makeRes();
+    const next = jest.fn();
+
+    await marketContextStorage.run(FULL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, next);
+      await (res as any).json({
+        products: [{ id: "prod_tmb", metadata: { gp: { market_id: "testmarketb" } } }],
+        count: 1,
+      });
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(JSON.stringify(res.body)).not.toContain("prod_tmb");
+  });
+});

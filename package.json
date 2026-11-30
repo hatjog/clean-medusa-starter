@@ -69,6 +69,7 @@
     "test:integration:story-3-4-transport-reservation-pg": "TEST_TYPE=story-3-4-transport-reservation-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:voucher-rls": "TEST_TYPE=voucher-rls-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
+    "test:integration:story-2-6-search-market-scope-pg": "TEST_TYPE=story-2-6-search-market-scope-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:voucher-redemption": "TEST_TYPE=voucher-redemption-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:redeem-for-seller": "TEST_TYPE=redeem-for-seller-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:voucher-service-redeem": "TEST_TYPE=voucher-service-redeem-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",

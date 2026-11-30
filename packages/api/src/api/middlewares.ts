@@ -786,6 +786,15 @@ function marketScopeDenialReason(
  * pożartą jako unhandled rejection — czyli w cichą awarię, przy której
  * asercje na `res.statusCode` nadal świecą na zielono.
  */
+function denialRequestPath(req: MedusaRequest): string {
+  const request = getRequestExtensions(req);
+  const original = typeof request.originalUrl === "string" ? request.originalUrl : "";
+  if (original) {
+    return original.split("?")[0];
+  }
+  return getRequestPath(req);
+}
+
 function denyMarketScope(
   req: MedusaRequest,
   res: MedusaResponse,
@@ -798,7 +807,9 @@ function denyMarketScope(
   const payload = {
     reason,
     gate,
-    path: getRequestPath(req),
+    // Story 2.6: pod `app.use` `req.path` to `/` — pełna ścieżka żyje
+    // w `originalUrl` (bez query, które może nieść identyfikatory klienta).
+    path: denialRequestPath(req),
     method: req.method,
     market_id: context?.market_id ?? null,
     sales_channel_id: context?.sales_channel_id ?? null,
