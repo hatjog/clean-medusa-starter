@@ -2,6 +2,8 @@ import { getOrderDetailWorkflow } from "@medusajs/core-flows"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import type { MedusaRequest } from "@medusajs/framework/http"
 
+import { marketContextStorage } from "../../../../../lib/market-context"
+import { isWithinMarketScope } from "../../../../../lib/market-scope-guard"
 import { assertOrderAccess, type OrderAccessProof } from "../../../../../lib/orders/guest-order-access"
 
 export type OrderModuleLike = {
@@ -199,13 +201,19 @@ export async function retrieveOrderByStatusIdentifier(
 
 export type OrderSetAccessDecision =
   | { granted: true; orderIds: string[] }
-  | { granted: false; reason: "no_proof" | "not_owner" }
+  | { granted: false; reason: "no_proof" | "not_owner" | "market_scope" }
 
 /**
  * Story 6.3 (AD-67, DW-15-140): dostęp do CAŁEGO order-setu rozstrzygany przez
  * TEN SAM punkt decyzyjny (`assertOrderAccess`) dla KAŻDEGO zamówienia. Lista
  * zamówień trafia do odpowiedzi wyłącznie, gdy dostęp przyznano do wszystkich —
  * odmowa dla jednego to odmowa dla zbioru (nie częściowa lista).
+ *
+ * Runda fix 2 (checkpoint PO; decyzja PO 2026-08-01: odmowa 404 bez wyroczni
+ * istnienia): po dostępie — TA SAMA kontrola rynku fail-closed
+ * (`isWithinMarketScope`) co dla N=1, dla KAŻDEGO zamówienia zbioru. Host
+ * innego rynku albo brak kontekstu rynku ⇒ `market_scope` ⇒ 404, ZANIM lista
+ * `order_ids` trafi do odpowiedzi.
  */
 export async function authorizeOrderSet(args: {
   req: MedusaRequest
@@ -216,6 +224,7 @@ export async function authorizeOrderSet(args: {
 }): Promise<OrderSetAccessDecision> {
   const { req, orderModule, orderIds, customerId, proof } = args
   const options = { select: ["id", "customer_id", "sales_channel_id"] }
+  const contextSalesChannelId = marketContextStorage.getStore()?.sales_channel_id
   for (const orderId of orderIds) {
     const order = await retrieveOrderOrNull(orderModule, orderId, options)
     if (!order) {
@@ -224,6 +233,9 @@ export async function authorizeOrderSet(args: {
     const access = await assertOrderAccess({ req, order, orderId, customerId, proof })
     if (!access.granted) {
       return { granted: false, reason: access.reason }
+    }
+    if (!isWithinMarketScope(contextSalesChannelId, order.sales_channel_id)) {
+      return { granted: false, reason: "market_scope" }
     }
   }
   return { granted: true, orderIds: [...orderIds] }

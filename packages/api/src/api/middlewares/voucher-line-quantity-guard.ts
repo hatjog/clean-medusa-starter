@@ -18,13 +18,14 @@
  *    suma `quantity` per wariant voucherowy w `items[]` musi wynosić 1;
  *  - wyścig dwóch równoległych `POST line-items` (TOCTOU między odczytem
  *    `existing_quantity` a zapisem linii) zamyka sesyjna blokada doradcza PG
- *    per koszyk, trzymana od odczytu do końca odpowiedzi trasy (`finish`/`close`).
+ *    per koszyk, trzymana od odczytu do końca odpowiedzi trasy (`finish`/`close`)
+ *    na połączeniu z OSOBNEJ małej puli blokad (nie z puli `PG_CONNECTION`).
  *    Drugie dodanie czyta krotność dopiero po zapisie pierwszego.
  *  - reguła „per wariant" (SUM po `variant_id`) zostaje bez zmian — DW-15-330
  *    p.3 (R-15, per linia vs per wariant) czeka na decyzję PO.
  */
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, ModulesSdkUtils } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
 
 import {
@@ -74,8 +75,7 @@ type PgConnectionLike = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows?: Array<Record<string, unknown>> }>
 }
 type KnexClientLike = {
-  acquireConnection?: () => Promise<PgConnectionLike>
-  releaseConnection?: (conn: PgConnectionLike) => Promise<unknown>
+  config?: { client?: unknown; connection?: unknown }
 }
 
 export type CartLineLock = { release: () => Promise<void> }
@@ -85,35 +85,118 @@ function cartLockKey(cartId: string): string {
 }
 
 /**
- * Sesyjna blokada doradcza PG per koszyk na DEDYKOWANYM połączeniu z puli
- * `PG_CONNECTION` (bez własnej puli). `null` = uchwyt bez dostępu do połączeń
- * (atrapa w teście jednostkowym) — wtedy strażnik działa jak przed 6.3,
- * a wyścig mierzy test PG. `"busy"` = blokada nie zwolniła się w czasie.
+ * Runda fix 2 (checkpoint PO): blokada NIE bierze połączenia z puli głównej
+ * `PG_CONNECTION`. Trzymanie sesyjnej blokady przez czas workflow Medusy na
+ * połączeniu z puli głównej (domyślnie max 10) pozwalało N≥max równoległym
+ * dodaniom (różne koszyki) zająć całą pulę, a workflow `addToCart` sam potrzebuje
+ * połączeń — zakleszczenie do timeoutu puli. Teraz blokady żyją na OSOBNEJ małej
+ * puli (limit `GP_CART_LINE_LOCK_POOL_MAX`, domyślnie 4) z tą samą konfiguracją
+ * połączenia; pełna pula blokad ⇒ oczekiwanie ograniczone `waitMs`, potem jawne
+ * 409 `cart_line_mutation_in_flight` — pula główna zostaje wolna dla workflow.
+ */
+export const CART_LINE_LOCK_POOL_MAX_DEFAULT = 4
+
+function lockPoolMax(): number {
+  const raw = Number(process.env.GP_CART_LINE_LOCK_POOL_MAX)
+  return Number.isInteger(raw) && raw >= 1 && raw <= 16 ? raw : CART_LINE_LOCK_POOL_MAX_DEFAULT
+}
+
+const lockPools = new WeakMap<object, Knex>()
+
+// Medusa podaje `{ connectionString }`; knex z łańcuchem URL parsuje go do pól.
+function connectionUrlFromFields(cfg: Record<string, unknown>): string | null {
+  const { user, password, host, port, database } = cfg
+  if (typeof host !== "string" || typeof database !== "string") {
+    return null
+  }
+  const auth = typeof user === "string"
+    ? `${encodeURIComponent(user)}${typeof password === "string" ? `:${encodeURIComponent(password)}` : ""}@`
+    : ""
+  return `postgres://${auth}${host}${port !== undefined && port !== null ? `:${String(port)}` : ""}/${encodeURIComponent(database)}`
+}
+
+function lockPoolFor(db: Knex): Knex | null {
+  const client = (db as unknown as { client?: KnexClientLike }).client
+  const connection = client?.config?.connection
+  if (!client || connection === undefined || connection === null) {
+    return null
+  }
+  let pool = lockPools.get(client)
+  if (!pool) {
+    const cfg = typeof connection === "string" ? { connectionString: connection } : (connection as Record<string, unknown>)
+    const clientUrl = typeof cfg.connectionString === "string" ? cfg.connectionString : connectionUrlFromFields(cfg)
+    if (!clientUrl) {
+      return null
+    }
+    pool = ModulesSdkUtils.createPgConnection({
+      clientUrl,
+      driverOptions: { ssl: cfg.ssl ?? false },
+      pool: { min: 0, max: lockPoolMax() },
+    }) as unknown as Knex
+    lockPools.set(client, pool)
+  }
+  return pool
+}
+
+/** Zamyka pule blokad (testy, zamknięcie procesu). */
+export async function closeCartLineLockPool(db: Knex): Promise<void> {
+  const client = (db as unknown as { client?: object }).client
+  const pool = client ? lockPools.get(client) : undefined
+  if (pool) {
+    lockPools.delete(client as object)
+    await pool.destroy()
+  }
+}
+
+/**
+ * Sesyjna blokada doradcza PG per koszyk na połączeniu z OSOBNEJ puli blokad.
+ * `null` = uchwyt bez konfiguracji połączenia (atrapa w teście jednostkowym) —
+ * wtedy strażnik działa jak przed 6.3, a wyścig mierzy test PG. `"busy"` =
+ * blokada (albo wolne połączenie puli blokad) nie pojawiła się w czasie.
  */
 export async function acquireCartLineLock(
   db: Knex,
   cartId: string,
   options: { waitMs?: number; pollMs?: number } = {}
 ): Promise<CartLineLock | "busy" | null> {
-  const client = (db as unknown as { client?: KnexClientLike }).client
-  if (!client?.acquireConnection || !client.releaseConnection) {
+  const pool = lockPoolFor(db)
+  if (!pool) {
     return null
   }
-  const conn = await client.acquireConnection()
-  const key = cartLockKey(cartId)
   const deadline = Date.now() + (options.waitMs ?? CART_LOCK_WAIT_MS)
+  const lockClient = pool.client as unknown as {
+    acquireConnection: () => Promise<PgConnectionLike>
+    releaseConnection: (conn: PgConnectionLike) => Promise<unknown>
+  }
+  // Pełna pula blokad ⇒ czekamy najwyżej do terminu, potem jawne busy. Połączenie
+  // przydzielone PO terminie wraca do puli blokad (bez wycieku).
+  const pending = lockClient.acquireConnection()
+  let timer: NodeJS.Timeout | undefined
+  const timedOut = Symbol("timeout")
+  const first = await Promise.race([
+    pending,
+    new Promise<typeof timedOut>((resolve) => {
+      timer = setTimeout(() => resolve(timedOut), Math.max(0, deadline - Date.now()))
+    }),
+  ]).finally(() => clearTimeout(timer))
+  if (first === timedOut) {
+    pending.then((late) => lockClient.releaseConnection(late)).catch(() => undefined)
+    return "busy"
+  }
+  const conn = first as PgConnectionLike
+  const key = cartLockKey(cartId)
   try {
     for (;;) {
       const r = await conn.query("SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS locked", [key])
       if (r.rows?.[0]?.locked === true) break
       if (Date.now() >= deadline) {
-        await client.releaseConnection(conn)
+        await lockClient.releaseConnection(conn)
         return "busy"
       }
       await new Promise((resolve) => setTimeout(resolve, options.pollMs ?? CART_LOCK_POLL_MS))
     }
   } catch (err) {
-    await client.releaseConnection(conn)
+    await lockClient.releaseConnection(conn)
     throw err
   }
   let released = false
@@ -124,7 +207,7 @@ export async function acquireCartLineLock(
       try {
         await conn.query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [key])
       } finally {
-        await client.releaseConnection!(conn)
+        await lockClient.releaseConnection(conn)
       }
     },
   }

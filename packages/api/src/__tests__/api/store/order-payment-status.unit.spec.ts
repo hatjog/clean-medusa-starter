@@ -16,6 +16,7 @@ import {
 } from "../../../api/store/orders/[id]/payment-status/helpers"
 import { marketContextStorage } from "../../../lib/market-context"
 import { GET as paymentStatusGET } from "../../../api/store/orders/[id]/payment-status/route"
+import { GET as entitlementsGET } from "../../../api/store/entitlements/route"
 import {
   assertOrderAccess,
   parseCartProof,
@@ -555,7 +556,9 @@ describe("Story 6.3 — rozwinięcie koszyka w order-set bez cichej redukcji (KU
         return this
       },
     }
-    await paymentStatusGET(req, res as any)
+    await marketContextStorage.run({ market_id: "bonbeauty", sales_channel_id: "sc_1" }, () =>
+      paymentStatusGET(req, res as any)
+    )
     expect(state.status).toBe(409)
     expect(state.body).toMatchObject({
       type: "order_set_requires_order_id",
@@ -589,6 +592,68 @@ describe("Story 6.3 — rozwinięcie koszyka w order-set bez cichej redukcji (KU
     await paymentStatusGET(req, res as any)
     expect(state.status).toBe(404)
     expect(state.body?.order_ids).toBeUndefined()
+  })
+
+  // Runda fix 2 (checkpoint PO; decyzja PO 2026-08-01: odmowa 404 bez wyroczni
+  // istnienia): kontrola rynku fail-closed dla KAŻDEGO zamówienia zbioru PRZED
+  // ujawnieniem `order_ids`, na realnych handlerach payment-status i entitlements.
+  describe.each([
+    ["payment-status", (req: any, res: any) => paymentStatusGET(req, res)],
+    ["entitlements", (req: any, res: any) => entitlementsGET(req, res)],
+  ])("order-set a izolacja rynku — handler %s", (_name, handler) => {
+    function run(
+      context: { market_id: string; sales_channel_id: string } | null,
+      salesChannels: [string | null, string | null]
+    ) {
+      const orders: Record<string, Record<string, unknown>> = {
+        ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1", sales_channel_id: salesChannels[0] },
+        ord_seller_b: { id: "ord_seller_b", customer_id: "cus_1", sales_channel_id: salesChannels[1] },
+      }
+      const req = reqWith(SET_ROWS, {
+        orderModule: { retrieveOrder: async (id: string) => orders[id] ?? null },
+        params: { id: "cart_multi" },
+        query: { order_id: "cart_multi" },
+        auth_context: { actor_id: "cus_1" },
+      })
+      const state: { status?: number; body?: any } = {}
+      const res = {
+        status(code: number) {
+          state.status = code
+          return this
+        },
+        json(payload: unknown) {
+          state.body = payload
+          return this
+        },
+      }
+      const call = () => handler(req, res)
+      return (context ? marketContextStorage.run(context, call) : call()).then(() => state)
+    }
+
+    it("host rynku lokalnego (sc_local) i zbiór z sc_local → 409 z pełną listą", async () => {
+      const state = await run({ market_id: "local", sales_channel_id: "sc_local" }, ["sc_local", "sc_local"])
+      expect(state.status).toBe(409)
+      expect(state.body?.order_ids).toEqual(["ord_seller_a", "ord_seller_b"])
+    })
+
+    it("host innego rynku (sc_foreign) → 404 bez `order_ids` (jak dla N=1)", async () => {
+      const state = await run({ market_id: "foreign", sales_channel_id: "sc_foreign" }, ["sc_local", "sc_local"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+      expect(state.body?.order_count).toBeUndefined()
+    })
+
+    it("brak kontekstu rynku → 404 bez `order_ids` (fail-closed)", async () => {
+      const state = await run(null, ["sc_local", "sc_local"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+    })
+
+    it("jedno zamówienie zbioru z innego rynku → 404 dla CAŁEGO zbioru", async () => {
+      const state = await run({ market_id: "local", sales_channel_id: "sc_local" }, ["sc_local", "sc_foreign"])
+      expect(state.status).toBe(404)
+      expect(state.body?.order_ids).toBeUndefined()
+    })
   })
 
   it("N=1 bez zmian: jedyne zamówienie koszyka jest rozwiązane jak dotąd", async () => {

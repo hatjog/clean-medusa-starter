@@ -19,7 +19,7 @@ import { EventEmitter } from "node:events"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
 
-import { voucherLineQuantityGuardMiddleware } from "../voucher-line-quantity-guard"
+import { closeCartLineLockPool, voucherLineQuantityGuardMiddleware } from "../voucher-line-quantity-guard"
 import { VOUCHER_LINE_QUANTITY_CART_REASON } from "../../../lib/payment/voucher-line-quantity"
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -30,7 +30,7 @@ const VARIANT = "variant_01STORY63VOUCHER"
 
 type Outcome = { status?: number; body?: Record<string, unknown>; passed: boolean }
 
-function addLine(db: Knex, handlerDelayMs: number): Promise<Outcome> {
+function addLine(db: Knex, handlerDelayMs: number, cart: string = CART): Promise<Outcome> {
   return new Promise((resolve, reject) => {
     const outcome: Outcome = { passed: false }
     const res = Object.assign(new EventEmitter(), {
@@ -45,7 +45,7 @@ function addLine(db: Knex, handlerDelayMs: number): Promise<Outcome> {
       },
     })
     const req = {
-      originalUrl: `/store/carts/${CART}/line-items`,
+      originalUrl: `/store/carts/${cart}/line-items`,
       path: "/",
       body: { variant_id: VARIANT, quantity: 1 },
       scope: { resolve: () => db },
@@ -56,11 +56,11 @@ function addLine(db: Knex, handlerDelayMs: number): Promise<Outcome> {
       setTimeout(async () => {
         try {
           const updated = await db("cart_line_item")
-            .where({ cart_id: CART, variant_id: VARIANT })
+            .where({ cart_id: cart, variant_id: VARIANT })
             .whereNull("deleted_at")
             .increment("quantity", 1)
           if (updated === 0) {
-            await db("cart_line_item").insert({ id: `cali_${Date.now()}_${Math.random()}`, cart_id: CART, variant_id: VARIANT, quantity: 1 })
+            await db("cart_line_item").insert({ id: `cali_${Date.now()}_${Math.random()}`, cart_id: cart, variant_id: VARIANT, quantity: 1 })
           }
           res.emit("finish")
           resolve(outcome)
@@ -93,6 +93,7 @@ runOrSkip("Story 6.3 AC4 — wyścig dwóch dodań vouchera nie przekracza krotn
 
   afterAll(async () => {
     await db.raw(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`)
+    await closeCartLineLockPool(db)
     await db.destroy()
   })
 
@@ -121,4 +122,29 @@ runOrSkip("Story 6.3 AC4 — wyścig dwóch dodań vouchera nie przekracza krotn
     expect(second.passed).toBe(false)
     expect(second.status).toBe(400)
   })
+  it("runda fix 2: blokady NIE zajmują puli głównej — 6 równoległych dodań (różne koszyki) przy puli głównej max 2 kończy się bez wyczerpania", async () => {
+    // Pula główna celowo mniejsza niż liczba równoległych żądań; „trasa" po
+    // `next()` potrzebuje połączenia z puli głównej jak workflow Medusy.
+    // Mutant „blokada na połączeniu z puli głównej” trzyma oba połączenia,
+    // trasy czekają na pulę do `acquireConnectionTimeout` i test czerwienieje.
+    const small = knexFactory({
+      client: "pg",
+      connection: DATABASE_URL as string,
+      searchPath: [SCHEMA],
+      pool: { min: 0, max: 2 },
+      acquireConnectionTimeout: 3_000,
+    })
+    try {
+      const carts = Array.from({ length: 6 }, (_, i) => `cart_01STORY63POOL${i}`)
+      const outcomes = await Promise.all(carts.map((cart) => addLine(small, 150, cart)))
+      expect(outcomes.every((o) => o.passed)).toBe(true)
+      for (const cart of carts) {
+        const rows = await db("cart_line_item").where({ cart_id: cart, variant_id: VARIANT }).whereNull("deleted_at")
+        expect(rows.reduce((sum, row) => sum + Number(row.quantity), 0)).toBe(1)
+      }
+    } finally {
+      await closeCartLineLockPool(small)
+      await small.destroy()
+    }
+  }, 30_000)
 })
