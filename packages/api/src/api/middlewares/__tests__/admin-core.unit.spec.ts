@@ -1,3 +1,4 @@
+import adminCoreRolloutLoader from "../../../loaders/admin-core-rollout"
 import { marketContextStorage } from "../../../lib/market-context"
 import {
   ADMIN_MARKET_GRANT_SQL,
@@ -85,7 +86,7 @@ describe("admin-core middleware (ADR-253 (a)/(b), KU-79.1/79.2)", () => {
     }
   })
 
-  it.each([undefined, "0", "1"])("production rollout environment %s is respected", async (value) => {
+  it.each([undefined, "0", "true", "yes", "", "1"])("production rollout environment %s is respected", async (value) => {
     const previous = process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
     try {
       if (value === undefined) delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
@@ -177,4 +178,27 @@ describe("admin-core middleware (ADR-253 (a)/(b), KU-79.1/79.2)", () => {
     await createAdminCoreMarketMiddleware({ isEnabled: () => true, resolveDb: () => fakeDb({}) })(req("/admin/invites/accept", {}, ""), res() as never, next)
     expect(next).toHaveBeenCalledTimes(1)
   })
+})
+
+
+it("KU-277.2 real env one preserves the operator entry and never queries assignments", async () => {
+  const previous = process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+  process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED = "1"
+  try {
+    const db = fakeDb({}); const next = jest.fn()
+    await createAdminCoreMarketMiddleware({ resolveDb: () => db })(req("/admin/recovery"), res() as never, next)
+    expect(next).toHaveBeenCalledTimes(1)
+    expect(db.calls).toHaveLength(0)
+    const log = jest.spyOn(console, "info").mockImplementation(() => undefined)
+    try {
+      await adminCoreRolloutLoader()
+      expect(log).toHaveBeenCalledWith("[boot] admin_core_rollout=on")
+      delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+      await adminCoreRolloutLoader()
+      expect(log).toHaveBeenCalledWith("[boot] admin_core_rollout=off")
+    } finally { log.mockRestore() }
+  } finally {
+    if (previous === undefined) delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+    else process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED = previous
+  }
 })

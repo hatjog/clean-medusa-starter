@@ -48,7 +48,7 @@ describe("job/subscriber canonical names (fix round 3, KU-53.8 join)", () => {
   });
 
   it("the runtime registry, fed by what the process registers, emits ONLY inventory names", () => {
-    const reg = collectRuntimeSurfaceRegistry({
+    const reg = collectRuntimeSurfaceRegistry({ adminCoreRollout: "off",
       router: { stack: [] },
       sources: [],
       surfaceSources: [{ producer: "gp", dir: SRC }],
@@ -62,7 +62,7 @@ describe("job/subscriber canonical names (fix round 3, KU-53.8 join)", () => {
   });
 
   it("an id without a file stays job:<id>/subscriber:<id> (KU-53.8 names it, never hidden)", () => {
-    const reg = collectRuntimeSurfaceRegistry({
+    const reg = collectRuntimeSurfaceRegistry({ adminCoreRollout: "off",
       router: { stack: [] },
       sources: [],
       surfaceSources: [],
@@ -83,3 +83,14 @@ describe("job/subscriber canonical names (fix round 3, KU-53.8 join)", () => {
     expect(subscriberIdOf("my_file", { default: anonymous })).toBe("my-file");
   });
 });
+
+
+describe("ADR-277 KU-277.6 runtime rollout carrier", () => {
+  it("missing rollout state is a named producer_error", () => {
+    expect(() => collectRuntimeSurfaceRegistry({})).toThrow("admin_core_rollout_missing")
+  })
+  it.each(["on", "off"] as const)("runtime registry records %s", (state) => {
+    const registry = collectRuntimeSurfaceRegistry({ adminCoreRollout: state, sources: [], workflows: null })
+    expect(registry.admin_core_rollout).toBe(state)
+  })
+})

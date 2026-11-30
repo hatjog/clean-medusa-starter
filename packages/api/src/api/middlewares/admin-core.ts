@@ -75,6 +75,10 @@ export type AdminCoreDeps = {
 // Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
 export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
 
+export function readAdminCoreRollout(): "on" | "off" {
+  return process.env[ADMIN_CORE_ROLLOUT_ENV] === "1" ? "on" : "off"
+}
+
 function requestPath(req: MedusaRequest): string {
   const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string; baseUrl?: string }
   const raw = r.originalUrl ?? `${r.baseUrl ?? ""}${r.path ?? r.url ?? ""}`
@@ -111,7 +115,7 @@ function defaultResolveDb(req: MedusaRequest): RawWithBindings | undefined {
 
 export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middleware {
   const resolveDb = deps.resolveDb ?? defaultResolveDb
-  const isEnabled = deps.isEnabled ?? (() => process.env[ADMIN_CORE_ROLLOUT_ENV] === "1")
+  const isEnabled = deps.isEnabled ?? (() => readAdminCoreRollout() === "on")
   return async function adminCoreMarketMiddleware(req, res, next) {
     if (!isEnabled()) return next()
     if (isOperatorEntryPath(requestPath(req))) return next()
@@ -178,6 +182,7 @@ export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
   let doc: unknown
   try {
     doc = collectRuntimeSurfaceRegistry({
+      adminCoreRollout: readAdminCoreRollout(),
       router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router,
       eventBus: req.scope.resolve(Modules.EVENT_BUS) as EventBusLike,
     })

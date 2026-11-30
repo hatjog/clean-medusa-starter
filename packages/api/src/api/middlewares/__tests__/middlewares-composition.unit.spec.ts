@@ -268,7 +268,7 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     writeFileSync(join(dir, "store", "vouchers", "[code]", "route.ts"), "");
     mkdirSync(join(dir, "_private"), { recursive: true });
     writeFileSync(join(dir, "_private", "route.ts"), "");
-    const reg = collectRuntimeSurfaceRegistry({
+    const reg = collectRuntimeSurfaceRegistry({ adminCoreRollout: "off",
       sources: [{ producer: "gp", dir }],
       loadMethods: () => ["GET", "POST"],
       surfaceSources: [],
@@ -287,7 +287,7 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     const dir = mkdtempSync(join(tmpdir(), "gp-reg-r2-"));
     mkdirSync(join(dir, "store", "vouchers", "[code]"), { recursive: true });
     writeFileSync(join(dir, "store", "vouchers", "[code]", "route.ts"), "");
-    const reg = collectRuntimeSurfaceRegistry({
+    const reg = collectRuntimeSurfaceRegistry({ adminCoreRollout: "off",
       sources: [{ producer: "gp", dir }],
       loadMethods: () => ["GET", "POST"],
       surfaceSources: [],
@@ -318,10 +318,10 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     mkdirSync(join(dir, "store", "broken"), { recursive: true });
     writeFileSync(join(dir, "store", "broken", "route.js"), "throw new Error('boom')\n");
     expect(() =>
-      collectRuntimeSurfaceRegistry({ sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
+      collectRuntimeSurfaceRegistry({ adminCoreRollout: "off", sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
     ).toThrow(RuntimeRegistryProducerError);
     expect(() =>
-      collectRuntimeSurfaceRegistry({ sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
+      collectRuntimeSurfaceRegistry({ adminCoreRollout: "off", sources: [{ producer: "gp", dir }], workflows: null, eventBus: null })
     ).toThrow(/route_module_import_failed.*broken/);
   });
 
@@ -339,7 +339,7 @@ describe("runtime surface registry producer (AC5, R-3)", () => {
     const dir = mkdtempSync(join(tmpdir(), "gp-reg-r3-"));
     mkdirSync(join(dir, "auth", "[actor_type]", "[auth_provider]"), { recursive: true });
     writeFileSync(join(dir, "auth", "[actor_type]", "[auth_provider]", "route.ts"), "");
-    const reg = collectRuntimeSurfaceRegistry({
+    const reg = collectRuntimeSurfaceRegistry({ adminCoreRollout: "off",
       router,
       sources: [{ producer: "medusa", dir }],
       loadMethods: () => ["POST"],

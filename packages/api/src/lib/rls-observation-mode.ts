@@ -1,3 +1,4 @@
+import { readAdminCoreRollout } from "../api/middlewares/admin-core"
 /**
  * v1.17.0 Story 3.1 (FR-2, AD-53 rule 2, KU-53.9): boot entry of the RLS hook
  * observation mode. Requested only by `GP_RLS_HOOK_OBSERVATION_MODE=1`; the
@@ -79,7 +80,7 @@ export async function startRlsObservationMode(
     // R-3: runtime registry producer — what THIS process loaded (router, workflows, jobs, subscribers).
     let doc: unknown;
     try {
-      doc = collectRuntimeSurfaceRegistry({ router: runtime.router, eventBus: runtime.eventBus });
+      doc = collectRuntimeSurfaceRegistry({ adminCoreRollout: readAdminCoreRollout(), router: runtime.router, eventBus: runtime.eventBus });
     } catch (error) {
       if (!(error instanceof RuntimeRegistryProducerError)) throw error;
       logger?.error?.("RLS runtime surface registry producer failed", { error: error.message });
