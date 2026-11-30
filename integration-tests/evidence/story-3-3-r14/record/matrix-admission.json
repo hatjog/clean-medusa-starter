@@ -1,0 +1,484 @@
+{
+  "rows": {
+    "a": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "shared": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:183:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    },
+    "b": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "shared": {
+          "findings": [],
+          "not_measured": [
+            "probe_run"
+          ],
+          "enqueued": 1,
+          "delivered": 1,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:183:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    },
+    "c": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "server": {
+          "findings": [],
+          "not_measured": [
+            "probe_run"
+          ],
+          "enqueued": 1,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:183:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        },
+        "worker": {
+          "findings": [],
+          "not_measured": [
+            "probe_run"
+          ],
+          "enqueued": 0,
+          "delivered": 1,
+          "acquire_dispositions": [
+            {
+              "index": 23,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:183:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    },
+    "d": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "order-mutant": {
+          "findings": [
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 api_key",
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 price_preference",
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 publishable_api_key_sales_channel",
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 sales_channel",
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 store",
+            "C7 KU-79.18 OUTSIDE_CLOSED_LIST: F1 store_currency"
+          ],
+          "not_measured": [
+            "pre_F4_relations_require_ADR_disposition",
+            "probe_run"
+          ],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:183:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    },
+    "e": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "first": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            },
+            {
+              "index": 33,
+              "phase": "F5",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        },
+        "second": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 23,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        },
+        "tax-drift": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 23,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        },
+        "partial": {
+          "findings": [
+            "C7 R-D6 ACCESS_DENIED: store",
+            "C7 R-D6 ACCESS_DENIED: store_currency"
+          ],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 27,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    },
+    "f-develop": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "f-develop": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 28,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:619:73",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:619:20)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/loaders/market-context-cache.ts:121:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            },
+            {
+              "index": 29,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "market_context",
+              "hook_exception": null,
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Object.connect (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-connection-source.ts:140:38)",
+                "    at withScopedRlsConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-scoped-connection.ts:28:33)",
+                "    at /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/loaders/seed-fixtures.ts:166:85",
+                "    at /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-context.ts:188:81",
+                "    at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)",
+                "    at runInSystemMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-context.ts:188:64)",
+                "    at /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/loaders/seed-fixtures.ts:161:73",
+                "    at runPostHookTasks (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/post-hook-tasks.ts:32:38)",
+                "    at Object.f4 (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/core-boot-phases.ts:105:55)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async exports.default (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc_25fb5f7c451500f5b871b7ca2774bc6c/node_modules/@medusajs/medusa/dist/loaders/index.js:148:5)",
+                "    at async internalStart (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc_25fb5f7c451500f5b871b7ca2774bc6c/node_modules/@medusajs/medusa/dist/commands/start.js:214:65)",
+                "    at async start (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc_25fb5f7c451500f5b871b7ca2774bc6c/node_modules/@medusajs/medusa/dist/commands/start.js:334:16)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 20
+            }
+          ]
+        }
+      }
+    },
+    "f-exec": {
+      "status": "PASS",
+      "problems": [],
+      "details": {
+        "f-exec": {
+          "findings": [],
+          "not_measured": [],
+          "enqueued": 0,
+          "delivered": 0,
+          "acquire_dispositions": [
+            {
+              "index": 32,
+              "phase": "F4",
+              "armed": true,
+              "hook_state": "named_exception",
+              "hook_exception": "sales_channel_market_map",
+              "stack": [
+                "    at client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:190:128)",
+                "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+                "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+                "    at Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+                "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:76",
+                "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/lib/rls-pool-hook.js:528:21)",
+                "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/.medusa/server/packages/api/src/loaders/market-context-cache.js:130:22)"
+              ],
+              "pool": {
+                "id": 1,
+                "source": "shared_pg_connection",
+                "application_name": "unlabelled"
+              },
+              "result": "succeeded",
+              "disposition": "shared_pool_hook",
+              "query_count": 3
+            }
+          ]
+        }
+      }
+    }
+  },
+  "status": "PASS"
+}

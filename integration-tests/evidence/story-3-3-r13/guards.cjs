@@ -7,9 +7,7 @@ function verifyCoreDefaults(pinsFile=path.join(__dirname,'core-defaults-sha256.j
   const mismatches=Object.entries(pins.files).filter(([file,hash]) =>
     createHash('sha256').update(fs.readFileSync(path.join(coreRoot,file))).digest('hex')!==hash).map(([file])=>file)
   if (version!==pins.version) mismatches.push('version')
-  const {bootPhaseTables}=require('../../manual/story-3-3-r9-s1b.cjs')
-  const listHash=createHash('sha256').update(JSON.stringify(bootPhaseTables())).digest('hex')
-  if(pins.boot_phase_tables_sha256!==listHash) mismatches.push('boot_phase_tables')
+  // ADR-281 R-D1 zastępuje pin listy przypięciem pisarza każdego wpisu.
   if(pins.schema!=='gp.s1b.core-defaults-sha256/1' || Object.keys(pins.files).length!==6) mismatches.push('pin_manifest')
   return {status:mismatches.length?'FAIL':'PASS',version,mismatches}
 }

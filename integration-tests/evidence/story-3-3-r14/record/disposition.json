@@ -1,0 +1,13 @@
+{
+  "module_loaders": {
+    "status": "implemented",
+    "live_status": "NEEDS-LIVE-RUN"
+  },
+  "closed_dw": [
+    "DW-15-1310",
+    "DW-15-1311"
+  ],
+  "runner_g": "NEEDS-LIVE-RUN (DW-15-1240 open)",
+  "new_dw": [],
+  "measured_open": 483
+}

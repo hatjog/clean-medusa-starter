@@ -1,0 +1,42 @@
+[
+  {
+    "name": "ku281-writer",
+    "rc": 1,
+    "red_names": [
+      "ADR-281 kolektor KU-281.2: natywny loader zachowuje ramkę pisarza przez granicę async"
+    ],
+    "status": "EXPECTED_RED"
+  },
+  {
+    "name": "ku281-columns",
+    "rc": 1,
+    "red_names": [
+      "ADR-281 kolektor KU-281.5: kolumny INSERT UPDATE DELETE bez wartości; nieznany zapis pozostaje niezmierzony"
+    ],
+    "status": "EXPECTED_RED"
+  },
+  {
+    "name": "ku281-modules",
+    "rc": 1,
+    "red_names": [
+      "ADR-281 kolektor KU-281.2b/7: brak pisarza nie udaje pomiaru; rejestracja modułów mierzona w kontenerze"
+    ],
+    "status": "EXPECTED_RED"
+  },
+  {
+    "name": "ku281-hook",
+    "rc": 1,
+    "red_names": [
+      "ADR-281 kolektor KU-281.9: acquire podczas F4 odczytuje hook przed końcem callbacka"
+    ],
+    "status": "EXPECTED_RED"
+  },
+  {
+    "name": "ku281-proposal-write",
+    "rc": 1,
+    "red_names": [
+      "ADR-281 kolektor KU-281.10: propozycja wskazuje reguły odmowy i nie modyfikuje fragmentu"
+    ],
+    "status": "EXPECTED_RED"
+  }
+]

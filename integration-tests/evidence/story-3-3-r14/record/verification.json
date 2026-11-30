@@ -1,0 +1,394 @@
+{
+  "source_parent_commit": "0b43e1f0a9cc5890e33b02152759707c7f40da24",
+  "super_commit": "0a768586b8c9c831f68a961a2420352426dd3a0b",
+  "branch": "story/v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku",
+  "unit": {
+    "suites": 47,
+    "total": 1057,
+    "passed": 1056,
+    "red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "baseline_red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "new_red_names": [],
+    "note": "F5 metadata assertion follows implemented/NEEDS transition; latest runtime-registry-final.json replaces that suite."
+  },
+  "pytest": {
+    "passed": 180,
+    "log": "python-after-disposition.log"
+  },
+  "typecheck": {
+    "command": [
+      "pnpm",
+      "exec",
+      "tsc",
+      "--noEmit",
+      "-p",
+      "tsconfig.json"
+    ],
+    "rc": 0,
+    "duration_seconds": 272.84,
+    "sources_sha256": {
+      "integration-tests/manual/story-3-3-r9-s1b-exec.ts": "f80cceec3cff640b5ec391376044ff3211807502505b480fa132949eb53461f0",
+      "packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts": "99d53ad253095c68f3d729dd8f4892cbbace85a8ad8df71ca2350d995ce8c2f2",
+      "packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts": "4af8176fe569304bf430d5443dd892cb0f8c6701ae97b6d2d3d7e707b9ef76ef",
+      "packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts": "e24604872af717f6e4272026fa1d70ab15c9b3d69f2ce633df87c20bed4754be",
+      "packages/api/src/lib/boot/core-runtime-inventory.json": "337db3fe36e2075b201db52d91a82ed2079dfc0b46bfdb46dd083bcc31615e6d"
+    },
+    "sources_unchanged": true
+  },
+  "matrix": "PASS a–f with expected red mutants; g NEEDS-LIVE-RUN (DW-15-1240)",
+  "disposition": {
+    "module_loaders": {
+      "status": "implemented",
+      "live_status": "NEEDS-LIVE-RUN"
+    },
+    "closed_dw": [
+      "DW-15-1310",
+      "DW-15-1311"
+    ],
+    "runner_g": "NEEDS-LIVE-RUN (DW-15-1240 open)",
+    "new_dw": [],
+    "measured_open": 483
+  },
+  "cleanup": {
+    "databases": [
+      {
+        "database": "gp_story_33_r14_1e542b08dfb9_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/d-missing-ulid/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_1e542b08dfb9_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/d-missing-ulid/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_a1bfe7f556de_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/e-shutdown-timeout/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_a1bfe7f556de_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/e-shutdown-timeout/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_c4c36c0eb51e_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/f-exec-probe-identity/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_c4c36c0eb51e_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "attempts/f-exec-probe-identity/clone.json"
+      },
+      {
+        "database": "gp_story_33_r13_34ff287d704b_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery/a-shared/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r13_34ff287d704b_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery/a-shared/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_bf17c4281806_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery-columns/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_bf17c4281806_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery-columns/clone.json"
+      },
+      {
+        "database": "gp_story_33_r13_7f18ed04feb6_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery-ready/a-shared/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r13_7f18ed04feb6_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "discovery-ready/a-shared/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_11d8c5bfe97d_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "final-built/a/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_11d8c5bfe97d_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "final-built/a/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_f5bf86cd4ec9_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/a/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_f5bf86cd4ec9_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/a/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_737e5426ea3b_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/b/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_737e5426ea3b_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/b/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_fb15916913db_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/c/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_fb15916913db_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/c/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_df5e9c25dc5c_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/d/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_df5e9c25dc5c_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/d/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_ab272b836ea1_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/e/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_ab272b836ea1_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/e/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_ba96cad34000_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/f-develop/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_ba96cad34000_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/f-develop/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_4ff5424e1eaa_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/f-exec/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_4ff5424e1eaa_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "matrix/f-exec/clone.json"
+      },
+      {
+        "database": "gp_story_33_r14_d13465d1e526_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "p2-mutants/clone.json"
+      },
+      {
+        "database": "gp_story_core_33_r14_d13465d1e526_test",
+        "status": "DROPPED",
+        "force": false,
+        "evidence": "p2-mutants/clone.json"
+      }
+    ],
+    "database_count": 30,
+    "redis": {
+      "id": "53ed015891ef1bae27e2773fadaec863bb6d008024c44b9a16ef59a1d230ae35",
+      "status": "STOPPED",
+      "rc": 0
+    }
+  },
+  "sprint_sha256": "c8c0c0f1f0eb77b5ac28d1035039abd655a784ce24bc77027963a198793dcdcf",
+  "frontmatter_unchanged": true,
+  "eol": {
+    "integration-tests/evidence/story-3-3-r13/guards.cjs": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 26
+    },
+    "integration-tests/evidence/story-3-3-r14/discover.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 19
+    },
+    "integration-tests/evidence/story-3-3-r14/guards.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 17
+    },
+    "integration-tests/evidence/story-3-3-r14/matrix.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 47
+    },
+    "integration-tests/evidence/story-3-3-r14/measure.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 21
+    },
+    "integration-tests/evidence/story-3-3-r14/order-mutant.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 42
+    },
+    "integration-tests/evidence/story-3-3-r14/owned.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 40
+    },
+    "integration-tests/evidence/story-3-3-r14/p2.cjs": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 17
+    },
+    "integration-tests/manual/story-3-3-r9-s1b-exec.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 12
+    },
+    "integration-tests/manual/story-3-3-r9-s1b.cjs": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 459
+    },
+    "packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 133
+    },
+    "packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts": {
+      "before_crlf": null,
+      "after_crlf": 0,
+      "after_lf": 85
+    },
+    "packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 337
+    },
+    "packages/api/src/lib/boot/core-runtime-inventory.json": {
+      "before_crlf": 0,
+      "after_crlf": 0,
+      "after_lf": 981
+    }
+  },
+  "sources_sha256": {
+    "integration-tests/evidence/story-3-3-r13/guards.cjs": "eb20260f47003f9489e9a74d3b73952014a760627c12bb6bd4f1718e45fbde2a",
+    "integration-tests/evidence/story-3-3-r14/discover.cjs": "13d3995fa709aee19a9c5e08b4d9e97a7ebd1b36e22d342deccc650c29580ca9",
+    "integration-tests/evidence/story-3-3-r14/guards.cjs": "b6de52ee7b9da6dd7e2bcc352b1a6c790b171769cab422dd1b113f877c6bfca0",
+    "integration-tests/evidence/story-3-3-r14/matrix.cjs": "df4edc2290eea98c26bf0baf89fae6716cb5ff6a5bddec8889ba293e70a5e7d9",
+    "integration-tests/evidence/story-3-3-r14/measure.cjs": "efd3863ce689577daa5b00d84b223a98cf0bd9facc569e2ceb2c38e81631846b",
+    "integration-tests/evidence/story-3-3-r14/order-mutant.cjs": "9dae634d75d43fc2fca60fd9a0cc6b7c59b047383a6d17719b691413acee9773",
+    "integration-tests/evidence/story-3-3-r14/owned.cjs": "8ea916b576cb409c295593af6856a449f41ec9369f99882a8a522a106ce58fe1",
+    "integration-tests/evidence/story-3-3-r14/p2.cjs": "e2d3d45b9462e148259f6c6162f5419ef5b50be55d008abe9d6f968e92da6bfb",
+    "integration-tests/manual/story-3-3-r9-s1b-exec.ts": "f80cceec3cff640b5ec391376044ff3211807502505b480fa132949eb53461f0",
+    "integration-tests/manual/story-3-3-r9-s1b.cjs": "16b6c2575f8e499c3f032af7cb3b2e2ffaa5de5b5f3f224c9e41021fdced3db3",
+    "packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts": "e24604872af717f6e4272026fa1d70ab15c9b3d69f2ce633df87c20bed4754be",
+    "packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts": "4af8176fe569304bf430d5443dd892cb0f8c6701ae97b6d2d3d7e707b9ef76ef",
+    "packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts": "99d53ad253095c68f3d729dd8f4892cbbace85a8ad8df71ca2350d995ce8c2f2",
+    "packages/api/src/lib/boot/core-runtime-inventory.json": "337db3fe36e2075b201db52d91a82ed2079dfc0b46bfdb46dd083bcc31615e6d"
+  },
+  "validators": {
+    "platform-boot-guards": {
+      "command": [
+        "python3",
+        "_grow/tools/validate_platform_boot_guards.py",
+        "--root",
+        ".",
+        "--runtime-registry-json",
+        "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/final-built/a/shared/owned-server-runtime.343.json",
+        "--runtime-registry-run-id",
+        "05f28a0b-e957-4729-9d5b-b465032c72bd",
+        "--s1b-capture-json",
+        "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/final-built/a/shared/owned-server.343.json",
+        "--json"
+      ],
+      "rc": 3,
+      "log": "platform-boot-guards-final.log"
+    },
+    "architecture-ad-carriers": {
+      "command": [
+        "python3",
+        "_grow/tools/validate_architecture_ad_carriers.py",
+        "--root",
+        "."
+      ],
+      "rc": 0,
+      "log": "architecture-ad-carriers-final.log"
+    },
+    "deferred-work-registry": {
+      "command": [
+        "python3",
+        "_grow/tools/validate_deferred_work_registry.py",
+        "--root",
+        "."
+      ],
+      "rc": 0,
+      "log": "deferred-work-registry-final.log"
+    },
+    "gate-registry-parity": {
+      "command": [
+        "python3",
+        "_grow/tools/validate_gate_registry_parity.py",
+        "--root",
+        "."
+      ],
+      "rc": 0,
+      "log": "gate-registry-parity-final.log"
+    },
+    "runtime-inventory": {
+      "command": [
+        "node",
+        "GP/backend/scripts/story-3-3-core-runtime-inventory.cjs",
+        "--check"
+      ],
+      "rc": 0,
+      "log": "runtime-inventory-final.log"
+    }
+  }
+}

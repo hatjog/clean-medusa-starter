@@ -13,8 +13,8 @@ describe("ADR-280 P4", () => {
       const source=resolve(__dirname,"../../../../../../../../_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json")
       for (const table of ["store_currency","price_preference","publishable_api_key_sales_channel"]) {
         const fragment=JSON.parse(readFileSync(source,"utf8"))
-        const lists=fragment.surfaces.find((r: any)=>r.name==="admin-core:module-loaders").template.boot_phase_tables
-        lists.createDefaults=lists.createDefaults.filter((t: string)=>t!==table)
+        const template=fragment.surfaces.find((r: any)=>r.name==="admin-core:module-loaders").template
+        template.boot_phase_tables=template.boot_phase_tables.filter((e: any)=>e.phase!=="createDefaults" || e.table!==table)
         const file=join(dir,"fragment.json");writeFileSync(file,JSON.stringify(fragment))
         const c=createCollector({runId:"fragment",fragmentPath:file})
         class PG {async _query(_connection: unknown,_data: unknown){}}
@@ -153,7 +153,8 @@ describe("S-1b collector r9", () => {
     expect(doc.queries[0].stack.length).toBeGreaterThan(0)
     expect(doc.acquires[0].armed).toBe(true)
     expect(doc.events.map((e: any) => e.operation)).toEqual(["emit", "enqueue", "deliver"])
-    expect(doc.status).toBe("PARTIAL")
+    expect(doc.status).toBe("NEEDS-LIVE-RUN")
+    expect(doc.not_measured).toContain("writer_unresolved")
     for (const secret of ["postgres://", "secret-token", "event-secret"]) expect(JSON.stringify(doc)).not.toContain(secret)
   })
   it("mutant without F4 remains unarmed and outside-table query remains visible", async () => {

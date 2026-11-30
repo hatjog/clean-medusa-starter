@@ -1,0 +1,20 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "tsc",
+    "--noEmit",
+    "-p",
+    "tsconfig.json"
+  ],
+  "rc": 0,
+  "duration_seconds": 272.84,
+  "sources_sha256": {
+    "integration-tests/manual/story-3-3-r9-s1b-exec.ts": "f80cceec3cff640b5ec391376044ff3211807502505b480fa132949eb53461f0",
+    "packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts": "99d53ad253095c68f3d729dd8f4892cbbace85a8ad8df71ca2350d995ce8c2f2",
+    "packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts": "4af8176fe569304bf430d5443dd892cb0f8c6701ae97b6d2d3d7e707b9ef76ef",
+    "packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts": "e24604872af717f6e4272026fa1d70ab15c9b3d69f2ce633df87c20bed4754be",
+    "packages/api/src/lib/boot/core-runtime-inventory.json": "337db3fe36e2075b201db52d91a82ed2079dfc0b46bfdb46dd083bcc31615e6d"
+  },
+  "sources_unchanged": true
+}

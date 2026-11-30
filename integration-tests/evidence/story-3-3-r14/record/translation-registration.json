@@ -1,0 +1,19 @@
+{
+  "schema": "gp.story33.translation-registration/1",
+  "capture_run_id": "20abaf68-facd-43b9-9c90-ca850ce0833e",
+  "capture": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/discovery-columns/owned-server.342.json",
+  "runtime_registry": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/discovery-columns/owned-server-runtime.342.json",
+  "translation_module_loaded": true,
+  "rbac_module_loaded": true,
+  "runtime_configuration": {
+    "feature_flags": {
+      "translation": false
+    },
+    "env": {
+      "GP_SMOKE_JOB_TRIGGERS": "1"
+    },
+    "smoke_test_instance": true
+  },
+  "same_run": true,
+  "status": "MEASURED"
+}

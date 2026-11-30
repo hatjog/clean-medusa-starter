@@ -49,7 +49,7 @@
     }
   },
   "source": "startowy.json + admin-core.json (v1.17.0)",
-  "source_sha256": "8d7b1992177b0ccce78d5b2773b9397c7cb27f1548637943d18983d303e1b153",
+  "source_sha256": "aba7317a93e90c5b21701f8eb5614c98cf5e0d7cda0eb7309877728bd3868f05",
   "surfaces": [
     "job:gp:alert-delivery-retry",
     "job:gp:alert-evaluator-cron",
@@ -967,10 +967,13 @@
       "adr": "ADR-276",
       "kind": "adr_exception",
       "mechanism": "boot_phase",
-      "status": "declared",
+      "status": "implemented",
       "static_evidence": [
         "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts",
-        "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts"
+        "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts",
+        "GP/backend/packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts",
+        "_grow/tools/test_adr281_boot_rules.py"
       ],
       "live_status": "NEEDS-LIVE-RUN"
     }
