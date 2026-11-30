@@ -1,0 +1,2134 @@
+{
+  "schema": "gp.story33.r13.analysis/1",
+  "capture_run_id": "33097195-5cd0-47d0-ae0e-43b56a2c872a",
+  "confirmed_stop": [
+    "currency",
+    "fulfillment_provider",
+    "locale",
+    "notification_provider",
+    "payment_provider",
+    "rbac_policy",
+    "rbac_role",
+    "rbac_role_policy",
+    "region_country",
+    "tax_provider"
+  ],
+  "shared_pre_F4_by_phase": {
+    "F1": [
+      "currency",
+      "fulfillment_provider",
+      "locale",
+      "notification_provider",
+      "payment_provider",
+      "rbac_policy",
+      "rbac_role",
+      "rbac_role_policy",
+      "region_country",
+      "tax_provider"
+    ],
+    "createDefaults": [
+      "api_key",
+      "price_preference",
+      "publishable_api_key_sales_channel",
+      "sales_channel",
+      "store",
+      "store_currency"
+    ],
+    "F3": [
+      "rbac_policy",
+      "translation_settings"
+    ]
+  },
+  "raw_capture_preserved": true,
+  "parser_artifact": "set jest słowem ON CONFLICT DO UPDATE SET; poprawione testem czerwonym i zielonym po pomiarze, bez przepisywania capture.",
+  "dedicated_pool": "workflow_execution należy do gp-workflow-engine; poza listą puli wspólnej zgodnie z P1.",
+  "acquires": [
+    {
+      "index": 0,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async maxRetries.maxRetries (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+framework@2.14.2_patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a00_2c61829c86b7d7a3c727e48c9debd682/node_modules/@medusajs/framework/src/database/pg-connection-loader.ts:74:7)",
+        "    at async retryExecution (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+utils@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/utils/src/common/retry-execution.ts:43:14)",
+        "    at async pgConnectionLoader (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+framework@2.14.2_patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a00_2c61829c86b7d7a3c727e48c9debd682/node_modules/@medusajs/framework/src/database/pg-connection-loader.ts:72:3)",
+        "    at async initializeContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc_25fb5f7c451500f5b871b7ca2774bc6c/node_modules/@medusajs/medusa/src/loaders/index.ts:158:4)",
+        "    at async exports.default (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc_25fb5f7c451500f5b871b7ca2774bc6c/node_modules/@medusajs/medusa/src/loaders/index.ts:175:21)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 1,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 2,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 3,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 4
+    },
+    {
+      "index": 4,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 5,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 4
+    },
+    {
+      "index": 6,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 7,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 8,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 9,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 10,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 11,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 12,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 13,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 14,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 15,
+      "phase": "F1",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 16,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 2
+    },
+    {
+      "index": 17,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 18,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 19,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 20,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 21,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 7
+    },
+    {
+      "index": 22,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 23,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 24,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 25,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 26,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 27,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 28,
+      "phase": "createDefaults",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 29,
+      "phase": "F3",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 4
+    },
+    {
+      "index": 30,
+      "phase": "F3",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 31,
+      "phase": "F3",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 32,
+      "phase": "F4",
+      "armed": false,
+      "stack": [
+        "    at Client_PG.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:230:30)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:764:17",
+        "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:762:19)",
+        "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/loaders/market-context-cache.ts:155:18)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "boot_phase_to_review",
+      "query_count": 3
+    },
+    {
+      "index": 33,
+      "phase": "F4",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at runNextTicks (node:internal/process/task_queues:65:5)",
+        "    at processTimers (node:internal/timers:538:9)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 34,
+      "phase": "F4",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at runNextTicks (node:internal/process/task_queues:65:5)",
+        "    at processTimers (node:internal/timers:538:9)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 35,
+      "phase": "F4",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at runNextTicks (node:internal/process/task_queues:65:5)",
+        "    at processTimers (node:internal/timers:538:9)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 36,
+      "phase": "F4",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 37,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 38,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async getPersistedAuditTrail (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:589:18)",
+        "    at async resolveCohortWindows (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:249:23)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:301:25)",
+        "    at async Promise.all (index 0)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 39,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async readFlagStateRow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:216:15)",
+        "    at async Object.getCurrentState (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:310:21)",
+        "    at async Promise.all (index 1)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 40,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async listSellerRecordsFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/vendor-decision-store.ts:123:11)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 41,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async Object.getPersistedAuditTrail (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:589:18)",
+        "    at async Promise.all (index 3)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 42,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async getLastRatification (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/phase-b-smoke-gate-aggregator.ts:331:17)",
+        "    at async Object.computeSmokeGateState (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/phase-b-smoke-gate-aggregator.ts:322:25)",
+        "    at async Promise.all (index 4)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 43,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async isColdStart (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:208:20)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:341:17)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60",
+        "    at async runInSystemMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-context.ts:276:7)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 44,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 45,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 46,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 8
+    },
+    {
+      "index": 47,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async persistTickHistory (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/alert-evaluator-cron.ts:117:5)",
+        "    at async runAlertEvaluatorTickWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/alert-evaluator-cron.ts:218:5)",
+        "    at async runInSystemMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-context.ts:276:7)",
+        "    at async runInSingleMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:209:20)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 48,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async computeWindow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:186:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:342:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 49,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 50,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 51,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 52,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 53,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 54,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async _listActiveMarkets (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:289:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:343:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 55,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 56,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 57,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 58,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async isColdStart (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:208:20)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:341:17)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 59,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 60,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async computeWindow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:186:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:342:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 61,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async _listActiveMarkets (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:289:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:343:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 62,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async isColdStart (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:208:20)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:341:17)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 63,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async computeWindow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:186:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:342:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 64,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async _listActiveMarkets (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:289:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:343:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 65,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async isColdStart (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:208:20)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:341:17)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 66,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async computeWindow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:186:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:342:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 67,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async _listActiveMarkets (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:289:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:343:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 68,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async isColdStart (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:208:20)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:341:17)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 69,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async computeWindow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:186:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:342:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 70,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.query (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:170:24)",
+        "    at async _listActiveMarkets (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:289:18)",
+        "    at async canaryBaselineRollingOnce (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/canary-baseline-rolling.ts:343:20)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:157:60"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 71,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:764:17",
+        "    at async readSalesChannelMarketMapWithoutMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/rls-pool-hook.ts:762:19)",
+        "    at async MarketContextCache.loadFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/loaders/market-context-cache.ts:155:18)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 3
+    },
+    {
+      "index": 72,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 73,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 74,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async getPersistedAuditTrail (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:589:18)",
+        "    at async resolveCohortWindows (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:249:23)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:301:25)",
+        "    at async Promise.all (index 0)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 75,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async readFlagStateRow (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:216:15)",
+        "    at async Object.getCurrentState (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:310:21)",
+        "    at async Promise.all (index 1)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 76,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async listSellerRecordsFromDb (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/vendor-decision-store.ts:123:11)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 8
+    },
+    {
+      "index": 77,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async Object.getPersistedAuditTrail (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/feature-flag-tri-state.ts:589:18)",
+        "    at async Promise.all (index 3)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 8
+    },
+    {
+      "index": 78,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async getLastRatification (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/phase-b-smoke-gate-aggregator.ts:331:17)",
+        "    at async Object.computeSmokeGateState (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/phase-b-smoke-gate-aggregator.ts:322:25)",
+        "    at async Promise.all (index 4)",
+        "    at async evaluateAlertsWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/alert-evaluator.ts:131:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 8
+    },
+    {
+      "index": 79,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 80,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 8
+    },
+    {
+      "index": 81,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at QueryBuilder_PostgreSQL.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async persistTickHistory (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/alert-evaluator-cron.ts:117:5)",
+        "    at async runAlertEvaluatorTickWithOptions (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/alert-evaluator-cron.ts:218:5)",
+        "    at async runInSystemMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-context.ts:276:7)",
+        "    at async runInSingleMarketContext (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/system-market-roster.ts:209:20)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 82,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 83,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 84,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at PostgreSqlKnexDialect.Client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:110:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at async executeQuery.query (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+knex@6.6.12_@mikro-orm+core@6.6.12_pg@8.20.0/node_modules/@mikro-orm/knex/AbstractSqlConnection.js:145:25)",
+        "    at async PostgreSqlConnection.executeQuery (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@mikro-orm+core@6.6.12/node_modules/@mikro-orm/core/connections/Connection.js:103:25)"
+      ],
+      "pool": {
+        "id": 2,
+        "source": "module_dedicated_pool",
+        "application_name": "gp-workflow-engine"
+      },
+      "result": "succeeded",
+      "disposition": "dedicated_or_other_pool_to_review",
+      "query_count": 1
+    },
+    {
+      "index": 85,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 86,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 87,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 88,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 89,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readReviewStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:163:20)",
+        "    at async Promise.all (index 0)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 90,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Runner.ensureConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:305:46)",
+        "    at Runner.run (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/runner.js:30:30)",
+        "    at Raw.Target.then (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/builder-interface-augmenter.js:24:43)",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async readOrderStats (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:199:20)",
+        "    at async Promise.all (index 1)",
+        "    at async Object.computeCohortMetrics (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/cohort-metrics-aggregator.ts:314:39)",
+        "    at async Promise.all (index 0)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 7
+    },
+    {
+      "index": 91,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 92,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    },
+    {
+      "index": 93,
+      "phase": "F5",
+      "armed": true,
+      "stack": [
+        "    at Client_PG.client.acquireConnection (/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs:127:36)",
+        "    at Transaction_PG.acquireConnection (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:266:46)",
+        "    at Transaction_PG._evaluateContainer (/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:255:17)",
+        "    at /home/robsz/prj/GP/GP/backend/node_modules/.pnpm/knex@3.2.8_pg@8.20.0/node_modules/knex/lib/execution/transaction.js:80:12",
+        "    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ],
+      "pool": {
+        "id": 1,
+        "source": "shared_pg_connection",
+        "application_name": "unlabelled"
+      },
+      "result": "succeeded",
+      "disposition": "shared_pool_hook",
+      "query_count": 10
+    }
+  ],
+  "acquires_without_query": [],
+  "unclassified_transaction_queries": [],
+  "matrix": {
+    "a": "STOP_OUTSIDE_P1",
+    "b": "NEEDS-LIVE-RUN — DW-15-1310/1311",
+    "c": "NEEDS-LIVE-RUN — DW-15-1310/1311",
+    "d": "NEEDS-LIVE-RUN — DW-15-1310/1311",
+    "e": "NEEDS-LIVE-RUN — DW-15-1310",
+    "f": "NEEDS-LIVE-RUN — DW-15-1310",
+    "g": "NEEDS-LIVE-RUN — DW-15-1240 (open)"
+  }
+}

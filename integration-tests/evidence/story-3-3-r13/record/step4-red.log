@@ -1,0 +1,26 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts (10.019 s)
+  ● ADR-280 P4 › KU-280.12: SHA-256 sześciu plików core-flows i mutant jednego bajtu
+
+    Cannot find module '/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/integration-tests/evidence/story-3-3-r13/guards.cjs' from 'packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts'
+
+      10 |   it("KU-280.12: SHA-256 sześciu plików core-flows i mutant jednego bajtu", () => {
+      11 |     const root=resolve(__dirname,"../../../../../..")
+    > 12 |     const {verifyCoreDefaults} = require(resolve(root,"integration-tests/evidence/story-3-3-r13/guards.cjs"))
+         |                                  ^
+      13 |     expect(verifyCoreDefaults()).toMatchObject({status:"PASS",mismatches:[]})
+      14 |     const dir=mkdtempSync(join(tmpdir(),"gp-core-pin-"))
+      15 |     try {
+
+      at Resolver._throwModNotFoundError (../../../../../GP/backend/node_modules/.pnpm/jest-resolve@29.7.0/node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.require (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:12:34)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 18 passed, 19 total
+Snapshots:   0 total
+Time:        10.195 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

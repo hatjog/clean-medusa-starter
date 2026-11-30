@@ -1,0 +1,31 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts --testNamePattern 'NODE_OPTIONS preload'
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● S-1b collector r9 › NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"armed": false, "kind": "query", "phase": "F1", "pool": {"application_name": "unlabelled", "id": 1, "source": "unclassified_pool"}, "result": "succeeded", "stack": ["    at recordQuery (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:143:138)", "    at Client.query (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:105:17)", "    at [eval]:18:27", "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"], "tables": ["public.sales_channel"], "target_resolution": "relations"}, {"armed": false, "kind": "query", "phase": "F1", "pool": {"application_name": "unlabelled", "id": 1, "source": "unclassified_pool"}, "result": "succeeded", "stack": ["    at recordQuery (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:143:138)", "    at Client.query (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:105:17)", "    at /tmp/gp-r13-mutant-8hxIbv/collector.cjs:107:44", "    at observe (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:96:20)", "    at Client.query (/tmp/gp-r13-mutant-8hxIbv/collector.cjs:107:20)", "    at [eval]:18:27", "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"], "tables": ["public.sales_channel"], "target_resolution": "relations"}]
+
+      316 |     const doc = JSON.parse(readFileSync(output.replace(/\.json$/, "") + "." + pid + ".json", "utf8"))
+      317 |     expect(doc).toMatchObject({ capture_run_id: "preload-test-run", launch_id: "preload-test-launch", pid, armed: true })
+    > 318 |     expect(doc.queries).toHaveLength(1)
+          |                         ^
+      319 |     expect(doc.queries[0]).toMatchObject({ phase: "F1", tables: ["public.sales_channel"] })
+      320 |     expect(doc.acquires).toHaveLength(1)
+      321 |     expect(doc.phases.filter((p: any) => p.result === "complete").map((p: any) => p.phase))
+
+      at Object.toHaveLength (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:318:25)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 skipped, 20 total
+Snapshots:   0 total
+Time:        2.814 s, estimated 3 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=1

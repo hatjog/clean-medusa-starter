@@ -1,0 +1,11 @@
+{
+  "super_base": "978e19afa38b02f97e173edc25ec3e2e53260660",
+  "backend_base": "4cc391dd7f0f226b9c5abcf6b5a18d2e8820038d",
+  "sha256": {
+    "GP/backend/integration-tests/manual/story-3-3-r9-s1b.cjs": "7764fd5fa0b217ee3e09a37bb7dfea72d10640174754cdd452b2974e5f5ca3fc",
+    "GP/backend/integration-tests/evidence/story-3-3-r12/measure-owned.cjs": "6022c787199ddbc49f2fd529df803f8ac328bd82d13323665a5b8672110884c1",
+    "GP/backend/packages/api/src/lib/boot/core-runtime-inventory.json": "458f15058d1d6c0b6b879d62dd35e3b09584c5aacdd66836cf34eb6cbd378795",
+    "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json": "a9a4e65ee6fd845b03495f4d60881869d436da778d1893de5fd59c6067837be1"
+  },
+  "note": "Stan kolektora użyty w (a), przed korektą parsera ON CONFLICT DO UPDATE SET i wyłączeniem pul dedykowanych z listy wspólnej. Surowy capture nie jest przepisywany."
+}

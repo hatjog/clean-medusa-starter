@@ -1,0 +1,89 @@
+{
+  "gate": "platform-boot-guards",
+  "verdict": "FAIL",
+  "profile": "pre-push",
+  "checks": [
+    {
+      "check_id": "core-surface-dispositions",
+      "verdict": "FAIL",
+      "findings": [
+        "C7 KU-79.18 OUTSIDE_CLOSED_LIST: collector reported relations outside P1"
+      ],
+      "covered": 1070,
+      "non_core_pending": 131,
+      "runtime_registry_measured": true,
+      "pending_dispositions": [],
+      "declared_dispositions": [
+        {
+          "name": "admin-core:module-loaders",
+          "deferred_ref": "DW-15-774",
+          "static_evidence": [
+            "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts",
+            "GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts"
+          ],
+          "live_status": "NEEDS-LIVE-RUN"
+        }
+      ],
+      "not_measured": [
+        {
+          "tests": [
+            "AC2",
+            "AC3"
+          ],
+          "reason": "declared_dispositions_need_live_run",
+          "command": "run the Story 3.3 r9 post-integration runbook; declaration permits boot, never a carrier flip"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "acquire_without_observed_query",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "boot_tables_guard_missing",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "empty_database_first_defaults_delivery_requires_joint_measurement",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "post_F4_acquire_dispositions_require_review",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "pre_F4_relations_require_ADR_disposition",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "probe_run",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        },
+        {
+          "tests": [
+            "KU-280.1–12"
+          ],
+          "reason": "s1b_phases_incomplete",
+          "command": "--s1b-capture-json <fresh capture without probe>"
+        }
+      ],
+      "s1b_measured": false
+    }
+  ]
+}

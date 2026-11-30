@@ -1,0 +1,42 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts (5.599 s)
+  ● ADR-280 P4 › KU-280.8/9: sonda rejestruje odbiorcę, enqueue i uzbrojoną dostawę
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: undefined
+
+      23 |     await handlers.get("store.store.created")?.[0]({name:"store.store.created"})
+      24 |     const doc = c.document()
+    > 25 |     expect(doc.probe_run).toBe(true)
+         |                           ^
+      26 |     expect(doc.events).toEqual(expect.arrayContaining([
+      27 |       expect.objectContaining({operation:"emit",recipients:1,wildcard_recipients:0}),
+      28 |       expect.objectContaining({operation:"enqueue",event:"store.store.created"}),
+
+      at Object.toBe (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:25:27)
+
+  ● ADR-280 P4 › measure-owned przyjmuje worker, drugi boot, develop i exec oraz odmawia 9002
+
+    TypeError: measurementOptions is not a function
+
+      34 |     const {measurementOptions} = require(resolve(__dirname,"../../../../../../integration-tests/evidence/story-3-3-r12/measure-owned.cjs"))
+      35 |     for (const worker of ["shared","server","worker"]) {
+    > 36 |       expect(measurementOptions({GP_R12_WORKER_MODE:worker,GP_R12_EXPECT_SEEDED:"1",GP_R12_REDIS_URL:"redis://localhost:16390/0"}))
+         |              ^
+      37 |         .toMatchObject({workerMode:worker,seeded:true,mode:worker==="worker"?"worker":"start",port:19037})
+      38 |     }
+      39 |     for (const mode of ["develop","exec"]) expect(measurementOptions({GP_R12_MODE:mode,GP_R12_REDIS_URL:"redis://localhost:16390/0"}).mode).toBe(mode)
+
+      at Object.measurementOptions (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:36:14)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 16 passed, 18 total
+Snapshots:   0 total
+Time:        5.772 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

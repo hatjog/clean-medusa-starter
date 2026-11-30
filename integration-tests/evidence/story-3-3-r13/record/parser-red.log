@@ -1,0 +1,33 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts
+  ● S-1b collector r9 › target extraction never treats string/comment text as a table
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "publishable_api_key_sales_channel",
+    +   "set",
+      ]
+
+      179 |     expect(targets("select * from (select 1)").target_resolution).toBe("unresolved")
+      180 |     expect(targets("insert into publishable_api_key_sales_channel(id) values ('x') on conflict(id) do update set id=excluded.id").tables)
+    > 181 |       .toEqual(["publishable_api_key_sales_channel"])
+          |        ^
+      182 |   })
+      183 |   it("stale capture, failed phase and abnormal exit never count as current measurement", () => {
+      184 |     const phases = ["f2Begin", "f2End", "f3", "f4", "ready", "f5"].map(phase => ({ phase, result: "complete" }))
+
+      at Object.toEqual (packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts:181:8)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 passed, 20 total
+Snapshots:   0 total
+Time:        2.631 s, estimated 11 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

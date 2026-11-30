@@ -1,0 +1,23 @@
+{
+  "names": [
+    "gp_story_33_r13_d0ed8237eaac_test",
+    "gp_story_core_33_r13_d0ed8237eaac_test"
+  ],
+  "created": [
+    "gp_story_33_r13_d0ed8237eaac_test",
+    "gp_story_core_33_r13_d0ed8237eaac_test"
+  ],
+  "status": "CLONED",
+  "cleanup": [
+    {
+      "database": "gp_story_33_r13_d0ed8237eaac_test",
+      "status": "DROPPED",
+      "force": false
+    },
+    {
+      "database": "gp_story_core_33_r13_d0ed8237eaac_test",
+      "status": "DROPPED",
+      "force": false
+    }
+  ]
+}

@@ -2,7 +2,14 @@
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
 const { spawn } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
-const BOOT_TABLES = new Set(['sales_channel','store','api_key','rbac_policy','rbac_role','rbac_role_parent','rbac_role_policy','translation_settings'])
+const { AsyncLocalStorage } = require('node:async_hooks')
+const DEFAULT_FRAGMENT = path.resolve(__dirname,'../../../../_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json')
+function bootPhaseTables(file=process.env.GP_S1B_ADMIN_CORE_FRAGMENT || DEFAULT_FRAGMENT) {
+  const fragment=JSON.parse(fs.readFileSync(file,'utf8'))
+  const tables=fragment.surfaces.find(r => r.name==='admin-core:module-loaders')?.template?.boot_phase_tables
+  if (tables?.adr!=='ADR-280' || !['createDefaults','F3'].every(p => Array.isArray(tables[p]) && tables[p].length)) throw Error('GP_S1B_BOOT_TABLES_REQUIRED')
+  return tables
+}
 function targets(sql) {
   const text = String(sql || '').replace(/'(?:''|[^'])*'/g, '?').replace(/\$([a-zA-Z_][\w]*)?\$[\s\S]*?\$\1\$/g, '?').replace(/\/\*[\s\S]*?\*\/|--[^\n]*/g, '')
   const names = new Set()
@@ -10,6 +17,8 @@ function targets(sql) {
   const ident = '(?:"[a-zA-Z_][\\w]*"|[a-zA-Z_][\\w]*)(?:\\s*\\.\\s*(?:"[a-zA-Z_][\\w]*"|[a-zA-Z_][\\w]*))?'
   const re = new RegExp('\\b(?:from|join|into|update|truncate(?:\\s+table)?|alter\\s+table|drop\\s+table(?:\\s+if\\s+exists)?|create\\s+table(?:\\s+if\\s+not\\s+exists)?)\\s+(?:only\\s+)?(' + ident + ')', 'gi')
   for (const m of text.matchAll(re)) {
+    // ON CONFLICT DO UPDATE SET nie wskazuje nowej relacji.
+    if (/^update\s+set$/i.test(m[0])) continue
     names.add(m[1].replace(/"|\s/g, ''))
     if (/^(from|join)\b/i.test(m[0]) && text.slice(m.index+m[0].length).trimStart().startsWith('(')) unresolved = true
   }
@@ -27,15 +36,18 @@ function targets(sql) {
   return {tables:[...names].sort(),target_resolution:unresolved || (operation && !names.size) ? 'unresolved' : names.size ? 'relations':'tableless'}
 }
 
-function createCollector({ output, runId, mode, workerMode, launchId, runtimePath, pid = process.pid }) {
+function createCollector({ output, runId, mode, workerMode, launchId, runtimePath, fragmentPath, deliveryProbe=process.env.GP_S1B_DELIVERY_PROBE, pid = process.pid }) {
+  const bootTables=bootPhaseTables(fragmentPath)
   let phase = 'F1', armed = false, completed = false
   const queries = [], phases = [], acquires = [], events = [], clients = new WeakSet(), buses = new WeakSet(), runtimeClients = new WeakSet(), poolIds = new WeakMap()
   let nextPoolId = 1
+  const connections = new WeakMap(), pgClients = new WeakSet(), inKnex = new WeakSet(), acquiring = new AsyncLocalStorage()
   const stack = () => (new Error().stack || '').split('\n').slice(2,14).map(s => s.replace(/(?:postgres(?:ql)?|https?):\/\/\S+/g,'<redacted>'))
   const symbol = value => typeof value === 'string' && /^[a-zA-Z_][a-zA-Z0-9_.:-]*$/.test(value) ? value : '<unresolved>'
   const mark = (name,result) => phases.push({ phase:name,result,sequence:phases.length })
   function document() {
-    const outside = [...new Set(queries.filter(q => !q.armed && q.phase!=='F4').flatMap(q => q.tables).filter(t => !BOOT_TABLES.has(t.replace(/^public\./,''))))].sort()
+    const before=queries.filter(q => !q.armed && q.phase!=='F4' && q.pool.source!=='module_dedicated_pool')
+    const outside = [...new Set(before.flatMap(q => q.tables.filter(t => !(bootTables[q.phase]||[]).includes(t.replace(/^public\./,'')))))].sort()
     const missing = []
     if (!completed) missing.push('F5_not_completed')
     if (!armed) missing.push('F4_not_confirmed')
@@ -43,8 +55,12 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
     if (queries.some(q => q.target_resolution === 'unresolved')) missing.push('unresolved_query_targets')
     if (outside.length) missing.push('pre_F4_relations_require_ADR_disposition')
     if (queries.some(q => q.phase==='F4')) missing.push('queries_during_F4_hook_transition_require_review')
+    if (acquires.some(a => ['F1','F2','createDefaults','F3','F4'].includes(a.phase) && a.result==='succeeded' && !a.query_count)) missing.push('acquire_without_observed_query')
+    const defaults=events.filter(e => e.operation==='emit' && e.phase==='createDefaults')
+    if (defaults.some(e => !Number.isInteger(e.recipients) || !Number.isInteger(e.wildcard_recipients) ||
+      ((e.recipients+e.wildcard_recipients>0) !== events.some(q => q.operation==='enqueue' && q.event===e.event && q.phase==='createDefaults')))) missing.push('recipient_enqueue_mismatch')
     missing.push('empty_database_first_defaults_delivery_requires_joint_measurement','post_F4_acquire_dispositions_require_review')
-    return { schema:'gp.s1b.capture/1',status:completed && armed ? 'PARTIAL':'NEEDS-LIVE-RUN',capture_run_id:runId,launch_id:launchId,runtime_registry_path:runtimePath,pid,mode,worker_mode:workerMode,armed,phases,queries,acquires,events,pre_F4_relations_outside_closed_list:outside,not_measured:missing }
+    return { schema:'gp.s1b.capture/1',probe_run:!!deliveryProbe,status:completed && armed && !['acquire_without_observed_query','unresolved_query_targets','recipient_enqueue_mismatch'].some(r => missing.includes(r)) ? 'PARTIAL':'NEEDS-LIVE-RUN',capture_run_id:runId,launch_id:launchId,runtime_registry_path:runtimePath,pid,mode,worker_mode:workerMode,armed,phases,queries,acquires,events,pre_F4_relations_outside_closed_list:outside,not_measured:missing }
   }
   function flush() {
     if (!output) return
@@ -84,17 +100,22 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
   function instrumentClient(Client) {
     if (!Client?.prototype || clients.has(Client.prototype)) return
     clients.add(Client.prototype)
-    const query = Client.prototype.query, acquire = Client.prototype.acquireConnection
-    if (typeof query === 'function') Client.prototype.query = function(connection,data,...rest) {
-      const row={phase,armed,...targets(typeof data==='string'?data:data?.sql),stack:stack(),pool:poolInfo(this),result:'attempt'}
-      queries.push(row);safeFlush()
-      return observe(row,() => query.call(this,connection,data,...rest))
+    const query = Client.prototype._query, acquire = Client.prototype.acquireConnection
+    if (typeof query === 'function') Client.prototype._query = function(connection,data,...rest) {
+      const row=recordQuery(connection,typeof data==='string'?data:data?.sql)
+      inKnex.add(connection)
+      try { return observe(row,() => query.call(this,connection,data,...rest)) }
+      finally {inKnex.delete(connection)}
     }
-    if (typeof acquire === 'function') Client.prototype.acquireConnection = function(...args) {
+    if (Object.hasOwn(Client.prototype,'acquireConnection') && typeof acquire === 'function') Client.prototype.acquireConnection = function(...args) {
       if (runtimeClients.has(this)) return acquire.apply(this,args)
       const row={phase,armed,stack:stack(),pool:poolInfo(this),result:'attempt',disposition:armed?'dedicated_or_other_pool_to_review':'boot_phase_to_review'}
       acquires.push(row);safeFlush()
-      return observe(row,() => acquire.apply(this,args))
+      return observe(row,() => acquiring.run(row,async () => {
+        const connection=await acquire.apply(this,args)
+        connections.set(connection,{pool:row.pool,acquire:row})
+        return connection
+      }))
     }
   }
   function instrumentRuntimeAcquire(container) {
@@ -107,7 +128,29 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
     client.acquireConnection=function(...args) {
       const row={phase,armed,stack:stack(),pool:poolInfo(this),result:'attempt',disposition:'shared_pool_hook'}
       acquires.push(row);safeFlush()
-      return observe(row,() => acquire.apply(this,args))
+      return observe(row,() => acquiring.run(row,async () => {
+        const connection=await acquire.apply(this,args)
+        connections.set(connection,{pool:row.pool,acquire:row})
+        return connection
+      }))
+    }
+  }
+  function recordQuery(connection,sql) {
+    const active=acquiring.getStore(), info=connections.get(connection)
+    const acquire=active || info?.acquire
+    if (acquire) acquire.query_count=(acquire.query_count||0)+1
+    const control=/^\s*(?:set\s+(?:local\s+)?(?:role|session)|reset\b|select\s+(?:pg_catalog\.)?set_config\s*\()/i.test(String(sql))
+    const row={phase,armed,kind:control?'hook_control':'query',...(control?{tables:[],target_resolution:'tableless'}:targets(sql)),stack:stack(),pool:active?.pool||info?.pool||{source:'pg_direct'},result:'attempt'}
+    queries.push(row);safeFlush();return row
+  }
+  function instrumentPg(Client) {
+    if (!Client?.prototype || pgClients.has(Client.prototype)) return
+    pgClients.add(Client.prototype)
+    const query=Client.prototype.query
+    Client.prototype.query=function(data,...rest) {
+      if (inKnex.has(this)) return query.call(this,data,...rest)
+      const row=recordQuery(this,typeof data==='string'?data:data?.text)
+      return observe(row,() => query.call(this,data,...rest))
     }
   }
   function instrumentBus(container) {
@@ -115,16 +158,28 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
     try { bus = container.resolve('event_bus') } catch { return }
     if (!bus || buses.has(bus)) return
     buses.add(bus)
+    if (typeof bus.queue_?.addBulk==='function') {
+      const addBulk=bus.queue_.addBulk
+      bus.queue_.addBulk=function(jobs,...rest) {
+        for (const job of jobs) events.push({operation:'enqueue',event:symbol(job.name),phase,pid,workerMode,armed})
+        safeFlush();return addBulk.call(this,jobs,...rest)
+      }
+    }
     const emit = bus.emit, subscribe = bus.subscribe
     if (typeof emit === 'function') bus.emit = function(input,...rest) {
-      for (const e of Array.isArray(input) ? input:[input]) events.push({operation:'emit',event:symbol(typeof e === 'string' ? e:e?.name),phase})
+      for (const e of Array.isArray(input) ? input:[input]) {
+        const event=symbol(typeof e === 'string' ? e:e?.name)
+        events.push({operation:'emit',event,phase,recipients:bus.eventToSubscribersMap?.get(event)?.length ?? null,
+          wildcard_recipients:bus.eventToSubscribersMap?.get('*')?.length ?? (bus.eventToSubscribersMap?0:null),pid,workerMode,armed})
+        if (bus.eventToSubscribersMap && events.at(-1).recipients===null) events.at(-1).recipients=0
+      }
       safeFlush()
       return emit.call(this,input,...rest)
     }
     if (typeof subscribe === 'function') bus.subscribe = function(event,handler,context,...rest) {
       if (typeof handler !== 'function') return subscribe.call(this,event,handler,context,...rest)
       const wrapped = function(...args) {
-        events.push({operation:'deliver',event:symbol(event),subscriber:symbol(context?.subscriberId),phase});safeFlush()
+        events.push({operation:'deliver',event:symbol(event),subscriber:symbol(context?.subscriberId),phase,pid,workerMode,armed});safeFlush()
         return handler.apply(this,args)
       }
       return subscribe.call(this,event,wrapped,context,...rest)
@@ -141,6 +196,8 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
         if (['f3','f4','f5'].includes(name)) phase=name.toUpperCase()
         mark(name,'begin')
         const success = value => {
+          // F2 najpierw instaluje filtr; sonda przechodzi ten sam subscribe.
+          if (name === 'f2Begin' && deliveryProbe) args[0].resolve('event_bus').subscribe(deliveryProbe,async () => {},{subscriberId:'gp-s1b-delivery-probe'})
           if (name === 'f2End') phase='createDefaults'
           if (name === 'f4') {armed=true;instrumentRuntimeAcquire(args[0])}
           if (name === 'f5') completed=true
@@ -162,7 +219,7 @@ function createCollector({ output, runId, mode, workerMode, launchId, runtimePat
     Object.defineProperty(get,'__gpS1bGetter',{value:true})
     Object.defineProperty(exported,'__gpBootPhasesCallbacks',{configurable:true,enumerable:true,get,set:value => {callbacks=wrapCallbacks(value)}})
   }
-  return {document,flush,instrumentClient,wrapCallbacks,interceptLoader}
+  return {document,flush,instrumentClient,instrumentPg,wrapCallbacks,interceptLoader}
 }
 function installPreload(env=process.env) {
   if (!env.GP_S1B_CAPTURE_OUT || !env.GP_RLS_HOOK_RUNTIME_REGISTRY_RUN_ID) throw new Error('GP_S1B_CAPTURE_CONFIG_REQUIRED')
@@ -176,6 +233,8 @@ function installPreload(env=process.env) {
     let filename=''
     try {filename=Module._resolveFilename(request,parent)} catch {return exported}
     if (/[\\/]knex[\\/]lib[\\/]client\.js$/.test(filename)) collector.instrumentClient(exported)
+    if (/[\\/]knex[\\/]lib[\\/]dialects[\\/]postgres[\\/]index\.js$/.test(filename)) collector.instrumentClient(exported)
+    if (/[\\/]pg[\\/]lib[\\/]client\.js$/.test(filename)) collector.instrumentPg(exported)
     if (/[\\/]@medusajs[\\/]medusa[\\/]dist[\\/]loaders[\\/]index\.js$/.test(filename)) collector.interceptLoader(exported)
     return exported
   }
@@ -266,7 +325,7 @@ function launch(argv,env=process.env) {
   }).catch(() => {process.exitCode=1})
   return child
 }
-module.exports={targets,createCollector,installPreload,launch,summarizeCaptures,ownedProcessShutdown}
+module.exports={targets,bootPhaseTables,createCollector,installPreload,launch,summarizeCaptures,ownedProcessShutdown}
 if (process.env.GP_S1B_CHILD==='1') installPreload()
 else if (require.main===module) {
   try {launch(process.argv.slice(2))} catch {process.stderr.write('GP_S1B_LAUNCH_REFUSED\n');process.exitCode=1}

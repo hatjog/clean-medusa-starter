@@ -1,0 +1,43 @@
+{
+  "impact_suites": 45,
+  "impact_tests": 1041,
+  "passed": 1040,
+  "failed": 1,
+  "red_names": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "baseline_red_names": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "new_red_names": [],
+  "baseline_backend": "4cc391dd7f0f226b9c5abcf6b5a18d2e8820038d",
+  "baseline_scope": "reprodukcja jedynej czerwieni testów wpływu na oryginalnych bajtach śledzonych plików backendu; provenance w baseline-provenance.json",
+  "live_gate": "FAIL KU-79.18 — STOP ADR-280 pkt 7; celowy czerwony pomiar, nie regresja unitu",
+  "collector_final": {
+    "tests": 20,
+    "passed": 20,
+    "log": "collector-final.log",
+    "supplement": "Rejestracja sondy dopiero po instalacji filtra F2; probe-filter-red.log → collector-final.log"
+  },
+  "python": {
+    "passed": 176,
+    "log": "python-final.log"
+  },
+  "typecheck": {
+    "rc": 0,
+    "log": "typecheck-r13.txt"
+  },
+  "build": {
+    "rc": 0,
+    "log": "build.log"
+  },
+  "dispositions": {
+    "R-1": "FIXED",
+    "R-2": "FIXED",
+    "R-3": "DEFERRED DW-15-1311",
+    "R-4": "FIXED",
+    "R-5": "DEFERRED DW-15-1310"
+  },
+  "status": "partial",
+  "super_commit_required_by_main_session": true
+}

@@ -49,7 +49,7 @@
     }
   },
   "source": "startowy.json + admin-core.json (v1.17.0)",
-  "source_sha256": "614a908beba1479b65fda064b513e0d530a88700e13595da01b16b98012cd35a",
+  "source_sha256": "8d7b1992177b0ccce78d5b2773b9397c7cb27f1548637943d18983d303e1b153",
   "surfaces": [
     "job:gp:alert-delivery-retry",
     "job:gp:alert-evaluator-cron",
