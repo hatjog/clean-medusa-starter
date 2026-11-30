@@ -1,0 +1,93 @@
+{
+  "gate": "platform-boot-guards",
+  "verdict": "PASS",
+  "profile": "pre-push",
+  "checks": [
+    {
+      "check_id": "framework-patch-guard",
+      "verdict": "PASS",
+      "findings": [],
+      "profile": "pre-push",
+      "pnpm_version": "10.33.0",
+      "age_evaluated": false,
+      "patches": [
+        {
+          "key": "@medusajs/core-flows@2.14.2",
+          "file": "@medusajs__core-flows@2.14.2.patch",
+          "lockfile_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c",
+          "readme_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c",
+          "last_verified": "2026-11-28",
+          "age_days": 2,
+          "age_verdict": null,
+          "content_hash": "cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c"
+        },
+        {
+          "key": "@medusajs/framework@2.14.2",
+          "file": "@medusajs__framework@2.14.2.patch",
+          "lockfile_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf",
+          "readme_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf",
+          "last_verified": "2026-11-23",
+          "age_days": 7,
+          "age_verdict": null,
+          "content_hash": "6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf"
+        },
+        {
+          "key": "@medusajs/medusa@2.14.2",
+          "file": "@medusajs__medusa@2.14.2.patch",
+          "lockfile_hash": "11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750",
+          "readme_hash": "11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750",
+          "last_verified": "2026-11-30",
+          "age_days": 0,
+          "age_verdict": null,
+          "content_hash": "11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750"
+        },
+        {
+          "key": "@medusajs/rbac@2.14.2",
+          "file": "@medusajs__rbac@2.14.2.patch",
+          "lockfile_hash": "49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093",
+          "readme_hash": "49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093",
+          "last_verified": "2026-11-30",
+          "age_days": 0,
+          "age_verdict": null,
+          "content_hash": "49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093"
+        },
+        {
+          "key": "@medusajs/translation@2.14.2",
+          "file": "@medusajs__translation@2.14.2.patch",
+          "lockfile_hash": "159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc",
+          "readme_hash": "159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc",
+          "last_verified": "2026-11-30",
+          "age_days": 0,
+          "age_verdict": null,
+          "content_hash": "159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc"
+        },
+        {
+          "key": "@mercurjs/core@2.1.1",
+          "file": "@mercurjs__core@2.1.1.patch",
+          "lockfile_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2",
+          "readme_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2",
+          "last_verified": "2026-11-27",
+          "age_days": 3,
+          "age_verdict": null,
+          "content_hash": "140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2"
+        }
+      ],
+      "warnings": [],
+      "events": [],
+      "not_measured": [
+        {
+          "tests": [
+            "KU-52.2",
+            "KU-52.3",
+            "KU-52.4",
+            "KU-52.5",
+            "KU-52.6"
+          ],
+          "file": "GP/backend/packages/api/src/lib/__tests__/framework-patch-guard.test.ts",
+          "reason": "jest_not_run_by_static_gate",
+          "command": "cd GP/backend && DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_MERCUR_DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test GP_CORE_DATABASE_URL=postgres://postgres@localhost:55432/gp_core_test pnpm run test:unit framework-patch-guard"
+        }
+      ]
+    }
+  ]
+}

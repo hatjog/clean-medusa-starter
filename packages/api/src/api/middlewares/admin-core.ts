@@ -33,12 +33,9 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { marketContextStorage, resolveRuntimeInstanceId } from "../../lib/market-context"
-import { mkdirSync, writeFileSync } from "node:fs"
-import { dirname } from "node:path"
-import { collectRuntimeSurfaceRegistry, RUNTIME_REGISTRY_SCHEMA, RuntimeRegistryProducerError, type RouterLike, type EventBusLike } from "../../lib/runtime-surface-registry"
 import { asValue } from "awilix"
 import { Modules, MedusaError, FeatureFlag } from "@medusajs/framework/utils"
-import { isRlsPoolHookInstalled, readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext, readAdminSuperAdminWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext, readAdminSuperAdminWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
 import { resolveSystemMarketRoster } from "../../lib/system-market-roster"
 
@@ -182,26 +179,6 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
   }
 }
 
-/** Optional evidence from the enforcing HTTP process; never enables observation. */
-export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
-  const out = process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_OUT
-  if (!out) return
-  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  if (!isRlsPoolHookInstalled(db)) throw new Error("runtime registry requires the installed RLS hook")
-  let doc: unknown
-  try {
-    doc = collectRuntimeSurfaceRegistry({
-      router: (req as unknown as { app?: { _router?: RouterLike } }).app?._router,
-      eventBus: req.scope.resolve(Modules.EVENT_BUS) as EventBusLike,
-    })
-  } catch (error) {
-    if (!(error instanceof RuntimeRegistryProducerError)) throw error
-    doc = { schema: RUNTIME_REGISTRY_SCHEMA, producer_error: { reason: error.reason, files: error.files } }
-  }
-  mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, JSON.stringify({ ...(doc as object), pid: process.pid, hook_installed: true }, null, 2) + "\n", "utf8")
-}
-
 /**
  * Request-local identity reader for the native core emailpass handler. Native
  * provider, password verification and JWT generation stay in Medusa. Only
@@ -210,7 +187,6 @@ export function captureAdminCoreRuntimeRegistry(req: MedusaRequest): void {
  */
 export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   if (authDedicatedPoolConfigured()) return next()
-  captureAdminCoreRuntimeRegistry(req)
   const service = req.scope.resolve(Modules.AUTH) as unknown as {
     authenticate: (provider: string, data: unknown) => Promise<{ success?: boolean; error?: string; authIdentity?: { app_metadata?: Record<string, unknown> } }>
     getAuthIdentityProviderService: (provider: string) => Record<string, unknown>

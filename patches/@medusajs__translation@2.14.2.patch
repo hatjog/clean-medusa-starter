@@ -1,0 +1,30 @@
+--- a/dist/services/translation-module.js
++++ b/dist/services/translation-module.js
+@@ -32,6 +32,7 @@
+         super(...arguments);
+         this.__hooks = {
+             onApplicationStart: async () => {
++                if (this.__gpBootSynced) return;
+                 return this.onApplicationStart_();
+             },
+         };
+@@ -39,6 +40,11 @@
+         this.translationService_ = translationService;
+         this.localeService_ = localeService;
+         this.settingsService_ = translationSettingsService;
++    }
++    async __gpBootSync() {
++        if (this.__gpBootSynced) return;
++        await this.onApplicationStart_();
++        this.__gpBootSynced = true;
+     }
+     async onApplicationStart_() {
+         const translatableEntities = utils_1.DmlEntity.getTranslatableEntities();
+@@ -360,6 +366,7 @@
+         });
+     }
+ }
++TranslationModuleService.prototype.__gpTranslationLifecyclePatch = "gp-core-boot@1";
+ exports.default = TranslationModuleService;
+ __decorate([
+     (0, utils_1.InjectManager)(),

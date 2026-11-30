@@ -1,0 +1,51 @@
+--- a/dist/loaders/index.js
++++ b/dist/loaders/index.js
+@@ -4,6 +4,7 @@
+ };
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.initializeContainer = initializeContainer;
++exports.__gpBootPhasesPatch = "gp-core-boot@1";
+ const framework_1 = require("@medusajs/framework");
+ const awilix_1 = require("@medusajs/framework/awilix");
+ const config_1 = require("@medusajs/framework/config");
+@@ -124,15 +125,37 @@
+     await workflowLoader.load();
+     // Subscribers should be loaded no matter the worker mode, simply they will never handle anything
+     // since worker/shared instances only will have a running worker to process events.
+-    await subscribersLoader(plugins, container);
++    const gpMaintenanceModes = ["db:migrate", "db:migrate:scripts", "db:sync-links", "user", "seed"];
++    const gpMaintenance = process.argv.some((arg, index) => /(^|[\\/])(medusa|mercur|@medusajs[\\/]cli|@mercurjs[\\/]cli)([\\/]|$|\.js$|\.cjs$)/.test(arg) && gpMaintenanceModes.includes(process.argv[index + 1]));
++    const gp = exports.__gpBootPhasesCallbacks || (gpMaintenance ? {
++        f2Begin() {}, f2End() {}, f2Abort() {}, async f3() {}, async f4() {}, async ready() {}, f5() {},
++        httpGuard: () => (_req, _res, next) => next(),
++    } : null);
++    if (!gp || ["f2Begin", "f2End", "f2Abort", "f3", "f4", "ready", "f5", "httpGuard"].some((name) => typeof gp[name] !== "function")) {
++        throw new Error("GP_BOOT_PHASE_CALLBACKS_MISSING");
++    }
++    gp.f2Begin(container);
++    try {
++        await subscribersLoader(plugins, container);
++    } catch (error) {
++        gp.f2Abort(container);
++        throw error;
++    }
++    gp.f2End(container);
++    const { createDefaultsWorkflow } = await import("@medusajs/core-flows");
++    await createDefaultsWorkflow(container).run();
++    await gp.f3(container);
++    await gp.f4(container);
++    await gp.ready(container);
++    if (!isWorkerMode(configModule)) expressApp.use(gp.httpGuard(container));
+     if (shouldLoadBackgroundProcessors(configModule)) {
+         await jobsLoader(plugins, container);
+     }
+     const entrypointsShutdown = skipLoadingEntryPoints
+         ? () => { }
+         : await loadEntrypoints(plugins, container, expressApp, rootDirectory);
+-    const { createDefaultsWorkflow } = await import("@medusajs/core-flows");
+-    await createDefaultsWorkflow(container).run();
++    await gp.f5(container, expressApp);
++    await gp.ready(container);
+     await onApplicationStart();
+     const shutdown = async () => {
+         const pgConnection = container.resolve(utils_1.ContainerRegistrationKeys.PG_CONNECTION);

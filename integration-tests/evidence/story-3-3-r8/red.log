@@ -1,0 +1,26 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-boot-phases
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module '../core-boot-phases' from 'packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts'
+
+       5 | describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", () => {
+       6 |   beforeEach(() => _resetRlsPoolHook())
+    >  7 |   function fixture() {
+         |                       ^
+       8 |     const db = { client: { acquireConnection: jest.fn(), releaseConnection: jest.fn() } }
+       9 |     const bus = { subscribe(event: string, _handler: unknown, context: any) {
+      10 |       const items = this.eventToSubscribersMap.get(event) ?? []
+
+      at Resolver._throwModNotFoundError (../../../../../GP/backend/node_modules/.pnpm/jest-resolve@29.7.0/node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.<anonymous> (packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts:7:25)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.366 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

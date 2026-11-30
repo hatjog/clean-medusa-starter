@@ -1,0 +1,32 @@
+[
+  {
+    "mutant": "no-f2",
+    "rc": 1,
+    "killed": true
+  },
+  {
+    "mutant": "no-f3",
+    "rc": 1,
+    "killed": true
+  },
+  {
+    "mutant": "no-f4",
+    "rc": 1,
+    "killed": true
+  },
+  {
+    "mutant": "no-f5",
+    "rc": 1,
+    "killed": true
+  },
+  {
+    "mutant": "no-ready",
+    "rc": 1,
+    "killed": true
+  },
+  {
+    "mutant": "detached-sync",
+    "rc": 1,
+    "killed": true
+  }
+]

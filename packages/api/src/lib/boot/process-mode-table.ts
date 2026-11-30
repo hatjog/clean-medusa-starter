@@ -89,6 +89,10 @@ export function resolveProcessMode(
   // Validate the CLI first; worker env never turns a maintenance/unknown CLI into start.
   const mode = (["start", "develop"].includes(detected) && worker === "worker"
     ? "worker" : detected) as ProcessMode
+  if ((INSTALLING_MODES as readonly string[]).includes(mode) &&
+    [opts.env?.MEDUSA_FF_BACKEND_HMR, opts.env?.MEDUSA_HMR_ENABLED].some(v => ["true", "1"].includes(v?.trim().toLowerCase() ?? ""))) {
+    throw new Error("GP_RLS_HOOK_HMR_REFUSED")
+  }
   return { mode, installsHook: (INSTALLING_MODES as readonly string[]).includes(mode) }
 }
 

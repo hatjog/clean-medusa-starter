@@ -1,0 +1,31 @@
+--- a/dist/services/rbac-module-service.js
++++ b/dist/services/rbac-module-service.js
+@@ -26,13 +26,19 @@
+         super(...arguments);
+         this.__hooks = {
+             onApplicationStart: async () => {
+-                this.onApplicationStart();
++                if (this.__gpBootSynced) return;
++                return this.onApplicationStart();
+             },
+         };
+         this.rbacRepository_ = rbacRepository;
+         this.rbacRolePolicyService = rbacRolePolicyService;
+         this.rbacRoleService = rbacRoleService;
+         this.rbacPolicyService = rbacPolicyService;
++    }
++    async __gpBootSync() {
++        if (this.__gpBootSynced) return;
++        await this.onApplicationStart();
++        this.__gpBootSynced = true;
+     }
+     async onApplicationStart() {
+         await this.syncRegisteredPolicies();
+@@ -162,6 +168,7 @@
+         return await super.updateRbacRoleParents(data, sharedContext);
+     }
+ }
++RbacModuleService.prototype.__gpRbacLifecyclePatch = "gp-core-boot@1";
+ exports.default = RbacModuleService;
+ __decorate([
+     (0, utils_1.InjectTransactionManager)(),

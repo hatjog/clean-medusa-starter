@@ -1,0 +1,17 @@
+........................................F............................... [ 78%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+_____________________ test_operator_carrier_passes_on_repo _____________________
+
+    def test_operator_carrier_passes_on_repo():
+        if not (REPO / gate.HOOK_TS).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+>       assert op_findings(REPO) == []
+E       assert ["O5 OPERATOR... = 'global')"] == []
+E         Left contains one more item: "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_even...and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:408: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo
+1 failed, 91 passed in 3.41s

@@ -1,0 +1,27 @@
+[
+  {
+    "finding": "maintenance requires callbacks and lifecycle skips native sync",
+    "disposition": "FIXED",
+    "test": "core-boot-patches: maintenance / lifecycle cases"
+  },
+  {
+    "finding": "worker runtime hides existing router",
+    "disposition": "FIXED",
+    "test": "core-runtime-registry: worker no router and unexpected route"
+  },
+  {
+    "finding": "HMR env case and resolved config bypass",
+    "disposition": "FIXED",
+    "test": "core-boot-phases: flags and S-1"
+  },
+  {
+    "finding": "HMR and worker verification gaps",
+    "disposition": "FIXED",
+    "test": "parameterized tests"
+  },
+  {
+    "finding": "old registry after write failure",
+    "disposition": "FIXED",
+    "test": "test_r8_registry_requires_armed_complete_f5: fresh expected capture id"
+  }
+]

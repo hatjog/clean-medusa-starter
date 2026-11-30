@@ -123,7 +123,7 @@ a `payment_session` relation; they do not run the full workflows.
 - lockfile `patchedDependencies` keys == the `### <file>.patch` sections of this README == `patches/*.patch` files (transitive patches included)
 - each section records the lockfile `patchedDependencies.<key>.hash` as **Lockfile hash** when the patch is verified; mismatch = FAIL
 - version pin is read from the lockfile (patch key vs **Target** vs every resolved version); drift without re-verification = FAIL; `PATCH_REVIEWED=true` is a reported event, never a downgrade to WARN
-- `package.json` must not carry `pnpm.patchedDependencies`; `packageManager` pins pnpm
+- Patch keys in `package.json` `pnpm.patchedDependencies` and `pnpm-workspace.yaml` must be disjoint (explicit Story 3.3 r8 instruction); their union and paths must match the lockfile; `packageManager` pins pnpm
 - **Last verified** age (<= 22 days PASS, 23..30 WARN, > 30 FAIL) only with `--profile full` (gate `platform-boot-guards-patch-age`) and at close-out — never in `pre-push`
 
 ## Runtime markers of installed patches (Story 2.4, checkpoint round 2)
@@ -140,3 +140,43 @@ The consumer-hash check (`packages/api/src/lib/__tests__/framework-patch-guard.t
 | `@mercurjs/core@2.1.1` | `.medusa/server/src/modules/seller/models/seller.js` | `name: utils_1.model.text().searchable().translatable(),`, `description: utils_1.model.text().translatable().nullable(),` | none |
 
 A new patch or a new target file without a row in `PATCH_MARKERS` fails the check (`MARKER_UNDECLARED`).
+
+## ADR-276 — Story 3.3 r8, częściowy boot
+
+### `@medusajs__medusa@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/medusa@2.14.2` |
+| **Lockfile hash** | `11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750` |
+| **Last verified** | 2026-11-30 — zastosowanie do tymczasowej kopii node_modules i testy F2–F5 z mutantami; instalacja NEEDS-LIVE-RUN |
+| **Story** | v1.17.0 3.3, ADR-276 pkt 4–5 |
+| **Fix** | Awaitowane fazy bootu i synchronizacja instancji; lifecycle pomija drugą synchronizację po F3, a w maintenance zwraca natywną obietnicę. Skrót pliku wynikowego sprawdza register-core-boot-phases.ts. |
+| **Regression test** | core-boot-patches.unit.spec.ts; core-boot-phases.unit.spec.ts |
+| **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i mutanty; usunięcie wymaga nowego ADR. |
+
+### `@medusajs__rbac@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/rbac@2.14.2` |
+| **Lockfile hash** | `49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093` |
+| **Last verified** | 2026-11-30 — zastosowanie do tymczasowej kopii node_modules i testy F2–F5 z mutantami; instalacja NEEDS-LIVE-RUN |
+| **Story** | v1.17.0 3.3, ADR-276 pkt 4–5 |
+| **Fix** | Awaitowane fazy bootu i synchronizacja instancji; lifecycle pomija drugą synchronizację po F3, a w maintenance zwraca natywną obietnicę. Skrót pliku wynikowego sprawdza register-core-boot-phases.ts. |
+| **Regression test** | core-boot-patches.unit.spec.ts; core-boot-phases.unit.spec.ts |
+| **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i mutanty; usunięcie wymaga nowego ADR. |
+
+### `@medusajs__translation@2.14.2.patch`
+
+| Field | Value |
+|---|---|
+| **Target** | `@medusajs/translation@2.14.2` |
+| **Lockfile hash** | `159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc` |
+| **Last verified** | 2026-11-30 — zastosowanie do tymczasowej kopii node_modules i testy F2–F5 z mutantami; instalacja NEEDS-LIVE-RUN |
+| **Story** | v1.17.0 3.3, ADR-276 pkt 4–5 |
+| **Fix** | Awaitowane fazy bootu i synchronizacja instancji; lifecycle pomija drugą synchronizację po F3, a w maintenance zwraca natywną obietnicę. Skrót pliku wynikowego sprawdza register-core-boot-phases.ts. |
+| **Regression test** | core-boot-patches.unit.spec.ts; core-boot-phases.unit.spec.ts |
+| **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i mutanty; usunięcie wymaga nowego ADR. |
+
+Runner test-utils R2(f) i drugi przypadek pozostają niewdrożone (DW-15-1151). S-1 odmawia trybu runnera. Rejestr może zawierać pending/incomplete, co oznacza NEEDS-LIVE-RUN (DW-15-1152). Nowe wpisy patchedDependencies w package.json zgodnie ze zleceniem r8; stare pozostają w pnpm-workspace.yaml, bez wspólnych kluczy. Sesja główna wykona pnpm install --no-frozen-lockfile, bez takiego polecenia w worktree.

@@ -1,0 +1,66 @@
+{
+  "gate": "platform-boot-guards",
+  "verdict": "NEEDS-LIVE-RUN",
+  "profile": "pre-push",
+  "checks": [
+    {
+      "check_id": "core-surface-dispositions",
+      "verdict": "NEEDS-LIVE-RUN",
+      "findings": [],
+      "covered": 1070,
+      "non_core_pending": 131,
+      "runtime_registry_measured": false,
+      "pending_dispositions": [
+        {
+          "name": "admin-core:route-auth",
+          "deferred_ref": "DW-15-1128"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.customer",
+          "deferred_ref": "DW-15-1128"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.seller",
+          "deferred_ref": "DW-15-1128"
+        },
+        {
+          "name": "admin-core:route-auth.per_actor.user",
+          "deferred_ref": "DW-15-1128"
+        },
+        {
+          "name": "admin-core:route-auth.other_auth_routes",
+          "deferred_ref": "DW-15-1128"
+        },
+        {
+          "name": "admin-core:core-payout-and-notifications",
+          "deferred_ref": "DW-15-772"
+        },
+        {
+          "name": "admin-core:workflow-engine",
+          "deferred_ref": "DW-15-1129"
+        },
+        {
+          "name": "admin-core:module-loaders",
+          "deferred_ref": "DW-15-774"
+        }
+      ],
+      "not_measured": [
+        {
+          "tests": [
+            "KU-79.7"
+          ],
+          "reason": "runtime_registry_missing_or_invalid",
+          "command": "capture gp.sm1.runtime-registry/1 from gp-test; --runtime-registry-json <path> --runtime-registry-run-id <fresh capture id>"
+        },
+        {
+          "tests": [
+            "AC2",
+            "AC3"
+          ],
+          "reason": "core_dispositions_pending_with_dw",
+          "command": "close pending_dispositions before enabling boot hook (Story 3.7)"
+        }
+      ]
+    }
+  ]
+}

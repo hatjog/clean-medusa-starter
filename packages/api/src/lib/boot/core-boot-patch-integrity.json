@@ -1,0 +1,23 @@
+[
+  {
+    "package": "@medusajs/medusa",
+    "file": "dist/loaders/index.js",
+    "patch": "@medusajs__medusa@2.14.2.patch",
+    "sha256": "81df0dc37fe4a55507c1b3aa7965c37572afd215e7e105f07da41790d78aab92",
+    "patch_hash": "11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750"
+  },
+  {
+    "package": "@medusajs/rbac",
+    "file": "dist/services/rbac-module-service.js",
+    "patch": "@medusajs__rbac@2.14.2.patch",
+    "sha256": "1224076a41e2d401b19875c8d1e6eab3b08fc18b7dede7f766d02aa52c60f70b",
+    "patch_hash": "49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093"
+  },
+  {
+    "package": "@medusajs/translation",
+    "file": "dist/services/translation-module.js",
+    "patch": "@medusajs__translation@2.14.2.patch",
+    "sha256": "37eae0c5784d6efc17332a9f54df352473f16e20554825b0c3d4b61bdb95fce0",
+    "patch_hash": "159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc"
+  }
+]

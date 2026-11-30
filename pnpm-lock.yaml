@@ -27,6 +27,15 @@ patchedDependencies:
   '@mercurjs/core@2.1.1':
     hash: 140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2
     path: patches/@mercurjs__core@2.1.1.patch
+  '@medusajs/medusa@2.14.2':
+    hash: 11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750
+    path: patches/@medusajs__medusa@2.14.2.patch
+  '@medusajs/rbac@2.14.2':
+    hash: 49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093
+    path: patches/@medusajs__rbac@2.14.2.patch
+  '@medusajs/translation@2.14.2':
+    hash: 159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc
+    path: patches/@medusajs__translation@2.14.2.patch
 
 importers:
 
@@ -58,7 +67,7 @@ importers:
         version: 2.14.2(react@18.3.1)
       '@medusajs/medusa':
         specifier: 2.14.2
-        version: 2.14.2(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
+        version: 2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
       '@medusajs/payment-stripe':
         specifier: 2.14.2
         version: 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
@@ -70,7 +79,7 @@ importers:
         version: 2.1.1(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(esbuild@0.21.5)(ioredis@5.10.1)(picomatch@4.0.4)
       '@mercurjs/core':
         specifier: 2.1.1
-        version: 2.1.1(patch_hash=140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/medusa@2.14.2)(@medusajs/test-utils@2.14.2)(express@4.22.1)
+        version: 2.1.1(patch_hash=140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))(@medusajs/test-utils@2.14.2)(express@4.22.1)
       '@mercurjs/types':
         specifier: 2.1.1
         version: 2.1.1(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))
@@ -122,7 +131,7 @@ importers:
         version: 6.1.2
       '@medusajs/test-utils':
         specifier: 2.14.2
-        version: 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2)
+        version: 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))
       '@swc/core':
         specifier: 1.5.7
         version: 1.5.7(@swc/helpers@0.5.21)
@@ -9224,7 +9233,7 @@ snapshots:
       '@medusajs/admin-sdk': 2.14.2
       '@medusajs/cli': 2.14.2(@types/node@22.19.17)
       '@medusajs/icons': 2.14.2(react@18.3.1)
-      '@medusajs/test-utils': 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2)
+      '@medusajs/test-utils': 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))
       '@medusajs/ui': 4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
@@ -9401,7 +9410,7 @@ snapshots:
     dependencies:
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
 
-  '@medusajs/medusa@2.14.2(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)':
+  '@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)':
     dependencies:
       '@inquirer/checkbox': 2.5.0
       '@inquirer/confirm': 2.0.17
@@ -9447,7 +9456,7 @@ snapshots:
       '@medusajs/pricing': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/product': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/promotion': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
-      '@medusajs/rbac': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
+      '@medusajs/rbac': 2.14.2(patch_hash=49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/region': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/sales-channel': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/settings': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
@@ -9455,7 +9464,7 @@ snapshots:
       '@medusajs/store': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/tax': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/telemetry': 2.14.2
-      '@medusajs/translation': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
+      '@medusajs/translation': 2.14.2(patch_hash=159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/user': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/workflow-engine-inmemory': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
       '@medusajs/workflow-engine-redis': 2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
@@ -9588,7 +9597,7 @@ snapshots:
     dependencies:
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
 
-  '@medusajs/rbac@2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))':
+  '@medusajs/rbac@2.14.2(patch_hash=49ba365299dd684d6ac8661d3ac5432c06f65a28c0879050f7a3791d90e75093)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))':
     dependencies:
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
 
@@ -9630,7 +9639,7 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@medusajs/test-utils@2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2)':
+  '@medusajs/test-utils@2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))':
     dependencies:
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
       '@types/express': 4.17.25
@@ -9640,12 +9649,12 @@ snapshots:
       ulid: 2.4.0
     optionalDependencies:
       '@medusajs/core-flows': 2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))
-      '@medusajs/medusa': 2.14.2(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
+      '@medusajs/medusa': 2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@medusajs/translation@2.14.2(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))':
+  '@medusajs/translation@2.14.2(patch_hash=159a75503aeca1c5adb054df8e3fec9de19b989c16f6e48e0e56130290c6b6fc)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))':
     dependencies:
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
 
@@ -9858,14 +9867,14 @@ snapshots:
       - tsx
       - yaml
 
-  '@mercurjs/core@2.1.1(patch_hash=140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/medusa@2.14.2)(@medusajs/test-utils@2.14.2)(express@4.22.1)':
+  '@mercurjs/core@2.1.1(patch_hash=140a8c80aef78a07b1a649ef9fd115b5558bd4e8563fae75fc322cb2b49b70a2)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))(@medusajs/test-utils@2.14.2)(express@4.22.1)':
     dependencies:
       '@medusajs/admin-sdk': 2.14.2
       '@medusajs/cli': 2.14.2(@types/node@22.19.17)
       '@medusajs/framework': 2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)
       '@medusajs/icons': 2.14.2(react@18.3.1)
-      '@medusajs/medusa': 2.14.2(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
-      '@medusajs/test-utils': 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2)
+      '@medusajs/medusa': 2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750)(@medusajs/admin-sdk@2.14.2)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/icons@2.14.2(react@18.3.1))(@medusajs/test-utils@2.14.2)(@medusajs/ui@4.0.25(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.5.7(@swc/helpers@0.5.21))(@types/node@22.19.17)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.32.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yalc@1.0.0-pre.53)
+      '@medusajs/test-utils': 2.14.2(@medusajs/core-flows@2.14.2(patch_hash=cfee73104032eeb64875c9d54c45af382a639038a7f3d0eddf6b66eb58e8d71c)(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0)))(@medusajs/framework@2.14.2(patch_hash=6f7b58dc7a02b380dcb2640e3c083c16b0bc0d7c84f108a000fa89bd1994a9cf)(@medusajs/cli@2.14.2(@types/node@22.19.17))(@types/node@22.19.17)(ioredis@5.10.1)(vite@5.4.21(@types/node@22.19.17))(zod@4.2.0))(@medusajs/medusa@2.14.2(patch_hash=11e93d7a5ca72fa04e97a18f809e0fbfebb5882736cc36f95afc29d8f4c96750))
       express: 4.22.1
 
   '@mercurjs/dashboard-sdk@2.1.1(esbuild@0.21.5)':

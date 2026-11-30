@@ -1,0 +1,43 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-boot-patches
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F3 @medusajs/rbac czeka na synchronizację; lifecycle nie powtarza jej
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not true
+
+      124 |     await maintenance.__hooks.onApplicationStart()
+      125 |     expect(maintenance[method]).toHaveBeenCalledTimes(1)
+    > 126 |     const sync = service.__gpBootSync(); expect(service.__gpBootSynced).not.toBe(true)
+          |                                                                             ^
+      127 |     release(); await sync; await service.__hooks.onApplicationStart()
+      128 |     expect(service[method]).toHaveBeenCalledTimes(1)
+      129 |     // Mutant F3 rejection pozostawia instancję niezsynchronizowaną.
+
+      at toBe (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:126:77)
+
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F3 @medusajs/translation czeka na synchronizację; lifecycle nie powtarza jej
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not true
+
+      124 |     await maintenance.__hooks.onApplicationStart()
+      125 |     expect(maintenance[method]).toHaveBeenCalledTimes(1)
+    > 126 |     const sync = service.__gpBootSync(); expect(service.__gpBootSynced).not.toBe(true)
+          |                                                                             ^
+      127 |     release(); await sync; await service.__hooks.onApplicationStart()
+      128 |     expect(service[method]).toHaveBeenCalledTimes(1)
+      129 |     // Mutant F3 rejection pozostawia instancję niezsynchronizowaną.
+
+      at toBe (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:126:77)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 9 passed, 11 total
+Snapshots:   0 total
+Time:        1.643 s, estimated 2 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,59 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-boot-patches
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w shared, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    GP_RLS_HOOK_NOT_ARMED
+
+      66 |       f2Begin() { begun = true; order.push("F2") }, f2Abort() {}, f2End() { order.push("F2-end") },
+      67 |       async f3() { order.push("F3") }, async f4() { armed = true; order.push("F4") },
+    > 68 |       async ready() { order.push("ready"); if (!armed) throw new Error("GP_RLS_HOOK_NOT_ARMED") },
+         |                                                              ^
+      69 |       f5() { order.push("F5") }, httpGuard: () => () => {},
+      70 |     }
+      71 |     return { loader, order, run: () => loader.default({ directory: root, expressApp: { use() {} } }) }
+
+      at Object.ready (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:68:62)
+      at Object.exports.default (../../../../../GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_@medusajs+admin-sdk@2.14.2_@medusajs+cli@2.14.2_@types+node@22._6feba9c88cb56950237035c23098943d/node_modules/@medusajs/medusa/src/loaders/index.ts:243:10)
+      at packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:74:38
+
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w server, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    GP_RLS_HOOK_NOT_ARMED
+
+      66 |       f2Begin() { begun = true; order.push("F2") }, f2Abort() {}, f2End() { order.push("F2-end") },
+      67 |       async f3() { order.push("F3") }, async f4() { armed = true; order.push("F4") },
+    > 68 |       async ready() { order.push("ready"); if (!armed) throw new Error("GP_RLS_HOOK_NOT_ARMED") },
+         |                                                              ^
+      69 |       f5() { order.push("F5") }, httpGuard: () => () => {},
+      70 |     }
+      71 |     return { loader, order, run: () => loader.default({ directory: root, expressApp: { use() {} } }) }
+
+      at Object.ready (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:68:62)
+      at Object.exports.default (../../../../../GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_@medusajs+admin-sdk@2.14.2_@medusajs+cli@2.14.2_@types+node@22._6feba9c88cb56950237035c23098943d/node_modules/@medusajs/medusa/src/loaders/index.ts:243:10)
+      at packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:74:38
+
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w worker, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    GP_RLS_HOOK_NOT_ARMED
+
+      66 |       f2Begin() { begun = true; order.push("F2") }, f2Abort() {}, f2End() { order.push("F2-end") },
+      67 |       async f3() { order.push("F3") }, async f4() { armed = true; order.push("F4") },
+    > 68 |       async ready() { order.push("ready"); if (!armed) throw new Error("GP_RLS_HOOK_NOT_ARMED") },
+         |                                                              ^
+      69 |       f5() { order.push("F5") }, httpGuard: () => () => {},
+      70 |     }
+      71 |     return { loader, order, run: () => loader.default({ directory: root, expressApp: { use() {} } }) }
+
+      at Object.ready (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:68:62)
+      at Object.exports.default (../../../../../GP/backend/node_modules/.pnpm/@medusajs+medusa@2.14.2_@medusajs+admin-sdk@2.14.2_@medusajs+cli@2.14.2_@types+node@22._6feba9c88cb56950237035c23098943d/node_modules/@medusajs/medusa/src/loaders/index.ts:243:10)
+      at packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:74:38
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 8 passed, 11 total
+Snapshots:   0 total
+Time:        4.007 s, estimated 5 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

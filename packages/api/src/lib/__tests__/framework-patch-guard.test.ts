@@ -213,6 +213,15 @@ function lockfilePatches(lockText: string): Record<string, { hash: string; path?
  */
 type MarkerSpec = { markers: string[]; runtime?: { symbol: string; check: (mod: any) => boolean } }
 const PATCH_MARKERS: Record<string, Record<string, MarkerSpec>> = {
+  "@medusajs/medusa@2.14.2": {
+    "dist/loaders/index.js": { markers: ['exports.__gpBootPhasesPatch = "gp-core-boot@1";', "await gp.f4(container);", "await gp.f5(container, expressApp);"] },
+  },
+  "@medusajs/rbac@2.14.2": {
+    "dist/services/rbac-module-service.js": { markers: ['RbacModuleService.prototype.__gpRbacLifecyclePatch = "gp-core-boot@1";', "await this.onApplicationStart();"] },
+  },
+  "@medusajs/translation@2.14.2": {
+    "dist/services/translation-module.js": { markers: ['TranslationModuleService.prototype.__gpTranslationLifecyclePatch = "gp-core-boot@1";', "await this.onApplicationStart_();"] },
+  },
   "@medusajs/framework@2.14.2": {
     "dist/http/router.js": {
       markers: [

@@ -1,0 +1,82 @@
+{
+  "backend_targeted": {
+    "passed": 127,
+    "failed": 0,
+    "red_names": [],
+    "suites": 11
+  },
+  "python_baseline_red_names": [
+    "test_operator_carrier_passes_on_repo"
+  ],
+  "python_final_red_names": [
+    "test_operator_carrier_passes_on_repo"
+  ],
+  "python_new_red_names": [],
+  "full_backend_regression": "NEEDS-LIVE-RUN; session main, explicit 3.3-r8 verification exception",
+  "mutants": [
+    {
+      "mutant": "no-f2",
+      "rc": 1,
+      "killed": true
+    },
+    {
+      "mutant": "no-f3",
+      "rc": 1,
+      "killed": true
+    },
+    {
+      "mutant": "no-f4",
+      "rc": 1,
+      "killed": true
+    },
+    {
+      "mutant": "no-f5",
+      "rc": 1,
+      "killed": true
+    },
+    {
+      "mutant": "no-ready",
+      "rc": 1,
+      "killed": true
+    },
+    {
+      "mutant": "detached-sync",
+      "rc": 1,
+      "killed": true
+    }
+  ],
+  "pending_dispositions": [
+    "admin-core:route-auth",
+    "admin-core:route-auth.per_actor.customer",
+    "admin-core:route-auth.per_actor.seller",
+    "admin-core:route-auth.per_actor.user",
+    "admin-core:route-auth.other_auth_routes",
+    "admin-core:core-payout-and-notifications",
+    "admin-core:workflow-engine",
+    "admin-core:module-loaders"
+  ],
+  "dispositions": {
+    "R-0": "FIXED",
+    "R-1": "DEFERRED DW-15-1151",
+    "R-2": "DEFERRED DW-15-1152"
+  },
+  "sub_base": "12b089f83e499a91f730831e065a4c78c1c16600",
+  "super_base": "aa1f1f506300687c489634fd4b9aa7b225aa53a6",
+  "checks": {
+    "typecheck": 0,
+    "architecture_ad_carriers": 0,
+    "deferred_work_registry": 0,
+    "framework_patch_guard": 0,
+    "db_connection_pool_allowlist": 0,
+    "core_surface_dispositions": {
+      "rc": 3,
+      "status": "NEEDS-LIVE-RUN"
+    },
+    "python_boot_final": {
+      "passed": 91,
+      "failed": 1,
+      "new_red": []
+    },
+    "python_registry_recheck": 0
+  }
+}

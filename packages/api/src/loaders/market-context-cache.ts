@@ -7,6 +7,7 @@ import {
   type HookLogger,
 } from "../lib/rls-pool-hook";
 import { resolveProcessMode, assertHookInstallAllowed } from "../lib/boot/process-mode-table";
+import { isCoreBootPhasesRegistered } from "../lib/boot/register-core-boot-phases";
 import { emitStructuredAlert } from "../lib/alert-emit";
 import { registerSecretApiKeyAuthenticationAdapter } from "../lib/secret-api-key-authentication";
 
@@ -313,6 +314,8 @@ export default async function marketContextCacheLoader({
   });
   assertHookInstallAllowed(decision.mode, isRlsPoolHookInstalled(pgConnection));
   if (!decision.installsHook) return;
+  // ADR-276: na rzeczywistym boocie S-1 rejestruje F4; loader cache nie uzbraja przed createDefaults/F3.
+  if (isCoreBootPhasesRegistered()) return;
   // Before the core router authenticates any /admin request. No request-wide grant.
   registerSecretApiKeyAuthenticationAdapter(container.resolve(Modules.API_KEY), pgConnection);
   installRlsPoolHook(pgConnection, resolveLogger(container));

@@ -16,6 +16,10 @@ import {
 } from "../../../lib/framework-patch-guard"
 import { storeKeyMarketContextHook } from "../../../lib/store-key-market-context-hook"
 
+import { registerCoreBootPhases } from "../../../lib/boot/register-core-boot-phases"
+import { marketContextCache } from "../../../loaders/market-context-cache"
+
 export default async function registerStoreKeyMarketContextHookLoader(): Promise<void> {
   registerStoreKeyMarketContextHook(resolveMedusaApiLoader(), storeKeyMarketContextHook)
+  registerCoreBootPhases(container => marketContextCache.ensureLoaded(container))
 }

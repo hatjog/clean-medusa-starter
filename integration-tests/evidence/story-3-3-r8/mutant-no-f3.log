@@ -1,0 +1,101 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit core-boot-patches
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w shared, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+    @@ -3,11 +3,10 @@
+        "workflows",
+        "F2",
+        "subscribers",
+        "F2-end",
+        "defaults",
+    -   "F3",
+        "F4",
+        "ready",
+        "jobs",
+        "routes",
+        "F5",
+
+      73 |   it.each(["shared", "server", "worker"])("F2-F5 awaitowane w %s, defaults przed uzbrojeniem, F5 przed konsumentem", async mode => {
+      74 |     const h = boot(undefined, mode); await h.run()
+    > 75 |     expect(h.order).toEqual(["modules", "workflows", "F2", "subscribers", "F2-end", "defaults", "F3", "F4", "ready",
+         |                     ^
+      76 |       ...(mode !== "server" ? ["jobs"] : []), ...(mode !== "worker" ? ["routes"] : []), "F5", "ready", "lifecycle"])
+      77 |   })
+      78 |   it("łatka bez callbacków GP nie dochodzi do defaults/jobów/HTTP", async () => {
+
+      at toEqual (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:75:21)
+
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w server, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+    @@ -3,11 +3,10 @@
+        "workflows",
+        "F2",
+        "subscribers",
+        "F2-end",
+        "defaults",
+    -   "F3",
+        "F4",
+        "ready",
+        "routes",
+        "F5",
+        "ready",
+
+      73 |   it.each(["shared", "server", "worker"])("F2-F5 awaitowane w %s, defaults przed uzbrojeniem, F5 przed konsumentem", async mode => {
+      74 |     const h = boot(undefined, mode); await h.run()
+    > 75 |     expect(h.order).toEqual(["modules", "workflows", "F2", "subscribers", "F2-end", "defaults", "F3", "F4", "ready",
+         |                     ^
+      76 |       ...(mode !== "server" ? ["jobs"] : []), ...(mode !== "worker" ? ["routes"] : []), "F5", "ready", "lifecycle"])
+      77 |   })
+      78 |   it("łatka bez callbacków GP nie dochodzi do defaults/jobów/HTTP", async () => {
+
+      at toEqual (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:75:21)
+
+  ● ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2 › F2-F5 awaitowane w worker, defaults przed uzbrojeniem, F5 przed konsumentem
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+    @@ -3,11 +3,10 @@
+        "workflows",
+        "F2",
+        "subscribers",
+        "F2-end",
+        "defaults",
+    -   "F3",
+        "F4",
+        "ready",
+        "jobs",
+        "F5",
+        "ready",
+
+      73 |   it.each(["shared", "server", "worker"])("F2-F5 awaitowane w %s, defaults przed uzbrojeniem, F5 przed konsumentem", async mode => {
+      74 |     const h = boot(undefined, mode); await h.run()
+    > 75 |     expect(h.order).toEqual(["modules", "workflows", "F2", "subscribers", "F2-end", "defaults", "F3", "F4", "ready",
+         |                     ^
+      76 |       ...(mode !== "server" ? ["jobs"] : []), ...(mode !== "worker" ? ["routes"] : []), "F5", "ready", "lifecycle"])
+      77 |   })
+      78 |   it("łatka bez callbacków GP nie dochodzi do defaults/jobów/HTTP", async () => {
+
+      at toEqual (packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts:75:21)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 8 passed, 11 total
+Snapshots:   0 total
+Time:        4.177 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

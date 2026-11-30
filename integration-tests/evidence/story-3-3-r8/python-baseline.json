@@ -1,0 +1,10 @@
+{
+  "source_super": "aa1f1f506300687c489634fd4b9aa7b225aa53a6",
+  "red_test_names": [
+    "test_operator_carrier_passes_on_repo"
+  ],
+  "baseline_findings": [
+    "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+  ],
+  "unchanged_inputs": []
+}
