@@ -8,6 +8,7 @@ import integrity from "./core-boot-patch-integrity.json"
 import inventory from "./core-runtime-inventory.json"
 import { FeatureFlag } from "@medusajs/framework/utils"
 import { assertCoreBootDispositions } from "./core-boot-dispositions"
+import { declareSystemMarketIntegrationRunner } from "../system-market-hook-guard"
 
 let registered = false
 export function isCoreBootPhasesRegistered(): boolean { return registered }
@@ -30,6 +31,7 @@ export function registerCoreBootPhases(prime: (container: any) => Promise<void>,
   assertCoreBootDispositions(inventory)
   const resolveFile = (pkg: string, file: string) => join(dirname(require.resolve(`${pkg}/package.json`)), file)
   const runner = decision.mode === "medusaIntegrationTestRunner"
+  if (runner) declareSystemMarketIntegrationRunner()
   verifyCoreBootPatchFiles(resolveFile, runner)
   if (runner && require(resolveFile("@medusajs/test-utils", "dist/medusa-test-runner.js")).__gpTestRunnerPhasesPatch !== CORE_BOOT_PATCH_VERSION) {
     throw new Error("GP_CORE_BOOT_PATCH_MISSING: @medusajs/test-utils")

@@ -14,6 +14,7 @@ import { Modules } from "@medusajs/framework/utils"
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows"
 import { stripeReversalProbe as probe } from "./story-8-3-app/providers"
+import { fixtureStoreKeyHook, withStory83Market } from "./story-8-3-app/market-context"
 import { acquireFreshPgConnection } from "../packages/api/src/lib/payment/stripe-payment-intent-transport"
 import { findUnreversedAuthorizations } from "../packages/api/src/lib/payment/cart-completion-authorization-guard"
 import { registerStoreKeyMarketContextHook, resolveMedusaApiLoader } from "../packages/api/src/lib/framework-patch-guard"
@@ -34,11 +35,7 @@ hooks.orderGroupCreated(async () => {
   return new StepResponse()
 })
 
-// This fixture measures the payment saga, not GP market resolution or RLS.
-// Keep Medusa's real publishable-key middleware unchanged. The registration
-// helper checks the installed ADR-251 framework patch marker and throws
-// GP_FRAMEWORK_PATCH_MISSING when it is absent; no production guard is bypassed.
-const fixtureStoreKeyHook = (original: (...args: any[]) => unknown) => original
+// F4 remains mandatory; the fixed test market also covers original key verification.
 registerStoreKeyMarketContextHook(resolveMedusaApiLoader(), fixtureStoreKeyHook)
 
 medusaIntegrationTestRunner({
@@ -46,7 +43,7 @@ medusaIntegrationTestRunner({
   cwd: application,
   medusaConfigFile: application,
   dbName: `gp_story_8_3_reversal_${process.env.JEST_WORKER_ID ?? "1"}_test`,
-  env: { GP_INSTANCE_ID: "gp-test", PORT: "", REDIS_URL: "" },
+  env: { PORT: "", REDIS_URL: "" },
   testSuite: ({ api, getContainer, dbConnection }) => {
     let sent: Array<{ code: string }>
 
@@ -83,7 +80,7 @@ medusaIntegrationTestRunner({
     })
     afterAll(() => { delete cartCompletionAlarmDeps.deliverDeps })
 
-    async function fixture(initialStatus: "requires_action" | "requires_capture" | "succeeded") {
+    const fixture = (initialStatus: "requires_action" | "requires_capture" | "succeeded") => withStory83Market(async () => {
       const container = getContainer()
       const channel = await container.resolve<any>(Modules.SALES_CHANNEL).createSalesChannels({ name: "story83" })
       const region = await container.resolve<any>(Modules.REGION).createRegions({ name: "story83", currency_code: "pln", countries: ["pl"] })
@@ -120,23 +117,23 @@ medusaIntegrationTestRunner({
       })
       await link.create({ [Modules.API_KEY]: { publishable_key_id: key.id }, [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id } })
       return { cart, session, collection, headers: { "x-publishable-api-key": key.token } }
-    }
-
-    const run = (cartId: string) => completeCartWithSplitOrdersWorkflow(getContainer()).run({
-      input: { cart_id: cartId }, throwOnError: false,
     })
+
+    const run = (cartId: string) => withStory83Market(() => completeCartWithSplitOrdersWorkflow(getContainer()).run({
+      input: { cart_id: cartId }, throwOnError: false,
+    }))
     const httpComplete = (f: Awaited<ReturnType<typeof fixture>>) => api.post(
       `/store/carts/${f.cart.id}/complete`, {}, { headers: f.headers, validateStatus: () => true },
     )
     async function failures() {
       return (await dbConnection.raw("SELECT failure_code FROM money_path_compensation_failure")).rows
     }
-    async function probeUnreversed(cartId: string) {
+    const probeUnreversed = (cartId: string) => withStory83Market(async () => {
       const handle = await acquireFreshPgConnection(getContainer())
       if (!handle) throw new Error("missing real PG_CONNECTION")
       try { return await findUnreversedAuthorizations(handle.client, cartId) }
       finally { handle.release() }
-    }
+    })
     async function settleGuard() {
       // res.finish launches the read-only probe asynchronously after HTTP response.
       await new Promise((resolve) => setTimeout(resolve, 100))

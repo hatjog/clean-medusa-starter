@@ -1,0 +1,19 @@
+{
+  "schema": "gp.unit-name-set-regression/1",
+  "baseline_sha": "bc8ead6daa7cf80250ed9c893aafb3424d00cca8",
+  "before": [
+    "AppleWalletProvider normalizuje locale poza kanoniczną czwórką do pl-PL w polu pomocniczym",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "after": [
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "new_red": [],
+  "resolved": [
+    "AppleWalletProvider normalizuje locale poza kanoniczną czwórką do pl-PL w polu pomocniczym"
+  ]
+}

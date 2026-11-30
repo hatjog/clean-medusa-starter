@@ -1,0 +1,24 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_r10_disjoint_manifest_map_shadows_workspace _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-1339/test_r10_disjoint_manifest_map0')
+
+    def test_r10_disjoint_manifest_map_shadows_workspace(tmp_path: Path) -> None:
+        root = _patch_tree(tmp_path)
+        workspace = root / gate.WORKSPACE
+        text = workspace.read_text()
+        key = "@medusajs/framework@2.14.2"
+        workspace.write_text("\n".join(line for line in text.splitlines() if key not in line) + "\n")
+        manifest = root / gate.PACKAGE_JSON
+        pkg = json.loads(manifest.read_text())
+        pkg["pnpm"] = {"patchedDependencies": {key: "patches/@medusajs__framework@2.14.2.patch"}}
+        manifest.write_text(json.dumps(pkg))
+>       assert any("PATCH_MAP_SHADOWED" in f for f in _fpg(root))
+E       assert False
+E        +  where False = any(<generator object test_r10_disjoint_manifest_map_shadows_workspace.<locals>.<genexpr> at 0x79c8b3f4dff0>)
+
+_grow/tools/test_validate_platform_boot_guards.py:356: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_r10_disjoint_manifest_map_shadows_workspace
+1 failed, 94 deselected in 0.88s

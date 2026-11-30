@@ -1,0 +1,9 @@
+{
+  "source_super_sha": "90d74e0e950f7639f5df003daa801b3eb03ea8ba",
+  "test": "test_operator_carrier_passes_on_repo",
+  "findings": [
+    "O5 OPERATOR_POLICY_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts: tabela instance_state_event_record: polityka operator_instance_read USING (instance_id = current_setting('app.gp_instance_id', true) and current_setting('app.gp_operator_scope', true) = 'global') != szablon ADR-268 (market_id is null and instance_id = current_setting('app.gp_instance_id') and current_setting('app.gp_operator_scope', true) = 'global')"
+  ],
+  "new_red": [],
+  "note": "Original committed validator reproduces the same O5 against unchanged migration."
+}

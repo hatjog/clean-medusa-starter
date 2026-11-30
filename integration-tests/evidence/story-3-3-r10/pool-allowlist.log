@@ -1,0 +1,3 @@
+[PASS] ADR-276: jawne options.database obu modułów zgodne z module_dedicated_pool; korpus konstruktorów mierzony osobno
+[PASS] 790 plików korpusu przeskanowanych; 13 wystąpień wzorca własnej puli w 12 plikach, wszystkie objęte allowlistą (12 wpisów, w tym 4 `outside_medusa` i 8 ADR-275 bez terminu oraz 0 z terminem; terminy vs v1.17.0)
+db-connection-pool-allowlist: OK

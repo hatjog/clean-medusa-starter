@@ -1,0 +1,12 @@
+{
+  "schema": "gp.dw-allocation/1",
+  "story": "3.3-r10",
+  "date": "2026-11-30",
+  "main_max": 1068,
+  "worktree_max": 1192,
+  "gap": 20,
+  "allocated": [
+    "DW-15-1212"
+  ],
+  "note": "Read both deferred-work.md files; no writes outside story worktree."
+}

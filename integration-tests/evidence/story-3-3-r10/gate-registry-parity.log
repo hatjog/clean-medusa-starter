@@ -1,0 +1,12 @@
+[PASS] agregat (gp_validate_all --list): SMOKE — projekcja startuje i zwraca 274 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)
+[PASS] nosnik (gp_measure_quality --list): SMOKE — projekcja startuje i zwraca 274 nazw (kontrola zywotnosci loadera, nie pomiar parzystosci)
+[PASS] hook: uruchamia profil `pre-push` z rejestru (152 bramek), a nie wlasna liste
+[PASS] _grow/tools/git-hooks: brak drugiego nosnika hookow
+[PASS] _grow/tools: predykat 1.3.0 sklasyfikował każdy z 497 plików; brakujące w rejestrze: (brak), brakujące na dysku: (brak)
+[PASS] _grow/VALIDATORS.md: każda bramka ma najwyżej jeden wpis uruchomieniowy
+[PASS] _grow/VALIDATORS.md: kazda bramka rejestru ma wpis w dokumentacji
+[PASS] _grow/VALIDATORS.md: kazda z 428 nazw jest albo bramka, albo ma zapisany powod wykluczenia
+[PASS] triage 1.2 (_bmad-output/releases/v1.15.0/implementation-artifacts/quality-measurement/gate-triage-1-2.yaml): 4 pozycji zgodnych co do `applicability`/`owner`/`deadline`
+[PASS] 217 wpisow z `deadline: unassigned` jest rozliczonych zaleglościa DW-15-086 (_bmad-output/releases/v1.15.0/implementation-artifacts/deferred-work.md)
+
+[validate_gate_registry_parity]: OK

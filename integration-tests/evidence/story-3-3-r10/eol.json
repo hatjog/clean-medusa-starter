@@ -1,0 +1,83 @@
+{
+  "stats_equal": true,
+  "stat": " .../story-8-3-split-orders-reversal.pg.spec.ts     | 21 +++++------\n package.json                                       |  6 ---\n .../middlewares/__tests__/admin-core.unit.spec.ts  | 38 +++++++++++++++++++\n .../__tests__/auth-dedicated-rbac.unit.spec.ts     | 37 ++++++++++++++++++-\n .../__tests__/auth-rbac-scope.unit.spec.ts         | 43 +++++++++++++++++++---\n packages/api/src/api/middlewares/admin-core.ts     | 21 ++++++-----\n .../api/src/api/middlewares/auth-dedicated-rbac.ts |  3 +-\n .../api/src/lib/boot/register-core-boot-phases.ts  |  2 +\n packages/api/src/lib/system-market-context.ts      | 17 +++++++++\n packages/api/src/lib/system-market-roster.ts       |  3 +-\n pnpm-workspace.yaml                                |  4 ++\n 11 files changed, 158 insertions(+), 37 deletions(-)\n",
+  "files": [
+    {
+      "path": "integration-tests/story-8-3-split-orders-reversal.pg.spec.ts",
+      "before_crlf": 0,
+      "before_lf": 265,
+      "after_crlf": 0,
+      "after_lf": 262
+    },
+    {
+      "path": "package.json",
+      "before_crlf": 164,
+      "before_lf": 171,
+      "after_crlf": 158,
+      "after_lf": 165
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts",
+      "before_crlf": 0,
+      "before_lf": 180,
+      "after_crlf": 0,
+      "after_lf": 218
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts",
+      "before_crlf": 0,
+      "before_lf": 113,
+      "after_crlf": 0,
+      "after_lf": 146
+    },
+    {
+      "path": "packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts",
+      "before_crlf": 0,
+      "before_lf": 72,
+      "after_crlf": 0,
+      "after_lf": 105
+    },
+    {
+      "path": "packages/api/src/api/middlewares/admin-core.ts",
+      "before_crlf": 0,
+      "before_lf": 252,
+      "after_crlf": 0,
+      "after_lf": 253
+    },
+    {
+      "path": "packages/api/src/api/middlewares/auth-dedicated-rbac.ts",
+      "before_crlf": 0,
+      "before_lf": 70,
+      "after_crlf": 0,
+      "after_lf": 71
+    },
+    {
+      "path": "packages/api/src/lib/boot/register-core-boot-phases.ts",
+      "before_crlf": 0,
+      "before_lf": 44,
+      "after_crlf": 0,
+      "after_lf": 46
+    },
+    {
+      "path": "packages/api/src/lib/system-market-context.ts",
+      "before_crlf": 0,
+      "before_lf": 291,
+      "after_crlf": 0,
+      "after_lf": 308
+    },
+    {
+      "path": "packages/api/src/lib/system-market-roster.ts",
+      "before_crlf": 0,
+      "before_lf": 261,
+      "after_crlf": 0,
+      "after_lf": 262
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "before_crlf": 12,
+      "before_lf": 12,
+      "after_crlf": 16,
+      "after_lf": 16
+    }
+  ]
+}

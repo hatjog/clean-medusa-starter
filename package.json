@@ -144,12 +144,6 @@
   },
   "packageManager": "pnpm@10.33.0",
   "pnpm": {
-    "patchedDependencies": {
-      "@medusajs/medusa@2.14.2": "patches/@medusajs__medusa@2.14.2.patch",
-      "@medusajs/rbac@2.14.2": "patches/@medusajs__rbac@2.14.2.patch",
-      "@medusajs/translation@2.14.2": "patches/@medusajs__translation@2.14.2.patch",
-      "@medusajs/test-utils@2.14.2": "patches/@medusajs__test-utils@2.14.2.patch"
-    },
     "onlyBuiltDependencies": [
       "esbuild",
       "@swc/core"

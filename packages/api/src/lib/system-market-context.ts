@@ -41,6 +41,7 @@
  */
 
 import { marketContextStorage, resolveRuntimeInstanceId, type MarketContext } from "./market-context"
+import { assertSystemMarketHookArmed } from "./system-market-hook-guard"
 
 /** Powierzchnie wykonania poza żądaniem HTTP — dokładnie te trzy z AC1. */
 export type SystemExecutionSurface = "subscriber" | "workflow" | "job"
@@ -70,9 +71,12 @@ export type SystemMarketContextDenialReason =
   | "instance_id_invalid"
   /** Operacja wymagająca kontekstu wykonana poza jakimkolwiek kontekstem. */
   | "context_missing"
+  /** ADR-276: runtime pool not armed after boot. */
+  | "hook_not_armed"
 
 export class SystemMarketContextError extends Error {
   readonly error_code = "GP_SYSTEM_MARKET_CONTEXT_DENIED"
+  readonly code: string
   readonly reason: SystemMarketContextDenialReason
   readonly origin: SystemExecutionOrigin | null
 
@@ -85,6 +89,7 @@ export class SystemMarketContextError extends Error {
     this.name = "SystemMarketContextError"
     this.reason = reason
     this.origin = origin
+    this.code = reason === "hook_not_armed" ? "GP_RLS_HOOK_NOT_ARMED" : this.error_code
   }
 }
 
@@ -189,6 +194,17 @@ export type SystemMarketScope = {
   logger?: LoggerLike
 }
 
+/** Same log and denial metric as other carrier refusals. */
+export function assertSystemMarketContextHookArmed(origin: SystemExecutionOrigin | null, logger?: LoggerLike,
+  runtimeContainer?: { resolve: (key: string) => unknown }): void {
+  try { assertSystemMarketHookArmed(runtimeContainer) } catch (error) {
+    if ((error as { code?: string })?.code === "GP_RLS_HOOK_NOT_ARMED") {
+      deny("hook_not_armed", "GP_RLS_HOOK_NOT_ARMED", origin, logger)
+    }
+    throw error
+  }
+}
+
 /**
  * Uruchom pracę w jawnym kontekście systemowym — raz na każdy zadeklarowany
  * rynek. Zwraca wyniki w kolejności deklaracji.
@@ -248,6 +264,7 @@ export async function runInSystemMarketContext<T>(
 
   const results: T[] = []
   for (const marketId of scope.markets) {
+    assertSystemMarketContextHookArmed(origin, logger)
     const context: MarketContext = {
       market_id: marketId,
       instance_id: instanceId,

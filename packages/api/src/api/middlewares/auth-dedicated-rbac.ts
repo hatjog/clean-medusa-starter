@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, FeatureFlag, MedusaError, Modules } from "@m
 import { asValue } from "awilix"
 import { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { readAuthUserRbacRolesWithoutMarketContext } from "../../lib/rls-pool-hook"
+import { requestPath } from "./request-path"
 
 export function authDedicatedPoolConfigured(): boolean {
   return !!process.env.GP_AUTH_IDENTITY_DATABASE_URL?.trim()
@@ -16,7 +17,7 @@ export function authDedicatedRbacMiddleware(req: MedusaRequest, res: MedusaRespo
   if (!authDedicatedPoolConfigured()) return next()
   let path: string
   try {
-    path = decodeURIComponent(((req as any).originalUrl || req.url || "").split("?")[0]).replace(/\/$/, "").toLowerCase()
+    path = requestPath(req)
   } catch {
     return res.status(400).json({ code: "AUTH_ROUTE_PATH_INVALID", message: "Invalid auth route encoding" })
   }

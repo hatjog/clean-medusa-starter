@@ -1,0 +1,14 @@
+{
+  "schema": "gp.frozen-baseline/1",
+  "backend_sha": "bc8ead6daa7cf80250ed9c893aafb3424d00cca8",
+  "tree": "6e3311900dfe4ab6a19a71b21a76907caef6969e",
+  "materialization": "git archive of committed backend, extracted inside this worktree at GP/.r10-baseline",
+  "node_modules": "shared existing installation; no pnpm install",
+  "raw_sha256": "6deb8c59c935a26624ad2ebd647071f266a520af69962105adb0bd8bd24483fe",
+  "command": "set -a && . /home/robsz/prj/GP/infra/gp-test/.env.test && set +a && export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test && pnpm run test:unit --json --outputFile=/tmp/gp-3-3-r10-frozen-before.json",
+  "duration_seconds": 851.094,
+  "full_suite": true,
+  "pattern": null,
+  "preliminary_dynamic_run": "superseded; not used in failed-name comparison",
+  "baseline_copy_removed_after_measurement": true
+}

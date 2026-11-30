@@ -38,6 +38,7 @@ import { Modules, MedusaError, FeatureFlag } from "@medusajs/framework/utils"
 import { readAuthIdentityWithoutMarketContext, readAuthUserRbacRolesWithoutMarketContext, readAdminMarketAssignmentWithoutMarketContext, readAdminSuperAdminWithoutMarketContext } from "../../lib/rls-pool-hook"
 import { OPERATOR_ENTRY_MATCHERS } from "./operator"
 import { resolveSystemMarketRoster } from "../../lib/system-market-roster"
+import { requestPath } from "./request-path"
 
 type Middleware = (
   req: MedusaRequest,
@@ -73,13 +74,6 @@ export type AdminCoreDeps = {
 // Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
 export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
 
-function requestPath(req: MedusaRequest): string {
-  const r = req as MedusaRequest & { path?: string; originalUrl?: string; url?: string; baseUrl?: string }
-  const raw = r.originalUrl ?? `${r.baseUrl ?? ""}${r.path ?? r.url ?? ""}`
-  const q = raw.indexOf("?")
-  return q >= 0 ? raw.slice(0, q) : raw
-}
-
 /** True for class `operator` entries (ADR-268), which this class does not own. */
 export function isOperatorEntryPath(path: string): boolean {
   // Express domyślnie dopasowuje trasy bez rozróżniania wielkości liter
@@ -113,7 +107,10 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
   return async function adminCoreMarketMiddleware(req, res, next) {
     // ADR-276 KU-79.14: dziennik wszystkich rynków wymaga super-admina,
     // niezależnie od rollout nagłówka rynku. Brak kontekstu nie otwiera trasy.
-    const path = requestPath(req).toLowerCase().replace(/\/$/, "")
+    let path: string
+    try { path = requestPath(req) } catch {
+      return res.status(400).json({ code: "ADMIN_ROUTE_PATH_INVALID", message: "Invalid admin route encoding" })
+    }
     if (path === "/admin/workflows-executions" || path.startsWith("/admin/workflows-executions/")) {
       const actor = (req as MedusaRequest & { auth_context?: { actor_id?: string; actor_type?: string } }).auth_context
       const db = resolveDb(req)
@@ -124,7 +121,7 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
       return next()
     }
     if (!isEnabled()) return next()
-    if (isOperatorEntryPath(requestPath(req))) return next()
+    if (isOperatorEntryPath(path)) return next()
     const actor = (req as MedusaRequest & {
       auth_context?: { actor_id?: string; actor_type?: string }
     }).auth_context
@@ -187,6 +184,10 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
  */
 export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   if (authDedicatedPoolConfigured()) return next()
+  let path: string
+  try { path = requestPath(req) } catch {
+    return _res.status(400).json({ code: "AUTH_ROUTE_PATH_INVALID", message: "Invalid auth route encoding" })
+  }
   const service = req.scope.resolve(Modules.AUTH) as unknown as {
     authenticate: (provider: string, data: unknown) => Promise<{ success?: boolean; error?: string; authIdentity?: { app_metadata?: Record<string, unknown> } }>
     getAuthIdentityProviderService: (provider: string) => Record<string, unknown>
@@ -205,7 +206,7 @@ export function authIdentityLookupMiddleware(req: MedusaRequest, _res: MedusaRes
 
   // Prefetch after password verification: the native generator swallows graph
   // errors, so a failed role read must fail authentication before JWT creation.
-  if (requestPath(req).toLowerCase().replace(/\/$/, "") === "/auth/user/emailpass") {
+  if (path === "/auth/user/emailpass") {
     scopedService.authenticate = async (provider: string, data: unknown) => {
       const result = await service.authenticate.call(scopedService, provider, data)
       const userId = result.authIdentity?.app_metadata?.user_id

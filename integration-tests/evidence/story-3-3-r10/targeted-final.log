@@ -1,0 +1,23 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit 'admin-core.unit|admin-workflows-access|auth-rbac-scope.unit|auth-dedicated-rbac.unit|patch-workspace.unit|system-market-hook-guard.unit|story83-market-context.unit|core-boot-patches.unit|core-test-runner' --json --outputFile=integration-tests/evidence/story-3-3-r10/targeted-final.json
+
+PASS packages/api/src/lib/boot/__tests__/system-market-hook-guard.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/story83-market-context.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/patch-workspace.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts
+(node:28) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-workflows-access.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-test-runner-support.unit.spec.ts
+
+Test Suites: 10 passed, 10 total
+Tests:       125 passed, 125 total
+Snapshots:   0 total
+Time:        12.415 s, estimated 14 s
+Test results written to: integration-tests/evidence/story-3-3-r10/targeted-final.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

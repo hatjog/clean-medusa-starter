@@ -55,8 +55,13 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     ["[actor_type]/[auth_provider]/callback", "GET", "/auth/user/oauth/callback"],
     ["[actor_type]/[auth_provider]/callback", "POST", "/auth/user/oauth/callback"],
     ["token/refresh", "POST", "/auth/token/refresh"],
+    ["[actor_type]/[auth_provider]", "POST", "http://host/auth/user/emailpass"],
+    ["[actor_type]/[auth_provider]", "POST", "http://host/auth%2Fuser/emailpass"],
+    ["[actor_type]/[auth_provider]", "POST", "/auth//user/emailpass"],
+    ["token/refresh", "POST", "http://host/auth/token/refresh"],
+    ["token/refresh", "POST", "http://host/auth%2Ftoken%2Frefresh"],
   ]
-  it.each(cases)("%s %s otrzymuje role zweryfikowanej tożsamości", async (route, method, url) => {
+  it.each(cases)("%s %s %s otrzymuje role zweryfikowanej tożsamości", async (route, method, url) => {
     const h = harness(), scope = h.root.createScope()
     const req: any = { originalUrl: url, scope, params: { actor_type: "user", auth_provider: "emailpass" },
       auth_context: { actor_type: "user", actor_id: "verified_user", auth_identity_id: "auth_test", auth_provider: "emailpass" },
@@ -77,7 +82,7 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     await expect(scope.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "user", fields: ["rbac_roles.id"], filters: { id: "verified_user" } })).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
     await expect(h.client.acquireConnection()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
   })
-  it.each(cases)("%s %s odmawia JWT po błędzie ról", async (route, method, url) => {
+  it.each(cases)("%s %s %s odmawia JWT po błędzie ról", async (route, method, url) => {
     const h = harness(true)
     const req: any = { originalUrl: url, scope: h.root.createScope(), params: { actor_type: "user", auth_provider: "emailpass" },
       auth_context: { actor_type: "user", auth_identity_id: "auth_test" } }
@@ -97,6 +102,34 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "AUTH_ROUTE_PATH_INVALID" }))
     expect(next).not.toHaveBeenCalled()
     expect(scope.resolve(Modules.AUTH)).toBe(h.auth)
+  })
+  it.each([false, true])("r10: real Express absolute-form login verifies roles, roleError=%s", async roleError => {
+    const express = require("express"), http = require("node:http")
+    const h = harness(roleError), app = express()
+    app.use("/auth/*", (req, _res, next) => { req.scope = h.root.createScope(); req.body = {}; next() })
+    app.use("/auth/*", authDedicatedRbacMiddleware)
+    app.post("/auth/:actor_type/:auth_provider", (req, res, next) => Promise.resolve(native("[actor_type]/[auth_provider]")(req, res)).catch(next))
+    app.use((error, _req, res, _next) => res.status(401).json({ message: error.message }))
+    const server = app.listen(0, "127.0.0.1")
+    try {
+      await new Promise<void>(resolve => server.once("listening", resolve))
+      const response = await new Promise<{ status: number; body: any }>((resolve, reject) => {
+        const request = http.request({ hostname: "127.0.0.1", port: server.address().port, method: "POST",
+          path: "http://host/auth/user/emailpass" }, res => {
+          let body = ""; res.setEncoding("utf8"); res.on("data", chunk => { body += chunk })
+          res.on("end", () => resolve({ status: res.statusCode, body: JSON.parse(body) }))
+        })
+        request.on("error", reject); request.end()
+      })
+      expect(response.status).toBe(roleError ? 401 : 200)
+      if (roleError) expect(response.body).not.toHaveProperty("token")
+      else {
+        const claims = JSON.parse(Buffer.from(response.body.token.split(".")[1], "base64url").toString())
+        expect(claims.app_metadata.roles).toEqual(["role_user"])
+      }
+      expect(h.bindings).toEqual([["verified_user"]])
+      expect(h.graph).not.toHaveBeenCalled()
+    } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
   })
   it("register bez user_id nie próbuje odczytu ról", async () => {
     const h = harness(false, false), scope = h.root.createScope()

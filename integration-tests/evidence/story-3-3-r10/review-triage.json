@@ -1,0 +1,85 @@
+{
+  "schema": "gp.review-triage/1",
+  "round": "3.3-r10",
+  "reviewers": [
+    "blind_review",
+    "edge_review",
+    "gap_review"
+  ],
+  "findings": [
+    {
+      "id": "B1",
+      "severity": "high",
+      "disposition": "FIXED",
+      "detail": "Preserve Express dot segments via node:url legacy parser. dot-segments-red.json reproduced 2 failures; final targeted suite passes."
+    },
+    {
+      "id": "B2",
+      "severity": "low",
+      "disposition": "FIXED",
+      "detail": "Fixture unit suite sets/restores GP_INSTANCE_ID."
+    },
+    {
+      "id": "B3",
+      "severity": "low",
+      "disposition": "FIXED",
+      "detail": "Fresh pool per fixture test; no stacked hook wrappers."
+    },
+    {
+      "id": "B4",
+      "severity": "medium",
+      "disposition": "FIXED",
+      "detail": "runPerRosterMarket verifies current global and provided container pools; regression test covers unarmed local pool."
+    },
+    {
+      "id": "B5",
+      "severity": "medium",
+      "disposition": "FIXED",
+      "detail": "hook_not_armed uses existing denial logger/metric and named error code; telemetry asserted."
+    },
+    {
+      "id": "B6",
+      "severity": "medium",
+      "disposition": "FIXED",
+      "detail": "Real Express absolute-form POST passes middleware plus native JWT handler; positive roles and refusal controls."
+    },
+    {
+      "id": "B7",
+      "severity": "low",
+      "disposition": "covered",
+      "detail": "Native runner/exec no-hook negatives are in system-market-hook-guard tests; fixture never disables guard. Fixture-specific unit metadata does not boot an application."
+    },
+    {
+      "id": "B8",
+      "severity": "low",
+      "disposition": "reject",
+      "detail": "Thin ALS wrapper returns original result and propagates errors; no transformation of key verification. Live saga remains explicitly deferred."
+    },
+    {
+      "id": "B9",
+      "severity": "medium",
+      "disposition": "DEFERRED",
+      "dw": "DW-15-1212",
+      "detail": "Full workflow/probe/saga verification remains NEEDS-LIVE-RUN, as required by DW-15-1192. Code wraps both paths."
+    },
+    {
+      "id": "B10",
+      "severity": "low",
+      "disposition": "covered",
+      "detail": "Existing framework-patch-guard computes hashes for all seven patches; it passes. New manifest test focuses on pnpm effective map."
+    },
+    {
+      "id": "B11",
+      "severity": "low",
+      "disposition": "FIXED",
+      "detail": "Express workflow test now includes ordinary admin and super-admin."
+    },
+    {
+      "id": "G1",
+      "severity": "medium",
+      "disposition": "FIXED",
+      "detail": "Non-dedicated native login variants preserve roles and refuse token after lookup error."
+    }
+  ],
+  "edge_review": []
+}

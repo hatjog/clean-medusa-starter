@@ -43,6 +43,44 @@ function res() {
 }
 
 describe("admin-core middleware (ADR-253 (a)/(b), KU-79.1/79.2)", () => {
+  it.each([
+    "http://host/admin/workflows-executions?limit=1", "http://host/admin%2Fworkflows-executions",
+    "/admin//workflows-executions/id", "/admin%2fworkflows-executions%2fid",
+    "http://host/admin/workflows-executions/..", "/admin/workflows-executions/%2e%2e",
+  ])("r10: regular admin cannot pass %s with rollout disabled", async originalUrl => {
+    const next = jest.fn(), response = res()
+    await createAdminCoreMarketMiddleware({ isEnabled: () => false, resolveDb: () => fakeDb({}) })(
+      { originalUrl, path: "/", auth_context: { actor_id: "user_1", actor_type: "user" } } as never,
+      response as never, next)
+    expect(response.statusCode).toBe(403)
+    expect(response.body?.code).toBe("ADMIN_WORKFLOW_EXECUTIONS_FORBIDDEN")
+    expect(next).not.toHaveBeenCalled()
+  })
+  it.each([false, true])("r10: absolute-form Express route verifies super-admin=%s", async superAdmin => {
+    const express = require("express"), http = require("node:http"), app = express()
+    const db = fakeDb(superAdmin ? { superAdmin: ["user_1"] } : {})
+    app.use("/admin/*", (q, _s, n) => { q.auth_context = { actor_id: "user_1", actor_type: "user" }; n() })
+    app.use("/admin/*", createAdminCoreMarketMiddleware({ isEnabled: () => false, resolveDb: () => db }))
+    app.get("/admin/workflows-executions", (_q, s) => s.json({ executions: ["all-markets"] }))
+    const server = app.listen(0, "127.0.0.1")
+    try {
+      await new Promise<void>(resolve => server.once("listening", resolve))
+      const status = await new Promise<number>((resolve, reject) => {
+        http.get({ host: "127.0.0.1", port: server.address().port, path: "http://host/admin/workflows-executions" }, response => {
+          response.resume(); response.on("end", () => resolve(response.statusCode))
+        }).on("error", reject)
+      })
+      expect(status).toBe(superAdmin ? 200 : 403)
+      expect(db.calls.map(c => c.sql)).toEqual([ADMIN_SUPER_ADMIN_GRANT_SQL])
+    } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
+  })
+  it("r10: invalid route encoding is rejected before dispatch", async () => {
+    const response = res(), next = jest.fn()
+    await createAdminCoreMarketMiddleware({ isEnabled: () => false })(
+      { originalUrl: "/admin/%ZZ" } as never, response as never, next)
+    expect(response.statusCode).toBe(400)
+    expect(next).not.toHaveBeenCalled()
+  })
   it("rollout disabled leaves panel bootstrap and API keys unchanged", async () => {
     for (const actor_type of ["user", "api-key"]) {
       const next = jest.fn(); const db = fakeDb({})

@@ -15,7 +15,7 @@ import { emitStructuredAlert } from "./alert-emit"
 import { resolveProjectionConfigRoot } from "./market-config-projection-reader"
 import { marketContextStorage, resolveRuntimeInstanceId } from "./market-context"
 import { isRlsPoolHookInstalled } from "./rls-pool-hook"
-import { runInSystemMarketContext, type SystemExecutionOrigin } from "./system-market-context"
+import { runInSystemMarketContext, assertSystemMarketContextHookArmed, type SystemExecutionOrigin } from "./system-market-context"
 
 export class SystemMarketRosterError extends Error {
   readonly error_code = "GP_SYSTEM_MARKET_ROSTER_EMPTY"
@@ -145,6 +145,7 @@ export async function runPerRosterMarket<T>(
   logger: RosterLogger & { warn?: (m: string, meta?: Record<string, unknown>) => void },
   work: (marketId: string, roster: readonly string[]) => Promise<T>
 ): Promise<PerRosterMarketOutcome<T>[]> {
+  assertSystemMarketContextHookArmed(origin, logger, container)
   const markets = await resolveSystemMarketRoster(container, origin, logger)
   // Story 3.5 (KU-53.10): porażka rynku jest izolowana — przebieg pozostałych
   // rynków trwa, a porażka jest nazwanym wynikiem per rynek z alarmem ERROR.
