@@ -89,6 +89,15 @@ describe("ADR-276 KU-79.9 — wszystkie natywne ścieżki JWT user", () => {
     await expect(native(route, method)(req, res)).rejects.toThrow("Unable to resolve authentication roles")
     expect(res.json).not.toHaveBeenCalled()
   })
+  it("błędne kodowanie auth daje 400 przed modułem, nigdy 500", () => {
+    const h = harness(), scope = h.root.createScope()
+    const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() }, next = jest.fn()
+    authDedicatedRbacMiddleware({ originalUrl: "/auth/user/email%ZZ", scope } as never, res, next)
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "AUTH_ROUTE_PATH_INVALID" }))
+    expect(next).not.toHaveBeenCalled()
+    expect(scope.resolve(Modules.AUTH)).toBe(h.auth)
+  })
   it("register bez user_id nie próbuje odczytu ról", async () => {
     const h = harness(false, false), scope = h.root.createScope()
     authDedicatedRbacMiddleware({ originalUrl: "/auth/user/emailpass/register", scope } as never, {} as never, jest.fn())

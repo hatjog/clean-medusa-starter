@@ -42,6 +42,10 @@ export function assertCoreModulePools(config: any, installs: boolean, env: NodeJ
     if (found.length !== 1 || found[0].resolve !== resolve) throw new Error(`GP_MODULE_POOL_ENGINE_REFUSED: ${key}`)
     const db = found[0].options?.database
     if (!db || !env[variable]?.trim() || db.clientUrl !== env[variable] || db.connection || db.host ||
+        Object.keys(db).sort().join(",") !== "clientUrl,driverOptions,pool" ||
+        Object.keys(db.pool || {}).sort().join(",") !== "max,min" ||
+        Object.keys(db.driverOptions || {}).join(",") !== "connection" ||
+        Object.keys(db.driverOptions?.connection || {}).join(",") !== "application_name" ||
         db.pool?.min !== 0 || db.pool?.max !== 4 || db.driverOptions?.connection?.application_name !== application) {
       throw new Error(`GP_MODULE_POOL_CONFIG_REFUSED: ${key}`)
     }

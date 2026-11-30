@@ -12,9 +12,14 @@ export function authDedicatedPoolConfigured(): boolean {
  * dotyczy odczytu ról JWT user przez nazwany wyjątek na puli z hookiem.
  * Prefetch przed generatorem, który połyka błędy query.graph, odmawia JWT.
  */
-export function authDedicatedRbacMiddleware(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+export function authDedicatedRbacMiddleware(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   if (!authDedicatedPoolConfigured()) return next()
-  const path = decodeURIComponent(((req as any).originalUrl || req.url || "").split("?")[0]).replace(/\/$/, "").toLowerCase()
+  let path: string
+  try {
+    path = decodeURIComponent(((req as any).originalUrl || req.url || "").split("?")[0]).replace(/\/$/, "").toLowerCase()
+  } catch {
+    return res.status(400).json({ code: "AUTH_ROUTE_PATH_INVALID", message: "Invalid auth route encoding" })
+  }
   const refresh = path === "/auth/token/refresh"
   const userRoute = /^\/auth\/user\/[^/]+(?:\/(?:register|callback))?$/.test(path)
   if (!userRoute && !refresh) return next()

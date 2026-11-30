@@ -36,11 +36,15 @@ describe("ADR-276 KU-79.15 — odmowa po rozwiązaniu konfiguracji", () => {
     { key: "workflows", resolve: "@medusajs/medusa/workflow-engine-inmemory", options: { database: { clientUrl: env.GP_WORKFLOW_ENGINE_DATABASE_URL, pool: { min: 0, max: 4 }, driverOptions: { connection: { application_name: "gp-workflow-engine" } } } } },
     { key: "auth", resolve: "@medusajs/medusa/auth", options: { database: { clientUrl: env.GP_AUTH_IDENTITY_DATABASE_URL, pool: { min: 0, max: 4 }, driverOptions: { connection: { application_name: "gp-auth-identity" } } } } },
   ]
-  it("akceptuje array i rozwiązany record, odmawia Redis, puli wspólnej i dodatkowego modułu", () => {
+  it("akceptuje array i rozwiązany record, odmawia Redis, puli wspólnej, dodatkowego modułu i driver override", () => {
     expect(() => assertCoreModulePools({ modules: modules() }, true, env)).not.toThrow()
     expect(() => assertCoreModulePools({ modules: Object.fromEntries(modules().map(({ key, ...m }) => [key, m])) }, true, env)).not.toThrow()
     const extra = [...modules(), { key: "translation", options: { database: { clientUrl: env.GP_AUTH_IDENTITY_DATABASE_URL } } }]
     expect(() => assertCoreModulePools({ modules: extra }, true, env)).toThrow("GP_MODULE_POOL_CONFIG_REFUSED: translation")
+    for (const field of ["user", "password", "host", "database", "connectionString"]) {
+      const override: any[] = modules(); override[0].options.database.driverOptions.connection[field] = "owner"
+      expect(() => assertCoreModulePools({ modules: override }, true, env)).toThrow("GP_MODULE_POOL_CONFIG_REFUSED")
+    }
     const redis = modules(); redis[0].resolve = "@medusajs/medusa/workflow-engine-redis"
     expect(() => assertCoreModulePools({ modules: redis }, true, env)).toThrow("GP_MODULE_POOL_ENGINE_REFUSED")
     const shared: any[] = modules(); delete shared[0].options.database
