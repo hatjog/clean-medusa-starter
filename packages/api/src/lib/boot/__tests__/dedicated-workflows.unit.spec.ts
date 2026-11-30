@@ -76,6 +76,25 @@ describe("ADR-276 KU-79.12/13/15 — natywny silnik inmemory", () => {
     storage.workflowExecutionService_ = { delete: () => shared.db.raw("delete from workflow_execution") }
     await expect(storage.clearExpiredExecutions()).rejects.toBeInstanceOf(RlsMarketContextRequiredError)
   })
+  it.each(["scheduleRetry", "scheduleTransactionTimeout"])("KU-79.13 mutant %s gubi ALS i odmawia acquire", async method => {
+    const shared = pool(true)
+    const storage = new InMemoryDistributedTransactionStorage({ workflowExecutionService: {}, logger: console })
+    let complete!: (error: unknown) => void
+    const finished = new Promise<unknown>(resolve => { complete = resolve })
+    storage.setWorkflowOrchestratorService({ run: async () => {
+      try { await shared.db.raw("select 1"); complete(undefined) }
+      catch (error) { complete(error) }
+    } })
+    const tx = { modelId: "workflow_test", transactionId: "mutant_tx", getFlow: () => ({ metadata: {} }) }
+    try {
+      await marketContextStorage.run({ market_id: "market_a", instance_id: "gp-test" }, () =>
+        marketContextStorage.exit(() => method === "scheduleRetry"
+          ? storage[method](tx, { id: "step" }, Date.now(), 0.01)
+          : storage[method](tx, Date.now(), 0.01)))
+      expect(await finished).toBeInstanceOf(RlsMarketContextRequiredError)
+      expect(shared.driver.query).not.toHaveBeenCalled()
+    } finally { await storage.onApplicationShutdown() }
+  })
   it.each(["scheduleRetry", "scheduleTransactionTimeout"])("%s dziedziczy rynek A w rzeczywistym timerze", async method => {
     const shared = pool(true)
     const seen: unknown[] = []

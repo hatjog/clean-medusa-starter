@@ -1,0 +1,17 @@
+{
+  "schema": "gp.story33.r11.unit-regression/1",
+  "baseline_sha": "e019c360b9b8a6fae768cd136206206a2f1da73b",
+  "scope": "testy wpływu i 4 suity środowiskowe auth/admin/role/config; baseline zamrożony dla jednej czerwonej suity, nie pełny pakiet",
+  "suites": 51,
+  "tests": 1085,
+  "passed": 1084,
+  "failed": 1,
+  "baseline_red": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "after_red": [
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "new_red": [],
+  "typecheck_rc": 0
+}

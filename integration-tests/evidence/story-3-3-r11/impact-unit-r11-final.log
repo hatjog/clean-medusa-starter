@@ -1,0 +1,109 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/store/voucher-claim.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/api/middlewares/__tests__/middlewares-composition.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/core-test-runner-support.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-lost-code.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/jobs/story-8-7-sweep-market-scope.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/refund-request.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-cancellation.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/lib/messaging-dispatch-barrier.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-extend.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/__tests__/framework-patch-guard.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/modules/voucher-delivery-attempt-policy.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/api/webhooks/stripe/__tests__/stripe-route-inventory.unit.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/voucher-appointment-confirmed-delivery.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/jobs/voucher-delivery-reconciliation-sweep.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/process-mode-loader.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/voucher-purchase-delivery.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/voucher-claimed-buyer-notification.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/modules/voucher-buyer-notification.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/market-lifecycle-worker.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/vendor/vouchers-lookup-trail.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/api/webhooks/stripe/payment-intent/__tests__/middlewares-config.unit.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/jobs/__tests__/voucher-pii-retention-sweep.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/voucher-handoff-link.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/modules/notification-dispatch-idempotency-keys.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/modules/voucher/__tests__/entitlement.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/voucher-purchase-delivery-instance-guard.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/subscribers/story-3-5-rls-hook-branches.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/__tests__/store-key-market-context-hook.test.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/lib/market-context-cache.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/customer-market-guard.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/store-rls-hook-install.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/product-detail-market-scope.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/market-context-middleware.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/rls/session-var-parity.unit.spec.ts /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/__tests__/lib/market-context-map-invalidate-emit.unit.spec.ts packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts --json --outputFile=integration-tests/evidence/story-3-3-r11/impact-unit-r11-final.json
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1513:5)
+
+PASS packages/api/src/__tests__/api/store/voucher-claim.unit.spec.ts (7.933 s)
+PASS packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/middlewares-composition.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts
+(node:340) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS packages/api/src/api/middlewares/__tests__/auth-dedicated-rbac.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-test-runner-support.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-lost-code.test.ts
+PASS packages/api/src/__tests__/jobs/story-8-7-sweep-market-scope.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/refund-request.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-cancellation.test.ts
+PASS packages/api/src/__tests__/lib/messaging-dispatch-barrier.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/dedicated-workflows.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-extend.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts
+PASS packages/api/src/lib/__tests__/framework-patch-guard.test.ts
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-30 19:04:48"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-30 19:04:48"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-30 19:04:48"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-30 19:04:48"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-30 19:04:48"}
+PASS packages/api/src/__tests__/modules/voucher-delivery-attempt-policy.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/__tests__/stripe-route-inventory.unit.test.ts
+PASS packages/api/src/__tests__/subscribers/voucher-appointment-confirmed-delivery.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/process-mode-loader.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/voucher-delivery-reconciliation-sweep.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-purchase-delivery.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-claimed-buyer-notification.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts
+PASS packages/api/src/__tests__/modules/voucher-buyer-notification.test.ts
+PASS packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/market-lifecycle-worker.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-lookup-trail.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/middlewares-config.unit.test.ts
+PASS packages/api/src/jobs/__tests__/voucher-pii-retention-sweep.test.ts
+PASS packages/api/src/__tests__/subscribers/voucher-handoff-link.unit.spec.ts
+PASS packages/api/src/__tests__/modules/notification-dispatch-idempotency-keys.unit.spec.ts (5.157 s)
+PASS packages/api/src/modules/voucher/__tests__/entitlement.test.ts
+PASS packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-purchase-delivery-instance-guard.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-rls-hook-branches.unit.spec.ts
+PASS packages/api/src/lib/__tests__/store-key-market-context-hook.test.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-dedicated-native.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/module-pool-role-guard.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/module-dedicated-pool-config.unit.spec.ts
+PASS packages/api/src/__tests__/lib/market-context-cache.unit.spec.ts
+PASS packages/api/src/__tests__/api/customer-market-guard.unit.spec.ts
+PASS packages/api/src/__tests__/api/store-rls-hook-install.unit.spec.ts
+PASS packages/api/src/__tests__/api/product-detail-market-scope.unit.spec.ts
+PASS packages/api/src/__tests__/api/market-context-middleware.unit.spec.ts
+PASS packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts
+PASS packages/api/src/__tests__/rls/session-var-parity.unit.spec.ts
+PASS packages/api/src/__tests__/lib/market-context-map-invalidate-emit.unit.spec.ts
+
+Summary of all failing tests
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1513:5)
+
+
+Test Suites: 1 failed, 50 passed, 51 total
+Tests:       1 failed, 1084 passed, 1085 total
+Snapshots:   0 total
+Time:        123.537 s
+Test results written to: integration-tests/evidence/story-3-3-r11/impact-unit-r11-final.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

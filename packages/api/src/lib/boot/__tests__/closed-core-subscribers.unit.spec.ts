@@ -7,7 +7,7 @@ import { container } from "@medusajs/framework"
 import { asValue } from "@medusajs/framework/awilix"
 import { Modules } from "@medusajs/framework/utils"
 import knex from "knex"
-import { installRlsPoolHook, _resetRlsPoolHook } from "../../rls-pool-hook"
+import { installRlsPoolHook, _resetRlsPoolHook, isRlsPoolHookInstalled } from "../../rls-pool-hook"
 
 const medusa = path.dirname(require.resolve("@medusajs/medusa/package.json"))
 const mercur = path.dirname(require.resolve("@mercurjs/core/package.json"))
@@ -22,7 +22,12 @@ function bus(mode: string) {
 }
 
 describe("ADR-276 KU-79.11: filtr rejestracji F2", () => {
+  beforeEach(() => _resetRlsPoolHook())
+  afterEach(() => _resetRlsPoolHook())
   it.each(["shared", "server", "worker"])("odrzuca dokładnie pary rdzenia w trybie %s", mode => {
+    const db = knex({ client: "pg" })
+    installRlsPoolHook(db)
+    expect(isRlsPoolHookInstalled(db)).toBe(true)
     const eventBus = bus(mode)
     const original = eventBus.subscribe
     const filter = beginClosedCoreSubscriberFilter(eventBus)
@@ -69,6 +74,9 @@ describe("ADR-276 KU-79.11: filtr rejestracji F2", () => {
   })
 
   it("mutant unsubscribe pozostawia martwy subscriber w server", () => {
+    const db = knex({ client: "pg" })
+    installRlsPoolHook(db)
+    expect(isRlsPoolHookInstalled(db)).toBe(true)
     const b = bus("server")
     const fn = () => {}
     b.subscribe("payout.webhook_received", fn, configs[1].context)
