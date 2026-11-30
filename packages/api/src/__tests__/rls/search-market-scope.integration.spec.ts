@@ -1,6 +1,7 @@
 import knex, { Knex } from "knex";
 import {
   filterProductIdsForSalesChannel,
+  listProductIdsForSalesChannel,
   searchProductIdsForSalesChannel,
 } from "../../lib/product-market-scope";
 
@@ -151,6 +152,28 @@ describe("Story 2.6 — search market scoping (PG *_test)", () => {
         `prod_f26_tmb_${token}`,
       ]);
       expect(filtered.ids).toEqual([`prod_f26_bb_${token}`]);
+    });
+  });
+
+  it("runda 2 (HIGH/MEDIUM): zbiór ID listingu ma warstwę rynku — obcy produkt w kanale bonbeauty poza zbiorem", async () => {
+    await inRollback(async (trx) => {
+      const token = `gp26lst${Date.now()}`;
+      const scBb = await channelFor(trx, "bonbeauty");
+      await insertProduct(trx, `prod_l26_bb1_${token}`, token, "bonbeauty", scBb);
+      await insertProduct(trx, `prod_l26_bb2_${token}`, token, "bonbeauty", scBb);
+      await insertProduct(trx, `prod_l26_leak_${token}`, token, "testmarketb", scBb);
+
+      const scoped = await listProductIdsForSalesChannel(trx, scBb, "bonbeauty");
+      expect([...scoped].sort()).toEqual([
+        `prod_l26_bb1_${token}`,
+        `prod_l26_bb2_${token}`,
+      ]);
+      expect(scoped).not.toContain(`prod_l26_leak_${token}`);
+
+      // Kontrola: sam kanał (bez rynku) przepuszcza obcy produkt — to jest luka,
+      // którą zamyka warstwa rynku.
+      const channelOnly = await listProductIdsForSalesChannel(trx, scBb);
+      expect(channelOnly).toContain(`prod_l26_leak_${token}`);
     });
   });
 });

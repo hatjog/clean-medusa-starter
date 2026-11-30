@@ -33,11 +33,22 @@ function buildScopedProductQuery(db: Knex, salesChannelId: string) {
     .whereNull("psc.deleted_at");
 }
 
+/**
+ * Zbiór ID produktów listingu (v1.17.0 Story 2.6 runda 2 — findingi HIGH/MEDIUM).
+ *
+ * Gdy podany jest `marketId`, warstwa `gp.market_id` (AD-57) jest nakładana
+ * W ZAPYTANIU — przed paginacją rdzenia — więc obcorynkowy produkt podpięty do
+ * kanału rynku żądania nie wchodzi do zbioru ID, niezależnie od `fields` klienta,
+ * a `count` rdzenia liczy wyłącznie własne produkty.
+ */
 export async function listProductIdsForSalesChannel(
   db: Knex,
-  salesChannelId: string
+  salesChannelId: string,
+  marketId?: string
 ): Promise<string[]> {
-  const rows = await buildScopedProductQuery(db, salesChannelId)
+  const scoped = buildScopedProductQuery(db, salesChannelId);
+  const query = marketId ? applyProductMarketLayer(scoped, marketId) : scoped;
+  const rows = await query
     .orderBy("product.updated_at", "desc")
     .orderBy("product.id", "asc");
 

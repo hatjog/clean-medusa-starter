@@ -915,13 +915,21 @@ export async function productListMarketScopeMiddleware(
   // na trasie detalu — brak kontekstu rynku jest odmową 403 na obu
   // powierzchniach. Pomijane jest wyłącznie zawężanie filtrów, nie odmowa.
   const isDetailRoute = typeof request.params?.id === "string";
+  // Zbiór ID, który przeszedł warstwę kanału ORAZ rynku w zapytaniu. Brama
+  // wyjściowa przepuszcza produkt bez widocznego rynku WYŁĄCZNIE wtedy, gdy jego
+  // ID jest w tym zbiorze (fail-closed: niewidoczne metadane ≠ przepustka).
+  let enforcedIdSet: Set<string> | null = null;
 
   if (!isDetailRoute) {
     const scopedContext = context as CompleteMarketContext;
     const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex;
+    // Story 2.6 runda 2 (HIGH/MEDIUM): warstwa `gp.market_id` w ZAPYTANIU, przed
+    // paginacją rdzenia — izolacja nie zależy od `fields` klienta, a `count`
+    // rdzenia liczy wyłącznie produkty własnego rynku.
     let scopedProductIds = await listProductIdsForSalesChannel(
       db,
-      scopedContext.sales_channel_id
+      scopedContext.sales_channel_id,
+      scopedContext.market_id
     );
     const existingIdFilter = request.filterableFields?.id ?? request.query?.id;
     const requestedIds = Array.isArray(existingIdFilter)
@@ -940,6 +948,7 @@ export async function productListMarketScopeMiddleware(
       : ["__gp_no_products_in_market__"];
     request.query = { ...request.query, id: enforcedIds };
     request.filterableFields = { ...request.filterableFields, id: enforcedIds };
+    enforcedIdSet = new Set(scopedProductIds);
   }
 
   const originalJson = res.json.bind(res);
@@ -999,20 +1008,31 @@ export async function productListMarketScopeMiddleware(
       //   (b) dropped the pricing context, so every re-fetched product came back
       //       with `calculated_price: null` and a permanently disabled add-to-cart.
       // Filtering the already-correct response in place fixes both while keeping the
-      // isolation guarantee. Products whose market can't be determined (metadata not
-      // requested) are kept — the publishable-key sales-channel scope still applies.
+      // isolation guarantee. Products whose market can't be seen in the body (metadata
+      // not requested) are kept only if their id passed the query-side channel+market
+      // layer (Story 2.6 round 2 — fail-closed, never "unknown ⇒ allowed").
       const inMarketProducts = typedBody.products.filter((product) => {
         const productMarket = productMarketId(product);
-        return productMarket === null || productMarket === responseContext.market_id;
+        if (productMarket !== null) {
+          return productMarket === responseContext.market_id;
+        }
+        // Story 2.6 runda 2 (HIGH): rynek niewidoczny (np. `fields` bez
+        // `metadata`) NIE jest przepustką. Produkt zostaje tylko, gdy jego ID
+        // przeszło warstwę kanału+rynku w zapytaniu (`enforcedIdSet`).
+        const id = typeof product.id === "string" ? product.id : null;
+        return Boolean(id && enforcedIdSet?.has(id));
       });
 
       const removedCount = typedBody.products.length - inMarketProducts.length;
 
-      // Story 2.4 / AC2 — PARYTET POWIERZCHNI. `/store/products?handle=...` to
-      // druga siec­owa sciezka PDP. Gdy zadanie celowalo w jeden konkretny
-      // produkt i jedyne dopasowanie odpadlo jako obcorynkowe, odpowiedzia jest
-      // ten sam status co na `/store/products/:id` (ADR-109 :44), a nie puste 200.
-      // Przegladanie katalogu (brak filtra celowanego) nadal filtruje po cichu.
+      // Story 2.6 runda 2 (AC4, brak wyroczni istnienia): na realnej ścieżce obcy
+      // produkt NIE dociera tutaj — warstwa rynku w zapytaniu (wyżej) wyklucza go
+      // przed rdzeniem, więc żądanie celowane (`?handle=`) o produkt innego rynku
+      // dostaje tę samą odpowiedź co o nieistniejący handle (pusta lista 200).
+      // Gałąź 403 poniżej (Story 2.4 / AC2, parytet z `/store/products/:id`)
+      // zostaje jako obrona w głąb: odpala tylko, gdy obcy produkt prześlizgnie
+      // się przez zapytanie (rozjazd SQL ↔ `productMarketId`), i wtedy nie
+      // ujawnia jego treści.
       if (removedCount > 0 && !inMarketProducts.length && targetsSingleProduct(request)) {
         res.status(CROSS_MARKET_PRODUCT_STATUS);
         return originalJson({ message: CROSS_MARKET_PRODUCT_MESSAGE });
