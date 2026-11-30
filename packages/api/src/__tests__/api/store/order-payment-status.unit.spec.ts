@@ -9,7 +9,8 @@ jest.mock("@medusajs/core-flows", () => ({
 }))
 
 import {
-  resolveOrderByCartId,
+  OrderSetIdentifierError,
+  resolveOrderIdsByCartId,
   retrieveOrderByStatusIdentifier,
   withComputedPaymentStatus,
 } from "../../../api/store/orders/[id]/payment-status/helpers"
@@ -37,7 +38,7 @@ describe("order payment-status identifier resolution", () => {
       },
     } as any
 
-    await expect(resolveOrderByCartId(req, "cart_123")).resolves.toBe("ord_123")
+    await expect(resolveOrderIdsByCartId(req, "cart_123")).resolves.toEqual(["ord_123"])
   })
 
   it("falls back from cart.id to order lookup when direct retrieveOrder misses", async () => {
@@ -471,5 +472,131 @@ describe("retrieveOrderByStatusIdentifier — NOT_FOUND z modułu", () => {
     await expect(
       retrieveOrderByStatusIdentifier(req, { retrieveOrder }, "ord_1")
     ).rejects.toThrow("db down")
+  })
+})
+
+/**
+ * v1.17.0 Story 6.3 (AC1, AD-67, DW-15-014, DW-15-140 a) — KU-67.2.
+ *
+ * Atrapa symuluje BAZĘ, nie wynik: zwraca tyle wierszy, ile pozwala SQL
+ * (`LIMIT n` w zapytaniu obcina zbiór). Mutant przywracający `LIMIT 1`
+ * w `resolveOrderIdsByCartId` daje tu jeden wiersz i przypadki N=2 CZERWIENIEJĄ.
+ */
+describe("Story 6.3 — rozwinięcie koszyka w order-set bez cichej redukcji (KU-67.2)", () => {
+  const SET_ROWS = [{ id: "ord_seller_a" }, { id: "ord_seller_b" }]
+
+  function dbLike(rows: Array<{ id: string }>, capture?: { sql?: string }) {
+    return {
+      raw: async (sql: string) => {
+        if (capture) capture.sql = sql
+        const limit = /\bLIMIT\s+(\d+)/i.exec(sql)
+        return { rows: limit ? rows.slice(0, Number(limit[1])) : rows }
+      },
+    }
+  }
+
+  function reqWith(rows: Array<{ id: string }>, extra: Record<string, unknown> = {}, capture?: { sql?: string }) {
+    return {
+      scope: {
+        resolve: (key: string) => {
+          if (key === ContainerRegistrationKeys.PG_CONNECTION) return dbLike(rows, capture)
+          if (key === Modules.ORDER && extra.orderModule) return extra.orderModule
+          if (key === "logger") return { info: () => undefined, warn: () => undefined, error: () => undefined }
+          throw new Error(`unexpected resolve ${key}`)
+        },
+      },
+      ...extra,
+    } as any
+  }
+
+  it("KU-67.2: koszyk z DWOMA zamówieniami rozwija się w DWA identyfikatory (N=2 → brak redukcji do 1)", async () => {
+    const capture: { sql?: string } = {}
+    await expect(resolveOrderIdsByCartId(reqWith(SET_ROWS, {}, capture), "cart_multi")).resolves.toEqual([
+      "ord_seller_a",
+      "ord_seller_b",
+    ])
+    expect(capture.sql).not.toMatch(/LIMIT\s+1\b/i)
+  })
+
+  it("KU-67.2: retrieveOrderByStatusIdentifier dla N=2 JAWNIE odmawia (OrderSetIdentifierError z pełną listą), nie wybiera elementu", async () => {
+    const retrieveOrder = jest.fn().mockResolvedValue(null)
+    const err = await retrieveOrderByStatusIdentifier(reqWith(SET_ROWS), { retrieveOrder }, "cart_multi").then(
+      () => null,
+      (e: unknown) => e
+    )
+    expect(err).toBeInstanceOf(OrderSetIdentifierError)
+    expect((err as OrderSetIdentifierError).orderIds).toEqual(["ord_seller_a", "ord_seller_b"])
+    // Tylko odczyt bezpośredni — żadne zamówienie zbioru nie zostało „wybrane".
+    expect(retrieveOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it("KU-67.2: handler payment-status z identyfikatorem koszyka N=2 → 409 `order_set_requires_order_id` z OBOMA zamówieniami", async () => {
+    const orders: Record<string, Record<string, unknown>> = {
+      ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1", sales_channel_id: "sc_1" },
+      ord_seller_b: { id: "ord_seller_b", customer_id: "cus_1", sales_channel_id: "sc_1" },
+    }
+    const orderModule = {
+      retrieveOrder: async (id: string) => orders[id] ?? null,
+    }
+    const req = reqWith(SET_ROWS, {
+      orderModule,
+      params: { id: "cart_multi" },
+      query: {},
+      auth_context: { actor_id: "cus_1" },
+    })
+    const state: { status?: number; body?: any } = {}
+    const res = {
+      status(code: number) {
+        state.status = code
+        return this
+      },
+      json(payload: unknown) {
+        state.body = payload
+        return this
+      },
+    }
+    await paymentStatusGET(req, res as any)
+    expect(state.status).toBe(409)
+    expect(state.body).toMatchObject({
+      type: "order_set_requires_order_id",
+      order_ids: ["ord_seller_a", "ord_seller_b"],
+      order_count: 2,
+    })
+  })
+
+  it("handler: order-set z cudzym zamówieniem w zbiorze → 404 (odmowa dla zbioru, nie częściowa lista)", async () => {
+    const orders: Record<string, Record<string, unknown>> = {
+      ord_seller_a: { id: "ord_seller_a", customer_id: "cus_1" },
+      ord_seller_b: { id: "ord_seller_b", customer_id: "cus_obca" },
+    }
+    const req = reqWith(SET_ROWS, {
+      orderModule: { retrieveOrder: async (id: string) => orders[id] ?? null },
+      params: { id: "cart_multi" },
+      query: {},
+      auth_context: { actor_id: "cus_1" },
+    })
+    const state: { status?: number; body?: any } = {}
+    const res = {
+      status(code: number) {
+        state.status = code
+        return this
+      },
+      json(payload: unknown) {
+        state.body = payload
+        return this
+      },
+    }
+    await paymentStatusGET(req, res as any)
+    expect(state.status).toBe(404)
+    expect(state.body?.order_ids).toBeUndefined()
+  })
+
+  it("N=1 bez zmian: jedyne zamówienie koszyka jest rozwiązane jak dotąd", async () => {
+    const retrieveOrder = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "ord_seller_a", customer_id: null })
+    const order = await retrieveOrderByStatusIdentifier(reqWith([SET_ROWS[0]]), { retrieveOrder }, "cart_solo")
+    expect(order).toMatchObject({ id: "ord_seller_a" })
   })
 })

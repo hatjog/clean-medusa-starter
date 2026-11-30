@@ -2,6 +2,8 @@ import { getOrderDetailWorkflow } from "@medusajs/core-flows"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import type { MedusaRequest } from "@medusajs/framework/http"
 
+import { assertOrderAccess, type OrderAccessProof } from "../../../../../lib/orders/guest-order-access"
+
 export type OrderModuleLike = {
   retrieveOrder: (id: string, options?: Record<string, unknown>) => Promise<{
     id?: string
@@ -23,15 +25,25 @@ export function resolveOrderModule(req: MedusaRequest): OrderModuleLike {
   return req.scope.resolve(Modules.ORDER) as OrderModuleLike
 }
 
-export async function resolveOrderByCartId(
+/**
+ * v1.17.0 Story 6.3 (AD-67, DW-15-014, KU-67.2): koszyk multi-seller rodzi
+ * po jednym zamówieniu NA SPRZEDAWCĘ, więc rozwinięcie koszyka jest ZBIOREM.
+ * Do tej story zapytanie kończyło się `ORDER BY o.created_at DESC LIMIT 1`
+ * i po cichu redukowało N zamówień order-setu do najnowszego — kupująca
+ * z identyfikatorem koszyka widziała status jednego z dwóch zakupów.
+ *
+ * Zwracamy CAŁY zbiór (porządek rosnący, stabilny między odczytami — jak
+ * mostek `completed-order`). Decyzję, co zrobić z N > 1, podejmuje
+ * `retrieveOrderByStatusIdentifier` i jest nią JAWNA odmowa, nie wybór elementu.
+ */
+export async function resolveOrderIdsByCartId(
   req: MedusaRequest,
   cartId: string
-): Promise<string | null> {
+): Promise<string[]> {
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexLike
   try {
     // Link koszyk→zamówienie mieszka w `order_cart`; tabela `order` NIE ma
-    // kolumny `cart_id`, więc poprzednie zapytanie rzucało błąd SQL, a `catch`
-    // poniżej zamieniał go w ciche `null` — fallback był martwy od początku.
+    // kolumny `cart_id`.
     const result = await db.raw(
       `
         SELECT o.id
@@ -40,16 +52,37 @@ export async function resolveOrderByCartId(
         WHERE oc.cart_id = ?
           AND oc.deleted_at IS NULL
           AND o.deleted_at IS NULL
-        ORDER BY o.created_at DESC
-        LIMIT 1
+        ORDER BY o.created_at ASC, o.id ASC
       `,
       [cartId]
     )
-    const row = result.rows?.[0] as Record<string, unknown> | undefined
-    return typeof row?.id === "string" ? row.id : null
+    const ids = (result.rows ?? [])
+      .map((row) => (row as Record<string, unknown> | undefined)?.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0)
+    return Array.from(new Set(ids))
   } catch {
-    return null
+    // Brak odczytu = brak rozwinięcia (trasa odpowie 401/404), nigdy zgadywanie.
+    return []
   }
+}
+
+/**
+ * v1.17.0 Story 6.3 (AD-67): identyfikator koszyka rozwija się w order-set
+ * o liczności > 1. Status JEDNEGO zamówienia nie jest wtedy odpowiedzią na
+ * pytanie o zakup — trasa ma odmówić JAWNIE (409 z listą zamówień po
+ * sprawdzeniu dostępu do każdego), a nie wybrać element.
+ */
+export class OrderSetIdentifierError extends Error {
+  readonly orderIds: string[]
+  constructor(orderIds: string[]) {
+    super(`Status identifier resolves to an order set of ${orderIds.length} orders`)
+    this.name = "OrderSetIdentifierError"
+    this.orderIds = [...orderIds]
+  }
+}
+
+export function isOrderSetIdentifierError(err: unknown): err is OrderSetIdentifierError {
+  return err instanceof OrderSetIdentifierError
 }
 
 type OrderDetailWorkflowLike = {
@@ -150,10 +183,109 @@ export async function retrieveOrderByStatusIdentifier(
     return directOrder
   }
 
-  const resolvedOrderId = await resolveOrderByCartId(req, statusIdentifier)
-  if (!resolvedOrderId || resolvedOrderId === statusIdentifier) {
+  const resolvedOrderIds = (await resolveOrderIdsByCartId(req, statusIdentifier)).filter(
+    (id) => id !== statusIdentifier
+  )
+  if (resolvedOrderIds.length === 0) {
     return null
   }
+  if (resolvedOrderIds.length > 1) {
+    // Story 6.3 (KU-67.2): N > 1 to order-set — jawna odmowa, nie `[0]`.
+    throw new OrderSetIdentifierError(resolvedOrderIds)
+  }
 
-  return retrieveOrderOrNull(orderModule, resolvedOrderId, options)
+  return retrieveOrderOrNull(orderModule, resolvedOrderIds[0], options)
+}
+
+export type OrderSetAccessDecision =
+  | { granted: true; orderIds: string[] }
+  | { granted: false; reason: "no_proof" | "not_owner" }
+
+/**
+ * Story 6.3 (AD-67, DW-15-140): dostęp do CAŁEGO order-setu rozstrzygany przez
+ * TEN SAM punkt decyzyjny (`assertOrderAccess`) dla KAŻDEGO zamówienia. Lista
+ * zamówień trafia do odpowiedzi wyłącznie, gdy dostęp przyznano do wszystkich —
+ * odmowa dla jednego to odmowa dla zbioru (nie częściowa lista).
+ */
+export async function authorizeOrderSet(args: {
+  req: MedusaRequest
+  orderModule: OrderModuleLike
+  orderIds: string[]
+  customerId?: string | null
+  proof?: OrderAccessProof | null
+}): Promise<OrderSetAccessDecision> {
+  const { req, orderModule, orderIds, customerId, proof } = args
+  const options = { select: ["id", "customer_id", "sales_channel_id"] }
+  for (const orderId of orderIds) {
+    const order = await retrieveOrderOrNull(orderModule, orderId, options)
+    if (!order) {
+      return { granted: false, reason: customerId ? "not_owner" : "no_proof" }
+    }
+    const access = await assertOrderAccess({ req, order, orderId, customerId, proof })
+    if (!access.granted) {
+      return { granted: false, reason: access.reason }
+    }
+  }
+  return { granted: true, orderIds: [...orderIds] }
+}
+
+type OrderSetResponseLike = {
+  status: (code: number) => { json: (body: unknown) => unknown }
+}
+
+/**
+ * Story 6.3: wspólna odpowiedź tras post-payment (`payment-status`,
+ * `entitlements`) na identyfikator koszyka rozwijający się w order-set.
+ * Dostęp do zbioru → 409 `order_set_requires_order_id` z PEŁNĄ listą
+ * zamówień (klient pyta per zamówienie); brak dostępu → ta sama odmowa
+ * 401/404 co dla pojedynczego zamówienia (bez wyroczni istnienia zbioru).
+ */
+export async function respondOrderSetIdentifier(args: {
+  req: MedusaRequest
+  res: OrderSetResponseLike
+  error: OrderSetIdentifierError
+  orderModule: OrderModuleLike
+  customerId?: string | null
+  proof?: OrderAccessProof | null
+  requestId: string
+  scope: string
+  logger?: { warn?: (msg: string) => void }
+}): Promise<void> {
+  const { req, res, error, orderModule, customerId, proof, requestId, scope, logger } = args
+  const decision = await authorizeOrderSet({
+    req,
+    orderModule,
+    orderIds: error.orderIds,
+    customerId,
+    proof,
+  })
+  if (!decision.granted) {
+    logger?.warn?.(
+      JSON.stringify({
+        actor: customerId ? "customer" : "guest",
+        scope,
+        request_id: requestId,
+        outcome: "order_set_access_denied",
+        reason: decision.reason,
+        timestamp: new Date().toISOString(),
+      })
+    )
+    if (decision.reason === "no_proof") {
+      res.status(401).json({
+        type: "unauthorized",
+        message: "Customer authentication required",
+        request_id: requestId,
+      })
+    } else {
+      res.status(404).json({ type: "not_found", message: "Order not found", request_id: requestId })
+    }
+    return
+  }
+  res.status(409).json({
+    type: "order_set_requires_order_id",
+    message: "Identifier resolves to an order set; query each order separately",
+    order_ids: decision.orderIds,
+    order_count: decision.orderIds.length,
+    request_id: requestId,
+  })
 }

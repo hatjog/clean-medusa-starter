@@ -11,6 +11,17 @@
  * linię (quantity rośnie) — dlatego krotność wynikowa = istniejąca + żądana.
  * `quantity=0` na trasie aktualizacji to usunięcie linii — dozwolone.
  * Produkt nie-voucherowy przechodzi bez zmian.
+ *
+ * v1.17.0 Story 6.3 (AD-67, DW-15-330, KU-67.3):
+ *  - `POST /store/carts` z `items[]` (natywna trasa Medusy tworzy koszyk RAZEM
+ *    z liniami) przechodzi przez {@link voucherCartCreateQuantityGuardMiddleware}:
+ *    suma `quantity` per wariant voucherowy w `items[]` musi wynosić 1;
+ *  - wyścig dwóch równoległych `POST line-items` (TOCTOU między odczytem
+ *    `existing_quantity` a zapisem linii) zamyka sesyjna blokada doradcza PG
+ *    per koszyk, trzymana od odczytu do końca odpowiedzi trasy (`finish`/`close`).
+ *    Drugie dodanie czyta krotność dopiero po zapisie pierwszego.
+ *  - reguła „per wariant" (SUM po `variant_id`) zostaje bez zmian — DW-15-330
+ *    p.3 (R-15, per linia vs per wariant) czeka na decyzję PO.
  */
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -52,6 +63,191 @@ export function rejectVoucherLineQuantity(res: MedusaResponse, quantity: unknown
       `Voucher line items support quantity=1 only (requested ${String(quantity)}). ` +
       "Add another voucher as a separate purchase.",
   })
+}
+
+/** Kod odmowy, gdy blokada koszyka nie zwolniła się w czasie — jawny, nie cichy przepust. */
+export const CART_LINE_MUTATION_BUSY_REASON = "cart_line_mutation_in_flight" as const
+const CART_LOCK_WAIT_MS = 5_000
+const CART_LOCK_POLL_MS = 25
+
+type PgConnectionLike = {
+  query: (sql: string, params?: unknown[]) => Promise<{ rows?: Array<Record<string, unknown>> }>
+}
+type KnexClientLike = {
+  acquireConnection?: () => Promise<PgConnectionLike>
+  releaseConnection?: (conn: PgConnectionLike) => Promise<unknown>
+}
+
+export type CartLineLock = { release: () => Promise<void> }
+
+function cartLockKey(cartId: string): string {
+  return `gp:voucher-line-quantity:${cartId}`
+}
+
+/**
+ * Sesyjna blokada doradcza PG per koszyk na DEDYKOWANYM połączeniu z puli
+ * `PG_CONNECTION` (bez własnej puli). `null` = uchwyt bez dostępu do połączeń
+ * (atrapa w teście jednostkowym) — wtedy strażnik działa jak przed 6.3,
+ * a wyścig mierzy test PG. `"busy"` = blokada nie zwolniła się w czasie.
+ */
+export async function acquireCartLineLock(
+  db: Knex,
+  cartId: string,
+  options: { waitMs?: number; pollMs?: number } = {}
+): Promise<CartLineLock | "busy" | null> {
+  const client = (db as unknown as { client?: KnexClientLike }).client
+  if (!client?.acquireConnection || !client.releaseConnection) {
+    return null
+  }
+  const conn = await client.acquireConnection()
+  const key = cartLockKey(cartId)
+  const deadline = Date.now() + (options.waitMs ?? CART_LOCK_WAIT_MS)
+  try {
+    for (;;) {
+      const r = await conn.query("SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS locked", [key])
+      if (r.rows?.[0]?.locked === true) break
+      if (Date.now() >= deadline) {
+        await client.releaseConnection(conn)
+        return "busy"
+      }
+      await new Promise((resolve) => setTimeout(resolve, options.pollMs ?? CART_LOCK_POLL_MS))
+    }
+  } catch (err) {
+    await client.releaseConnection(conn)
+    throw err
+  }
+  let released = false
+  return {
+    release: async () => {
+      if (released) return
+      released = true
+      try {
+        await conn.query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [key])
+      } finally {
+        await client.releaseConnection!(conn)
+      }
+    },
+  }
+}
+
+type ResponseEvents = { once?: (event: string, cb: () => void) => unknown }
+
+function releaseOnResponseEnd(res: MedusaResponse, lock: CartLineLock): void {
+  const events = res as unknown as ResponseEvents
+  if (typeof events.once !== "function") {
+    // Brak zdarzeń odpowiedzi (atrapa) — zwalniamy od razu, nie wieszamy połączenia.
+    void lock.release()
+    return
+  }
+  const done = () => void lock.release()
+  events.once("finish", done)
+  events.once("close", done)
+}
+
+function rejectCartBusy(res: MedusaResponse): void {
+  res.status(409).json({
+    type: "conflict",
+    reason: CART_LINE_MUTATION_BUSY_REASON,
+    message: "Another change to this cart is in progress. Retry the request.",
+  })
+}
+
+async function readVariantVoucherRow(
+  db: Knex,
+  cartId: string,
+  variantId: string
+): Promise<Record<string, unknown> | undefined> {
+  const r = await db.raw(
+    `SELECT p.metadata AS product_metadata,
+            (SELECT COALESCE(SUM(cli.quantity), 0)
+               FROM cart_line_item cli
+              WHERE cli.cart_id = ? AND cli.variant_id = pv.id
+                AND cli.deleted_at IS NULL) AS existing_quantity
+       FROM product_variant pv
+       JOIN product p ON p.id = pv.product_id
+      WHERE pv.id = ? AND pv.deleted_at IS NULL
+      LIMIT 1`,
+    [cartId, variantId]
+  )
+  return (r as { rows?: Array<Record<string, unknown>> }).rows?.[0]
+}
+
+/**
+ * Story 6.3 (DW-15-330 p.1, KU-67.3): `POST /store/carts` z `items[]`.
+ * Wpięty we wpis `ALL /store/carts*` — działa WYŁĄCZNIE dla POST na dokładnej
+ * ścieżce tworzenia koszyka; inne metody i podścieżki (`/store/carts/:id/...`)
+ * przechodzą bez zmian (linie obsługuje {@link voucherLineQuantityGuardMiddleware}).
+ */
+export async function voucherCartCreateQuantityGuardMiddleware(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+): Promise<void> {
+  const method = String((req as unknown as { method?: string }).method ?? "POST").toUpperCase()
+  const segs = pathSegments(req)
+  const cartsIdx = segs.indexOf("carts")
+  if (method !== "POST" || cartsIdx < 0 || segs.length !== cartsIdx + 1) {
+    next()
+    return
+  }
+  const items = readBody(req).items
+  if (!Array.isArray(items) || items.length === 0) {
+    next()
+    return
+  }
+
+  type Requested = { quantity: unknown; lineMarker: boolean }
+  const byVariant = new Map<string, Requested[]>()
+  for (const raw of items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue
+    const item = raw as Record<string, unknown>
+    if (typeof item.variant_id !== "string" || item.variant_id.length === 0) continue
+    const list = byVariant.get(item.variant_id) ?? []
+    list.push({
+      quantity: item.quantity === undefined ? 1 : item.quantity,
+      lineMarker: isVoucherLine(parseJson(item.metadata), null),
+    })
+    byVariant.set(item.variant_id, list)
+  }
+  if (byVariant.size === 0) {
+    next()
+    return
+  }
+
+  const variantIds = [...byVariant.keys()]
+  const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
+  const r = await db.raw(
+    `SELECT pv.id AS variant_id, p.metadata AS product_metadata
+       FROM product_variant pv
+       JOIN product p ON p.id = pv.product_id
+      WHERE pv.id IN (${variantIds.map(() => "?").join(", ")})
+        AND pv.deleted_at IS NULL`,
+    variantIds
+  )
+  const productMetaByVariant = new Map<string, Meta>()
+  for (const row of (r as { rows?: Array<Record<string, unknown>> }).rows ?? []) {
+    if (typeof row.variant_id === "string") {
+      productMetaByVariant.set(row.variant_id, parseJson(row.product_metadata))
+    }
+  }
+
+  for (const [variantId, requested] of byVariant) {
+    const productVoucher = isVoucherLine(null, productMetaByVariant.get(variantId) ?? null)
+    if (!productVoucher && !requested.some((entry) => entry.lineMarker)) continue
+    // Kilka pozycji tego samego wariantu w `items[]` Medusa scala w jedną linię.
+    let total: unknown = 0
+    for (const entry of requested) {
+      total = typeof total === "number" && typeof entry.quantity === "number"
+        ? total + entry.quantity
+        : entry.quantity
+      if (typeof total !== "number") break
+    }
+    if (!isSupportedVoucherLineQuantity(total)) {
+      rejectVoucherLineQuantity(res, total)
+      return
+    }
+  }
+  next()
 }
 
 export async function voucherLineQuantityGuardMiddleware(
@@ -102,28 +298,36 @@ export async function voucherLineQuantityGuardMiddleware(
     next()
     return
   }
-  const r = await db.raw(
-    `SELECT p.metadata AS product_metadata,
-            (SELECT COALESCE(SUM(cli.quantity), 0)
-               FROM cart_line_item cli
-              WHERE cli.cart_id = ? AND cli.variant_id = pv.id
-                AND cli.deleted_at IS NULL) AS existing_quantity
-       FROM product_variant pv
-       JOIN product p ON p.id = pv.product_id
-      WHERE pv.id = ? AND pv.deleted_at IS NULL
-      LIMIT 1`,
-    [cartId, variantId]
-  )
-  const row = (r as { rows?: Array<Record<string, unknown>> }).rows?.[0]
+  const row = await readVariantVoucherRow(db, cartId, variantId)
   if (!row || !isVoucherLine(parseJson(body.metadata), parseJson(row.product_metadata))) {
     next()
     return
   }
-  const existing = Number(row.existing_quantity ?? 0)
+
+  // Story 6.3 (DW-15-330 p.2): krotność istniejąca czytana POD blokadą koszyka,
+  // trzymaną do końca odpowiedzi — równoległe dodanie czeka na zapis tego.
+  const lock = await acquireCartLineLock(db, cartId)
+  if (lock === "busy") {
+    rejectCartBusy(res)
+    return
+  }
+  let existingQuantity: unknown = row.existing_quantity
+  if (lock) {
+    try {
+      existingQuantity = (await readVariantVoucherRow(db, cartId, variantId))?.existing_quantity
+    } catch (err) {
+      await lock.release()
+      throw err
+    }
+  }
+
+  const existing = Number(existingQuantity ?? 0)
   const effective = typeof requested === "number" ? existing + requested : requested
   if (!isSupportedVoucherLineQuantity(effective)) {
+    if (lock) await lock.release()
     rejectVoucherLineQuantity(res, effective)
     return
   }
+  if (lock) releaseOnResponseEnd(res, lock)
   next()
 }

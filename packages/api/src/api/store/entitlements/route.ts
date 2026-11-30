@@ -62,6 +62,8 @@ import {
 } from "../../../modules/voucher-delivery/voucher-page-url"
 import {
   resolveOrderModule,
+  isOrderSetIdentifierError,
+  respondOrderSetIdentifier,
   retrieveOrderByStatusIdentifier,
 } from "../orders/[id]/payment-status/helpers"
 
@@ -409,7 +411,28 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
 
   try {
     const orderModule = resolveOrderModule(req)
-    const order = await retrieveOrderByStatusIdentifier(req, orderModule, orderId)
+    let order: Awaited<ReturnType<typeof retrieveOrderByStatusIdentifier>>
+    try {
+      order = await retrieveOrderByStatusIdentifier(req, orderModule, orderId)
+    } catch (err) {
+      // Story 6.3 (AD-67, KU-67.2): koszyk multi-seller = order-set. Jawna
+      // odmowa z listą zamówień (po sprawdzeniu dostępu do każdego), nie `[0]`.
+      if (isOrderSetIdentifierError(err)) {
+        await respondOrderSetIdentifier({
+          req,
+          res,
+          error: err,
+          orderModule,
+          customerId,
+          proof,
+          requestId: request_id,
+          scope: `order:${orderId}`,
+          logger,
+        })
+        return
+      }
+      throw err
+    }
 
     if (!order) {
       res.status(customerId ? 404 : 401).json(
