@@ -1,0 +1,136 @@
+{
+  "schema": "gp.story-fix.validation/1",
+  "story": "5.1",
+  "round": 4,
+  "checks": [
+    {
+      "name": "architecture-ad-carriers",
+      "command": [
+        "python3",
+        "_grow/tools/validate_architecture_ad_carriers.py",
+        "--root",
+        "."
+      ],
+      "cwd": ".",
+      "returncode": 0,
+      "output_sha256": "2dbf69a2192407ab5ba5a238b25e3cac12251f830b1ea3b61a4ddfeefa5eceed",
+      "output_tail": [
+        "[PASS] v1.17.0: 30 AD w spine, 67 nosnikow istniejacych, 52 wymaganych w oknie; KU 215 spine / 215 mapa, 16 bramek z czlonami",
+        "  [NOT_RUN (bez --closeout)] r1_closeout"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "deferred-work-registry",
+      "command": [
+        "python3",
+        "_grow/tools/validate_deferred_work_registry.py",
+        "--root",
+        "."
+      ],
+      "cwd": ".",
+      "returncode": 0,
+      "output_sha256": "4b757498ffbcf04ab66b3609b05053672a5d426dfc1f41265614289e9b19ef51",
+      "output_tail": [
+        "  wczesniejszy pomiar: 73 (roznica: +378) -- +3 wzgledem manifestu; metoda liczenia nieudokumentowana w PRD Zal. A",
+        "  analiza drugiego rzedu (retro v1.14.0): 75 (roznica: +376) -- najblizsza strukturalnemu pomiarowi, ale nie rozdzielala wpisu RESOLVED z dwoma otwartymi watkami na wlasne pozycje",
+        "[validate_deferred_work_registry]: OK"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "minor-units-boundary-ast",
+      "command": [
+        "python3",
+        "_grow/tools/validate_money_path_symbol_inventory.py",
+        "--root",
+        ".",
+        "--check",
+        "minor-units-boundary-ast"
+      ],
+      "cwd": ".",
+      "returncode": 0,
+      "output_sha256": "8c7e845f923d1fe52fb99a17119d7189496faf3d7cbe5744eadd0dc67d0c745f",
+      "output_tail": [
+        "{\"check\": \"minor-units-boundary-ast\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "set-type-parser-ban",
+      "command": [
+        "python3",
+        "_grow/tools/validate_money_path_symbol_inventory.py",
+        "--root",
+        ".",
+        "--check",
+        "set-type-parser-ban"
+      ],
+      "cwd": ".",
+      "returncode": 0,
+      "output_sha256": "36193bf59bb22fd6ed1bd0e53bd8618fd7e3bf377b8f3dab8dcffb6cc89fdc65",
+      "output_tail": [
+        "{\"check\": \"set-type-parser-ban\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "envelope-amount-sum-ban",
+      "command": [
+        "python3",
+        "_grow/tools/validate_money_path_symbol_inventory.py",
+        "--root",
+        ".",
+        "--check",
+        "envelope-amount-sum-ban"
+      ],
+      "cwd": ".",
+      "returncode": 0,
+      "output_sha256": "3dfeea043796e101e57d0cba73461249703b8deaa134f9bfc73650bc3862b17a",
+      "output_tail": [
+        "{\"check\": \"envelope-amount-sum-ban\", \"verdict\": \"PASS\", \"sites\": 0, \"findings\": []}"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "money-single-integer-type",
+      "command": [
+        "python3",
+        "_grow/tools/validate_money_path_pg_profile.py",
+        "--root",
+        ".",
+        "--check",
+        "money-single-integer-type"
+      ],
+      "cwd": ".",
+      "returncode": 2,
+      "output_sha256": "870b8484601acfd5616ee04f5c2045a2455150b83c452e189d05bde5ebbf1e3e",
+      "output_tail": [
+        "    \"runbook-live.md\"",
+        "  ]",
+        "}"
+      ],
+      "status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "pnpm",
+        "exec",
+        "tsc",
+        "--noEmit",
+        "-p",
+        "tsconfig.json"
+      ],
+      "cwd": "GP/backend",
+      "returncode": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output_tail": [],
+      "status": "PASS"
+    }
+  ],
+  "python_tests": {
+    "command": "python3 -m pytest -q _grow/tools/test_validate_money_path_symbol_inventory.py _grow/tools/test_validate_money_path_pg_profile.py",
+    "result": "245 passed in 42.31s"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "baseline_commit": "8c0a0156d73072620ddbb81214fb14b104e79732",
+  "sprint_commit": "6a4063848a16706b3f97a567ca9090ffc31a90ea",
+  "impact_suites": 237,
+  "initial_counts": {
+    "numTotalTestSuites": 236,
+    "numFailedTestSuites": 4,
+    "numPassedTests": 3745,
+    "numFailedTests": 3,
+    "numPendingTests": 25
+  },
+  "baseline_red": [
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "initial_red": [
+    "SUITE::packages/api/src/__tests__/rls/session-var-parity.unit.spec.ts",
+    "Story 3.3 AC1 — alarm rozjazdu metadata↔rezolucja NIE jest cichy (ADR-190) logger BEZ `warn` ⇒ alarm nadal emitowany (fallback na console.warn)",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+  ],
+  "cleared_by_targeted_rerun": [
+    "SUITE::packages/api/src/__tests__/rls/session-var-parity.unit.spec.ts",
+    "Story 3.3 AC1 — alarm rozjazdu metadata↔rezolucja NIE jest cichy (ADR-190) logger BEZ `warn` ⇒ alarm nadal emitowany (fallback na console.warn)"
+  ],
+  "new_red": [],
+  "note": "237 listed paths; Jest reports 236 total suites. Initial errors preserved; targeted followups after fixes, no full-unit run."
+}

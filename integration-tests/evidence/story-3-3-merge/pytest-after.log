@@ -1,0 +1,12 @@
+........................................................................ [ 17%]
+........................................................................ [ 35%]
+.................................ssss................................... [ 52%]
+........................................................................ [ 70%]
+........................................................................ [ 88%]
+................................................                         [100%]
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:311: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:337: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:367: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:397: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+404 passed, 4 skipped in 27.10s

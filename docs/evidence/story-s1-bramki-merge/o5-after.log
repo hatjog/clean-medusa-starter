@@ -1,0 +1,2 @@
+O5 SUPERSEDED: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts:operator_instance_read → GP/backend/packages/api/src/modules/voucher/migrations/1779030000000_operator_instance_scope.ts
+[PASS] platform-boot-guards/operator-context-carrier

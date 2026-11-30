@@ -1,0 +1,12 @@
+{
+  "status": "INTERRUPTED_AFTER_NEW_RED",
+  "reason": "Pełny przebieg przerwano po wykryciu drugiej niepełnej fikstury hydratacji, przed ponownym pełnym pomiarem finalnego kodu. Nie jest używany jako pomiar końcowy.",
+  "file": "packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts",
+  "red_names": [
+    "Story 3.5 R-24 — Stripe hydratacja przez subscriber i handled per roster komplet identyfikatorów bez rynku nadal hydratuje pod hookiem; handled w drugim rynku",
+    "Story 3.5 R-24 — Stripe hydratacja przez subscriber i handled per roster porażka pierwszego rynku nie pomija drugiego; rzuca pierwotny błąd mimo handled w drugim"
+  ],
+  "actual_error": "MinorUnitsRefusalError MINOR_UNITS_NOT_NUMERIC: undefined",
+  "fix": "Mock payment row uzupełniony o amount_minor NUMERIC string 420.00 zwracane przez produkcyjny SELECT; nie zmieniono asercji izolacji rynku i propagacji błędu.",
+  "green": "subscribers-final-green.log: 7 suites, 87 tests passed"
+}

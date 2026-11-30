@@ -1,0 +1,251 @@
+.F.F.F.F.F.F.F.FF.F                                                      [100%]
+=================================== FAILURES ===================================
+_ test_runtime_surface_rules_cover_both_backend_layouts[api/store/vouchers/route.ts-store-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'api/store/vouchers/route.ts'
+surface = 'store'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['store']
+E         Right contains one more item: 'store'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[api/admin/operator/refund-recovery/route.ts-admin-gp-packages/api/src] _
+
+source_root = 'packages/api/src'
+relative = 'api/admin/operator/refund-recovery/route.ts', surface = 'admin-gp'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['admin-gp']
+E         Right contains one more item: 'admin-gp'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[api/vendor/vouchers/route.ts-vendor-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'api/vendor/vouchers/route.ts'
+surface = 'vendor'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['vendor']
+E         Right contains one more item: 'vendor'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[api/auth/session/route.ts-admin-login-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'api/auth/session/route.ts'
+surface = 'admin-login'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['admin-login']
+E         Right contains one more item: 'admin-login'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[api/middlewares/classes.ts-admin-core-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'api/middlewares/classes.ts'
+surface = 'admin-core'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['admin-core']
+E         Right contains one more item: 'admin-core'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[jobs/recovery-population-alarm.ts-sweeper-tick-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'jobs/recovery-population-alarm.ts'
+surface = 'sweeper-tick'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['sweeper-tick']
+E         Right contains one more item: 'sweeper-tick'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[subscribers/stripe-payment-audit.ts-subscriber-bus-packages/api/src] _
+
+source_root = 'packages/api/src'
+relative = 'subscribers/stripe-payment-audit.ts', surface = 'subscriber-bus'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['subscriber-bus']
+E         Right contains one more item: 'subscriber-bus'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_ test_runtime_surface_rules_cover_both_backend_layouts[lib/rls-pool-hook.ts-hook-install-packages/api/src] _
+
+source_root = 'packages/api/src', relative = 'lib/rls-pool-hook.ts'
+surface = 'hook-install'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    @pytest.mark.parametrize("relative,surface", [
+        ("api/store/vouchers/route.ts", "store"),
+        ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
+        ("api/vendor/vouchers/route.ts", "vendor"),
+        ("api/auth/session/route.ts", "admin-login"),
+        ("api/middlewares/classes.ts", "admin-core"),
+        ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
+        ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
+        ("lib/rls-pool-hook.ts", "hook-install"),
+    ])
+    def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
+>       assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
+E       AssertionError: assert [] == ['hook-install']
+E         Right contains one more item: 'hook-install'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1048: AssertionError
+_____________ test_ku_mutant_missing_packaged_surface_is_detected ______________
+
+full_env = PosixPath('/tmp/pytest-of-robsz/pytest-1052/test_ku_mutant_missing_package0/proc/4242')
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-1052/test_ku_mutant_missing_package0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c75d80fddf0>
+
+    def test_ku_mutant_missing_packaged_surface_is_detected(full_env, tmp_path, monkeypatch):
+        """Deklaracja-mutant pomija subscriber-bus; rzeczywisty układ kodu musi dać FAIL."""
+        monkeypatch.setattr(h, "changed_files", lambda *a, **kw: [
+            "GP/backend/packages/api/src/subscribers/stripe-payment-audit.ts"])
+        rc, out = _full_run(tmp_path, extra=["--module", "admin-gp,hook-install,subscriber-bus",
+            "--story-file", _story(tmp_path, ["admin-gp"]), "--diff-base", "X"])
+>       assert rc == 1
+E       assert 0 == 1
+
+_grow/tools/test_rls_hook_smoke_harness.py:1057: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"check": null, "verdict": "PASS", "reason": null, "reasons": null, "N": null, "K": null, "fresh_keys": null, "red_surfaces": []}
+_______ test_changed_files_expands_submodule_gitlinks[packages/api/src] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-1052/test_changed_files_expands_sub1')
+source_root = 'packages/api/src'
+
+    @pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
+    def test_changed_files_expands_submodule_gitlinks(tmp_path, source_root):
+        import subprocess as sp
+        def g(cwd, *a):
+            return sp.run(["git", "-C", str(cwd), *a], check=True, capture_output=True, text=True).stdout.strip()
+        sub = tmp_path / "subsrc"
+        sub.mkdir()
+        g(sub, "init", "-q")
+        g(sub, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "a")
+        sup = tmp_path / "sup"
+        sup.mkdir()
+        g(sup, "init", "-q")
+        g(sup, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(sub), "GP/backend")
+        g(sup, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "s")
+        base = g(sup, "rev-parse", "HEAD")
+        relative = f"GP/backend/{source_root}/api/store/r.ts"
+        (sup / relative).parent.mkdir(parents=True)
+        (sup / relative).write_text("x")
+        g(sup / "GP/backend", "add", "-A")
+        g(sup / "GP/backend", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "b")
+        g(sup, "add", "GP/backend")
+        g(sup, "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "bump")
+        files = h.changed_files(str(sup), base)
+        assert files == [relative]
+>       assert h.derive_surfaces(files, list(h.RUNTIME_SURFACE_RULES)) == ["store"]
+E       AssertionError: assert [] == ['store']
+E         Right contains one more item: 'store'
+E         Use -v to get more diff
+
+_grow/tools/test_rls_hook_smoke_harness.py:1113: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[api/store/vouchers/route.ts-store-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[api/admin/operator/refund-recovery/route.ts-admin-gp-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[api/vendor/vouchers/route.ts-vendor-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[api/auth/session/route.ts-admin-login-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[api/middlewares/classes.ts-admin-core-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[jobs/recovery-population-alarm.ts-sweeper-tick-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[subscribers/stripe-payment-audit.ts-subscriber-bus-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_runtime_surface_rules_cover_both_backend_layouts[lib/rls-pool-hook.ts-hook-install-packages/api/src]
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_ku_mutant_missing_packaged_surface_is_detected
+FAILED _grow/tools/test_rls_hook_smoke_harness.py::test_changed_files_expands_submodule_gitlinks[packages/api/src]
+10 failed, 9 passed, 303 deselected in 8.81s

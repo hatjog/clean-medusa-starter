@@ -1,0 +1,9 @@
+SKIP: zastana kolizja znacznika `20260507000000` (GP/backend/packages/api/src/migrations/Migration20260507000000VendorDecisionIdempotencyTable.ts, GP/backend/packages/api/src/migrations/Migration20260507000000VendorNotificationLogDedupExtension.ts) — zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikatów należy do story dotykającej tych migracji
+SKIP: zastana kolizja znacznika `20260507400000` (GP/backend/packages/api/src/migrations/Migration20260507400000AdminCapabilityGrantsTable.ts, GP/backend/packages/api/src/migrations/Migration20260507400000FeatureFlagStateTables.ts) — zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikatów należy do story dotykającej tych migracji
+[PASS] rejestr aktywnego wydania: specs/releases/v1.17.0/migration-registry.yaml
+[PASS] rejestr zgodny ze schemą migration-registry.v1.schema.json
+[PASS] 34 unikalnych znaczników w rejestrze, zero kolizji
+[PASS] 95 plików migracji znalezionych w GP/backend
+[PASS] 64 znaczników zastanych w inwentarzu; żadna migracja poniżej progu nie omija rejestru
+[PASS] 29 migracji w zakresie rejestru (znacznik >= stamp_floor) ma pokrycie we wpisach
+migration-registry: OK (2 skip)

@@ -29,9 +29,11 @@ export function publishCoreRuntimeRegistry(container: Container, app: any,
     runId: process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_RUN_ID,
   }): void {
   if (!deps.out) return
+  // Reader owns the ADR-277 env exception; load only when publishing F5.
+  const { readAdminCoreRollout } = require("../../api/middlewares/admin-core") as typeof import("../../api/middlewares/admin-core")
   let doc: Record<string, unknown> = { schema: RUNTIME_REGISTRY_SCHEMA, pid: process.pid,
     capture_run_id: deps.runId ?? null,
-    hook_installed: false, phase: "post_registration", admin_core_rollout: process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED === "1",
+    hook_installed: false, phase: "post_registration", admin_core_rollout: readAdminCoreRollout(),
     rejected_subscribers: rejected, pending_dispositions: deps.inventory.pending_dispositions,
     declared_dispositions: deps.inventory.declared_dispositions ?? [] }
   try {
@@ -43,6 +45,7 @@ export function publishCoreRuntimeRegistry(container: Container, app: any,
     const registry = deps.collect({
       router: workerMode === "worker" ? (app?._router ?? { stack: [] }) : app?._router,
       eventBus: container.resolve(Modules.EVENT_BUS),
+      adminCoreRollout: readAdminCoreRollout(),
     })
     const observed = new Set(registry.surfaces.filter(n => /^(route|job|subscriber):/.test(n)))
     const allowed = new Set(expected)

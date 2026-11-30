@@ -142,7 +142,7 @@ export function outboxSubjectOf(e: EnvelopeV1): string | null {
   const p = e.payload
   if (e.event_type.startsWith("gp.payments.")) return nonEmpty(p.payment_id) ? `payment:${p.payment_id}` : null
   const key = e.event_type === "gp.entitlements.entitlement_lost_code_reissued.v1" ? p.new_entitlement_id
-    : e.event_type === "gp.entitlements.entitlement_retention_issued.v1" ? p.retention_entitlement_id
+    : (e.event_type === "gp.entitlements.entitlement_retention_issued.v1" || e.event_type === "gp.entitlements.entitlement_retention_issued.v2") ? p.retention_entitlement_id
     : p.entitlement_id
   return nonEmpty(key) ? key : null
 }

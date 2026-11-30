@@ -1,0 +1,108 @@
+.................F...................ssss............................... [ 12%]
+..................................................................F..... [ 25%]
+.............F.......................................F.................. [ 38%]
+........................................................................ [ 51%]
+........................................................................ [ 64%]
+.....................F.................................................. [ 77%]
+........................................................................ [ 90%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+________ test_merge_forward_follows_refund_dlq_without_stamp_collision _________
+
+    def test_merge_forward_follows_refund_dlq_without_stamp_collision():
+        from validate_migration_registry import discover_code_migrations
+        import yaml
+    
+        migrations = discover_code_migrations(ROOT / API)
+        by_stamp = {}
+        for stamp, path in migrations:
+            by_stamp.setdefault(stamp, []).append(path.relative_to(ROOT))
+        expected = {
+            '1779026000000': MIG / '1779026000000_refund_ingress_instance_dlq.ts',
+            '1779028000000': MIG / '1779028000000_refund_ingress_charge_subject.ts',
+            '1779030000000': FORWARD,
+        }
+        for stamp, path in expected.items():
+            assert by_stamp.get(stamp) == [path]
+        entries = yaml.safe_load((ROOT / 'specs/releases/v1.17.0/migration-registry.yaml').read_text())['entries']
+        entry = next(e for e in entries if str(e['stamp']) == '1779030000000')
+        assert entry['story_id'] == '4.3'
+        assert entry['status'] == 'reserved'
+        errors, notes = check_instance_scope(ROOT, API)
+>       assert not errors
+E       AssertionError: assert not ['O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: tabela public.instance_state_event_record: O5 UNREDUCIBLE_STATEMENT: GP/backend...kages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts: unknown SQL target: RESET ROLE']
+
+_grow/tools/test_operator_instance_scope.py:116: AssertionError
+_____________________ test_operator_carrier_passes_on_repo _____________________
+
+    def test_operator_carrier_passes_on_repo():
+        if not (REPO / gate.HOOK_TS).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+>       assert op_findings(REPO) == []
+E       AssertionError: assert ['O5 OPERATOR...: RESET ROLE'] == []
+E         Left contains 6 more items, first extra item: 'O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ingr...bela public.mor_policy_dlq_entry: polityka refund_ingress_operator_read: wariant poza zamkniętą listą (stan efektywny)'
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:409: AssertionError
+----------------------------- Captured stderr call -----------------------------
+O5 SUPERSEDED: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts:operator_instance_read → GP/backend/packages/api/src/modules/voucher/migrations/1779030000000_operator_instance_scope.ts
+_ test_r2_named_instance_policies_are_proven_by_shape[1779024000000_complete_state_event_outbox] _
+
+stamp = '1779024000000_complete_state_event_outbox'
+
+    @pytest.mark.parametrize("stamp", ["1779024000000_complete_state_event_outbox", "1779026000000_refund_ingress_instance_dlq"])
+    def test_r2_named_instance_policies_are_proven_by_shape(stamp):
+        rel = f"GP/backend/packages/api/src/modules/voucher/migrations/{stamp}.ts"
+        text = (REPO / rel).read_text()
+        assert gate.policy_findings(rel, text) == []
+        for old, new in [("instance_id = current_setting", "instance_id <> current_setting"),
+                         ("= 'global'", "= 'foreign'"),
+                         ("FOR SELECT TO medusa_market_ops", "FOR ALL TO medusa_market_ops")]:
+            assert old in text
+>           assert gate.policy_findings(rel, text.replace(old, new))
+E           assert []
+E            +  where [] = <function policy_findings at 0x7d347f7ca5c0>('GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts', 'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n')
+E            +    where <function policy_findings at 0x7d347f7ca5c0> = gate.policy_findings
+E            +    and   'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n' = <built-in method replace of str object at 0x962b2a0>('instance_id = current_setting', 'instance_id <> current_setting')
+E            +      where <built-in method replace of str object at 0x962b2a0> = 'import { Migration } from "@medusajs/framework/mikro-orm/migrations"\n\n/** Story 4.3 / ADR-269, AD-78: wszystkie kop...pozycji ops.\n    throw new Error("GP_STATE_EVENT_OUTBOX_FORWARD_ONLY: migracja dowodu wymaga roll-forward")\n  }\n}\n'.replace
+
+_grow/tools/test_validate_platform_boot_guards.py:522: AssertionError
+___________ test_r3_cross_file_typescript_alter_uses_effective_state ___________
+
+op_tree = PosixPath('/tmp/pytest-of-robsz/pytest-1331/test_r3_cross_file_typescript_0')
+
+    def test_r3_cross_file_typescript_alter_uses_effective_state(op_tree):
+        from test_operator_instance_scope import add
+        from _operator_instance_scope import INSTANCE_PREDICATE
+        add(op_tree, f'CREATE POLICY operator_no_market ON outside_ts TO medusa_market_ops USING ({_TPL})')
+        add(op_tree, f'ALTER POLICY operator_no_market ON outside_ts USING ({INSTANCE_PREDICATE})',
+            stamp='1779029000000')
+>       assert any('OPERATOR_INSTANCE_SCOPE_TEMPLATE' in f and 'outside_ts' in f
+                   for f in op_findings(op_tree))
+E       assert False
+E        +  where False = any(<generator object test_r3_cross_file_typescript_alter_uses_effective_state.<locals>.<genexpr> at 0x7d347f595be0>)
+
+_grow/tools/test_validate_platform_boot_guards.py:595: AssertionError
+----------------------------- Captured stderr call -----------------------------
+O5 SUPERSEDED: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts:operator_instance_read → GP/backend/packages/api/src/modules/voucher/migrations/1779030000000_operator_instance_scope.ts
+_______________ test_money_single_integer_type_requires_live_run _______________
+
+    def test_money_single_integer_type_requires_live_run():
+        out = vmpp.money_single_integer_type(ROOT)
+>       assert out["verdict"] == "NEEDS-LIVE-RUN"
+E       AssertionError: assert 'FAIL' == 'NEEDS-LIVE-RUN'
+E         - NEEDS-LIVE-RUN
+E         + FAIL
+
+_grow/tools/test_validate_money_path_pg_profile.py:427: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:271: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:297: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:327: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:357: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_forward_follows_refund_dlq_without_stamp_collision
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_r2_named_instance_policies_are_proven_by_shape[1779024000000_complete_state_event_outbox]
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_r3_cross_file_typescript_alter_uses_effective_state
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_money_single_integer_type_requires_live_run
+5 failed, 547 passed, 4 skipped in 139.79s (0:02:19)

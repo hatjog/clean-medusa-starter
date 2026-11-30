@@ -1,0 +1,55 @@
+{
+  "files": [
+    {
+      "file": "package.json",
+      "before_crlf": 166,
+      "before_lf": 0,
+      "after_crlf": 167,
+      "after_lf": 0
+    },
+    {
+      "file": "packages/api/src/__tests__/integration/refund-ingress-recovery-pg.integration.test.ts",
+      "before_crlf": 0,
+      "before_lf": 121,
+      "after_crlf": 0,
+      "after_lf": 209
+    },
+    {
+      "file": "packages/api/src/lib/payment/numeric-minor.ts",
+      "before_crlf": 0,
+      "before_lf": 319,
+      "after_crlf": 0,
+      "after_lf": 331
+    },
+    {
+      "file": "packages/api/src/lib/payment/refund-ingress-recovery-sql.ts",
+      "before_crlf": 0,
+      "before_lf": 41,
+      "after_crlf": 0,
+      "after_lf": 43
+    },
+    {
+      "file": "packages/api/src/lib/payment/stripe-refund-ingress.ts",
+      "before_crlf": 0,
+      "before_lf": 161,
+      "after_crlf": 0,
+      "after_lf": 191
+    },
+    {
+      "file": "packages/api/src/workflows/entitlements/issue-entitlement.ts",
+      "before_crlf": 0,
+      "before_lf": 1502,
+      "after_crlf": 0,
+      "after_lf": 1507
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "before_crlf": 16587,
+      "before_lf": 4,
+      "after_crlf": 16590,
+      "after_lf": 4
+    }
+  ],
+  "diff_stat_equal": true,
+  "diff_stat": " package.json                                       |  1 +\n .../refund-ingress-recovery-pg.integration.test.ts | 90 +++++++++++++++++++++-\n packages/api/src/lib/payment/numeric-minor.ts      | 12 +++\n .../src/lib/payment/refund-ingress-recovery-sql.ts |  2 +\n .../api/src/lib/payment/stripe-refund-ingress.ts   | 76 ++++++++++++------\n .../workflows/entitlements/issue-entitlement.ts    |  9 ++-\n pnpm-lock.yaml                                     |  3 +\n 7 files changed, 167 insertions(+), 26 deletions(-)\n"
+}

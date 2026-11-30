@@ -1,0 +1,73 @@
+FFF...F                                                                  [100%]
+=================================== FAILURES ===================================
+________ test_merge_forward_follows_refund_dlq_without_stamp_collision _________
+
+    def test_merge_forward_follows_refund_dlq_without_stamp_collision():
+        from validate_migration_registry import discover_code_migrations
+        import yaml
+    
+        migrations = discover_code_migrations(ROOT / API)
+        by_stamp = {}
+        for stamp, path in migrations:
+            by_stamp.setdefault(stamp, []).append(path.relative_to(ROOT))
+        expected = {
+            '1779026000000': MIG / '1779026000000_refund_ingress_instance_dlq.ts',
+            '1779028000000': MIG / '1779028000000_refund_ingress_charge_subject.ts',
+            '1779030000000': FORWARD,
+        }
+        for stamp, path in expected.items():
+            assert by_stamp.get(stamp) == [path]
+        entries = yaml.safe_load((ROOT / 'specs/releases/v1.17.0/migration-registry.yaml').read_text())['entries']
+        entry = next(e for e in entries if str(e['stamp']) == '1779030000000')
+        assert entry['story_id'] == '4.3'
+        assert entry['status'] == 'reserved'
+        errors, notes = check_instance_scope(ROOT, API)
+>       assert not errors
+E       AssertionError: assert not ['O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: tabela public.instance_state_event_record: O5 UNREDUCIBLE_STATEMENT: GP/backend...kages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts: unknown SQL target: RESET ROLE']
+
+_grow/tools/test_operator_instance_scope.py:116: AssertionError
+_ test_merge_refund_migration_role_controls_have_no_relation_target[SET ROLE gp_runtime_recovery_migrator] _
+
+sql = 'SET ROLE gp_runtime_recovery_migrator'
+
+    @pytest.mark.parametrize('sql', ['SET ROLE gp_runtime_recovery_migrator', 'RESET ROLE'])
+    def test_merge_refund_migration_role_controls_have_no_relation_target(sql):
+        from _operator_instance_scope import statement_targets
+>       assert statement_targets(sql) == set()
+E       AssertionError: assert None == set()
+E        +  where None = <function statement_targets at 0x713729bd2a20>('SET ROLE gp_runtime_recovery_migrator')
+E        +  and   set() = set()
+
+_grow/tools/test_operator_instance_scope.py:123: AssertionError
+_ test_merge_refund_migration_role_controls_have_no_relation_target[RESET ROLE] _
+
+sql = 'RESET ROLE'
+
+    @pytest.mark.parametrize('sql', ['SET ROLE gp_runtime_recovery_migrator', 'RESET ROLE'])
+    def test_merge_refund_migration_role_controls_have_no_relation_target(sql):
+        from _operator_instance_scope import statement_targets
+>       assert statement_targets(sql) == set()
+E       AssertionError: assert None == set()
+E        +  where None = <function statement_targets at 0x713729bd2a20>('RESET ROLE')
+E        +  and   set() = set()
+
+_grow/tools/test_operator_instance_scope.py:123: AssertionError
+_______ test_merge_refund_policy_effective_state_keeps_closed_exception ________
+
+    def test_merge_refund_policy_effective_state_keeps_closed_exception():
+        from _operator_instance_scope import outside_scope_policy_findings, statements
+        from validate_platform_boot_guards import OPERATOR_TEMPLATE_PREDICATE
+        rel = str(MIG / '1779026000000_refund_ingress_instance_dlq.ts')
+        sqls = statements((ROOT / rel).read_text(), True)
+        check = lambda sources: outside_scope_policy_findings(sources, OPERATOR_TEMPLATE_PREDICATE)
+>       assert not check([(rel, sqls)])
+E       assert not ['O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ing... tabela public.mor_policy_dlq_entry: polityka refund_ingress_operator_read różna od szablonu ADR-268 (stan efektywny)']
+E        +  where ['O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ing... tabela public.mor_policy_dlq_entry: polityka refund_ingress_operator_read różna od szablonu ADR-268 (stan efektywny)'] = <function test_merge_refund_policy_effective_state_keeps_closed_exception.<locals>.<lambda> at 0x713729971ee0>([('GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts', ['GRANT gp_ru...D source_job = 'stripe-refund-ingress'\n        AND instance_id = current_setting('app.gp_instance_id', true))", ...])])
+
+_grow/tools/test_operator_instance_scope.py:139: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_forward_follows_refund_dlq_without_stamp_collision
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_refund_migration_role_controls_have_no_relation_target[SET ROLE gp_runtime_recovery_migrator]
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_refund_migration_role_controls_have_no_relation_target[RESET ROLE]
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_refund_policy_effective_state_keeps_closed_exception
+4 failed, 3 passed, 97 deselected in 2.03s

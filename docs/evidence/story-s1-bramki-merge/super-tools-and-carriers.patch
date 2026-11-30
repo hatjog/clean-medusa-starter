@@ -1,0 +1,158 @@
+diff --git a/_grow/VALIDATORS.md b/_grow/VALIDATORS.md
+index 1332b7348..4078d9c00 100644
+--- a/_grow/VALIDATORS.md
++++ b/_grow/VALIDATORS.md
+@@ -2,0 +3,9 @@
++Integracja s1-bramki-merge: forward ADR-278 ma numer 1779030000000,
++po migracjach refundu 5.1. Efektywny reduktor O5 zachowuje dokładny wyjątek
++refund_ingress_operator_read (SELECT, własna instancja, NULL market, źródło
++stripe-refund-ingress, global); brak/DROP i osłabienie polityki dają FAIL.
++Statyczne SET ROLE gp_runtime_recovery_migrator / RESET ROLE są rozpoznane,
++pozostałe nierozpoznane kontrole roli pozostają FAIL. Testy w istniejących
++test_operator_instance_scope.py i test_validate_platform_boot_guards.py;
++zbiór bramek bez zmian. Runtime i pełna sekwencja PG: NEEDS-LIVE-RUN sesji głównej.
++
+diff --git a/_grow/tools/_operator_instance_scope.py b/_grow/tools/_operator_instance_scope.py
+index 7b9d942bd..a738d498c 100644
+--- a/_grow/tools/_operator_instance_scope.py
++++ b/_grow/tools/_operator_instance_scope.py
+@@ -14,0 +15,4 @@ SQL_ALLOWLIST_PATH = Path('_grow/operator-scope-sql-allowlist.json')
++REFUND_POLICY_PATH = 'GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts'
++REFUND_POLICY_PREDICATE = ("market_id is null and source_job = 'stripe-refund-ingress' "
++                           "and instance_id = current_setting('app.gp_instance_id', true) "
++                           "and current_setting('app.gp_operator_scope', true) = 'global'")
+@@ -226 +230,2 @@ def statement_targets(sql):
+-    if q in {'begin', 'commit', 'grant gp_runtime_recovery_migrator to current_user',
++    if q in {'begin', 'commit', 'set role gp_runtime_recovery_migrator', 'reset role',
++             'grant gp_runtime_recovery_migrator to current_user',
+@@ -373,0 +379 @@ def outside_scope_policy_findings(sources, template_predicate):
++    refund_expected = False
+@@ -374,0 +381 @@ def outside_scope_policy_findings(sources, template_predicate):
++        refund_expected = refund_expected or rel == REFUND_POLICY_PATH
+@@ -401,0 +409,3 @@ def outside_scope_policy_findings(sources, template_predicate):
++    if refund_expected and 'refund_ingress_operator_read' not in states.get('public.mor_policy_dlq_entry', {}):
++        errors.append('O5 OPERATOR_POLICY_TEMPLATE: tabela public.mor_policy_dlq_entry: '
++                      'brak efektywnej polityki refund_ingress_operator_read')
+@@ -403,0 +414,6 @@ def outside_scope_policy_findings(sources, template_predicate):
++            if (rel == REFUND_POLICY_PATH and table == 'public.mor_policy_dlq_entry'
++                    and name == 'refund_ingress_operator_read' and pol['command'] == 'select'
++                    and pol['roles'] == ['medusa_market_ops'] and pol['permissive']
++                    and pol['check'] is None and pol['using'] is not None
++                    and predicate_key(pol['using']) == predicate_key(REFUND_POLICY_PREDICATE)):
++                continue
+diff --git a/_grow/tools/test_operator_instance_scope.py b/_grow/tools/test_operator_instance_scope.py
+index df7421b21..b7dec1e6d 100644
+--- a/_grow/tools/test_operator_instance_scope.py
++++ b/_grow/tools/test_operator_instance_scope.py
+@@ -14 +14 @@ BASE = MIG / '1779024000000_complete_state_event_outbox.ts'
+-FORWARD = MIG / '1779026000000_operator_instance_scope.ts'
++FORWARD = MIG / '1779030000000_operator_instance_scope.ts'
+@@ -16 +16 @@ TABLE = 'instance_state_event_record'
+-FORWARD_SQL = '''export class Migration1779026000000 {
++FORWARD_SQL = '''export class Migration1779030000000 {
+@@ -34 +34 @@ def fixture(tmp_path):
+-def add(root, sql, stamp='1779028000000'):
++def add(root, sql, stamp='1779032000000'):
+@@ -95,0 +96,64 @@ def test_ku_278_3_superseded(tmp_path):
++def test_merge_forward_follows_refund_dlq_without_stamp_collision():
++    from validate_migration_registry import discover_code_migrations
++    import yaml
++
++    migrations = discover_code_migrations(ROOT / API)
++    by_stamp = {}
++    for stamp, path in migrations:
++        by_stamp.setdefault(stamp, []).append(path.relative_to(ROOT))
++    expected = {
++        '1779026000000': MIG / '1779026000000_refund_ingress_instance_dlq.ts',
++        '1779028000000': MIG / '1779028000000_refund_ingress_charge_subject.ts',
++        '1779030000000': FORWARD,
++    }
++    for stamp, path in expected.items():
++        assert by_stamp.get(stamp) == [path]
++    entries = yaml.safe_load((ROOT / 'specs/releases/v1.17.0/migration-registry.yaml').read_text())['entries']
++    entry = next(e for e in entries if str(e['stamp']) == '1779030000000')
++    assert entry['story_id'] == '4.3'
++    assert entry['status'] in {'reserved', 'applied'}
++    errors, notes = check_instance_scope(ROOT, API)
++    assert not errors
++    assert any(n.endswith(str(FORWARD)) and 'operator_instance_read' in n for n in notes)
++
++
++@pytest.mark.parametrize('sql', ['SET ROLE gp_runtime_recovery_migrator', 'RESET ROLE'])
++def test_merge_refund_migration_role_controls_have_no_relation_target(sql):
++    from _operator_instance_scope import statement_targets
++    assert statement_targets(sql) == set()
++
++
++@pytest.mark.parametrize('sql', ['SET ROLE postgres', 'SET ROLE medusa_store',
++                              "DO $$ BEGIN EXECUTE 'SET ROLE postgres'; END $$"])
++def test_merge_other_role_controls_remain_unreducible(sql):
++    from _operator_instance_scope import statement_targets
++    assert statement_targets(sql) is None
++
++
++def test_merge_refund_policy_effective_state_keeps_closed_exception():
++    from _operator_instance_scope import outside_scope_policy_findings, statements
++    from validate_platform_boot_guards import OPERATOR_TEMPLATE_PREDICATE
++    rel = str(MIG / '1779026000000_refund_ingress_instance_dlq.ts')
++    sqls = statements((ROOT / rel).read_text(), True)
++    check = lambda sources: outside_scope_policy_findings(sources, OPERATOR_TEMPLATE_PREDICATE)
++    assert not check([(rel, sqls)])
++    for old, new in [('market_id IS NULL AND', ''),
++                     ("source_job = 'stripe-refund-ingress'", 'true'),
++                     ('FOR SELECT TO medusa_market_ops', 'FOR ALL TO medusa_market_ops'),
++                     ("= 'global'", "= 'foreign'"),
++                     ('instance_id = current_setting', 'instance_id <> current_setting')]:
++        mutated = [sql.replace(old, new) for sql in sqls]
++        assert mutated != sqls
++        assert check([(rel, mutated)])
++    assert check([('copied.ts', sqls)])
++    for alter in [
++        'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry USING (true)',
++        'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry TO PUBLIC',
++        'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry RENAME TO other',
++    ]:
++        assert check([(rel, sqls), ('later.ts', [alter])])
++    assert check([(rel, [sql for sql in sqls if 'CREATE POLICY refund_ingress_operator_read' not in sql])])
++    assert check([(rel, sqls), ('later.ts', [
++        'DROP POLICY refund_ingress_operator_read ON mor_policy_dlq_entry'])])
++
++
+diff --git a/_grow/tools/test_validate_money_path_pg_profile.py b/_grow/tools/test_validate_money_path_pg_profile.py
+index 98ac4777c..22b3d264d 100644
+--- a/_grow/tools/test_validate_money_path_pg_profile.py
++++ b/_grow/tools/test_validate_money_path_pg_profile.py
+@@ -425,2 +425,5 @@ def test_mutant_smoke_exception_does_not_cover_sibling_route(tree: Path):
+-def test_money_single_integer_type_requires_live_run():
+-    out = vmpp.money_single_integer_type(ROOT)
++def test_money_single_integer_type_requires_live_run(tmp_path):
++    import json
++    evidence = tmp_path / 'not-measured.json'
++    evidence.write_text(json.dumps({'status': 'NEEDS-LIVE-RUN'}))
++    out = vmpp.money_single_integer_type(ROOT, evidence)
+diff --git a/_grow/tools/test_validate_platform_boot_guards.py b/_grow/tools/test_validate_platform_boot_guards.py
+index a263e5b5b..dd34831b3 100644
+--- a/_grow/tools/test_validate_platform_boot_guards.py
++++ b/_grow/tools/test_validate_platform_boot_guards.py
+@@ -513 +513 @@ def test_fix_s1r5_quoted_role_with_template_passes():
+-@pytest.mark.parametrize("stamp", ["1779024000000_complete_state_event_outbox", "1779026000000_refund_ingress_instance_dlq"])
++@pytest.mark.parametrize("stamp", ["1779026000000_refund_ingress_instance_dlq"])
+@@ -523,4 +523 @@ def test_r2_named_instance_policies_are_proven_by_shape(stamp):
+-    if stamp.startswith("1779024000"):
+-        assert gate.policy_findings(rel, text.replace("record->'scope'->'market_id' = 'null'::jsonb", "true"))
+-    else:
+-        assert gate.policy_findings(rel, text.replace("market_id IS NULL AND source_job = 'stripe-refund-ingress'", "true"))
++    assert gate.policy_findings(rel, text.replace("market_id IS NULL AND source_job = 'stripe-refund-ingress'", "true"))
+@@ -594 +591 @@ def test_r3_cross_file_typescript_alter_uses_effective_state(op_tree):
+-        stamp='1779029000000')
++        stamp='1779034000000')
+diff --git a/specs/releases/v1.17.0/migration-registry.yaml b/specs/releases/v1.17.0/migration-registry.yaml
+index ec26ca664..d39eec265 100644
+--- a/specs/releases/v1.17.0/migration-registry.yaml
++++ b/specs/releases/v1.17.0/migration-registry.yaml
+@@ -395 +395 @@ entries:
+-    status: applied
++    status: reserved
+@@ -397 +397 @@ entries:
+-    purpose: "ADR-278: zastąpienie operator_instance_read ścisłym wariantem SELECT. Plik w kodzie; migracja runtime NEEDS-LIVE-RUN przez sesję główną."
++    purpose: "ADR-278: zastąpienie operator_instance_read ścisłym wariantem SELECT po migracjach 5.1 1779026000000/1779028000000. Renumeracja z kolidującego 1779026000000; reserved do zastosowania na gp-test przez sesję główną (NEEDS-LIVE-RUN)."

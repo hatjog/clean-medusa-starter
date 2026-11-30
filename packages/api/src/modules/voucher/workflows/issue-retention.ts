@@ -1,3 +1,4 @@
+import { fromPgNumeric, currencyMinorExponent, type MinorUnits } from "../../../lib/payment/numeric-minor"
 import { createHash } from "node:crypto"
 
 import {
@@ -30,6 +31,9 @@ import {
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
 import {
+  buildStateChangeMarketRefusal,
+  alarmStateChangeMarketRefusal,
+  StateChangeMarketRequiredError,
   appendInstanceScopedRecordOnClient,
   resolveEnvelopeMarketId,
   appendStateEventOnClient,
@@ -39,7 +43,7 @@ import {
 export { SuccessorVoucherCodeBridgeError } from "./reissue-lost-code"
 
 export const ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE =
-  "gp.entitlements.entitlement_retention_issued.v1" as const
+  "gp.entitlements.entitlement_retention_issued.v2" as const
 
 export type RetentionEventEnvelope = {
   schema_version: "1"
@@ -58,7 +62,8 @@ export type RetentionEventEnvelope = {
     retention_entitlement_id: string
     reason: string
     reason_code?: string
-    amount: number
+    amount_minor: MinorUnits
+    currency: string
     admin_user_id: string
     issued_at: string
     retention_voucher_template_id?: string
@@ -84,6 +89,7 @@ export type RetentionEntitlement = {
   // Optional — absent from v1.8.0 DDL; populated when column exists for
   // idempotent amount recovery (F-01 fix).
   amount?: number | null
+  currency?: string | null
 }
 
 export type IssueRetentionInput = {
@@ -272,6 +278,15 @@ export class IssueRetentionWorkflow {
       const old = await tx.getEntitlementForUpdate(input.entitlement_id)
       if (!old) throw new RetentionEntitlementNotFoundError(input.entitlement_id)
 
+      // ADR-278 H5-A: refuse before the first business mutation; commit only the refusal.
+      if (resolveEnvelopeMarketId(old.market_id, input.market_id) === null) {
+        const denied = buildStateChangeMarketRefusal("issue_retention", old.id, idempotencyKey, now,
+          { order_id: old.order_id })
+        if (!tx.appendInstanceScopedRecord) throw new Error("GP_STATE_CHANGE_REFUSAL_SINK_REQUIRED")
+        await tx.appendInstanceScopedRecord(denied.record)
+        return denied
+      }
+
       // Idempotency: if retention successor already exists, return it without mutation.
       const existing = await tx.getEntitlement(retentionCode)
       if (existing) {
@@ -315,6 +330,9 @@ export class IssueRetentionWorkflow {
       if (!Number.isInteger(input.amount)) {
         throw new RetentionAmountNotMinorUnitsError(input.amount)
       }
+
+      fromPgNumeric(input.amount)
+      retentionCurrency(old)
 
       // AC2 void old entitlement (assertTransition throws EntitlementTransitionError
       // when the source state does not permit VOIDED).
@@ -419,6 +437,10 @@ export class IssueRetentionWorkflow {
     })
 
 
+    if ("refusal" in result) {
+      alarmStateChangeMarketRefusal(result.record)
+      throw result.refusal
+    }
     return result.result
   }
 }
@@ -500,7 +522,8 @@ function buildResult(args: {
     original_entitlement_id: args.old.id,
     retention_entitlement_id: args.next.id,
     reason: args.reason,
-    amount: args.amount,
+    amount_minor: fromPgNumeric(args.amount),
+    currency: retentionCurrency(args.old),
     admin_user_id: args.admin_user_id,
     issued_at: occurredAt,
     entitlement_type: args.old.entitlement_type,
@@ -514,6 +537,7 @@ function buildResult(args: {
   // danych domenowych — bez wartownika. Brak rynku = wiersz o zakresie instancji.
   const runtimeInstanceId = requireRuntimeInstanceId("issue-retention")
   const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)
+  if (marketId === null) throw new StateChangeMarketRequiredError("issue_retention")
   const event: RetentionEventEnvelope | null = marketId === null ? null : {
     schema_version: "1",
     event_type: ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE,
@@ -526,17 +550,7 @@ function buildResult(args: {
     idempotency_key: args.idempotencyKey,
     payload,
   }
-  const instanceScopedRecord: InstanceScopedRecord | null =
-    marketId === null
-      ? {
-          scope: { instance_id: runtimeInstanceId, market_id: null },
-          event_type: ENTITLEMENT_RETENTION_ISSUED_EVENT_TYPE,
-          occurred_at: occurredAt,
-          idempotency_key: args.idempotencyKey,
-          entitlement_id: args.old.id,
-          payload: { ...payload },
-        }
-      : null
+  const instanceScopedRecord: InstanceScopedRecord | null = null
 
   return {
     original_entitlement_id: args.old.id,
@@ -771,6 +785,7 @@ class PostgresIssueRetentionTx implements IssueRetentionTx {
       entitlement_type: row.entitlement_type as EntitlementType,
       order_id: (row.order_id ?? null) as string | null,
       state: row.state as EntitlementInstanceState,
+      currency: typeof row.currency === "string" ? row.currency : null,
       policy_snapshot: snapshotPolicy(
         row.policy_snapshot as Record<string, unknown>
       ),
@@ -812,6 +827,7 @@ class PostgresIssueRetentionTx implements IssueRetentionTx {
       "created_at",
       "updated_at",
       ...OPTIONAL_RETENTION_COLUMNS.filter((c) => optionalColumns.has(c)),
+      "(SELECT currency_code FROM voucher WHERE code = entitlement_instance.policy_snapshot->>'voucher_code') AS currency",
     ].join(", ")
   }
 
@@ -1022,4 +1038,12 @@ export function createIssueRetentionWorkflowFromScope(scope: {
       })
     },
   })
+}
+
+function retentionCurrency(row: RetentionEntitlement): string {
+  const snapshot = row.policy_snapshot as Record<string, unknown>
+  const currency = row.currency ?? snapshot.currency ?? snapshot.currency_code
+  const code = typeof currency === "string" ? currency.toUpperCase() : ""
+  currencyMinorExponent(code)
+  return code
 }

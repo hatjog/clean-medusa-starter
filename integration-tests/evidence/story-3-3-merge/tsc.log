@@ -1,0 +1,2 @@
+packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts(40,36): error TS2345: Argument of type '(opts: any) => any' is not assignable to parameter of type '() => { admin_core_rollout: "on" | "off"; schema: "gp.sm1.runtime-registry/1"; surfaces: string[]; counts: {}; routes_source: "process_router"; producer: "backend process (observation mode start)"; not_captured: string[]; }'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.

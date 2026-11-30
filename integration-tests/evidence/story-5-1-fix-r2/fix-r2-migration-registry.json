@@ -1,0 +1,17 @@
+{
+  "validator": "migration-registry",
+  "status": "ok",
+  "findings": [],
+  "skips": [
+    "SKIP: zastana kolizja znacznika `20260507000000` (GP/backend/packages/api/src/migrations/Migration20260507000000VendorDecisionIdempotencyTable.ts, GP/backend/packages/api/src/migrations/Migration20260507000000VendorNotificationLogDedupExtension.ts) \u2014 zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikat\u00f3w nale\u017cy do story dotykaj\u0105cej tych migracji",
+    "SKIP: zastana kolizja znacznika `20260507400000` (GP/backend/packages/api/src/migrations/Migration20260507400000AdminCapabilityGrantsTable.ts, GP/backend/packages/api/src/migrations/Migration20260507400000FeatureFlagStateTables.ts) \u2014 zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikat\u00f3w nale\u017cy do story dotykaj\u0105cej tych migracji"
+  ],
+  "checks": [
+    "rejestr aktywnego wydania: specs/releases/v1.17.0/migration-registry.yaml",
+    "rejestr zgodny ze schem\u0105 migration-registry.v1.schema.json",
+    "30 unikalnych znacznik\u00f3w w rejestrze, zero kolizji",
+    "92 plik\u00f3w migracji znalezionych w GP/backend",
+    "64 znacznik\u00f3w zastanych w inwentarzu; \u017cadna migracja poni\u017cej progu nie omija rejestru",
+    "26 migracji w zakresie rejestru (znacznik >= stamp_floor) ma pokrycie we wpisach"
+  ]
+}

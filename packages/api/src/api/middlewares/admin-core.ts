@@ -74,6 +74,10 @@ export type AdminCoreDeps = {
 // Rejestracja modułu klasy zostaje addytywna; domyślnie zachowuje dotychczasowe API.
 export const ADMIN_CORE_ROLLOUT_ENV = "GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED"
 
+export function readAdminCoreRollout(): "on" | "off" {
+  return process.env[ADMIN_CORE_ROLLOUT_ENV] === "1" ? "on" : "off"
+}
+
 /** True for class `operator` entries (ADR-268), which this class does not own. */
 export function isOperatorEntryPath(path: string): boolean {
   // Express domyślnie dopasowuje trasy bez rozróżniania wielkości liter
@@ -103,7 +107,7 @@ function defaultResolveDb(req: MedusaRequest): RawWithBindings | undefined {
 
 export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middleware {
   const resolveDb = deps.resolveDb ?? defaultResolveDb
-  const isEnabled = deps.isEnabled ?? (() => process.env[ADMIN_CORE_ROLLOUT_ENV] === "1")
+  const isEnabled = deps.isEnabled ?? (() => readAdminCoreRollout() === "on")
   return async function adminCoreMarketMiddleware(req, res, next) {
     // ADR-276 KU-79.14: dziennik wszystkich rynków wymaga super-admina,
     // niezależnie od rollout nagłówka rynku. Brak kontekstu nie otwiera trasy.
@@ -175,6 +179,7 @@ export function createAdminCoreMarketMiddleware(deps: AdminCoreDeps = {}): Middl
     )
   }
 }
+
 
 /**
  * Request-local identity reader for the native core emailpass handler. Native

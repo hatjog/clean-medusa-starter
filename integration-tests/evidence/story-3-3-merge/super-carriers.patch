@@ -1,0 +1,78 @@
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json
+index 6c4280c69..7dbb7cf2b 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json
+@@ -467,0 +468,15 @@
++    },
++    {
++      "name": "route:GET /admin/operator/refund-recovery",
++      "class": "operator",
++      "disposition": {
++        "kind": "adr_exception",
++        "adr": "ADR-268"
++      },
++      "detail": {
++        "file": "gp:packages/api/src/api/admin/operator/refund-recovery/route.ts",
++        "reason": "Sprint 5.1: zweryfikowany admin, runOperatorRoute i audyt przed odczytem; RLS własnej instancji, bez grantu rynku.",
++        "carriers_called": [
++          "runOperatorRoute"
++        ]
++      }
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
+index 742701526..eaf272f1c 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.json
+@@ -7,2 +7,2 @@
+-      "sha256": "b7688ac47295a214651c8c0d206e4f2f280773dcd39dae8303fb3e1c1c8053c0",
+-      "surfaces": 13
++      "sha256": "4118e1b15dbb36fd40f0d7fef010a3e975e03b7efa83d530aa369db5f7b5efe7",
++      "surfaces": 14
+@@ -77 +77 @@
+-  "surface_count": 1266,
++  "surface_count": 1267,
+@@ -3930,0 +3931,16 @@
++    {
++      "class": "operator",
++      "detail": {
++        "carriers_called": [
++          "runOperatorRoute"
++        ],
++        "file": "gp:packages/api/src/api/admin/operator/refund-recovery/route.ts",
++        "reason": "Sprint 5.1: zweryfikowany admin, runOperatorRoute i audyt przed odczytem; RLS własnej instancji, bez grantu rynku."
++      },
++      "disposition": {
++        "adr": "ADR-268",
++        "kind": "adr_exception"
++      },
++      "fragment": "admin-core",
++      "name": "route:GET /admin/operator/refund-recovery"
++    },
+diff --git a/_grow/operator-scope-sql-allowlist.json b/_grow/operator-scope-sql-allowlist.json
+index 095278b96..be2a018d1 100644
+--- a/_grow/operator-scope-sql-allowlist.json
++++ b/_grow/operator-scope-sql-allowlist.json
+@@ -239,0 +240,4 @@
++    },
++    "GP/backend/packages/api/src/migrations/Migration20261130120000ModuleDedicatedPoolRoles.ts": {
++      "sha256": "40c4e652aad04b1ab47e4a423dee85f62f2ee0066419ec28bc8c40ef95d0b4ad",
++      "reason": "ADR-276: zweryfikowany MODULE_POOL_ROLES_UP_SQL tworzy tylko gp_workflow_engine i gp_auth_identity; granty do stack_marker/workflow_execution/auth_identity/provider_identity, dynamiczny REVOKE kolumn wyłącznie workflow_execution. Bez DDL, grantów ani polityk tabel instancji ADR-278. Zmiana pliku unieważnia wyjątek."
+diff --git a/_grow/tools/test_operator_instance_scope.py b/_grow/tools/test_operator_instance_scope.py
+index b7dec1e6d..7bef2bdcd 100644
+--- a/_grow/tools/test_operator_instance_scope.py
++++ b/_grow/tools/test_operator_instance_scope.py
+@@ -577,0 +578,15 @@ def test_r3_split_sql_preserves_literals_and_dollar_bodies():
++
++
++def test_merge_dedicated_roles_exception_is_source_pinned(tmp_path):
++    from _operator_instance_scope import allowed_legacy_sql
++    rel = API / 'migrations/Migration20261130120000ModuleDedicatedPoolRoles.ts'
++    for file in [rel, SQL_ALLOWLIST_PATH]:
++        (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(ROOT / file, tmp_path / file)
++    assert allowed_legacy_sql(tmp_path, tmp_path / rel)
++    with (tmp_path / rel).open('a') as f:
++        f.write("\n// mutant: ALTER TABLE instance_state_event_record DISABLE ROW LEVEL SECURITY\n")
++    assert not allowed_legacy_sql(tmp_path, tmp_path / rel)
++    copy = tmp_path / rel.parent / 'copied.ts'
++    shutil.copyfile(ROOT / rel, copy)
++    assert not allowed_legacy_sql(tmp_path, copy)

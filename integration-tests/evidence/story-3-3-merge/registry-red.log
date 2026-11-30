@@ -1,0 +1,164 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › producent zapisuje pid/hook/rollout/phase i zerowy zbiór pending wyłącznie przy pokryciu
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+    @@ -1,7 +1,6 @@
+      Object {
+    -   "adminCoreRollout": "off",
+        "eventBus": Object {
+          "eventToSubscribersMap": Map {},
+        },
+        "router": Object {
+          "stack": Array [],,
+
+    Number of calls: 1
+
+      27 |     expect(h.capture()).toMatchObject({ capture_run_id: "unit-run", pid: process.pid, hook_installed: true, phase: "post_registration", pending_dispositions: [], incomplete: false,
+      28 |       admin_core_rollout: "off", counts_by_kind: { route: 1, subscriber: 1, job: 1 } })
+    > 29 |     expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus, adminCoreRollout: "off" })
+         |                       ^
+      30 |     expect(h.capture().declared_dispositions).toHaveLength(8)
+      31 |     expect(h.capture().declared_dispositions.every((d: any) => d.live_status === "NEEDS-LIVE-RUN")).toBe(true)
+      32 |   })
+
+      at Object.toHaveBeenCalledWith (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:29:23)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout undefined do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout 0 do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout true do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout yes do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout  do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › integracja ADR-277: F5 przekazuje ścisły rollout 1 do rzeczywistego producenta
+
+    expect(received).toBeUndefined()
+
+    Received: {"reason": "post_registration_capture_failed"}
+
+      41 |         jobDirs: [], subscriberDirs: [], gpSubscribersDir: undefined, gpJobsDir: undefined }))
+      42 |       const doc = h.capture()
+    > 43 |       expect(doc.producer_error).toBeUndefined()
+         |                                  ^
+      44 |       expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      45 |       expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+      46 |     } finally {
+
+      at toBeUndefined (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:43:34)
+
+  ● ADR-276 rejestr tylko po rejestracji powierzchni › worker bez HTTP dostaje pusty router, a rzeczywista trasa w worker jest unexpected
+
+    expect(jest.fn()).toHaveBeenLastCalledWith(...expected)
+
+    Expected: {"adminCoreRollout": "off", "eventBus": {"eventToSubscribersMap": Map {}}, "router": {"stack": []}}
+    Received
+           1: called with 0 arguments
+    ->     2
+            @@ -1,7 +1,6 @@
+              Object {
+            -   "adminCoreRollout": "off",
+                "eventBus": Object {
+                  "eventToSubscribersMap": Map {},
+                },
+                "router": Object {
+                  "stack": Array [],,
+
+    Number of calls: 2
+
+      75 |     h.collect.mockReturnValue({ ...h.collect(), surfaces: ["subscriber:gp:test", "job:gp:test"] })
+      76 |     publishCoreRuntimeRegistry(h.container, undefined, [], h.deps)
+    > 77 |     expect(h.collect).toHaveBeenLastCalledWith({ router: { stack: [] }, eventBus: h.bus, adminCoreRollout: "off" })
+         |                       ^
+      78 |     expect(JSON.parse(readFileSync(h.deps.out, "utf8")).incomplete).toBe(false)
+      79 |     h.collect.mockReturnValue({ ...h.collect(), surfaces: ["subscriber:gp:test", "job:gp:test", "route:GET /admin/recovery"] })
+      80 |     expect(h.capture()).toMatchObject({ incomplete: true, unexpected: ["route:GET /admin/recovery"] })
+
+      at Object.toHaveBeenLastCalledWith (packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts:77:23)
+
+Test Suites: 1 failed, 1 total
+Tests:       8 failed, 7 passed, 15 total
+Snapshots:   0 total
+Time:        1.556 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

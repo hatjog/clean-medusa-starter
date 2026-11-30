@@ -162,6 +162,7 @@ export function routeTemplateFor(method: string | undefined, url: string): strin
 
 export type RuntimeRegistry = {
   schema: typeof RUNTIME_REGISTRY_SCHEMA;
+  admin_core_rollout: "on" | "off";
   producer: "backend process (observation mode start)";
   /** `process_router`: Express router stack of THIS process; `file_scan`: fallback (no router at hand). */
   routes_source: "process_router" | "file_scan";
@@ -340,6 +341,7 @@ export function jobSubscriberNameMap(
 
 export function collectRuntimeSurfaceRegistry(
   opts: {
+    adminCoreRollout?: "on" | "off";
     sources?: RouteSourceDir[];
     loadMethods?: (file: string) => string[];
     workflows?: WorkflowRegistryLike | null;
@@ -350,6 +352,9 @@ export function collectRuntimeSurfaceRegistry(
     loadModule?: (file: string) => Record<string, unknown>;
   } = {}
 ): RuntimeRegistry {
+  if (opts.adminCoreRollout !== "on" && opts.adminCoreRollout !== "off") {
+    throw new RuntimeRegistryProducerError("admin_core_rollout_missing", [])
+  }
   const names = new Set<string>();
   const counts: Record<string, number> = {};
   const bump = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
@@ -440,6 +445,7 @@ export function collectRuntimeSurfaceRegistry(
   }
   return {
     schema: RUNTIME_REGISTRY_SCHEMA,
+    admin_core_rollout: opts.adminCoreRollout,
     producer: "backend process (observation mode start)",
     routes_source: routesSource,
     surfaces: [...names].sort(),

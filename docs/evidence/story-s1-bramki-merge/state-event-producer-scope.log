@@ -1,0 +1,18 @@
+{
+  "tool": "validate_money_path_pg_profile",
+  "check": "state-event-producer-scope",
+  "deferred_ref": "DW-15-308",
+  "verdict": "PASS",
+  "findings": [],
+  "warnings": [],
+  "producers": [
+    "modules/voucher/workflows/refund-entitlement.ts",
+    "modules/voucher/workflows/redeem-entitlement.ts",
+    "modules/voucher/workflows/redeem-partial-entitlement.ts",
+    "modules/voucher/workflows/expire-entitlement.ts",
+    "modules/voucher/workflows/reissue-lost-code.ts",
+    "modules/voucher/workflows/issue-retention.ts",
+    "modules/voucher/entitlement-transfer.ts",
+    "workflows/payment/stripe-payment-audit.ts"
+  ]
+}

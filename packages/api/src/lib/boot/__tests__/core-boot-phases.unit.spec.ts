@@ -32,6 +32,7 @@ describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", ()
     } finally { enabled.mockRestore(); process.argv = argv }
   })
   it("r9: osiem deklaracji startuje; mutant bez decyzji albo bez dowodu odmawia", () => {
+    expect(inventory.surfaces).toContain("route:GET /admin/operator/refund-recovery")
     expect(() => assertCoreBootDispositions(inventory)).not.toThrow()
     expect(inventory.declared_dispositions.map(d => d.name)).toEqual([...REQUIRED_CORE_DISPOSITIONS])
     for (const name of REQUIRED_CORE_DISPOSITIONS) {
@@ -61,6 +62,12 @@ describe("ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem", ()
       const inventory = buildInventory(Buffer.from(JSON.stringify(source)),fs.readFileSync(dir+'admin-core.json'));
       assert(inventory.pending_dispositions.includes('subscriber:medusa:mutant9'));
       assert.throws(()=>assertCoreBootDispositions(inventory),/GP_CORE_BOOT_DISPOSITIONS_PENDING/);
+      const fragment = JSON.parse(fs.readFileSync(dir+'admin-core.json'));
+      const refund = fragment.surfaces.find(s=>s.name==='route:GET /admin/operator/refund-recovery');
+      delete refund.disposition;
+      const unassigned = buildInventory(fs.readFileSync(dir+'startowy.json'),Buffer.from(JSON.stringify(fragment)));
+      assert(unassigned.pending_dispositions.includes(refund.name));
+      assert.throws(()=>assertCoreBootDispositions(unassigned),/GP_CORE_BOOT_DISPOSITIONS_PENDING/);
     `
     expect(() => execFileSync(process.execPath, ["-e", code], { cwd: root })).not.toThrow()
   })

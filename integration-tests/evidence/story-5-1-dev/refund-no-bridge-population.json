@@ -1,0 +1,15 @@
+{
+  "schema": "gp.refund-bridge-population/1",
+  "status": "NEEDS-LIVE-RUN",
+  "environments": [
+    {
+      "instance_id": "gp-test",
+      "status": "NEEDS-LIVE-RUN"
+    },
+    {
+      "instance_id": "gp-dev",
+      "status": "NEEDS-LIVE-RUN"
+    }
+  ],
+  "reason": "Brak pomiaru nie oznacza zera; uruchomić producer PG_CONNECTION per roster dla każdego środowiska. Runbook runbook-live.md."
+}

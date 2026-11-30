@@ -44,8 +44,7 @@ import {
   type MaybeSecretsCradle,
 } from "./resolve-stripe-options"
 import {
-  gpMinorToProviderMajor,
-  providerMajorToGpMinor,
+  gpMinorToStripe,
 } from "./amount-normalization"
 import type { StripeMultiMarketOptions } from "./types"
 import type { MarketId } from "../../lib/secrets/index"
@@ -219,25 +218,21 @@ function withResolverGate<TBase extends new (...args: any[]) => any>(
     // base prototype method explicitly so subclass overrides remain
     // honoured.
     //
-    // AMOUNT-UNIT BOUNDARY (Path B fix): GP stores amounts in MINOR units
-    // (grosze); the upstream provider assumes MAJOR units and applies
-    // getSmallestUnit (×100) on amounts it SENDS to Stripe + getAmountFrom-
-    // SmallestUnit (÷100) on amounts it RETURNS. We therefore convert
-    // grosze→major on the INPUT methods (initiate/refund/update) and
-    // major→grosze on the RETURN methods (retrieve/webhook). Methods that
-    // neither accept nor return a Medusa-normalized amount (status/authorize/
-    // cancel/capture — capture returns the RAW Stripe intent, already in
-    // smallest-unit = grosze) are passed through unchanged.
-    async initiatePayment(...args: any[]): Promise<any> {
+    // Lokalne metody używają dokładnej granicy GP. Reszta semantyki i normalizacja
+    // parametrów/statusów pozostaje w zainstalowanej klasie bazowej StripeBase.
+    async initiatePayment({ currency_code, amount, data, context }: any): Promise<any> {
+      const stripeAmount = gpMinorToStripe(amount, currency_code)
       await this.__ensureResolved()
-      const input = args[0]
-      if (input && input.amount != null) {
-        args = [
-          { ...input, amount: gpMinorToProviderMajor(input.amount, input.currency_code) },
-          ...args.slice(1),
-        ]
+      const intentRequest = {
+        currency: currency_code,
+        metadata: { ...(data?.metadata ?? {}), session_id: data?.session_id },
+        ...(this as any).normalizePaymentIntentParameters(data),
+        amount: stripeAmount,
+        customer: context?.account_holder?.data?.id,
       }
-      return super.initiatePayment(...args)
+      const sessionData = await (this as any).executeWithRetry(() =>
+        (this as any).stripe_.paymentIntents.create(intentRequest, { idempotencyKey: context?.idempotency_key }))
+      return { id: "id" in sessionData ? sessionData.id : data?.session_id, ...(this as any).getStatus(sessionData) }
     }
     async authorizePayment(...args: any[]): Promise<any> {
       await this.__ensureResolved()
@@ -295,37 +290,39 @@ function withResolverGate<TBase extends new (...args: any[]) => any>(
         return false
       }
     }
-    async refundPayment(...args: any[]): Promise<any> {
+    async refundPayment({ amount, data, context }: any): Promise<any> {
+      const stripeAmount = gpMinorToStripe(amount, data?.currency)
       await this.__ensureResolved()
-      const input = args[0]
-      if (input && input.amount != null) {
-        // Upstream derives the currency from data.currency for refunds.
-        args = [
-          { ...input, amount: gpMinorToProviderMajor(input.amount, input.data?.currency) },
-          ...args.slice(1),
-        ]
+      if (!data?.id) throw (this as any).buildError("No payment intent ID provided while refunding payment", new Error("No payment intent ID provided"))
+      try {
+        await (this as any).stripe_.refunds.create({ amount: stripeAmount, payment_intent: data.id }, { idempotencyKey: context?.idempotency_key })
+      } catch (error) {
+        if ((error as { code?: string }).code !== "charge_already_refunded") {
+          throw (this as any).buildError("An error occurred in refundPayment", error)
+        }
       }
-      return super.refundPayment(...args)
+      return { data }
     }
-    async retrievePayment(...args: any[]): Promise<any> {
+    async retrievePayment({ data }: any): Promise<any> {
       await this.__ensureResolved()
-      const result = await super.retrievePayment(...args)
-      const intent = result?.data
-      if (intent && intent.amount != null && intent.currency) {
-        intent.amount = providerMajorToGpMinor(intent.amount, intent.currency)
+      try {
+        const intent = await (this as any).stripe_.paymentIntents.retrieve(data?.id)
+        return { data: { ...intent, amount: gpMinorToStripe(intent.amount, intent.currency) } }
+      } catch (error) {
+        throw (this as any).buildError("An error occurred in retrievePayment", error)
       }
-      return result
     }
-    async updatePayment(...args: any[]): Promise<any> {
+    async updatePayment({ data, currency_code, amount, context }: any): Promise<any> {
+      const stripeAmount = amount == null ? undefined : gpMinorToStripe(amount, currency_code)
       await this.__ensureResolved()
-      const input = args[0]
-      if (input && input.amount != null) {
-        args = [
-          { ...input, amount: gpMinorToProviderMajor(input.amount, input.currency_code) },
-          ...args.slice(1),
-        ]
+      if (stripeAmount !== undefined && data?.amount === stripeAmount) return (this as any).getStatus(data)
+      try {
+        const intent = await (this as any).stripe_.paymentIntents.update(data?.id,
+          { amount: stripeAmount }, { idempotencyKey: context?.idempotency_key })
+        return (this as any).getStatus(intent)
+      } catch (error) {
+        throw (this as any).buildError("An error occurred in updatePayment", error)
       }
-      return super.updatePayment(...args)
     }
     async getPaymentStatus(...args: any[]): Promise<any> {
       await this.__ensureResolved()
@@ -354,20 +351,17 @@ function withResolverGate<TBase extends new (...args: any[]) => any>(
     async getWebhookActionAndData(...args: any[]): Promise<any> {
       await this.__ensureResolved()
       const result = await super.getWebhookActionAndData(...args)
-      // Upstream returns `data.amount` in MAJOR units but omits the currency
-      // from its result, so recover it by re-parsing the (already verified)
-      // webhook event. If parsing fails we leave the amount untouched rather
-      // than guess a multiplier.
+      // Upstream rozpoznał i zweryfikował zdarzenie, ale przeliczył kwotę na
+      // major. Źródłem GP jest oryginalna całkowita kwota podpisanego obiektu.
       if (result?.data && result.data.amount != null) {
-        try {
-          const event = (this as any).constructWebhookEvent(args[0])
-          const currency = event?.data?.object?.currency
-          if (currency) {
-            result.data.amount = providerMajorToGpMinor(result.data.amount, currency)
-          }
-        } catch {
-          // currency indeterminate → preserve upstream value
-        }
+        const event = (this as any).constructWebhookEvent(args[0])
+        const intent = event.data.object
+        const amount = event.type === "payment_intent.succeeded" ? intent.amount_received
+          : event.type === "payment_intent.amount_capturable_updated" ? intent.amount_capturable
+          : event.type === "payment_intent.partially_funded"
+            ? intent.next_action?.display_bank_transfer_instructions?.amount_remaining ?? intent.amount
+            : intent.amount
+        result.data.amount = gpMinorToStripe(amount, intent.currency)
       }
       return result
     }

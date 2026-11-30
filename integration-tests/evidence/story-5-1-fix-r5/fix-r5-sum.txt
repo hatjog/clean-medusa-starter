@@ -1,0 +1,1 @@
+{"check": "envelope-amount-sum-ban", "verdict": "PASS", "sites": 0, "findings": []}

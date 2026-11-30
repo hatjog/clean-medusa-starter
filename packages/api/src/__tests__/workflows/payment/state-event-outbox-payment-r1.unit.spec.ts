@@ -1,3 +1,4 @@
+import { getRingBuffer, _resetRingBuffer } from "../../../lib/alert-emit"
 import { runInSystemMarketContext } from "../../../lib/system-market-context"
 import { StripePaymentAuditWorkflow } from "../../../workflows/payment/stripe-payment-audit"
 import { outboxEvents } from "../../helpers/state-event-outbox-fake"
@@ -10,13 +11,16 @@ class PaymentTransactionModel {
   entitlements = new Set<string>()
   vouchers = new Set<string>()
   instanceRecords: Array<Record<string, unknown>> = []
+  instanceRecordIds = new Set<string>()
+  instanceId: string | null = null
+  beforeCommit?: () => void
   outboxAtCommit: ReturnType<typeof outboxEvents> = []
   inTransaction = false
   failOnEventType: string | null = null
   release = jest.fn()
   private snapshot?: {
     dedup: Set<string>; entitlements: Set<string>; vouchers: Set<string>
-    instanceRecords: Array<Record<string, unknown>>
+    instanceRecords: Array<Record<string, unknown>>; instanceRecordIds: Set<string>
   }
 
   async query<T = Record<string, unknown>>(sql: string, params: readonly unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
@@ -27,7 +31,7 @@ class PaymentTransactionModel {
       this.inTransaction = true
       this.snapshot = {
         dedup: new Set(this.dedup), entitlements: new Set(this.entitlements),
-        vouchers: new Set(this.vouchers), instanceRecords: [...this.instanceRecords],
+        vouchers: new Set(this.vouchers), instanceRecords: [...this.instanceRecords], instanceRecordIds: new Set(this.instanceRecordIds),
       }
     }
     if (text.includes("INSERT INTO domain_event_outbox")) {
@@ -38,6 +42,7 @@ class PaymentTransactionModel {
     const outboxOrBarrier = handleOwedUnitBarrierSql(this, sql, params)
     if (outboxOrBarrier) return outboxOrBarrier as { rows: T[]; rowCount: number }
     if (text === "COMMIT") {
+      this.beforeCommit?.()
       this.outboxAtCommit = [...outboxEvents(this)]
       this.inTransaction = false
       return result()
@@ -48,6 +53,7 @@ class PaymentTransactionModel {
       this.entitlements = before.entitlements
       this.vouchers = before.vouchers
       this.instanceRecords = before.instanceRecords
+      this.instanceRecordIds = before.instanceRecordIds
       this.inTransaction = false
       return result()
     }
@@ -72,9 +78,18 @@ class PaymentTransactionModel {
       this.vouchers.add(String(params[0]))
       return result([], 1)
     }
+    if (text.startsWith("SELECT set_config('app.gp_instance_id'")) {
+      this.instanceId = String(params[0])
+      return result([{ set_config: this.instanceId }])
+    }
     if (text.includes("INSERT INTO instance_state_event_record")) {
       expect(this.inTransaction).toBe(true)
-      this.instanceRecords.push(JSON.parse(String(params[4])))
+      const record = JSON.parse(String(params[4]))
+      if (record.event_type.endsWith("_refused_without_market")) expect(this.instanceId).toBe(params[1])
+      const id = String(params[0])
+      if (this.instanceRecordIds.has(id)) return result([], 0)
+      this.instanceRecordIds.add(id)
+      this.instanceRecords.push(record)
       return result([], 1)
     }
     throw new Error(`Unexpected SQL in payment outbox model: ${text}`)
@@ -196,4 +211,43 @@ describe("Story 4.3 R-0: payment and existing genesis producers persist before C
     expect(client.queries).toEqual([])
     expect(eventBus.emit).not.toHaveBeenCalled()
   })
+})
+
+
+it("KU-278.6 captured genesis without market commits one refusal, zero state/outbox and returns ACK-safe result", async () => {
+  const { client, eventBus, workflow } = fixture()
+  const result = await workflow.process("payment.captured", { ...payload(true), market_id: null }, now)
+  expect(result.envelope.entitlement_issue_failed_reason).toBe("GP_STATE_CHANGE_MARKET_REQUIRED")
+  expect(client.entitlements.size).toBe(0)
+  expect(client.vouchers.size).toBe(0)
+  expect(outboxEvents(client)).toEqual([])
+  expect(client.instanceRecords).toEqual([expect.objectContaining({
+    event_type: "entitlement_genesis_active_refused_without_market",
+    payload: expect.objectContaining({ order_id: "order-r1", amount_minor: 19900,
+      error_code: "GP_STATE_CHANGE_MARKET_REQUIRED", recovery_state: "pending_market_resolution" }),
+  })])
+  expect(client.queries).toContain("COMMIT")
+  expect(eventBus.emit).not.toHaveBeenCalled()
+})
+
+
+it("review: persisted Stripe refusal emits exactly one structured alarm after COMMIT and deduplicates replay", async () => {
+  _resetRingBuffer()
+  const { client, workflow } = fixture()
+  client.beforeCommit = () => expect(getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")).toEqual([])
+  const input = { ...payload(true), market_id: null }
+  const first = await workflow.process("payment.captured", input, now)
+  expect(first.deduplicated).toBe(false)
+  const alarms = getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")
+  expect(alarms).toHaveLength(1)
+  expect(alarms[0]).toMatchObject({ context: { instance_id: "gp-test", order_id: "order-r1", amount_minor: 19900 } })
+  expect(client.queries).toContain("COMMIT")
+  client.beforeCommit = undefined
+  const replay = await workflow.process("payment.captured", input, now)
+  expect(replay.deduplicated).toBe(true)
+  expect(client.instanceRecords).toHaveLength(1)
+  expect(getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")).toEqual(alarms)
+  expect(client.entitlements.size).toBe(0)
+  expect(client.vouchers.size).toBe(0)
+  expect(outboxEvents(client)).toEqual([])
 })

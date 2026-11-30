@@ -1,0 +1,28 @@
+{
+  "control": {
+    "mutant": false,
+    "observed_amounts": [
+      420,
+      150
+    ],
+    "expected_amounts": [
+      420,
+      150
+    ],
+    "result": "PASS"
+  },
+  "mutant": {
+    "mutant": true,
+    "observed_amounts": [
+      570,
+      570
+    ],
+    "expected_amounts": [
+      420,
+      150
+    ],
+    "result": "FAIL_EXPECTED"
+  },
+  "mutation": "kwota wyplywajaca w kopercie zastapiona kwota PI; bez zmiany warunku",
+  "author": "money_pg: niezalezny od autora poprawki"
+}

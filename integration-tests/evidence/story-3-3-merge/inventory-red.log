@@ -1,0 +1,28 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts (5.437 s)
+  ● ADR-276 F2-F5 — kontrola kolejności przed pierwszym żądaniem › r9: osiem deklaracji startuje; mutant bez decyzji albo bez dowodu odmawia
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: "route:GET /admin/operator/refund-recovery"
+    Received array: ["job:gp:alert-delivery-retry", "job:gp:alert-evaluator-cron", "job:gp:audit-hash-chain-validate", "job:gp:canary-baseline-rolling", "job:gp:compensation-failure-recovery-alarm", "job:gp:deferred-issuance-trace-age-escalation", "job:gp:domain-event-outbox-relay", "job:gp:entitlement-expiry-sweeper", "job:gp:magic-link-revocation-cleanup", "job:gp:messaging-dispatch-barrier-purge", …]
+
+      33 |   })
+      34 |   it("r9: osiem deklaracji startuje; mutant bez decyzji albo bez dowodu odmawia", () => {
+    > 35 |     expect(inventory.surfaces).toContain("route:GET /admin/operator/refund-recovery")
+         |                                ^
+      36 |     expect(() => assertCoreBootDispositions(inventory)).not.toThrow()
+      37 |     expect(inventory.declared_dispositions.map(d => d.name)).toEqual([...REQUIRED_CORE_DISPOSITIONS])
+      38 |     for (const name of REQUIRED_CORE_DISPOSITIONS) {
+
+      at Object.toContain (packages/api/src/lib/boot/__tests__/core-boot-phases.unit.spec.ts:35:32)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 12 passed, 13 total
+Snapshots:   0 total
+Time:        5.506 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

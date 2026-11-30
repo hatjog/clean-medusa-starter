@@ -1,0 +1,9 @@
+{
+  "migration_registry": 0,
+  "platform_boot_guards": 1,
+  "patches_freshness": 0,
+  "db_connection_pool_allowlist": 0,
+  "money_path_brake_carrier": 1,
+  "architecture_ad_carriers": 0,
+  "deferred_work_registry": 0
+}

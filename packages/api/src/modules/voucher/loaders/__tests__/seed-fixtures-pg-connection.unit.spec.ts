@@ -105,7 +105,7 @@ describe("Story 3.6 — voucher seed-fixtures loader na PG_CONNECTION", () => {
       const runtime = { router: { stack: [] }, eventBus: {} }
       await observation!.ensureRlsPoolHook(knex, undefined, process.env, runtime)
       expect(collect).toHaveBeenCalledTimes(1)
-      expect(collect).toHaveBeenCalledWith(runtime)
+      expect(collect).toHaveBeenCalledWith({ ...runtime, adminCoreRollout: "off" })
       expect(templates).toHaveBeenCalledTimes(1)
     } finally {
       jest.dontMock("../../../../lib/runtime-surface-registry")

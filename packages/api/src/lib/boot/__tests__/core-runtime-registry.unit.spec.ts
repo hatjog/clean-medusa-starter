@@ -16,7 +16,7 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
     const bus = { eventToSubscribersMap: new Map() }; const router = { stack: [] }
     const container = { resolve: (key: string) => key === Keys.PG_CONNECTION ? db : key === Modules.EVENT_BUS ? bus :
       key === Keys.CONFIG_MODULE ? { projectConfig: { workerMode: mode } } : undefined }
-    const collect = jest.fn(() => ({ schema: "gp.sm1.runtime-registry/1" as const, surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"],
+    const collect = jest.fn(() => ({ admin_core_rollout: "off" as "on" | "off", schema: "gp.sm1.runtime-registry/1" as const, surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"],
       counts: {}, routes_source: "process_router" as const, producer: "backend process (observation mode start)" as const, not_captured: [] as string[] }))
     const deps = { collect, inventory: { source: "fixture", source_sha256: "fixture", surfaces: ["route:GET /admin/recovery", "subscriber:gp:test", "job:gp:test"], pending_dispositions: [] as string[], declared_dispositions: inventory.declared_dispositions }, out: join(dir, "runtime.json"), runId: "unit-run" }
     const capture = () => { publishCoreRuntimeRegistry(container, { _router: router }, [], deps); return JSON.parse(readFileSync(deps.out, "utf8")) }
@@ -25,10 +25,28 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
   it("producent zapisuje pid/hook/rollout/phase i zerowy zbiór pending wyłącznie przy pokryciu", () => {
     const h = setup()
     expect(h.capture()).toMatchObject({ capture_run_id: "unit-run", pid: process.pid, hook_installed: true, phase: "post_registration", pending_dispositions: [], incomplete: false,
-      admin_core_rollout: process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED === "1", counts_by_kind: { route: 1, subscriber: 1, job: 1 } })
-    expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus })
+      admin_core_rollout: "off", counts_by_kind: { route: 1, subscriber: 1, job: 1 } })
+    expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus, adminCoreRollout: "off" })
     expect(h.capture().declared_dispositions).toHaveLength(8)
     expect(h.capture().declared_dispositions.every((d: any) => d.live_status === "NEEDS-LIVE-RUN")).toBe(true)
+  })
+  it.each([undefined, "0", "true", "yes", "", "1"])("integracja ADR-277: F5 przekazuje ścisły rollout %s do rzeczywistego producenta", value => {
+    const previous = process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+    try {
+      if (value === undefined) delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+      else process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED = value
+      const h = setup()
+      const actual = jest.requireActual("../../runtime-surface-registry").collectRuntimeSurfaceRegistry
+      h.collect.mockImplementation((opts: any = {}) => actual({ ...opts, sources: [], workflows: { getWorkflows: () => new Map() },
+        surfaceSources: [] }))
+      const doc = h.capture()
+      expect(doc.producer_error).toBeUndefined()
+      expect(doc.admin_core_rollout).toBe(value === "1" ? "on" : "off")
+      expect(h.collect).toHaveBeenCalledWith(expect.objectContaining({ adminCoreRollout: value === "1" ? "on" : "off" }))
+    } finally {
+      if (previous === undefined) delete process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
+      else process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED = previous
+    }
   })
   it("brak hooka jest incomplete; producent nie rzuca w HTTP", () => {
     expect(setup("shared", false).capture()).toMatchObject({ hook_installed: false, incomplete: true })
@@ -56,10 +74,10 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
     const h = setup("worker")
     h.collect.mockReturnValue({ ...h.collect(), surfaces: ["subscriber:gp:test", "job:gp:test"] })
     publishCoreRuntimeRegistry(h.container, undefined, [], h.deps)
-    expect(h.collect).toHaveBeenLastCalledWith({ router: { stack: [] }, eventBus: h.bus })
+    expect(h.collect).toHaveBeenLastCalledWith({ router: { stack: [] }, eventBus: h.bus, adminCoreRollout: "off" })
     expect(JSON.parse(readFileSync(h.deps.out, "utf8")).incomplete).toBe(false)
     h.collect.mockReturnValue({ ...h.collect(), surfaces: ["subscriber:gp:test", "job:gp:test", "route:GET /admin/recovery"] })
     expect(h.capture()).toMatchObject({ incomplete: true, unexpected: ["route:GET /admin/recovery"] })
-    expect(h.collect).toHaveBeenLastCalledWith({ router: h.router, eventBus: h.bus })
+    expect(h.collect).toHaveBeenLastCalledWith({ router: h.router, eventBus: h.bus, adminCoreRollout: "off" })
   })
 })

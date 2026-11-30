@@ -359,18 +359,20 @@ describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent reissue-lost-code", 
   it("brak rynku ⇒ BEZ koperty rynku (żaden wartownik), wiersz o zakresie instancji w tej tx", async () => {
     const old = entitlement({ id: "ent_old_44", market_id: null })
     const { workflow, emit, store } = workflowWith([old])
-    const result = await workflow.reissue({
-      entitlement_id: old.id,
-      reason: "Lost code (4.3, bez rynku).",
-      admin_user_id: "user_admin_001",
-      now: new Date("2026-05-10T12:00:00Z"),
+    await expect(workflow.reissue({
+      entitlement_id: old.id, reason: "Lost code (ADR-278, bez rynku).",
+      admin_user_id: "user_admin_001", now: new Date("2026-05-10T12:00:00Z"),
       idempotency_key: "entitlement:ent_old_44:reissue",
-    })
-    expect(result.event).toBeNull()
+    })).rejects.toMatchObject({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" })
     expect(emit).not.toHaveBeenCalled()
-    expect(result.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
-    expect(store.instanceScopedRecords).toHaveLength(1)
-    expect(store.instanceScopedRecords[0]?.entitlement_id).toBe("ent_old_44")
+    expect(store.outbox).toHaveLength(0)
+    expect(store.all()).toHaveLength(1)
+    expect(store.get(old.id)?.state).toBe("ACTIVE")
+    expect(store.instanceScopedRecords).toEqual([expect.objectContaining({
+      event_type: "reissue_lost_code_refused_without_market", entitlement_id: old.id,
+      scope: { instance_id: "gp-test-4-3", market_id: null },
+      payload: expect.objectContaining({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" }),
+    })])
   })
 })
 

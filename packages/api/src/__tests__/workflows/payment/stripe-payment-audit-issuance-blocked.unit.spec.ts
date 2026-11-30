@@ -1,3 +1,4 @@
+import { outboxEvents } from "../../helpers/state-event-outbox-fake"
 import { marketContextStorage } from "../../../lib/market-context"
 /**
  * v1.15.0 Story 5.9 review-fix cyklu 3 — KONTROLE dla REG-HIGH-2, REG-MEDIUM-1,
@@ -130,6 +131,7 @@ class BlockedIssuanceFakeClient {
   entitlementRows = new Map<string, EntitlementRow>()
   voucherRows = new Map<string, VoucherRow>()
   lines: OrderLine[] = []
+  instanceRecords = new Map<string, Record<string, unknown>>()
 
   constructor(lines: OrderLine[] = []) {
     this.lines = lines
@@ -156,6 +158,12 @@ class BlockedIssuanceFakeClient {
       rowCount: list.length,
     })
 
+    if (sql.includes("INSERT INTO instance_state_event_record")) {
+      const key = String(params[0])
+      if (this.instanceRecords.has(key)) return rows([])
+      this.instanceRecords.set(key, JSON.parse(String(params[4])))
+      return { rows: [] as T[], rowCount: 1 }
+    }
     // Story 3.4 (DW-15-318): wspólna bariera skutku na trasie natywnej.
     const owedUnitBarrier = handleOwedUnitBarrierSql(this, sql, params)
     if (owedUnitBarrier) return owedUnitBarrier as unknown as { rows: T[]; rowCount: number }
@@ -390,10 +398,16 @@ describe("REG-HIGH-2 — brak danych salonu NIE wywraca transakcji webhooka", ()
       capturedPayload({ market_id: null })
     ))
 
-    expect(result.envelope.entitlement_issue_blocked_reason).toBe(
-      "missing_market"
-    )
+    expect(result.envelope.entitlement_issue_failed_reason).toBe("GP_STATE_CHANGE_MARKET_REQUIRED")
+    expect(client.instanceRecords.size).toBe(1)
+    expect([...client.instanceRecords.values()][0]).toMatchObject({
+      event_type: "entitlement_genesis_active_refused_without_market",
+      scope: { instance_id: "gp-test-instance", market_id: null },
+      payload: { error_code: "GP_STATE_CHANGE_MARKET_REQUIRED", order_id: ORDER, amount_minor: 19900 },
+    })
     expect(client.entitlementRows.size).toBe(0)
+    expect(client.voucherRows.size).toBe(0)
+    expect(outboxEvents(client)).toEqual([])
   })
 
   it("kontrola PRZECIWNA: komplet danych nadal wystawia kod (fix nie bramkuje wołania)", async () => {

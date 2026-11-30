@@ -1,0 +1,25 @@
+{
+  "schema_version": "1",
+  "event_type": "gp.entitlements.entitlement_retention_issued.v2",
+  "occurred_at": "2026-05-16T10:00:00Z",
+  "actor": "market_operator",
+  "scope": {
+    "instance_id": "gp-test",
+    "market_id": "pl",
+    "vendor_id": "vendor_bonbeauty",
+    "location_id": "loc_001"
+  },
+  "idempotency_key": "entitlement:ent_original_001:retention",
+  "payload": {
+    "original_entitlement_id": "ent_original_001",
+    "retention_entitlement_id": "GP-A1B2-C3D4-E5F6",
+    "reason": "Customer requested refund; retention voucher offered as alternative.",
+    "reason_code": "RETENTION_OFFER",
+    "admin_user_id": "user_admin_001",
+    "issued_at": "2026-05-16T10:00:00Z",
+    "entitlement_type": "VOUCHER_AMOUNT",
+    "order_id": "ord_001",
+    "amount_minor": 550,
+    "currency": "PLN"
+  }
+}

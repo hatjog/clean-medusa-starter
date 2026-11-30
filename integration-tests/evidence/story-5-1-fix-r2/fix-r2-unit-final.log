@@ -1,0 +1,558 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit --json --outputFile=/tmp/fix51-unit-final.json
+
+FAIL packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts
+  ● Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) › brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      401 |     expect(res.body.reason).toBe("link_unresolved")
+      402 |     expect(emitted).toHaveLength(0)
+    > 403 |     expect(pg.webhookDeliveries.size).toBe(0)
+          |                                       ^
+      404 |   })
+      405 |
+      406 |   it("stary link_unresolved kończy retry Stripe terminalnym 400", async () => {
+
+      at Object.toBe (packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts:403:39)
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1513:5)
+
+FAIL packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts
+  ● Story 6.1 r2 — storefront payment-charge recovery › kopia maila jest identyczna z tym samym content_key strony w czterech locale
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: undefined
+    Received: {"body": "Bank przyjął Twoją płatność. Kończymy tworzenie zamówienia na jej podstawie. Nie płać ponownie.", "cta": "Skontaktuj się z obsługą", "label": "Płatność przyjęta — kończymy tworzenie zamówienia", "next_step": "Zamówienie domkniemy automatycznie. Jeśli nie pojawi się wkrótce, skontaktuj się z obsługą — płatność jest zapisana."}
+
+      78 |     for (const locale of ["pl", "en", "ua", "de"] as const) {
+      79 |       const messages = JSON.parse(readFileSync(path.resolve(process.cwd(), `../storefront/messages/${locale}.json`), "utf8"))
+    > 80 |       expect(returnCopy[locale]).toEqual(messages.payment_status.return_row_charged_without_order)
+         |                                  ^
+      81 |     }
+      82 |   })
+      83 |   it("brak obciążenia nie produkuje recovery ani maila", async () => {
+
+      at Object.toEqual (packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts:80:34)
+
+PASS packages/api/src/__tests__/test-db-startup-guard.unit.spec.ts (24.545 s)
+PASS packages/wallet/src/providers/__tests__/apple.test.ts (18.873 s)
+PASS packages/api/src/__tests__/jobs/alert-evaluator-cron.test.ts (5.579 s)
+PASS packages/api/src/lib/__tests__/framework-patch-guard.test.ts
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-29 17:44:12"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-29 17:44:12"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-29 17:44:12"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-29 17:44:12"}
+{"level":"info","message":"redisUrl not found. A fake redis instance will be used.","timestamp":"2026-11-29 17:44:12"}
+PASS packages/api/src/lib/__tests__/store-key-market-context-hook.test.ts
+PASS packages/api/src/__tests__/api/store/voucher-claim.unit.spec.ts (8.886 s)
+PASS packages/api/src/lib/__tests__/alert-evaluator.test.ts (5.373 s)
+PASS packages/api/src/modules/voucher/__tests__/entitlement-no-show.test.ts
+PASS packages/api/src/modules/voucher/__tests__/refund-request.test.ts
+PASS packages/api/src/api/middlewares/__tests__/middlewares-composition.unit.spec.ts (9.572 s)
+PASS packages/api/src/__tests__/subscribers/story-3-4-native-payment-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-vendors.idempotency.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-transfer.test.ts
+PASS packages/api/src/api/middlewares/__tests__/operator-alerting-hook.unit.spec.ts
+PASS packages/api/src/workflows/hooks/__tests__/complete-cart-split-orders-captured-payment-reversal.test.ts (5.003 s)
+PASS packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/instance-identity-guard.unit.spec.ts (5.856 s)
+PASS packages/api/src/modules/voucher/__tests__/service.test.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/owed-unit-ack-contract.unit.test.ts
+PASS packages/api/src/modules/voucher/__tests__/expire-entitlement.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement.test.ts
+PASS packages/api/src/__tests__/loaders/voucher-pii-loader.test.ts (14.23 s)
+PASS packages/api/src/__tests__/modules/notification-brevo.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/order-payment-status.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-identity-login.unit.spec.ts
+PASS packages/api/src/__tests__/modules/payment-stripe-multi-market.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/story-4-4-route-trace-wiring.test.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-accounts-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-pipeline.idempotency.spec.ts
+PASS packages/api/src/__tests__/lib/payment/deferred-issuance-marker.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/payment-return-state-table.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/admin-view-service-remaining.test.ts
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"caller","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":2,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":3,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":null,"registry_attempt_count":null,"registry_writer_origin":"fresh","registry_error":"PG: relation money_path_compensation_failure unavailable","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":null,"registry_attempt_count":null,"registry_writer_origin":"fresh","registry_error":"PG: relation money_path_compensation_failure unavailable","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":null,"registry_attempt_count":null,"registry_writer_origin":"fresh","registry_error":"PG: relation money_path_compensation_failure unavailable","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"ponowna dostawa evt_compensation_3_5 przy nierozstrzygnietej kompensacji rezerwacji (rezerwacja nadal zyje, emisji nie bylo)","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"ponowna dostawa evt_compensation_3_5 przy nierozstrzygnietej kompensacji rezerwacji (rezerwacja nadal zyje, emisji nie bylo)","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"ponowna dostawa evt_compensation_3_5 przy nierozstrzygnietej kompensacji rezerwacji (rezerwacja nadal zyje, emisji nie bylo)","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":2,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_3_5_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"ponowna dostawa evt_compensation_3_5 przy nierozstrzygnietej kompensacji rezerwacji (rezerwacja nadal zyje, emisji nie bylo)","registry_failure_id":"mpcf_80bd0e8e4abdcbf1e32d8f12a63c49486d507bf2","registry_attempt_count":3,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_a","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":"mpcf_b3cc3732caa37f69cc6a19efc2a855c4f752b332","registry_attempt_count":1,"registry_writer_origin":"caller","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"webhook_delivery_release","delivery_path":"stripe_payment_intent_webhook","stripe_event_id":"evt_compensation_3_5","payment_intent_id":"pi_3Tzcompensation000001","order_id":"order_b","market_id":"bonbeauty","purchase_correlation_key":"purchase:pi_3Tzcompensation000001","failure_code":"delivery_release_failed","failure_detail":"PG: connection terminated during DELETE","registry_failure_id":null,"registry_attempt_count":null,"registry_writer_origin":"caller","registry_error":"PG: naruszenie CHECK market_id dla drugiego wiersza","registry_persisted":false}
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/compensation-failure-registry.test.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress-r2.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor-auth-hmac.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/entitlements/compensate-issued-entitlement.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-cancellation.test.ts
+PASS packages/api/src/lib/payment/__tests__/story-5-1-fix-r1.unit.spec.ts
+PASS packages/api/src/__tests__/api/admin/vendor-decision-idempotency.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-reverse-redemption.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/backfill-3-instances-concurrent-write.test.ts
+PASS packages/api/src/modules/voucher/__tests__/voucher-code-invalidation.test.ts
+PASS packages/api/src/__tests__/lib/vendor-notification-log.unit.spec.ts
+PASS packages/api/src/lib/__tests__/jca-pdf-renderer.test.ts
+PASS packages/api/src/modules/voucher/__tests__/issue-retention.test.ts
+PASS packages/api/src/lib/__tests__/runtime-surface-registry-names.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/stripe-refund-ingress.unit.spec.ts
+PASS packages/api/src/__tests__/contracts/recovery-population-contract.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-core.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/story-3-4-workflow-market-context.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/middlewares-config.unit.test.ts
+PASS packages/api/src/modules/voucher/__tests__/reissue-lost-code.test.ts
+PASS packages/api/src/__tests__/api/vendor-auth-per-vendor-secret.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/recovery-populations-contract.unit.spec.ts
+PASS packages/api/src/api/admin/recovery/__tests__/actions.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/route-thin.test.ts
+PASS packages/api/src/api/webhooks/stripe/__tests__/stripe-idempotency-contract.unit.test.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-catalog.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-partial-entitlement.test.ts
+PASS packages/api/src/__tests__/modules/payment-stripe-amount-normalization.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/auth-rbac-scope.unit.spec.ts
+PASS packages/api/src/__tests__/middlewares/payment-status-rate-limit.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor-auth-replay-cross-instance.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/voucher-pii-consent.unit.spec.ts
+PASS packages/api/src/__tests__/api/admin/vendors-authn.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/brevo-delivery-classification.unit.spec.ts
+PASS packages/api/src/__tests__/lib/market-context-cache.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-reviews.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-lost-code.test.ts
+PASS packages/api/src/__tests__/sync-vendors-ownership.test.ts
+PASS packages/api/src/__tests__/api/store/voucher-consent.unit.spec.ts
+PASS packages/api/src/__tests__/lib/brevo-event-verification.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/messaging-dispatch-barrier-purge.unit.spec.ts
+PASS packages/api/src/__tests__/middlewares/vendor-auth-matcher.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-i18n-content.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-payments.unit.spec.ts
+PASS packages/api/src/__tests__/lib/cleanup-15f-real-metrics-and-verifier.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/store-entitlements.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/market-lifecycle-worker.unit.spec.ts
+PASS packages/api/src/__tests__/contracts/recovery-authorization-idempotency.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-path-y-scope.contract.unit.spec.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-entitlements.unit.spec.ts
+PASS packages/api/src/__tests__/lib/feature-flag-tri-state-persistence.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-replay-after-correction.test.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-attempt-policy.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/data-export-recipient-market.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-r2-hook-entrypoints.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/trigger-t30-kickoff.unit.spec.ts
+PASS packages/api/src/modules/voucher/loaders/__tests__/seed-fixtures-pg-connection.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/payment-charge-fact.unit.spec.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-pg-connection.unit.spec.ts
+PASS packages/api/src/__tests__/api/admin/magic-links-revoke.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-purchase-delivery.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-vendors.overwrite-ownership.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-money-path-brakes.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/verify-gp-config-signature.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem.test.ts
+PASS packages/api/src/__tests__/store-vouchers.test.ts
+PASS packages/api/src/jobs/__tests__/alert-delivery-retry.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/training-cert-upload.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-catalog.idempotency.spec.ts
+PASS packages/api/src/__tests__/jobs/voucher-delivery-reconciliation-sweep.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/__tests__/stripe-webhook-retired.unit.test.ts
+PASS packages/api/src/__tests__/scripts/medusa-exec-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/translation-review-fixes.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/__tests__/stripe-route-inventory.unit.test.ts
+PASS packages/api/src/__tests__/modules/notification-dispatch-idempotency-keys.unit.spec.ts
+PASS packages/wallet/src/providers/__tests__/google-api-client.test.ts
+PASS packages/api/src/__tests__/subscribers/voucher-appointment-confirmed-delivery.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-core-roster.unit.spec.ts
+PASS packages/api/src/__tests__/lib/messaging-dispatch-barrier.unit.spec.ts
+PASS packages/api/src/__tests__/modules/voucher-buyer-notification.test.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-lookup-trail.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/story-3-5-rls-hook-branches.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/entitlement-state-changed-instance-identity.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/magic-link-revocation-cleanup.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/voucher-delivery-correlation-token-migration.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/story-8-7-sweep-market-scope.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-active-emit.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/on-order-placed-stripe-retry-providers.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts
+PASS packages/api/src/api/admin/operator/smoke/__tests__/smoke-job-triggers.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/competitive-insights.browser.integration.unit.spec.ts
+PASS packages/api/src/__tests__/lib/operator-consent-report.unit.spec.ts
+PASS packages/api/src/api/webhooks/stripe/payment-intent/__tests__/emit-retry-options.unit.test.ts
+PASS packages/api/src/__tests__/api/vendor/auth/sessions.unit.spec.ts
+PASS packages/api/src/__tests__/instrumentation/redemption-hot-path.unit.spec.ts
+PASS packages/api/src/lib/__tests__/operator-readiness-aggregator.test.ts
+PASS packages/api/src/__tests__/modules/vendor-notifications-nudge-cadence.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/state-event-producer-factory.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/voucher-delivery-provider-response-migration.unit.spec.ts
+PASS packages/api/src/__tests__/recovery/story-4-5-age-threshold-single-constant.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/vendor-replay-guard-purge.unit.spec.ts
+PASS packages/api/src/__tests__/sync-accounts-vendor-auth.test.ts
+PASS packages/api/src/__tests__/subscribers/voucher-claimed-buyer-notification.unit.spec.ts
+PASS packages/api/src/__tests__/middlewares/upstream-order-access-guard.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/process-mode-loader.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/brevo-delivery-tracker.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-issuance-blocked.unit.spec.ts
+PASS packages/api/src/jobs/__tests__/voucher-ledger-reconciliation-pg-connection.unit.spec.ts
+PASS packages/api/src/__tests__/lib/rls-scoped-connection.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/gp-config-sync-vendors-address.unit.spec.ts
+PASS packages/api/src/__tests__/lib/admin-market-context.unit.spec.ts
+PASS packages/api/src/lib/payment/__tests__/payment-audit-missing-amount.unit.spec.ts
+PASS packages/api/src/__tests__/lib/vendor-decision-idempotency.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/backfill-seller-markets.unit.spec.ts
+PASS packages/api/src/__tests__/lib/vendor-notification-log.dedup.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/content-bar.unit.spec.ts
+PASS packages/api/src/__tests__/modules/ledger-writers-no-null-trigger.test.ts
+PASS packages/api/src/__tests__/scripts/backfill-3-instances-dry-run.test.ts
+PASS packages/api/src/__tests__/api/admin/vendors-lifecycle-status.unit.spec.ts
+PASS packages/api/src/jobs/__tests__/voucher-pii-retention-sweep.test.ts
+PASS packages/api/src/modules/voucher/__tests__/domain-event-outbox.unit.test.ts
+PASS integration-tests/__tests__/test-db-guard-all-urls.unit.spec.ts
+PASS packages/api/src/api/admin/operator/smoke/__tests__/outbox-relay-trigger.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/story-4-4-deferred-issuance-trace-shape.unit.spec.ts
+PASS packages/api/src/__tests__/modules/medusa-notification-dispatch.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/gp-config-sync-market-runtime.unit.spec.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/entitlements/issue-entitlement-per-voucher-amount.unit.spec.ts
+PASS packages/api/src/__tests__/api/admin/vendors-nudge-dedup.unit.spec.ts
+PASS packages/api/src/lib/__tests__/vendor-decision-store.test.ts
+PASS packages/api/src/__tests__/subscribers/voucher-purchase-delivery-instance-guard.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/backfill-3-instances-audit-flag.test.ts
+PASS packages/api/src/__tests__/scripts/data-export-recipient.unit.spec.ts
+PASS packages/api/src/lib/__tests__/core-flows-authorize-compensation-patch.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/notification-payload-contract.test.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-vendors.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/redeem-state-gate-before-projection.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-auto-redeem-postgres.test.ts
+PASS packages/api/src/__tests__/lib/t30-dispatch-service.unit.spec.ts
+PASS packages/api/src/__tests__/events/orderplaced-v2-flag-toggle.test.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.fail-closed.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/voucher-claim-audit-persistence.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/admin-core-runtime-registry.unit.spec.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.operator-context.unit.spec.ts
+PASS packages/api/src/lib/__tests__/captured-payment-capture-config.test.ts
+PASS packages/api/src/__tests__/subscribers/story-4-4-deferred-trace-closure-wiring.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-wallet-invalidation.test.ts
+PASS packages/api/src/lib/__tests__/phase-b-smoke-gate-aggregator.test.ts
+PASS packages/api/src/__tests__/alert-channel-fallback.unit.spec.ts
+PASS packages/api/src/__tests__/recovery/story-11-3-alarm-adapters-capability.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-handoff-link.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/vendor.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-translations.unit.spec.ts
+PASS packages/wallet/src/providers/__tests__/google.test.ts
+PASS packages/api/src/__tests__/api/hooks/notifications/brevo-route.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/state-event-outbox-payment-r1.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/content-bar-metric-truth-parity.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/migrate-jca-txt-to-pdf.test.ts
+PASS packages/api/src/__tests__/lib/market-context-map-invalidate-emit.unit.spec.ts
+PASS packages/api/src/lib/__tests__/admin-grants-hook.unit.spec.ts
+PASS packages/api/src/jobs/__tests__/compensation-failure-recovery-alarm.unit.spec.ts
+PASS packages/api/src/jobs/__tests__/deferred-issuance-trace-age-escalation.unit.spec.ts
+PASS packages/api/src/__tests__/loaders/customer-notification-email-sanitizer.unit.spec.ts
+PASS packages/api/src/__tests__/loaders/posthog-loader.unit.spec.ts
+PASS packages/api/src/api/middlewares/__tests__/voucher-line-quantity-guard.test.ts
+PASS packages/api/src/__tests__/api/store/account-magic-links-revoke-all.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/magic-links-revoke.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund-live-bridge.unit.spec.ts
+PASS packages/api/src/__tests__/integration/entitlement-instance-creation.test.ts
+PASS packages/wallet/src/__tests__/payload-builder.test.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-customer-scoping-coverage.unit.spec.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-admin-r4-role-migration.test.ts
+PASS packages/api/src/__tests__/workflows/payment/stripe-payment-audit-refund.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-blog.idempotency.spec.ts
+PASS packages/api/src/api/admin/recovery/__tests__/route.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-extend.test.ts
+PASS packages/wallet/src/__tests__/policy.test.ts
+PASS packages/api/src/modules/voucher/workflows/__tests__/pg-connection-factories.unit.spec.ts
+PASS packages/api/src/__tests__/lib/operator-kickoff-store.unit.spec.ts
+PASS packages/api/src/__tests__/lib/capability-check-actor-type.unit.spec.ts
+PASS packages/api/src/__tests__/api/market-context-middleware.unit.spec.ts
+PASS packages/api/src/__tests__/mercur-regression-smoke.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/competitive-insights.unit.spec.ts
+PASS packages/api/src/lib/__tests__/automated-rollback.test.ts
+PASS packages/api/src/__tests__/migrations/secret-rotation-audit-provider-column.test.ts
+PASS packages/api/src/__tests__/scripts/materialize-gp-config-signing-artifact.unit.spec.ts
+PASS packages/api/src/__tests__/lib/sales-channel-market-rebind-guard.unit.spec.ts
+PASS packages/api/src/__tests__/lib/read-market-runtime-config.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/auth-magic-link.unit.spec.ts
+PASS packages/api/src/__tests__/lib/secrets/secrets-adapter.unit.spec.ts
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_1","payment_intent_id":"pi_ec43","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_ec43","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_1 ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_88b76b71779f86bfdc2a8418e6761b54e6ae5202","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_2","payment_intent_id":"pi_captured","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_captured","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_2 ma status captured, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_7503667a82ffacdc56811a1aa104da22a452a9fa","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_a","payment_intent_id":"pi_a","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_a","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_a ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_8e9b3db782417ba7921661a05bb357fb105a323d","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_b","payment_intent_id":"pi_b","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_b","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_b ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_de2b50ff484ecce0acaf0abe440f8da50a1282c4","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","cart_id":"cart_ec43","market_id":null,"failure_code":"unreversed_authorization_probe_failed","failure_detail":"brak dostepu do PG — nie da sie sprawdzic obciazenia","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_83","payment_intent_id":"pi_83","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_83","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_83 ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_fdad9aa13a4cb2e6ad0f9ee6802e0657db588834","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_83","payment_intent_id":"pi_83","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_83","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_83 ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_fdad9aa13a4cb2e6ad0f9ee6802e0657db588834","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","cart_id":"cart_ec43","market_id":null,"failure_code":"unreversed_authorization_probe_failed","failure_detail":"probe_query_failed","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_83","payment_intent_id":"pi_83","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_83","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_83 ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":null,"registry_attempt_count":null,"registry_writer_origin":null,"registry_error":"compensation_registry_writer_unavailable: brak świeżego połączenia; uchwyt sondy został zwolniony","registry_persisted":false}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","delivery_path":"cart_completion_workflow","stripe_event_id":"cart:cart_ec43:ps_83","payment_intent_id":"pi_83","order_id":null,"market_id":"sc_bonbeauty","purchase_correlation_key":"purchase:pi_83","failure_code":"cart_completion_failed_authorization_not_reversed","failure_detail":"sesja platnosci ps_83 ma status authorized, a koszyk cart_ec43 NIE ma zyjacego zamowienia — obciazenie nie zostalo odwrocone (EC-43). Kontekst: completion koszyka zakonczony kodem 500","registry_failure_id":"mpcf_fdad9aa13a4cb2e6ad0f9ee6802e0657db588834","registry_attempt_count":1,"registry_writer_origin":"fresh","registry_error":null,"registry_persisted":true}
+GP-MONEY-PATH-COMPENSATION-FAILED {"compensation_kind":"cart_payment_authorization_cancel","cart_id":"cart_ec43","market_id":null,"failure_code":"unreversed_authorization_probe_failed","failure_detail":"brak dostepu do PG — nie da sie sprawdzic obciazenia","registry_persisted":false}
+PASS packages/api/src/api/middlewares/__tests__/cart-completion-authorization-guard.test.ts
+PASS packages/api/src/modules/__tests__/bc-ports-import.test.ts
+PASS packages/api/src/__tests__/canary-instrumentation.test.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.sales-channel-market-map.unit.spec.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.observation-mode.unit.spec.ts
+PASS packages/api/src/lib/__tests__/feature-flag-tri-state.db-persistence.test.ts
+{"ts":"2026-11-29T16:50:36.452Z","level":"warn","service":"gp_core","action":"flag.state.db_unavailable_fallback_env","error":"ECONNREFUSED: connection refused"}
+{"ts":"2026-11-29T16:50:36.453Z","level":"warn","service":"gp_core","action":"flag.state.db_unavailable_fallback_env","error":"relation \"feature_flag_state\" does not exist"}
+PASS packages/api/src/scripts/__tests__/gp-config-sync-i18n-content.unit.spec.ts
+PASS packages/api/src/lib/__tests__/cohort-metrics-aggregator.test.ts
+PASS packages/api/src/__tests__/lib/money-path-brakes.unit.spec.ts
+PASS packages/api/src/__tests__/events/orderplaced-v2-roundtrip.test.ts
+PASS packages/api/src/modules/mor-policy/__tests__/mor-policy-evaluator.test.ts
+PASS packages/wallet/src/__tests__/facade.test.ts
+PASS packages/api/src/__tests__/lib/vendor-secret-crypto-core.unit.spec.ts
+PASS packages/api/src/__tests__/lib/auth/magic-link.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/voucher-claim-store-migration.test.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-rls-endpoint-coverage.unit.spec.ts
+PASS packages/api/src/__tests__/lib/logger.unit.spec.ts
+PASS packages/api/src/__tests__/api/admin/orders/refund-history.unit.spec.ts
+PASS packages/api/src/__tests__/instrumentation/envelope-measurement-context.unit.spec.ts
+PASS packages/api/src/__tests__/lib/secrets/secrets-loader.unit.spec.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/refund-entitlement.test.ts
+PASS packages/api/src/modules/mor-policy/__tests__/mor-flag-resolver.test.ts
+PASS packages/api/src/__tests__/api/product-detail-market-scope.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/carts-order-sets.unit.spec.ts
+PASS packages/api/src/lib/__tests__/cart-completion-reversal-probe-contract.test.ts
+PASS packages/api/src/api/webhooks/stripe/__tests__/stripe-webhook-dedup.unit.test.ts
+PASS packages/api/src/__tests__/payment/per-market-resolver.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/orderplaced-v2-concurrent-write.test.ts
+PASS packages/api/src/__tests__/modules/vendor-notifications-t30.unit.spec.ts
+PASS packages/api/src/__tests__/middlewares/brevo-hmac-validator.unit.spec.ts
+PASS packages/api/src/lib/__tests__/capability-check.test.ts
+PASS packages/api/src/subscribers/__tests__/voucher-live-issue.test.ts
+PASS packages/api/src/__tests__/audit-hash-chain.test.ts
+PASS packages/api/src/__tests__/lib/payment/numeric-minor.unit.spec.ts
+PASS packages/api/src/lib/__tests__/operator-consent-report.zero-opt-in.test.ts
+PASS packages/api/src/__tests__/lib/payment/retry-refresh.unit.spec.ts
+PASS packages/api/src/__tests__/store-feature-flags.test.ts
+PASS packages/api/src/__tests__/contracts/entitlement-state-changed-envelope-contract.unit.spec.ts
+PASS packages/api/src/__tests__/recovery-stripe-verifier.unit.spec.ts
+PASS packages/api/src/__tests__/lib/market-locale-resolution.unit.spec.ts
+PASS packages/api/src/__tests__/lib/training-cert-upload-config.unit.spec.ts
+PASS packages/api/src/__tests__/lib/magic-byte-sniffer.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/event-processed-migration.test.ts
+PASS packages/api/src/__tests__/isolation-cross-market-writes.test.ts
+PASS packages/api/src/lib/payment/__tests__/numeric-minor.unit.test.ts
+PASS packages/api/src/modules/voucher/__tests__/ledger-writer.test.ts
+PASS packages/api/src/lib/__tests__/feature-flag-tri-state.test.ts
+{"ts":"2026-11-29T16:51:03.276Z","level":"warn","service":"gp_core","action":"flag.state.set_state_called_without_db","note":"setState invoked without ctx.db; durability/multi-instance safety LOST. Production callers must pass req.scope.resolve('manager').getKnex() or equivalent."}
+PASS packages/api/src/__tests__/migrations/voucher-delivery-dispatch-migration.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/voucher-delivery-first-failure-migration.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/locales-rollback-partial.test.ts
+PASS packages/api/src/__tests__/modules/runtime-recovery-provisioning.contract.test.ts
+PASS packages/api/src/__tests__/lib/getMarketLocales.unit.spec.ts
+PASS packages/api/src/__tests__/migration-discovery.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/market-runtime-config-migration.unit.spec.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-market-id-denormalization-migration.test.ts
+PASS packages/api/src/__tests__/migrations/ledger-posting-trigger-concurrent-write.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-dedupe-migration.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/multi-vendor-pdf.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-ontology-migration.test.ts
+PASS packages/api/src/__tests__/migrations/ledger-posting-trigger-batch-perf.test.ts
+PASS packages/api/src/__tests__/workflows/entitlements/gift-genesis-route-check.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/locales-roundtrip.test.ts
+PASS packages/api/src/__tests__/migrations/ledger-posting-trigger-roundtrip.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-expires-at-backfill-migration.test.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-sql-dialect.unit.spec.ts
+PASS packages/api/src/__tests__/lib/payment/failure-classification.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/voucher-delivery-measurement-context-migration.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/voucher-delivery-configuration-recovery-migration.unit.spec.ts
+PASS packages/api/src/__tests__/lib/translation-overlay.unit.spec.ts
+PASS packages/api/src/scripts/__tests__/content-bar-smoke.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/reference-price-choice-set-migration.test.ts
+PASS packages/api/src/lib/__tests__/system-market-roster.per-market-failure.unit.spec.ts
+PASS packages/api/src/__tests__/migrations/locales-concurrent-write.test.ts
+PASS packages/api/src/__tests__/modules/ledger-sentinel-collision.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/voucher-ledger-migration.test.ts
+PASS packages/api/src/modules/voucher/__tests__/claim-token-ttl-migration.test.ts
+PASS packages/api/src/modules/voucher/__tests__/voucher-redemption-migration.test.ts
+PASS packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-multi-vendor-pdf.unit.spec.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/cross-vendor-isolation.test.ts
+(node:339) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS packages/api/src/__tests__/init-market.unit.spec.ts
+PASS packages/api/src/lib/voucher/__tests__/path-y-exclusivity.test.ts
+PASS packages/api/src/modules/gp-core/__tests__/gp-core-rls-enforcement-migration.test.ts
+PASS packages/api/src/__tests__/api/store-rls-hook-install.unit.spec.ts
+PASS packages/api/src/__tests__/lib/market-scope-guard.unit.spec.ts
+PASS packages/api/src/lib/voucher/__tests__/entitlement-transition-routing.test.ts
+PASS packages/api/src/__tests__/auth/scoped-auth-identity.unit.spec.ts
+PASS packages/api/src/__tests__/modules/notification-brevo-communication-wiring.unit.spec.ts
+PASS packages/wallet/src/__tests__/telemetry.test.ts
+PASS packages/api/src/__tests__/lib/api-response.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-transition-wiring.test.ts
+PASS packages/api/src/lib/__tests__/cohort-metrics-aggregator.real-sources.test.ts
+PASS packages/api/src/__tests__/subscribers/orderplaced-cross-version.test.ts
+PASS packages/api/src/__tests__/api/v1/voucher-appointment-ics.unit.spec.ts
+PASS packages/api/src/__tests__/voucher-pii.test.ts
+PASS packages/api/src/__tests__/middlewares/with-operator-auth.unit.spec.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-dispatch-ledger.unit.spec.ts
+PASS packages/wallet/src/providers/__tests__/google-jwt-signer.test.ts
+PASS packages/api/src/modules/mor-policy/__tests__/policy-contract.test.ts
+PASS packages/api/src/lib/__tests__/voucher-claim-magic-link-ttl.test.ts
+PASS packages/api/src/__tests__/lib/vendor-replay-guard.unit.spec.ts
+PASS packages/api/src/api/admin/operator/market-config/__tests__/route.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-expiry.test.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery/addressing-axis.unit.spec.ts
+PASS packages/api/src/__tests__/lib/system-market-context.unit.spec.ts
+PASS packages/api/src/__tests__/modules/runtime-recovery-capabilities.contract.test.ts
+PASS packages/api/src/scripts/__tests__/content-bar-schema-contract.unit.spec.ts
+PASS packages/api/src/__tests__/scripts/gp-config-sync-media.unit.spec.ts
+PASS packages/api/src/__tests__/lib/vendor-notification-provider-readiness.unit.spec.ts
+PASS packages/api/src/lib/boot/__tests__/process-mode-table.unit.spec.ts
+PASS packages/api/src/__tests__/subscribers/voucher-purchase-delivery-boundaries.unit.spec.ts
+PASS packages/api/src/__tests__/api/security-gates-csrf-probe.unit.spec.ts
+PASS packages/api/src/lib/__tests__/event-failure-classification.unit.spec.ts
+PASS packages/api/src/lib/__tests__/security-gate-verifier.test.ts
+PASS packages/api/src/__tests__/modules/voucher-delivery-state-contract-parity.unit.spec.ts
+PASS packages/api/src/__tests__/workflows/story-3-4-kickoff-context.unit.spec.ts
+PASS packages/api/src/__tests__/lib/auth/magic-link-revocation.unit.spec.ts
+PASS packages/api/src/__tests__/api/customer-market-guard.unit.spec.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/expiry-handling.test.ts
+PASS packages/api/src/modules/voucher/__tests__/telemetry.test.ts
+PASS packages/api/src/__tests__/lib/config.unit.spec.ts
+PASS packages/api/src/lib/__tests__/operator-runtime-schema.test.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-boundary-compliance.test.ts
+PASS packages/api/src/__tests__/subscribers/customer-market-tagging.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/posting-profile.test.ts
+PASS packages/api/src/__tests__/lib/runtime-instance-identity-boot.unit.spec.ts
+PASS packages/api/src/__tests__/api/vendor/vouchers-market-context.unit.spec.ts
+PASS packages/api/src/workflows/entitlements/__tests__/live-issue-from-payment-intent.test.ts
+PASS packages/api/src/__tests__/lib/format.unit.spec.ts
+PASS packages/api/src/__tests__/rls/session-var-parity.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/state-event-outbox-r1.unit.test.ts
+PASS packages/wallet/src/providers/__tests__/google-offer-class-mapper.test.ts
+PASS packages/api/src/__tests__/lib/vendor-decision-transitions.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/canonical-state-projection-contract.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/storage-roundtrip.test.ts
+PASS packages/api/src/__tests__/lib/feature-flag-tri-state-oracle.unit.spec.ts
+{"ts":"2026-11-29T16:51:57.165Z","level":"warn","service":"gp_core","action":"flag.state.set_state_called_without_db","note":"setState invoked without ctx.db; durability/multi-instance safety LOST. Production callers must pass req.scope.resolve('manager').getKnex() or equivalent."}
+PASS packages/api/src/__tests__/jobs/audit-hash-chain-validate.test.ts
+PASS packages/api/src/lib/__tests__/gp-config-signing.test.ts
+PASS packages/api/src/api/admin/sellers/[id]/pause/__tests__/route.unit.spec.ts
+PASS packages/api/src/modules/voucher-template/__tests__/promotion-workflow.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/appointment-confirmation-email.test.ts
+PASS packages/api/src/__tests__/modules/notification-brevo-barrier-container-wiring.unit.spec.ts
+PASS packages/api/src/__tests__/on-order-completed.unit.spec.ts
+PASS packages/api/src/__tests__/events/orderplaced-v2-schema-validation.test.ts
+PASS packages/api/src/__tests__/isolation-cross-market.test.ts
+PASS packages/api/src/__tests__/lib/payment/checkout-idempotency.unit.spec.ts
+PASS packages/api/src/__tests__/api/store/seller-handle-enriched.unit.spec.ts
+PASS packages/api/src/__tests__/lib/auth/magic-link-seller-scope.unit.spec.ts
+PASS packages/api/src/__tests__/lib/translation-ff-config.unit.spec.ts
+PASS packages/api/src/__tests__/jobs/retention-personalization-stub.test.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/notification-formatting.test.ts
+PASS packages/api/src/modules/voucher/__tests__/vat-resolver.test.ts
+PASS packages/api/src/__tests__/loaders/vendor-secret-crypto-core-loader.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/audit-envelope-backwards-compat.test.ts
+PASS packages/api/src/__tests__/lib/vendor-auth-hmac.unit.spec.ts
+PASS packages/api/src/__tests__/lib/rls-pool-hook.seller-market-lookup.unit.spec.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/ics-generator.test.ts
+PASS packages/api/src/modules/voucher/__tests__/transferability.test.ts
+PASS packages/api/src/modules/mor-policy/__tests__/stub.test.ts
+PASS packages/api/src/__tests__/lib/query-serializer.unit.spec.ts
+PASS packages/api/src/__tests__/loaders/voucher-pii-adapters.test.ts
+PASS packages/api/src/__tests__/scripts/gp-sync-dry-run.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/entitlement-dedupe.test.ts
+PASS packages/api/src/lib/__tests__/rls-connection-source.test.ts
+PASS packages/api/src/__tests__/lib/payment/stripe-payment-intent-envelope-precedence.unit.spec.ts
+PASS packages/api/src/modules/voucher-delivery/__tests__/appointment-a11y-i18n.test.ts
+PASS packages/api/src/__tests__/multi-vendor-resolver.unit.spec.ts
+PASS packages/api/src/modules/voucher/__tests__/voucher-ledger-reconciliation.test.ts
+
+Summary of all failing tests
+FAIL packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts
+  ● Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) › brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      401 |     expect(res.body.reason).toBe("link_unresolved")
+      402 |     expect(emitted).toHaveLength(0)
+    > 403 |     expect(pg.webhookDeliveries.size).toBe(0)
+          |                                       ^
+      404 |   })
+      405 |
+      406 |   it("stary link_unresolved kończy retry Stripe terminalnym 400", async () => {
+
+      at Object.toBe (packages/api/src/api/webhooks/stripe/payment-intent/__tests__/link-resolution-chain.test.ts:403:39)
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1513:5)
+
+FAIL packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts
+  ● Story 6.1 r2 — storefront payment-charge recovery › kopia maila jest identyczna z tym samym content_key strony w czterech locale
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: undefined
+    Received: {"body": "Bank przyjął Twoją płatność. Kończymy tworzenie zamówienia na jej podstawie. Nie płać ponownie.", "cta": "Skontaktuj się z obsługą", "label": "Płatność przyjęta — kończymy tworzenie zamówienia", "next_step": "Zamówienie domkniemy automatycznie. Jeśli nie pojawi się wkrótce, skontaktuj się z obsługą — płatność jest zapisana."}
+
+      78 |     for (const locale of ["pl", "en", "ua", "de"] as const) {
+      79 |       const messages = JSON.parse(readFileSync(path.resolve(process.cwd(), `../storefront/messages/${locale}.json`), "utf8"))
+    > 80 |       expect(returnCopy[locale]).toEqual(messages.payment_status.return_row_charged_without_order)
+         |                                  ^
+      81 |     }
+      82 |   })
+      83 |   it("brak obciążenia nie produkuje recovery ani maila", async () => {
+
+      at Object.toEqual (packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts:80:34)
+
+
+Test Suites: 3 failed, 6 skipped, 394 passed, 397 of 403 total
+Tests:       3 failed, 39 skipped, 5472 passed, 5514 total
+Snapshots:   0 total
+Time:        557.624 s, estimated 734 s
+Test results written to: ../../../../../../../../../tmp/fix51-unit-final.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

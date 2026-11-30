@@ -1,0 +1,230 @@
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md b/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
+index 0952ef5a9..100e56461 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md
+@@ -7985,0 +7986,28 @@ kolejne 584–587. Bez zapisu w głównym checkoucie; dyspozycja PO 2026-11-28.
++## Story 5.1 — runda fix 5, obserwacja żywa poza zakresem (2026-11-30)
++
++- id: DW-15-1068
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — przegląd rundy fix 5, poza findingiem prefiksów R-2
++  scope: 2.3 automatyczny zakres smoke dla wejść webhook i workflow
++  summary: RUNTIME_SURFACE_RULES uprzęży nie klasyfikuje katalogów api/webhooks i workflows w żadnym układzie backendu. R-2 naprawia prefiksy ośmiu istniejących klas; rozszerzenie rejestru o osobny pomiar webhooka i workflow wymaga kontraktu 2.3. Sam subscriber-bus nie potwierdza dostawy podpisanego webhooka. 5.1 deklaruje powierzchnie jawnie i pozostawia osobny replay jako NEEDS-LIVE-RUN.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r5-internal-review.json`; RUNTIME_SURFACE_RULES przed/po, runbook 5.1 rozdzielający szynę i podpisane wejście HTTP. Zastana luka była obecna przed rundą. Alokacja max(main=1028, worktree=1048)+20=1068.
++  owner: GP Dev 2.3 + Architect kontraktu uprzęży
++  status: open
++  target_release: v1.17.0
++  target_task: Jawny rejestr i pomiar webhook/workflow albo nazwana odmowa wyprowadzenia automatycznego zakresu smoke
++  reason_category: deployment-safety
++  reintegration_plan: Zdefiniować powierzchnie i rzeczywiste sondy pod hookiem w 2.3; test z diffem dotykającym wyłącznie webhooka lub workflow musi wymusić deklarację albo NOT_MEASURED, mutant pominięcia klasy czerwieni test. Zachować rozróżnienie szyny i podpisanego webhooka oraz oba układy katalogów; wykonać pełny pakiet uprzęży i niezależny smoke na gp-test.
++  risk_acceptance: Brak akceptacji agenta; automatycznie pusty zbiór nie dowodzi kompletności tych wejść. Jawne wejścia 5.1 nie są pomiarem wszystkich przyszłych stories.
++
++- id: DW-15-1048
++  source_spec: `_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md` — lista 5.1-r5, OBSERWACJA (pozycja 7)
++  scope: 8.1 roster AD-21 jobów alarmów i recovery na gp-test
++  summary: Niezależny przebieg żywy wykazał odmowę markets_not_declared w jobach compensation-failure-recovery-alarm, deferred-issuance-trace-age-escalation, vendor-replay-guard-purge, recovery-population-alarm i jobie ponowień alarmów. Wiersz alert_delivery pending nie dowodzi wysłania alarmu; runda 5.1 naprawia narzędzia dowodu, nie konfigurację i rollout tych jobów.
++  evidence: `_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/live-2026-11-30-summary.json` observations; `live-2026-11-30-backend-excerpt.log`. Alokacja max(main=1028, worktree=1028)+20=1048, sprawdzona 2026-11-30.
++  owner: GP Dev 8.1 + sesja główna (konfiguracja rosteru i niezależny przebieg gp-test)
++  status: open
++  target_release: v1.17.0
++  target_task: Zadeklarować i zastosować roster AD-21 jobów alarmów i recovery, następnie zmierzyć wysyłkę pending alert_delivery na gp-test
++  reason_category: deployment-safety
++  reintegration_plan: Właściciel 8.1 odtwarza markets_not_declared nazwanym testem, poprawia właściwe config-as-code i jawny kontekst per rynek; sesja główna wykonuje live pod hookiem, potwierdza wysłany alarm oraz brak mutacji międzyrynkowej i zamyka wpis po dowodzie. Nie wyciszać odmowy ani zastępować jej pustym rosterem.
++  risk_acceptance: Brak akceptacji ryzyka przez agenta. Zapis recovery/alarmu nie jest dowodem dostarczenia; NEEDS-LIVE-RUN pozostaje do pomiaru właściciela 8.1.
++
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs
+index 98bfba85f..b3213ad4c 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ku-63-2-mutant.cjs
+@@ -5,0 +6 @@ const root = process.cwd()
++process.env.GP_INSTANCE_ID ??= "gp-test"
+@@ -22,2 +23,13 @@ async function measure(source, mutant) {
+-  const sent = []
+-  const workflow = new api.StripePaymentAuditWorkflow({}, { emit: async (event) => sent.push(event) })
++  const rows = []
++  const client = {
++    async query(sql, bindings) {
++      assert.match(sql, /INSERT INTO domain_event_outbox/, "pomiar musi przejść przez rzeczywisty writer outboxu")
++      const envelope = JSON.parse(bindings[6])
++      assert.equal(envelope.event_type, bindings[4])
++      rows.push(envelope)
++      return { rows: [{ outbox_id: bindings[0] }], rowCount: 1 }
++    },
++  }
++  const workflow = new api.StripePaymentAuditWorkflow({}, {
++    emit: async () => { assert.fail("koperta kontraktu musi trafić do outboxu") },
++  })
+@@ -30,2 +42,2 @@ async function measure(source, mutant) {
+-      { entitlement_id: "ent_ku_a", idempotent: false, claim_token: "a", line_amount_minor: 420 },
+-      { entitlement_id: "ent_ku_b", idempotent: false, claim_token: "b", line_amount_minor: 150 },
++      { entitlement_id: "ent_ku_a", idempotent: false, claim_token: "a", line_amount_minor: 420, entitlement_type: "VOUCHER_SERVICE", currency: "PLN" },
++      { entitlement_id: "ent_ku_b", idempotent: false, claim_token: "b", line_amount_minor: 150, entitlement_type: "VOUCHER_SERVICE", currency: "PLN" },
+@@ -34,2 +46,11 @@ async function measure(source, mutant) {
+-  await workflow.emit(result, payload, new Date("2026-11-29T12:00:00Z"))
+-  const amounts = sent.filter((event) => event.name === "gp.entitlements.entitlement_issued.v1").map((event) => event.data.payload.amount_minor)
++  await workflow.appendContractEvents(client, result, payload, new Date("2026-11-29T12:00:00Z"))
++  const entitlements = rows.filter((event) => event.event_type === "gp.entitlements.entitlement_issued.v1")
++  assert.equal(rows.length, 3, "payment.paid i dwie koperty uprawnień")
++  assert.deepEqual(entitlements.map((event) => ({
++    id: event.payload.entitlement_id, order: event.payload.order_id,
++    payment: event.payload.payment_id, instance: event.scope.instance_id, market: event.scope.market_id,
++  })), ["ent_ku_a", "ent_ku_b"].map((id) => ({
++    id, order: payload.order_id, payment: payload.payment_intent_id,
++    instance: process.env.GP_INSTANCE_ID, market: payload.market_id,
++  })), "kwoty muszą dotyczyć właściwych uprawnień, zamówienia i płatności")
++  const amounts = entitlements.map((event) => event.payload.amount_minor)
+@@ -38,0 +60 @@ async function measure(source, mutant) {
++  assert.deepEqual(amounts, mutant ? [570, 570] : [420, 150], "mutant zabity wyłącznie podmianą kwoty, nie brakiem kopert")
+@@ -44 +66 @@ async function measure(source, mutant) {
+-  process.stdout.write(JSON.stringify({ control, mutant, mutation: "kwota wyplywajaca w kopercie zastapiona kwota PI; bez zmiany warunku", author: "money_pg: niezalezny od autora poprawki" }, null, 2) + "\n")
++  process.stdout.write(JSON.stringify({ control, mutant, mutation: "kwota wyplywajaca w wierszu outboxu zastapiona kwota PI; bez zmiany warunku", author: "codex-fix-r5: narzedzie pomiaru; niezalezny odbior przez sesje glowna" }, null, 2) + "\n")
+diff --git a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/runbook-live.md b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/runbook-live.md
+index 6d54f4d1e..6529d34f5 100644
+--- a/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/runbook-live.md
++++ b/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/runbook-live.md
+@@ -7,0 +8 @@ Z katalogu worktree, po przygotowaniu przez sesję główną zaktualizowanego gp
++set -e
+@@ -35 +36 @@ Smoke uprzężą 2.3 (sesja główna ustawia jej rzeczywiste wejścia w GP_SMOKE
+-python3 _grow/tools/rls_hook_smoke_harness.py --module all --repo-root . --backend-root GP/backend --base-url http://127.0.0.1:9002 --backend-pid "$GP_SMOKE_BACKEND_PID" --server-log "$GP_SMOKE_SERVER_LOG" --story-file _bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md --diff-base 9aa22445ac41d02471d30b6e4310ba043364c812 --json-out "$GP_STORY_5_1_EVIDENCE/smoke-live.json"
++python3 _grow/tools/rls_hook_smoke_harness.py --module all --repo-root . --backend-root GP/backend --base-url http://127.0.0.1:9002 --backend-pid "$GP_SMOKE_BACKEND_PID" --server-log "$GP_SMOKE_SERVER_LOG" --story-file _bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md --diff-base 2412ab6e4ae0a945236f9aef22b94fa03a7662cd --json-out "$GP_STORY_5_1_EVIDENCE/smoke-live.json"
+@@ -50,2 +51,8 @@ GP_REFUND_VOUCHER_BRIDGE_MISSING. Powtórka nie mnoży wierszy. Awaria magazynu
+-Częściowy zwrot nadal daje 422 partial_refund_unsupported — otwarty defekt R-2/R-8, DW-15-868;
+-nie uznawać go za zgodny z AC4. Zwroty deterministycznie odrzucane wymagają recovery i ACK 200. Przy starcie nowego backendu należy **unset GP_RLS_HOOK_OBSERVATION_MODE**;
++Częściowy zwrot daje 200 po atomowym zapisie recovery/DLQ z powodem
++`partial_refund_unsupported` i alarmu `GP_STRIPE_REFUND_OPS_RECOVERY`, bez mutacji
++uprawnień ani emisji (decyzja PO pkt 43; DW-15-868 resolved w rundzie 2).
++Zwrot bez linku zamówienia GP daje analogicznie 200 + recovery z powodem
++`refund_link_unresolved`; awaria zapisu recovery/alarmu daje 500 i retry Stripe.
++To kontrakt `charge.refunded`; przejściowy wyścig linku przy
++`payment_intent.succeeded` nadal ma 503 + marker deferral i retry Stripe.
++Przy starcie nowego backendu należy **unset GP_RLS_HOOK_OBSERVATION_MODE**;
+@@ -56,0 +64 @@ Pomiar populacji na żywym gp-test (sesja główna, niezależnie od powyższego
++set -e
+diff --git a/_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml b/_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml
+index 8e3963d3a..b04cd9ff4 100644
+--- a/_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml
++++ b/_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml
+@@ -807 +807 @@ ads:
+-    - kind: required
++    - kind: existing
+@@ -809,0 +810,2 @@ ads:
++      transitioned_from: required
++      red_run_evidence: _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r3-ast-red.txt
+@@ -824 +826 @@ ads:
+-    - kind: required
++    - kind: existing
+@@ -826,0 +829,2 @@ ads:
++      transitioned_from: required
++      red_run_evidence: _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/ast-red.txt
+@@ -841 +845 @@ ads:
+-    - kind: required
++    - kind: existing
+@@ -843,0 +848,2 @@ ads:
++      transitioned_from: required
++      red_run_evidence: _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/fix-r1-ast-red.txt
+diff --git a/_grow/VALIDATORS.md b/_grow/VALIDATORS.md
+index f9330cb3e..8c4f0a3a8 100644
+--- a/_grow/VALIDATORS.md
++++ b/_grow/VALIDATORS.md
+@@ -4310,0 +4311,11 @@ Nie dodano nowego walidatora; istniejący człon jest już w gate-registry przed
++Story 5.1 fix r5: `RUNTIME_SURFACE_RULES` uprzęży `rls_hook_smoke_harness.py`
++rozpoznaje zarówno `GP/backend/src/`, jak i `GP/backend/packages/api/src/`.
++Zachowany starszy prefiks pozwala mierzyć diffy starszych gitlinków. Testy wszystkich
++ośmiu klas ścieżek, rzeczywistego frontmatter 5.1 oraz mutanta pominiętej deklaracji:
++`python3 -m pytest -q _grow/tools/test_rls_hook_smoke_harness.py`.
++KU-63.2 mierzy wiersze rzeczywistego writera outboxu przez `appendContractEvents`
++i builder koperty: kontrola `[420,150]`, mutant `[570,570]`; pusta lista nie zabija mutanta.
++`GP_INSTANCE_ID` jest jawnie ustawiany na `gp-test`, jeśli nie został przekazany.
++Trzy nośniki symbolowe AD-63 mają `existing` z historycznym śledzonym czerwonym
++przebiegiem; `money-single-integer-type` pozostaje `required` do niezależnego pomiaru.
++
+diff --git a/_grow/tools/rls_hook_smoke_harness.py b/_grow/tools/rls_hook_smoke_harness.py
+index 54eb01deb..61daf8505 100644
+--- a/_grow/tools/rls_hook_smoke_harness.py
++++ b/_grow/tools/rls_hook_smoke_harness.py
+@@ -353,9 +353,15 @@ SM6_SCHEMA = "gp.v1.17.0.sm-6-recovery.v1"
+-RUNTIME_SURFACE_RULES = (
+-    ("GP/backend/src/api/store/", "store"),
+-    ("GP/backend/src/api/admin/", "admin-gp"),
+-    ("GP/backend/src/api/vendor/", "vendor"),
+-    ("GP/backend/src/api/auth/", "admin-login"),
+-    ("GP/backend/src/api/middlewares", "admin-core"),
+-    ("GP/backend/src/jobs/", "sweeper-tick"),
+-    ("GP/backend/src/subscribers/", "subscriber-bus"),
+-    ("GP/backend/src/lib/rls", "hook-install"),
++# Fork używa packages/api/src; zachowujemy też układ starszych gitlinków w diffach.
++RUNTIME_SURFACE_RULES = tuple(
++    (f"GP/backend/{source_root}/{relative}", surface)
++    for source_root in ("src", "packages/api/src")
++    for relative, surface in (
++        ("api/store/", "store"),
++        ("api/admin/", "admin-gp"),
++        ("api/vendor/", "vendor"),
++        ("api/auth/", "admin-login"),
++        ("api/middlewares", "admin-core"),
++        ("jobs/", "sweeper-tick"),
++        ("subscribers/", "subscriber-bus"),
++        ("lib/rls", "hook-install"),
++    )
++) + (
+diff --git a/_grow/tools/test_rls_hook_smoke_harness.py b/_grow/tools/test_rls_hook_smoke_harness.py
+index 1bd19c61c..0432567ca 100644
+--- a/_grow/tools/test_rls_hook_smoke_harness.py
++++ b/_grow/tools/test_rls_hook_smoke_harness.py
+@@ -1035,0 +1036,35 @@ def test_derive_surfaces_from_runtime_registry():
++@pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
++@pytest.mark.parametrize("relative,surface", [
++    ("api/store/vouchers/route.ts", "store"),
++    ("api/admin/operator/refund-recovery/route.ts", "admin-gp"),
++    ("api/vendor/vouchers/route.ts", "vendor"),
++    ("api/auth/session/route.ts", "admin-login"),
++    ("api/middlewares/classes.ts", "admin-core"),
++    ("jobs/recovery-population-alarm.ts", "sweeper-tick"),
++    ("subscribers/stripe-payment-audit.ts", "subscriber-bus"),
++    ("lib/rls-pool-hook.ts", "hook-install"),
++])
++def test_runtime_surface_rules_cover_both_backend_layouts(source_root, relative, surface):
++    assert h.derive_surfaces([f"GP/backend/{source_root}/{relative}"], list(h.RUNTIME_SURFACE_RULES)) == [surface]
++
++
++def test_ku_mutant_missing_packaged_surface_is_detected(full_env, tmp_path, monkeypatch):
++    """Deklaracja-mutant pomija subscriber-bus; rzeczywisty układ kodu musi dać FAIL."""
++    monkeypatch.setattr(h, "changed_files", lambda *a, **kw: [
++        "GP/backend/packages/api/src/subscribers/stripe-payment-audit.ts"])
++    rc, out = _full_run(tmp_path, extra=["--module", "admin-gp,hook-install,subscriber-bus",
++        "--story-file", _story(tmp_path, ["admin-gp"]), "--diff-base", "X"])
++    assert rc == 1
++    assert out["dod"]["declared_missing"] == ["subscriber-bus"]
++    assert out["dod"]["derived_minimal"] == ["subscriber-bus"]
++
++
++def test_story_5_1_declares_smoke_surfaces():
++    root = Path(__file__).resolve().parents[2]
++    story = root / "_bmad-output/releases/v1.17.0/implementation-artifacts/5-1-jeden-typ-kwotowy-i-zero-float.md"
++    declared = h.declared_surfaces(str(story))
++    assert declared is not None
++    assert {"admin-gp", "subscriber-bus", "recovery-read-live", "hook-install"} <= set(declared)
++    assert set(declared) <= set(h.SURFACES) | {h.OPERATOR_SURFACE}
++
++
+@@ -1054 +1089,2 @@ def test_ku_mutant_removed_declared_surface_fails(full_env, tmp_path, monkeypatc
+-def test_changed_files_expands_submodule_gitlinks(tmp_path):
++@pytest.mark.parametrize("source_root", ["src", "packages/api/src"])
++def test_changed_files_expands_submodule_gitlinks(tmp_path, source_root):
+@@ -1068,2 +1104,3 @@ def test_changed_files_expands_submodule_gitlinks(tmp_path):
+-    (sup / "GP/backend/src/api/store").mkdir(parents=True)
+-    (sup / "GP/backend/src/api/store/r.ts").write_text("x")
++    relative = f"GP/backend/{source_root}/api/store/r.ts"
++    (sup / relative).parent.mkdir(parents=True)
++    (sup / relative).write_text("x")
+@@ -1074 +1111,3 @@ def test_changed_files_expands_submodule_gitlinks(tmp_path):
+-    assert h.changed_files(str(sup), base) == ["GP/backend/src/api/store/r.ts"]
++    files = h.changed_files(str(sup), base)
++    assert files == [relative]
++    assert h.derive_surfaces(files, list(h.RUNTIME_SURFACE_RULES)) == ["store"]
+diff --git a/specs/releases/v1.17.0/manifest.yaml b/specs/releases/v1.17.0/manifest.yaml
+index c6929a701..f64cbd9f1 100644
+--- a/specs/releases/v1.17.0/manifest.yaml
++++ b/specs/releases/v1.17.0/manifest.yaml
+@@ -50 +50 @@ scope_inputs:
+-    measured_open: 455
++    measured_open: 457

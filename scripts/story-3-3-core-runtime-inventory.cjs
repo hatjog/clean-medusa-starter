@@ -31,6 +31,8 @@ function buildInventory(source = fs.readFileSync(path.join(dir, "startowy.json")
     for (const [key, child] of Object.entries(value)) inspect(name + "." + key, child)
   }
   for (const rule of rules) {
+    if (/^(route|job|subscriber):/.test(rule.name) &&
+      !["adr_exception", "context_carrier"].includes(rule.disposition?.kind)) pending.push(rule.name)
     if (rule.disposition?.kind === "pending") pending.push(rule.name)
     inspect(rule.name, rule.template)
   }
@@ -51,7 +53,7 @@ function buildInventory(source = fs.readFileSync(path.join(dir, "startowy.json")
   return {
     source: "startowy.json + admin-core.json (v1.17.0)",
     source_sha256: crypto.createHash("sha256").update(source).update(fragment).digest("hex"),
-    surfaces: [...new Set(JSON.parse(source).surfaces.map(s => s.name).filter(n => /^(route|job|subscriber):/.test(n)))].sort(),
+    surfaces: [...new Set([...JSON.parse(source).surfaces, ...rules].map(s => s.name).filter(n => /^(route|job|subscriber):/.test(n)))].sort(),
     pending_dispositions: [...new Set(pending)].sort(), declared_dispositions: declared,
   }
 }

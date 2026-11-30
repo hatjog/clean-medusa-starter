@@ -1,0 +1,207 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit story-5-1-r2-money
+
+FAIL packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts (7.439 s)
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › SDK initiate/refund/update: 1234 kwd pozostaje tą samą kwotą minor
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+    - ObjectContaining {"amount": 1234, "currency": "kwd"},
+    + {"amount": 1240, "automatic_payment_methods": undefined, "capture_method": "manual", "confirm": undefined, "currency": "kwd", "customer": undefined, "description": undefined, "metadata": {"session_id": undefined}, "off_session": undefined, "payment_method": undefined, "payment_method_data": undefined, "payment_method_options": undefined, "payment_method_types": undefined, "return_url": undefined, "setup_future_usage": undefined, "shared_payment_token": undefined},
+      {"idempotencyKey": "stable-idempotency"},
+
+    Number of calls: 1
+
+      30 |     const context = { idempotency_key: "stable-idempotency" }
+      31 |     await svc.initiatePayment({ amount, currency_code: currency, data: {}, context })
+    > 32 |     expect(svc.stripe_.paymentIntents.create).toHaveBeenCalledWith(expect.objectContaining({ amount, currency }), { idempotencyKey: context.idempotency_key })
+         |                                               ^
+      33 |     await svc.refundPayment({ amount, data: { id: "pi_fixture", currency }, context })
+      34 |     expect(svc.stripe_.refunds.create).toHaveBeenCalledWith({ amount, payment_intent: "pi_fixture" }, { idempotencyKey: context.idempotency_key })
+      35 |     await svc.updatePayment({ amount, currency_code: currency, data: { id: "pi_fixture" }, context })
+
+      at toHaveBeenCalledWith (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:32:47)
+
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › SDK retrieve i podpisany webhook KWD zachowują 1234 minor
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1234
+    Received: 1240
+
+      39 |   it("SDK retrieve i podpisany webhook KWD zachowują 1234 minor", async () => {
+      40 |     const svc = service()
+    > 41 |     expect((await svc.retrievePayment({ data: { id: "pi_fixture" } })).data.amount).toBe(1234)
+         |                                                                                     ^
+      42 |     const result = await svc.getWebhookActionAndData({ data: {}, rawData: Buffer.from("fixture"), headers: { "stripe-signature": "fixture" } })
+      43 |     expect(result.data.amount).toBe(1234)
+      44 |   })
+
+      at Object.toBe (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:41:85)
+
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › odmowa kwoty 1.5 przed SDK
+
+    expect(received).rejects.toBeInstanceOf()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"data": {"amount": 10, "currency": "kwd", "id": "pi_fixture", "metadata": {"session_id": "ps_fixture"}, "status": "requires_payment_method"}, "id": "pi_fixture", "status": "pending"}
+
+      46 |   it.each([1.5, "9007199254740993"])("odmowa kwoty %s przed SDK", async amount => {
+      47 |     const svc = service()
+    > 48 |     await expect(svc.initiatePayment({ amount, currency_code: "kwd", data: {} })).rejects.toBeInstanceOf(MinorUnitsRefusalError)
+         |           ^
+      49 |     expect(svc.stripe_.paymentIntents.create).not.toHaveBeenCalled()
+      50 |   })
+      51 |
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:48:11)
+
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › odmowa kwoty 9007199254740993 przed SDK
+
+    expect(received).rejects.toBeInstanceOf()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"data": {"amount": 9007199254741000, "currency": "kwd", "id": "pi_fixture", "metadata": {"session_id": "ps_fixture"}, "status": "requires_payment_method"}, "id": "pi_fixture", "status": "pending"}
+
+      46 |   it.each([1.5, "9007199254740993"])("odmowa kwoty %s przed SDK", async amount => {
+      47 |     const svc = service()
+    > 48 |     await expect(svc.initiatePayment({ amount, currency_code: "kwd", data: {} })).rejects.toBeInstanceOf(MinorUnitsRefusalError)
+         |           ^
+      49 |     expect(svc.stripe_.paymentIntents.create).not.toHaveBeenCalled()
+      50 |   })
+      51 |
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:48:11)
+
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › formatery 1000 JPY korzystają z tabeli ISO
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "1000 JPY"
+    Received string:    "Zwracamy niewykorzystane saldo 10.00 JPY na podstawie: zwrot niewykorzystanego salda (art. 385¹ KC). Zwrot salda przysługuje także po częściowej realizacji vouchera."
+
+      51 |
+      52 |   it.each([[1000, "JPY", "1000"], [1234, "KWD", "1.234"]])("formatery %i %s korzystają z tabeli ISO", (amount, currency, display) => {
+    > 53 |     expect(buildRefundCopy({ mechanism: "balance", refunded_amount_minor: amount, currency }).message).toContain(display + " " + currency)
+         |                                                                                                        ^
+      54 |     expect(defaultPaidExtendMessage(10, amount, currency)).toContain(display + " " + currency)
+      55 |     expect(formatMinorAmountForLocale(amount, "en", currency)).toBe(display)
+      56 |     expect(formatVoucherValue(amount, currency, "en")).toContain(currency === "JPY" ? "1,000" : "1.234")
+
+      at toContain (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:53:104)
+
+  ● Story 5.1 r2 DW-15-848 — rzeczywisty provider i wykładniki ISO › formatery 1234 KWD korzystają z tabeli ISO
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "1.234 KWD"
+    Received string:    "Zwracamy niewykorzystane saldo 12.34 KWD na podstawie: zwrot niewykorzystanego salda (art. 385¹ KC). Zwrot salda przysługuje także po częściowej realizacji vouchera."
+
+      51 |
+      52 |   it.each([[1000, "JPY", "1000"], [1234, "KWD", "1.234"]])("formatery %i %s korzystają z tabeli ISO", (amount, currency, display) => {
+    > 53 |     expect(buildRefundCopy({ mechanism: "balance", refunded_amount_minor: amount, currency }).message).toContain(display + " " + currency)
+         |                                                                                                        ^
+      54 |     expect(defaultPaidExtendMessage(10, amount, currency)).toContain(display + " " + currency)
+      55 |     expect(formatMinorAmountForLocale(amount, "en", currency)).toBe(display)
+      56 |     expect(formatVoucherValue(amount, currency, "en")).toContain(currency === "JPY" ? "1,000" : "1.234")
+
+      at toContain (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:53:104)
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › fee 1 × 50% = 1, połówki minor w górę
+
+    TypeError: (0 , _numericminor.percentageMinorUnits) is not a function
+
+      61 |   it.each([[1, 50, 1], [1, 49.9, 0], [1001, 12.5, 125], [101, 50, 51], [9007199254740991, 100, 9007199254740991]])(
+      62 |     "fee %i × %s%% = %i, połówki minor w górę", (amount, pct, result) => {
+    > 63 |       expect(percentageMinorUnits(minorUnits(amount), pct)).toBe(result)
+         |                                  ^
+      64 |     })
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+
+      at packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:63:34
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › fee 1 × 49.9% = 0, połówki minor w górę
+
+    TypeError: (0 , _numericminor.percentageMinorUnits) is not a function
+
+      61 |   it.each([[1, 50, 1], [1, 49.9, 0], [1001, 12.5, 125], [101, 50, 51], [9007199254740991, 100, 9007199254740991]])(
+      62 |     "fee %i × %s%% = %i, połówki minor w górę", (amount, pct, result) => {
+    > 63 |       expect(percentageMinorUnits(minorUnits(amount), pct)).toBe(result)
+         |                                  ^
+      64 |     })
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+
+      at packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:63:34
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › fee 1001 × 12.5% = 125, połówki minor w górę
+
+    TypeError: (0 , _numericminor.percentageMinorUnits) is not a function
+
+      61 |   it.each([[1, 50, 1], [1, 49.9, 0], [1001, 12.5, 125], [101, 50, 51], [9007199254740991, 100, 9007199254740991]])(
+      62 |     "fee %i × %s%% = %i, połówki minor w górę", (amount, pct, result) => {
+    > 63 |       expect(percentageMinorUnits(minorUnits(amount), pct)).toBe(result)
+         |                                  ^
+      64 |     })
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+
+      at packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:63:34
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › fee 101 × 50% = 51, połówki minor w górę
+
+    TypeError: (0 , _numericminor.percentageMinorUnits) is not a function
+
+      61 |   it.each([[1, 50, 1], [1, 49.9, 0], [1001, 12.5, 125], [101, 50, 51], [9007199254740991, 100, 9007199254740991]])(
+      62 |     "fee %i × %s%% = %i, połówki minor w górę", (amount, pct, result) => {
+    > 63 |       expect(percentageMinorUnits(minorUnits(amount), pct)).toBe(result)
+         |                                  ^
+      64 |     })
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+
+      at packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:63:34
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › fee 9007199254740991 × 100% = 9007199254740991, połówki minor w górę
+
+    TypeError: (0 , _numericminor.percentageMinorUnits) is not a function
+
+      61 |   it.each([[1, 50, 1], [1, 49.9, 0], [1001, 12.5, 125], [101, 50, 51], [9007199254740991, 100, 9007199254740991]])(
+      62 |     "fee %i × %s%% = %i, połówki minor w górę", (amount, pct, result) => {
+    > 63 |       expect(percentageMinorUnits(minorUnits(amount), pct)).toBe(result)
+         |                                  ^
+      64 |     })
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+
+      at packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:63:34
+
+  ● Story 5.1 r2 DW-15-888 — całkowite kwoty i jawne zaokrąglenie › oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem
+
+    expect(received).toThrow()
+
+    Received function did not throw
+
+      65 |   it("oferta extend nie obcina ułamka ani wartości poza bezpiecznym zakresem", () => {
+      66 |     for (const remaining_minor of [1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
+    > 67 |       expect(() => buildPaidExtendOffer({ remaining_minor, fee_pct: 10 })).toThrow()
+         |                                                                            ^
+      68 |     }
+      69 |   })
+      70 | })
+
+      at Object.toThrow (packages/api/src/__tests__/modules/story-5-1-r2-money.unit.spec.ts:67:76)
+
+Test Suites: 1 failed, 1 total
+Tests:       12 failed, 2 passed, 14 total
+Snapshots:   0 total
+Time:        7.633 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,89 @@
+{
+  "input": "fix-r1-input.json",
+  "fixed": 6,
+  "deferred": 7,
+  "rows": [
+    {
+      "id": "R-1",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-848"
+    },
+    {
+      "id": "R-2",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-868"
+    },
+    {
+      "id": "R-3",
+      "disposition": "FIXED",
+      "verification": [
+        "story-5-1-fix-r1.unit.spec.ts"
+      ]
+    },
+    {
+      "id": "R-4",
+      "disposition": "FIXED",
+      "verification": [
+        "test_fix_r1_return_values_and_computed_keys",
+        "test_fix_r1_resolves_return_implementation"
+      ]
+    },
+    {
+      "id": "R-5",
+      "disposition": "FIXED",
+      "verification": [
+        "test_fix_r1_assignment_and_interpolated_sql_sums",
+        "test_fix_r1_additional_accumulation_forms"
+      ]
+    },
+    {
+      "id": "R-6",
+      "disposition": "FIXED",
+      "verification": [
+        "test_fix_r1_assembler_never_restamps_old_measurement",
+        "test_fix_r1_measurement_binds_fresh_reports_and_rejects_source_drift",
+        "test_fix_r1_failed_new_measurement_invalidates_old_green_reports"
+      ]
+    },
+    {
+      "id": "R-7",
+      "disposition": "FIXED",
+      "verification": [
+        "story-5-1-fix-r1.unit.spec.ts"
+      ]
+    },
+    {
+      "id": "R-8",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-868"
+    },
+    {
+      "id": "R-9",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-888"
+    },
+    {
+      "id": "R-10",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-848"
+    },
+    {
+      "id": "R-11",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-908"
+    },
+    {
+      "id": "R-12",
+      "disposition": "FIXED",
+      "verification": [
+        "validate_architecture_ad_carriers.py",
+        "test_validate_architecture_ad_carriers.py"
+      ]
+    },
+    {
+      "id": "R-13",
+      "disposition": "DEFERRED",
+      "deferred_ref": "DW-15-928"
+    }
+  ]
+}

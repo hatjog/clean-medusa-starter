@@ -35,6 +35,7 @@ function entitlement(
     state: EntitlementInstanceState.ACTIVE,
     policy_snapshot: snapshotPolicy({
       validity_months: 12,
+      currency: "PLN",
       refund_channel: "original_payment",
       extension: { enabled: true, fee_pct: 10 },
       // v1.15.0 Story 5.9: most kod → uprawnienie — retencja unieważnia
@@ -58,6 +59,26 @@ function workflowWith(rows: RetentionEntitlement[]) {
   const workflow = new IssueRetentionWorkflow(store, { emit })
   return { store, emit, workflow }
 }
+
+describe("Story 5.1 r2 DW-15-908 — retention v2 w transakcyjnym outboxie", () => {
+  it("niesie amount_minor i walutę źródła bez starego pola amount", async () => {
+    const old = entitlement({ policy_snapshot: snapshotPolicy({ currency: "KWD", amount: 500, voucher_code: "GP-R2-RETENTION" }) })
+    const { store, workflow, emit } = workflowWith([old])
+    await workflow.issueRetention({ entitlement_id: old.id, amount: 550, reason: "retention", admin_user_id: "admin_r2" })
+    expect(store.outbox).toHaveLength(1)
+    expect(store.outbox[0]).toMatchObject({ event_type: "gp.entitlements.entitlement_retention_issued.v2",
+      payload: { amount_minor: 550, currency: "KWD" } })
+    expect(store.outbox[0].payload).not.toHaveProperty("amount")
+    expect(emit).not.toHaveBeenCalled()
+  })
+  it("brak waluty odmawia przed mutacją źródła", async () => {
+    const old = entitlement({ policy_snapshot: snapshotPolicy({ amount: 500 }) })
+    const { store, workflow } = workflowWith([old])
+    await expect(workflow.issueRetention({ entitlement_id: old.id, amount: 550, reason: "retention", admin_user_id: "admin_r2" })).rejects.toThrow("MINOR_UNITS_UNKNOWN_CURRENCY")
+    expect(store.get(old.id)?.state).toBe(EntitlementInstanceState.ACTIVE)
+    expect(store.outbox).toEqual([])
+  })
+})
 
 // ---------------------------------------------------------------------------
 // Boundary helper unit tests
@@ -164,6 +185,7 @@ describe("IssueRetentionWorkflow", () => {
     const old = entitlement({
       policy_snapshot: snapshotPolicy({
         validity_months: 12,
+      currency: "PLN",
         refund_channel: "original_payment",
         amount: 500, // original value in snapshot
       }),
@@ -308,7 +330,8 @@ describe("IssueRetentionWorkflow", () => {
           retention_entitlement_id: result.retention_entitlement_id,
           reason: "Customer retention offer.",
           reason_code: "RETENTION_OFFER",
-          amount: 550,
+          amount_minor: 550,
+          currency: "PLN",
           admin_user_id: "user_admin_001",
           issued_at: "2026-05-16T10:00:00.000Z",
         }),
@@ -387,6 +410,7 @@ describe("IssueRetentionWorkflow", () => {
     const originalExpiresAt = new Date("2027-05-01T10:00:00Z")
     const originalPolicy = snapshotPolicy({
       validity_months: 12,
+      currency: "PLN",
       refund_channel: "original_payment",
       extension: { enabled: true, fee_pct: 10 },
       // v1.15.0 Story 5.9: most kod → uprawnienie — retencja unieważnia
@@ -608,7 +632,7 @@ afterAll(() => {
 })
 
 describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", () => {
-  it("koperta rynku: instance_id runtime; brak rynku ⇒ wiersz o zakresie instancji, bez emisji", async () => {
+  it("koperta rynku: instance_id runtime; ADR-278 brak rynku ⇒ odmowa, zero retencji, rekord instancji", async () => {
     const withMarket = entitlement({ id: "ent_ret_43", market_id: "pl" })
     const a = workflowWith([withMarket])
     const r1 = await a.workflow.issueRetention({
@@ -622,15 +646,20 @@ describe("Story 4.3 (KU-59.2, KU-59.4, AD-78) — producent issue-retention", ()
 
     const noMarket = entitlement({ id: "ent_ret_44", market_id: null })
     const b = workflowWith([noMarket])
-    const r2 = await b.workflow.issueRetention({
-      entitlement_id: noMarket.id, amount: 550, reason: "Retention (4.3, bez rynku).",
+    await expect(b.workflow.issueRetention({
+      entitlement_id: noMarket.id, amount: 550, reason: "Retention (ADR-278, bez rynku).",
       admin_user_id: "user_admin_001", now: new Date("2026-05-16T10:00:00Z"),
       idempotency_key: "entitlement:ent_ret_44:retention",
-    })
-    expect(r2.event).toBeNull()
+    })).rejects.toMatchObject({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" })
     expect(b.emit).not.toHaveBeenCalled()
-    expect(r2.instance_scoped_record?.scope).toEqual({ instance_id: "gp-test-4-3", market_id: null })
-    expect(b.store.instanceScopedRecords).toHaveLength(1)
+    expect(b.store.outbox).toHaveLength(0)
+    expect(b.store.all()).toHaveLength(1)
+    expect(b.store.get(noMarket.id)?.state).toBe("ACTIVE")
+    expect(b.store.instanceScopedRecords).toEqual([expect.objectContaining({
+      event_type: "issue_retention_refused_without_market",
+      scope: { instance_id: "gp-test-4-3", market_id: null },
+      payload: expect.objectContaining({ error_code: "GP_STATE_CHANGE_MARKET_REQUIRED" }),
+    })])
   })
 })
 

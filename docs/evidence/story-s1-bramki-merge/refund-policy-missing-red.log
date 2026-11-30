@@ -1,0 +1,34 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_merge_refund_policy_effective_state_keeps_closed_exception ________
+
+    def test_merge_refund_policy_effective_state_keeps_closed_exception():
+        from _operator_instance_scope import outside_scope_policy_findings, statements
+        from validate_platform_boot_guards import OPERATOR_TEMPLATE_PREDICATE
+        rel = str(MIG / '1779026000000_refund_ingress_instance_dlq.ts')
+        sqls = statements((ROOT / rel).read_text(), True)
+        check = lambda sources: outside_scope_policy_findings(sources, OPERATOR_TEMPLATE_PREDICATE)
+        assert not check([(rel, sqls)])
+        for old, new in [('market_id IS NULL AND', ''),
+                         ("source_job = 'stripe-refund-ingress'", 'true'),
+                         ('FOR SELECT TO medusa_market_ops', 'FOR ALL TO medusa_market_ops'),
+                         ("= 'global'", "= 'foreign'"),
+                         ('instance_id = current_setting', 'instance_id <> current_setting')]:
+            mutated = [sql.replace(old, new) for sql in sqls]
+            assert mutated != sqls
+            assert check([(rel, mutated)])
+        assert check([('copied.ts', sqls)])
+        for alter in [
+            'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry USING (true)',
+            'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry TO PUBLIC',
+            'ALTER POLICY refund_ingress_operator_read ON mor_policy_dlq_entry RENAME TO other',
+        ]:
+            assert check([(rel, sqls), ('later.ts', [alter])])
+>       assert check([(rel, [sql for sql in sqls if 'CREATE POLICY refund_ingress_operator_read' not in sql])])
+E       assert []
+E        +  where [] = <function test_merge_refund_policy_effective_state_keeps_closed_exception.<locals>.<lambda> at 0x7f7ad9deb9c0>([('GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_refund_ingress_instance_dlq.ts', ['GRANT gp_ru...D source_job = 'stripe-refund-ingress'\n        AND instance_id = current_setting('app.gp_instance_id', true))", ...])])
+
+_grow/tools/test_operator_instance_scope.py:155: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_refund_policy_effective_state_keeps_closed_exception
+1 failed, 103 deselected in 0.98s

@@ -1,0 +1,54 @@
+..........................................F............................. [ 17%]
+........................................................................ [ 35%]
+.......F.........................ssss................................... [ 53%]
+........................................................................ [ 70%]
+........................................................................ [ 88%]
+...............................................                          [100%]
+=================================== FAILURES ===================================
+_____________________ test_operator_carrier_passes_on_repo _____________________
+
+    def test_operator_carrier_passes_on_repo():
+        if not (REPO / gate.HOOK_TS).is_file():
+            pytest.skip("GP/backend nie jest zaczekoutowany")
+>       assert op_findings(REPO) == []
+E       AssertionError: assert ['O5 OPERATOR...teral addSql'] == []
+E         Left contains one more item: 'O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: tabela public.instance_state_event_record: O5 UNREDUCIBLE_STATEMENT: GP/backend/...grations/Migration20261130120000ModuleDedicatedPoolRoles.ts: unknown SQL target: UNREDUCIBLE_ADD_SQL nonliteral addSql'
+E         Use -v to get more diff
+
+_grow/tools/test_validate_platform_boot_guards.py:426: AssertionError
+----------------------------- Captured stderr call -----------------------------
+O5 SUPERSEDED: GP/backend/packages/api/src/modules/voucher/migrations/1779024000000_complete_state_event_outbox.ts:operator_instance_read → GP/backend/packages/api/src/modules/voucher/migrations/1779030000000_operator_instance_scope.ts
+________ test_merge_forward_follows_refund_dlq_without_stamp_collision _________
+
+    def test_merge_forward_follows_refund_dlq_without_stamp_collision():
+        from validate_migration_registry import discover_code_migrations
+        import yaml
+    
+        migrations = discover_code_migrations(ROOT / API)
+        by_stamp = {}
+        for stamp, path in migrations:
+            by_stamp.setdefault(stamp, []).append(path.relative_to(ROOT))
+        expected = {
+            '1779026000000': MIG / '1779026000000_refund_ingress_instance_dlq.ts',
+            '1779028000000': MIG / '1779028000000_refund_ingress_charge_subject.ts',
+            '1779030000000': FORWARD,
+        }
+        for stamp, path in expected.items():
+            assert by_stamp.get(stamp) == [path]
+        entries = yaml.safe_load((ROOT / 'specs/releases/v1.17.0/migration-registry.yaml').read_text())['entries']
+        entry = next(e for e in entries if str(e['stamp']) == '1779030000000')
+        assert entry['story_id'] == '4.3'
+        assert entry['status'] in {'reserved', 'applied'}
+        errors, notes = check_instance_scope(ROOT, API)
+>       assert not errors
+E       AssertionError: assert not ['O5 OPERATOR_INSTANCE_SCOPE_TEMPLATE: tabela public.instance_state_event_record: O5 UNREDUCIBLE_STATEMENT: GP/backend...rations/Migration20261130120000ModuleDedicatedPoolRoles.ts: unknown SQL target: UNREDUCIBLE_ADD_SQL nonliteral addSql']
+
+_grow/tools/test_operator_instance_scope.py:116: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:311: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:337: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:367: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+SKIPPED [1] _grow/tools/test_operator_instance_scope.py:397: NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID
+FAILED _grow/tools/test_validate_platform_boot_guards.py::test_operator_carrier_passes_on_repo
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_forward_follows_refund_dlq_without_stamp_collision
+2 failed, 401 passed, 4 skipped in 54.21s

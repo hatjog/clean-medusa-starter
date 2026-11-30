@@ -15,10 +15,13 @@
  *   If RESET fails on release, the connection is destroyed (not returned dirty).
  */
 
+import { assertInstanceScopedRecord, STATE_CHANGE_MARKET_REQUIRED } from "../modules/voucher/state-event-producer"
+import { requireRuntimeInstanceId } from "./runtime-instance-identity"
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Knex } from "knex";
 
-import { marketContextStorage } from "./market-context";
+import { marketContextStorage, resolveRuntimeInstanceId } from "./market-context";
+import { REFUND_INGRESS_RECOVERY_SQL } from "./payment/refund-ingress-recovery-sql";
 import {
   isVerifiedOperatorAuthContext,
   type OperatorAuthContext,
@@ -1162,4 +1165,52 @@ export async function assertRlsObservationModeAllowed(
   const grant: RlsObservationModeGrant = Object.freeze({ recorder, database: databaseName as string });
   OBSERVATION_GRANT_BRAND.add(grant);
   return grant;
+}
+
+
+export const STATE_CHANGE_REFUSAL_EXCEPTION = "state_change_market_refusal" as const
+export const STATE_CHANGE_REFUSAL_SQL =
+  "WITH scope AS MATERIALIZED (SELECT set_config('app.gp_instance_id', ?, true)) " +
+  "INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at) " +
+  "SELECT ?, ?, ?, ?, ?::jsonb, ?::timestamptz FROM scope ON CONFLICT (id) DO NOTHING RETURNING id"
+
+/** ADR-278: a fixed append-only refusal; never an operator context or a generic SQL grant. */
+export async function writeStateChangeRefusalWithoutMarketContext(
+  db: RawWithBindings,
+  record: import("../modules/voucher/state-event-producer").InstanceScopedRecord
+): Promise<boolean> {
+  // This entry only permits refusal events, never payment audit or a business effect.
+  assertInstanceScopedRecord(record)
+  if (!record.event_type.endsWith("_refused_without_market") || record.payload.error_code !== STATE_CHANGE_MARKET_REQUIRED
+      || !SAFE_ID_RE.test(record.scope.instance_id) || record.scope.market_id !== null
+      || record.scope.instance_id !== requireRuntimeInstanceId("state_change_market_refusal")) {
+    throw new Error("GP_STATE_CHANGE_REFUSAL_INVALID")
+  }
+  const builder = db.raw(STATE_CHANGE_REFUSAL_SQL, [record.scope.instance_id,
+    `instance:${record.scope.instance_id}:${record.idempotency_key}`, record.scope.instance_id,
+    record.entitlement_id, record.event_type, JSON.stringify(record), record.occurred_at]) as FixedReadBuilder
+  const result = await runFixedBuilderWithoutMarketContext(builder, STATE_CHANGE_REFUSAL_EXCEPTION) as
+    { rowCount?: number | null; rows?: unknown[] } | undefined
+  const inserted = result?.rowCount ?? result?.rows?.length
+  if (inserted !== 0 && inserted !== 1) throw new Error("GP_INSTANCE_RECORD_RESULT_MISSING")
+  return inserted === 1
+}
+
+/** ADR-253 §3: stały INSERT-only DLQ + alarm. Nie udziela grantu odczytu rynku. */
+export async function writeStripeRefundRecoveryWithoutMarketContext(
+  db: RawWithBindings, bindings: [string, string, string, string, string, string, string, string]
+): Promise<void> {
+  if (!resolveRuntimeInstanceId() || bindings[1] !== resolveRuntimeInstanceId()) {
+    throw new RlsMarketContextRequiredError("invalid_instance_id")
+  }
+  const builder = db.raw(REFUND_INGRESS_RECOVERY_SQL, bindings) as {
+    toSQL?: () => { toNative: () => { sql: string } }
+  } & PromiseLike<unknown>
+  const allowedSql = typeof builder.toSQL === "function" ? builder.toSQL().toNative().sql : null
+  const grant: SellerMarketLookupGrant = { remaining: 1, allowedSql, exception: "stripe_refund_recovery_insert" }
+  try {
+    await sellerMarketLookupStorage.run(grant, async () => { await builder })
+  } finally {
+    grant.remaining = 0
+  }
 }

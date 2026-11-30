@@ -1,0 +1,56 @@
+.......FF                                                                [100%]
+=================================== FAILURES ===================================
+_ test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[function coerce({v}){return v|0}; return coerce({v:row[k]})] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-997/test_fix_r3_dynamic_bitwise_al7')
+body = 'function coerce({v}){return v|0}; return coerce({v:row[k]})'
+
+    @pytest.mark.parametrize("body", [
+        "const value=row[k]; return value | 0",
+        "let value; value=row[k]; return ~~value",
+        "const read=(row,k)=>row[k]; return read(row,k) >>> 0",
+        "function coerce(v){return v|0}; return coerce(row[k])",
+        "const box={}; box.value=row[k]; return box.value|0",
+        "const {value}={value:row[k]}; return value|0",
+        "const {[k]:value}=row; return value|0",
+        "function coerce({v}){return v|0}; return coerce({v:row[k]})",
+        "const {value}={[\"value\"]:row[k]}; return value|0",
+    ])
+    def test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:604: AssertionError
+_ test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const {value}={["value"]:row[k]}; return value|0] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-997/test_fix_r3_dynamic_bitwise_al8')
+body = 'const {value}={["value"]:row[k]}; return value|0'
+
+    @pytest.mark.parametrize("body", [
+        "const value=row[k]; return value | 0",
+        "let value; value=row[k]; return ~~value",
+        "const read=(row,k)=>row[k]; return read(row,k) >>> 0",
+        "function coerce(v){return v|0}; return coerce(row[k])",
+        "const box={}; box.value=row[k]; return box.value|0",
+        "const {value}={value:row[k]}; return value|0",
+        "const {[k]:value}=row; return value|0",
+        "function coerce({v}){return v|0}; return coerce({v:row[k]})",
+        "const {value}={[\"value\"]:row[k]}; return value|0",
+    ])
+    def test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:604: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[function coerce({v}){return v|0}; return coerce({v:row[k]})]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_alias_has_named_analysis_limit[const {value}={["value"]:row[k]}; return value|0]
+2 failed, 7 passed, 125 deselected in 4.07s

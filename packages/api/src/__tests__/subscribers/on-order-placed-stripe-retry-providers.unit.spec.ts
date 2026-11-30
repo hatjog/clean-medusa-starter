@@ -1,3 +1,5 @@
+import { getRingBuffer, _resetRingBuffer } from "../../lib/alert-emit"
+import { installRlsPoolHook } from "../../lib/rls-pool-hook"
 import { handleStateOutboxSql, outboxEvents } from "../helpers/state-event-outbox-fake"
 /**
  * on-order-placed-stripe-retry-providers.unit.spec.ts — odzysk wystawienia po
@@ -269,6 +271,7 @@ function makeHarness(
       sent.push({ sql, values })
       const outbox = handleStateOutboxSql(client, sql, values)
       if (outbox) return outbox
+      if (sql.includes("INSERT INTO instance_state_event_record")) return { rows: [], rowCount: 1 }
       if (sql === FIND_DEFERRED_CAPTURES_SQL) {
         return { rows, rowCount: rows.length }
       }
@@ -306,6 +309,49 @@ function makeHarness(
   }
   return { sent, client, logger, eventBus, container }
 }
+
+it("review DW-15-1048: active hook filters marketless recovery before the H5-A refusal branch", async () => {
+  const h = makeHarness([makeRow({ market_id: null })])
+  const connection = { query: async (sql: string, values: unknown[] = []) => h.client.query(sql, values) }
+  const db = {
+    client: {
+      acquireConnection: async () => connection,
+      releaseConnection: async (_connection: unknown) => undefined,
+      destroyRawConnection: async (_connection: unknown) => undefined,
+    },
+    async transaction<T>(work: (trx: { raw: (sql: string, values?: readonly unknown[]) => Promise<unknown> }) => Promise<T>): Promise<T> {
+      const conn = await this.client.acquireConnection()
+      try {
+        await conn.query("BEGIN")
+        const value = await work({ raw: async (sql, values = []) => {
+          let i = 0
+          // Knex repeats bindings for reused $1; this fixture keys its data by the source SELECT.
+          const text = sql.includes("FROM webhook_event_processed wep") ? FIND_DEFERRED_CAPTURES_SQL
+            : sql.replace(/\?/g, () => `$${++i}`)
+          return conn.query(text, [...values])
+        } })
+        await conn.query("COMMIT")
+        return value
+      } catch (error) {
+        await conn.query("ROLLBACK")
+        throw error
+      } finally { await this.client.releaseConnection(conn) }
+    },
+  }
+  installRlsPoolHook(db as never, h.logger)
+  const container = { resolve(key: string) {
+    if (key === "__pg_connection__") return db
+    if (key === "gp_market_loader") return { listActive: async () => ["bonbeauty"] }
+    return h.container.resolve(key)
+  } }
+  const result = await run(container, { id: "order-one" })
+  expect(h.sent.some(q => q.sql === "SET ROLE medusa_store")).toBe(true)
+  expect(h.sent.some(q => q.sql === FIND_DEFERRED_CAPTURES_SQL)).toBe(true)
+  expect(result.outside_roster).toEqual([{ order_id: "order-one", event_id: "evt_1#deferred-issuance", market_id: null }])
+  expect(h.sent.some(q => q.sql.includes("INSERT INTO instance_state_event_record"))).toBe(false)
+  expect(h.sent.some(q => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
+  expect(h.logger.error).not.toHaveBeenCalledWith(expect.stringContaining("GP_STATE_CHANGE_MARKET_REQUIRED"))
+})
 
 async function run(container: unknown, data: Record<string, unknown>): Promise<StripeRetryRunResult> {
   return (onOrderPlacedStripeRetry as unknown as (args: unknown) => Promise<StripeRetryRunResult>)({
@@ -635,10 +681,11 @@ describe("odzysk Path Y — paczka mieszana, domknięcie i replay", () => {
     expect(h.sent.some((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(true)
   })
 
-  it("amount_minor niecałkowite NIE blokuje odzysku (L-1: pole nieczytane przez wystawienie)", async () => {
-    // `payment.amount` jest kolumną `numeric`; `Number(r.amount)` potrafi dać
-    // ułamek. Wystawienie tej wartości nie czyta — odmowa byłaby ryzykiem
-    // bez zysku.
+  it("Story 5.1 KU-63.5: amount_minor z ułamkiem grosza jest odmową, nie obcięciem", async () => {
+    // Do v1.17.0 ułamek był obcinany w dół (`25000.5` → `25000`, L-1: pole
+    // nieczytane przez wystawienie). ADR-263 / AD-63 (Story 5.1): część
+    // ułamkowa ≠ 0 to odmowa z kodem, nigdy obcięcie — wiersz zostaje
+    // nierozwiązany w tym samym kanale co pozostałe nieczytelne pola.
     const liveIssue = liveIssueEntitlementsPerLineWithinTx as jest.Mock
     liveIssue.mockReset()
     liveIssue.mockResolvedValueOnce(issuedOnce())
@@ -646,8 +693,12 @@ describe("odzysk Path Y — paczka mieszana, domknięcie i replay", () => {
 
     await run(h.container, { id: "order_1" })
 
-    expect(liveIssue).toHaveBeenCalledTimes(1)
-    expect(liveIssue.mock.calls[0][1].payload.amount_minor).toBe(25000)
+    expect(liveIssue).not.toHaveBeenCalled()
+    expect(h.sent.some((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
+    expect(h.logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining("marker Path Y nieodtwarzalny")
+    )
+    expect(h.logger.error).not.toHaveBeenCalled()
   })
 
   it("C2-L-3: marker BEZ amount_minor jest odmową, nie cichym zerem", async () => {
@@ -774,28 +825,21 @@ describe("Story 4.6 runda fix 1 (R-1/R-2/R-6) — porażka zapisu DLQ: bez rethr
   const loggedCodes = (logger: { error: jest.Mock }) =>
     logger.error.mock.calls.map((c) => String(c[0])).filter((m) => m.includes(`code=${DLQ_WRITE_FAILED_CODE}`))
 
-  it("ścieżka zewnętrzna, brak scope'u (scope_missing): nie rzuca, drugie zamówienie przetworzone, nazwany wynik", async () => {
-    // Wiersz nie-Path-Y (provider stripe): nieznany błąd wystawienia → DLQ w NOWEJ
-    // transakcji; market_id null → writer odmawia `scope_missing`.
-    const rows = [makeRow({ market_id: null })]
-    const h2 = makeHarness(rows)
-    const { issueEntitlementsForAllLineItems } = jest.requireMock("../../workflows/entitlements/issue-entitlement") as {
-      issueEntitlementsForAllLineItems: jest.Mock
-    }
-    issueEntitlementsForAllLineItems.mockRejectedValueOnce(new Error("unexpected consumer failure"))
-
-    const result = await run(h2.container, { order_ids: ["order_1", "order_2"] })
-
-    expect(result.dlq_write_failures).toEqual([
-      expect.objectContaining({ order_id: "order_1", cause: "scope_missing", event_class: "unknown_fail_closed" }),
-    ])
-    // order_2 przetworzony mimo porażki order_1 (izolacja zamówienia).
-    const finds = h2.sent.filter((q) => q.sql === FIND_DEFERRED_CAPTURES_SQL).map((q) => q.values[0])
-    expect(finds).toEqual(["order_1", "order_2"])
-    expect(h2.sent.filter((q) => q.sql === MARK_DEFERRED_RESOLVED_SQL).length).toBeGreaterThanOrEqual(1)
-    const codes = loggedCodes(h2.logger)
-    expect(codes.some((m) => m.includes("order_id=order_1") && m.includes("cause=scope_missing"))).toBe(true)
-    expect(codes.some((m) => m.includes(`code=${DLQ_WRITE_FAILED_CODE}_summary count=1`))).toBe(true)
+  it("ADR-278 H5-A: brak rynku odmawia przed skutkiem, zachowuje marker i zapisuje odmowę zamiast próby DLQ scope_missing", async () => {
+    const h = makeHarness([makeRow({ market_id: null })])
+    const { issueEntitlementsForAllLineItems } = jest.requireMock("../../workflows/entitlements/issue-entitlement") as { issueEntitlementsForAllLineItems: jest.Mock }
+    issueEntitlementsForAllLineItems.mockClear()
+    const result = await run(h.container, { order_ids: ["order_1", "order_2"] })
+    expect(result.dlq_write_failures).toEqual([])
+    expect(issueEntitlementsForAllLineItems).not.toHaveBeenCalled()
+    expect(h.sent.some(q => q.sql === MARK_DEFERRED_RESOLVED_SQL)).toBe(false)
+    expect(h.sent.some(q => q.sql === INSERT_DLQ_ENTRY_SQL)).toBe(false)
+    const records = h.sent.filter(q => q.sql.includes("INSERT INTO instance_state_event_record")).map(q => JSON.parse(String(q.values[4])))
+    expect(records).toHaveLength(2)
+    expect(records[0]).toMatchObject({ event_type: "entitlement_genesis_active_refused_without_market",
+      payload: { error_code: "GP_STATE_CHANGE_MARKET_REQUIRED", order_id: "order_1", amount_minor: 25000 } })
+    expect(records[0].idempotency_key).not.toBe(records[1].idempotency_key)
+    expect(h.logger.error).toHaveBeenCalledWith(expect.stringContaining("GP_STATE_CHANGE_MARKET_REQUIRED"))
   })
 
   it("ścieżka zewnętrzna, wyjątek bazy przy INSERT DLQ: nie rzuca, cause=db_error, alarm podsumowania", async () => {
@@ -1064,4 +1108,16 @@ describe("Story 4.7 fix — wykluczenie DLQ z wyboru pracy i domknięcie śladu 
     expect(h.logger.warn).not.toHaveBeenCalledWith(expect.stringContaining(TRACE_CLOSE_NO_MATCH_CODE))
     expect(h.logger.info).toHaveBeenCalledWith(expect.stringContaining("version=3"))
   })
+})
+
+
+it("KU-278.6 rolled-back refusal never emits an ops alarm after a later transient row failure", async () => {
+  _resetRingBuffer()
+  const { issueEntitlementsForAllLineItems } = jest.requireMock("../../workflows/entitlements/issue-entitlement") as { issueEntitlementsForAllLineItems: jest.Mock }
+  issueEntitlementsForAllLineItems.mockRejectedValueOnce(Object.assign(new Error("serialization failure"), { code: "40001" }))
+  const h = makeHarness([makeRow({ event_id: "no-market", market_id: null }), makeRow({ event_id: "later-row" })])
+  await run(h.container, { id: "order-one" })
+  expect(h.sent.some(q => q.sql === "ROLLBACK")).toBe(true)
+  expect(h.sent.some(q => q.sql === "COMMIT")).toBe(false)
+  expect(getRingBuffer().filter(a => a.code === "GP_STATE_CHANGE_MARKET_REQUIRED")).toEqual([])
 })

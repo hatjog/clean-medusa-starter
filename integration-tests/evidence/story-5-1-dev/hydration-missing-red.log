@@ -1,0 +1,48 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-5-1-jeden-typ-kwotowy-i-zero-float/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit stripe-payment-audit.unit.spec --json --outputFile=/tmp/story-5-1/hydration-missing-red.json
+
+FAIL packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts
+  ● StripePaymentAuditWorkflow › Story 5.1: istniejący wiersz płatności bez czytelnej kwoty (null) odmawia zamiast zera
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"amount_minor": 0, "currency": "PLN", "decline_code": null, "event_id": "medusa:payment.captured:pay_missing_amount", "failure_code": null, "id": "pay_missing_amount", "market_id": null, "order_id": undefined, "payment_id": "pay_missing_amount", "payment_intent_id": "pi_missing_amount", "payment_method_type": "unknown", "processing_country": "unknown", "request_id": "medusa:payment.captured:pay_missing_amount"}
+
+      151 |       }] }),
+      152 |     }
+    > 153 |     await expect(hydrateStripePaymentAuditPayload(
+          |           ^
+      154 |       "payment.captured", { id: "pay_missing_amount" }, { resolve: () => db }, {}
+      155 |     )).rejects.toMatchObject({ code: "MINOR_UNITS_NOT_NUMERIC" })
+      156 |   })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts:153:11)
+
+  ● StripePaymentAuditWorkflow › Story 5.1: istniejący wiersz płatności bez czytelnej kwoty (undefined) odmawia zamiast zera
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"amount_minor": 0, "currency": "PLN", "decline_code": null, "event_id": "medusa:payment.captured:pay_missing_amount", "failure_code": null, "id": "pay_missing_amount", "market_id": null, "order_id": undefined, "payment_id": "pay_missing_amount", "payment_intent_id": "pi_missing_amount", "payment_method_type": "unknown", "processing_country": "unknown", "request_id": "medusa:payment.captured:pay_missing_amount"}
+
+      151 |       }] }),
+      152 |     }
+    > 153 |     await expect(hydrateStripePaymentAuditPayload(
+          |           ^
+      154 |       "payment.captured", { id: "pay_missing_amount" }, { resolve: () => db }, {}
+      155 |     )).rejects.toMatchObject({ code: "MINOR_UNITS_NOT_NUMERIC" })
+      156 |   })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at expect (packages/api/src/__tests__/workflows/payment/stripe-payment-audit.unit.spec.ts:153:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 23 passed, 25 total
+Snapshots:   0 total
+Time:        1.632 s, estimated 2 s
+Test results written to: ../../../../../../../../../tmp/story-5-1/hydration-missing-red.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

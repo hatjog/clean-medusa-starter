@@ -1,0 +1,48 @@
+
+> @gp/api@0.0.1 test:unit /tmp/gp33-merge-baseline/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts --json --outputFile=/tmp/gp33-merge-baseline/red-baseline.json
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:633:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:244:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1513:5)
+
+FAIL packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts
+  ● Story 6.1 r2 — storefront payment-charge recovery › kopia maila jest identyczna z tym samym content_key strony w czterech locale
+
+    expect(received).toEqual(expected) // deep equality
+
+    Expected: undefined
+    Received: {"body": "Bank przyjął Twoją płatność. Kończymy tworzenie zamówienia na jej podstawie. Nie płać ponownie.", "cta": "Skontaktuj się z obsługą", "label": "Płatność przyjęta — kończymy tworzenie zamówienia", "next_step": "Zamówienie domkniemy automatycznie. Jeśli nie pojawi się wkrótce, skontaktuj się z obsługą — płatność jest zapisana."}
+
+      78 |     for (const locale of ["pl", "en", "ua", "de"] as const) {
+      79 |       const messages = JSON.parse(readFileSync(path.resolve(process.cwd(), `../storefront/messages/${locale}.json`), "utf8"))
+    > 80 |       expect(returnCopy[locale]).toEqual(messages.payment_status.return_row_charged_without_order)
+         |                                  ^
+      81 |     }
+      82 |   })
+      83 |   it("brak obciążenia nie produkuje recovery ani maila", async () => {
+
+      at Object.toEqual (packages/api/src/lib/payment/__tests__/payment-return-recovery.unit.spec.ts:80:34)
+
+Test Suites: 2 failed, 2 total
+Tests:       2 failed, 75 passed, 77 total
+Snapshots:   0 total
+Time:        3.588 s
+Test results written to: ../red-baseline.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

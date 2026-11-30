@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_merge_forward_follows_refund_dlq_without_stamp_collision _________
+
+    def test_merge_forward_follows_refund_dlq_without_stamp_collision():
+        from validate_migration_registry import discover_code_migrations
+        import yaml
+    
+        migrations = discover_code_migrations(ROOT / API)
+        by_stamp = {}
+        for stamp, path in migrations:
+            by_stamp.setdefault(stamp, []).append(path.relative_to(ROOT))
+        expected = {
+            '1779026000000': MIG / '1779026000000_refund_ingress_instance_dlq.ts',
+            '1779028000000': MIG / '1779028000000_refund_ingress_charge_subject.ts',
+            '1779030000000': FORWARD,
+        }
+        for stamp, path in expected.items():
+>           assert by_stamp.get(stamp) == [path]
+E           AssertionError: assert [PosixPath('G...ce_scope.ts')] == [PosixPath('G...ance_dlq.ts')]
+E             Left contains one more item: PosixPath('GP/backend/packages/api/src/modules/voucher/migrations/1779026000000_operator_instance_scope.ts')
+E             Use -v to get more diff
+
+_grow/tools/test_operator_instance_scope.py:110: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_operator_instance_scope.py::test_merge_forward_follows_refund_dlq_without_stamp_collision
+1 failed, 97 deselected in 0.14s

@@ -14,6 +14,8 @@
  *
  * @module modules/voucher/state-event-producer
  */
+import { requireRuntimeInstanceId } from "../../lib/runtime-instance-identity"
+import { emitStructuredAlert } from "../../lib/alert-emit"
 import { Modules } from "@medusajs/framework/utils"
 
 import { appendOutboxEvent, type OutboxKnexLike } from "./domain-event-outbox"
@@ -115,8 +117,9 @@ export function resolveEnvelopeMarketId(
 export async function appendInstanceScopedRecordOnClient(
   client: PgQueryClient,
   record: InstanceScopedRecord
-): Promise<void> {
-  await client.query(
+): Promise<boolean> {
+  assertInstanceScopedRecord(record)
+  const result = await client.query(
     `INSERT INTO instance_state_event_record (id, instance_id, entitlement_id, event_type, record, occurred_at)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6)
      ON CONFLICT (id) DO NOTHING`,
@@ -129,6 +132,10 @@ export async function appendInstanceScopedRecordOnClient(
       record.occurred_at,
     ]
   )
+  const inserted = (result as { rowCount?: number | null } | undefined)?.rowCount
+  if (inserted !== 0 && inserted !== 1) throw new Error("GP_INSTANCE_RECORD_RESULT_MISSING")
+  return inserted === 1
+
 }
 
 export const STATE_EVENT_MARKET_REQUIRED = "GP_STATE_EVENT_MARKET_REQUIRED" as const
@@ -143,4 +150,51 @@ export function requireEnvelopeMarketId(raw: string | null | undefined, producer
     )
   }
   return marketId
+}
+
+
+export const STATE_CHANGE_MARKET_REQUIRED = "GP_STATE_CHANGE_MARKET_REQUIRED" as const
+export const INSTANCE_RECORD_EVENT_TYPES = Object.freeze([
+  "reissue_lost_code_refused_without_market",
+  "issue_retention_refused_without_market",
+  "entitlement_genesis_active_refused_without_market",
+  "payment_audit.captured", "payment_audit.failed", "payment_audit.canceled", "payment_audit.refunded",
+] as const)
+
+export class StateChangeMarketRequiredError extends Error {
+  readonly error_code = STATE_CHANGE_MARKET_REQUIRED
+  constructor(readonly operation: string) {
+    super(`${STATE_CHANGE_MARKET_REQUIRED}: ${operation} requires a market; zero state changes`)
+    this.name = "StateChangeMarketRequiredError"
+  }
+}
+
+export function assertInstanceScopedRecord(record: InstanceScopedRecord): void {
+  if (!(INSTANCE_RECORD_EVENT_TYPES as readonly string[]).includes(record.event_type)
+      || (record.event_type.endsWith("_refused_without_market") && record.payload.error_code !== STATE_CHANGE_MARKET_REQUIRED)) {
+    throw Object.assign(new Error("GP_INSTANCE_RECORD_EVENT_TYPE_NOT_ALLOWED"), { error_code: "GP_INSTANCE_RECORD_EVENT_TYPE_NOT_ALLOWED" })
+  }
+}
+
+export function buildStateChangeMarketRefusal(
+  operation: "reissue_lost_code" | "issue_retention" | "entitlement_genesis_active",
+  entitlementId: string, idempotencyKey: string, now: Date,
+  payload: Record<string, unknown> = {}
+): { refusal: StateChangeMarketRequiredError; record: InstanceScopedRecord } {
+  const instanceId = requireRuntimeInstanceId(operation)
+  const refusal = new StateChangeMarketRequiredError(operation)
+  return { refusal, record: {
+    scope: { instance_id: instanceId, market_id: null },
+    event_type: `${operation}_refused_without_market`, occurred_at: now.toISOString(),
+    idempotency_key: `refusal:${idempotencyKey}`, entitlement_id: entitlementId,
+    payload: { ...payload, error_code: STATE_CHANGE_MARKET_REQUIRED, recovery_state: "pending_market_resolution" },
+  } }
+}
+
+export function alarmStateChangeMarketRefusal(record: InstanceScopedRecord): void {
+  emitStructuredAlert({ severity: "ERROR", code: STATE_CHANGE_MARKET_REQUIRED,
+    message: "State change refused; assign a market and retry through ops recovery",
+    context: { instance_id: record.scope.instance_id, event_type: record.event_type,
+      entitlement_id: record.entitlement_id, order_id: record.payload.order_id ?? null,
+      amount_minor: record.payload.amount_minor ?? null } })
 }

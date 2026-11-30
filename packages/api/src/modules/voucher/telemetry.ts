@@ -1,3 +1,4 @@
+import { fromPgNumeric, multiplyMinorUnitsDecimal } from "../../lib/payment/numeric-minor"
 import type { VatClassification } from "./vat-resolver"
 
 export const LNE_THRESHOLD_EUR_MINOR = 100_000_000
@@ -364,7 +365,7 @@ export function rollingVolumeLNE(
     volumeMinor += eurMinor
   }
 
-  const earlyWarnMinor = Math.ceil(thresholdMinor * earlyWarnRatio)
+  const earlyWarnMinor = multiplyMinorUnitsDecimal(fromPgNumeric(thresholdMinor), earlyWarnRatio, "ceil")
   // Próg `alert` jest ściśle `>` (regulacyjne „przekroczenie" 1 mln EUR; story
   // AC2 / ADR-134 — LNE art. 6c UUP). `early_warn` (≥80%) i fail-safe i tak
   // zapalają się wcześniej, więc dokładny grosz == próg daje early_warn bez
@@ -763,7 +764,7 @@ function convertToEurMinor(
   const rate = fxRates?.[currency]
   if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
     dataQuality.fx_converted_count += 1
-    return Math.round(amountMinor * rate)
+    return multiplyMinorUnitsDecimal(fromPgNumeric(amountMinor), rate)
   }
 
   dataQuality.non_eur_missing_fx_count += 1

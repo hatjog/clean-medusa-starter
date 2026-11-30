@@ -1,0 +1,115 @@
+{
+  "schema": "gp.s1-bramki-merge.fix/1",
+  "super_head": "e86914d0b9f6ee0a22e9c54b14cd699975eb5d00",
+  "super_baseline": "d7787a1ca1cb0971df9f0a91418165ca86aa9064",
+  "backend_parent": "5b5ccf40a9b729bc41ee7893fb238f0105c64934",
+  "sprint_parent": "52ed76864c7a2577762d9eabacce8c2a9b8bcbdb",
+  "unit_scope": "targeted; before is after manual conflict resolution, not a full-package regression baseline",
+  "unit_before": {
+    "passed": 211,
+    "failed_names": []
+  },
+  "unit_after": {
+    "passed": 267,
+    "failed_names": []
+  },
+  "new_red_targeted": [],
+  "python_after": {
+    "passed": 557,
+    "skipped": 4,
+    "failed": 0,
+    "skipped_reason": "NEEDS-LIVE-RUN: GP_RUN_ADR278_PG=1, gp_*_pg_test, unset GP_INSTANCE_ID"
+  },
+  "typecheck_rc": 0,
+  "python_after_review": {
+    "passed": 228,
+    "skipped": 4,
+    "failed": 0,
+    "scope": "operator-instance-scope and platform-boot-guards; remaining money modules unchanged"
+  },
+  "validator_rc": {
+    "platform-boot-guards": 3,
+    "operator-context-carrier": 0,
+    "migration-registry": 0,
+    "money-path-pg-profile": 0,
+    "state-event-producer-scope": 0,
+    "money-path-symbol-inventory": 0,
+    "money-path-brake-carrier": 0,
+    "architecture-ad-carriers": 0,
+    "deferred-work-registry": 0,
+    "markdown-links": 0
+  },
+  "migration": {
+    "stamp": "1779030000000",
+    "status": "reserved",
+    "after": [
+      "1779026000000_refund_ingress_instance_dlq.ts",
+      "1779028000000_refund_ingress_charge_subject.ts"
+    ]
+  },
+  "eol": {
+    "stats": {
+      "HEAD": {
+        "equal": true,
+        "stat": " ...oney-single-integer-type-pg.integration.test.ts | 334 +++++++++++++++++++++\n .../refund-ingress-recovery-pg.integration.test.ts | 223 ++++++++++++++\n ...y-4-3-state-event-outbox-pg.integration.test.ts |   4 +-\n .../lib/payment/numeric-minor.unit.spec.ts         |   4 +-\n ...rls-pool-hook.state-change-refusal.unit.spec.ts |  52 +++-\n ...ayment-stripe-amount-normalization.unit.spec.ts | 180 +----------\n .../modules/story-5-1-r2-money.unit.spec.ts        |  83 +++++\n .../modules/story-5-1-r3-money.unit.spec.ts        |  58 ++++\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  17 +-\n .../story-3-5-r2-hook-entrypoints.unit.spec.ts     |   2 +-\n .../story-3-5-rls-hook-branches.unit.spec.ts       |   3 +-\n ...sue-entitlement-per-voucher-amount.unit.spec.ts |   9 +-\n ...e-payment-audit-refund-live-bridge.unit.spec.ts |  26 +-\n .../payment/stripe-payment-audit.unit.spec.ts      |  33 ++\n .../api/admin/operator/refund-recovery/route.ts    |  18 ++\n .../__tests__/link-resolution-chain.test.ts        |  21 +-\n .../api/webhooks/stripe/payment-intent/route.ts    |  12 +-\n .../payment/__tests__/minor-units-type-fixture.ts  |  46 +++\n .../payment/__tests__/numeric-minor.unit.test.ts   | 128 ++++++++\n .../payment-audit-missing-amount.unit.spec.ts      |  13 +\n .../__tests__/story-5-1-fix-r1.unit.spec.ts        |  65 ++++\n .../stripe-refund-ingress-r2.unit.spec.ts          | 121 ++++++++\n .../stripe-refund-ingress-r3.unit.spec.ts          | 279 +++++++++++++++++\n .../__tests__/stripe-refund-ingress.unit.spec.ts   | 163 ++++++++++\n packages/api/src/lib/payment/numeric-minor.ts      | 303 +++++++++++++++++--\n .../api/src/lib/payment/refund-bridge-recovery.ts  |  49 +++\n .../src/lib/payment/refund-ingress-recovery-sql.ts |  43 +++\n .../api/src/lib/payment/refund-workflow-refusal.ts |  16 +\n .../src/lib/payment/stripe-payment-intent-event.ts |   5 +-\n .../api/src/lib/payment/stripe-refund-ingress.ts   | 191 ++++++++++++\n packages/api/src/lib/rls-pool-hook.ts              |  22 +-\n .../amount-normalization.ts                        |  61 +---\n .../modules/payment-stripe-multi-market/service.ts | 104 +++----\n .../notification-payload-contract.test.ts          |   8 +\n .../modules/voucher-delivery/multi-vendor-pdf.ts   |  27 +-\n .../voucher-delivery/notification-formatting.ts    |  25 +-\n .../purchase-confirmation-intent.ts                |   1 +\n .../entitlement-transition-wiring.test.ts          |   9 +-\n .../voucher/__tests__/issue-retention.test.ts      |  26 +-\n .../voucher/__tests__/ledger-writer.test.ts        |  19 +-\n .../voucher/__tests__/posting-profile.test.ts      | 117 ++++----\n .../__tests__/redeem-partial-entitlement.test.ts   |  11 +-\n .../redeem-replay-after-correction.test.ts         |   3 +-\n .../modules/voucher/__tests__/telemetry.test.ts    |  17 ++\n .../voucher-ledger-reconciliation.test.ts          |  25 +-\n .../api/src/modules/voucher/domain-event-outbox.ts |   2 +-\n .../api/src/modules/voucher/entitlement-extend.ts  |   8 +-\n .../api/src/modules/voucher/entitlement-refund.ts  |   3 +-\n .../1779026000000_refund_ingress_instance_dlq.ts   |  36 +++\n .../1779028000000_refund_ingress_charge_subject.ts |  27 ++\n ...ts => 1779030000000_operator_instance_scope.ts} |   2 +-\n .../api/src/modules/voucher/models/entitlement.ts  |  21 +-\n .../api/src/modules/voucher/posting-profile.ts     |  90 +++---\n packages/api/src/modules/voucher/service.ts        |  13 +-\n packages/api/src/modules/voucher/telemetry.ts      |   5 +-\n .../voucher/workflows/expire-entitlement.ts        |  13 +-\n .../modules/voucher/workflows/issue-retention.ts   |  23 +-\n .../workflows/redeem-partial-entitlement.ts        |  41 +--\n .../voucher/workflows/refund-entitlement.ts        |   5 +-\n .../scripts/story-5-1-refund-bridge-population.ts  |  33 ++\n .../subscribers/on-order-placed-stripe-retry.ts    |   4 +-\n .../api/src/subscribers/stripe-payment-audit.ts    |   9 +-\n .../workflows/entitlements/issue-entitlement.ts    |  85 ++++--\n .../entitlements/live-issue-from-payment-intent.ts |  40 +--\n .../src/workflows/payment/stripe-payment-audit.ts  | 142 ++++++---\n 65 files changed, 2952 insertions(+), 626 deletions(-)\n",
+        "ignore_cr_stat": " ...oney-single-integer-type-pg.integration.test.ts | 334 +++++++++++++++++++++\n .../refund-ingress-recovery-pg.integration.test.ts | 223 ++++++++++++++\n ...y-4-3-state-event-outbox-pg.integration.test.ts |   4 +-\n .../lib/payment/numeric-minor.unit.spec.ts         |   4 +-\n ...rls-pool-hook.state-change-refusal.unit.spec.ts |  52 +++-\n ...ayment-stripe-amount-normalization.unit.spec.ts | 180 +----------\n .../modules/story-5-1-r2-money.unit.spec.ts        |  83 +++++\n .../modules/story-5-1-r3-money.unit.spec.ts        |  58 ++++\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  17 +-\n .../story-3-5-r2-hook-entrypoints.unit.spec.ts     |   2 +-\n .../story-3-5-rls-hook-branches.unit.spec.ts       |   3 +-\n ...sue-entitlement-per-voucher-amount.unit.spec.ts |   9 +-\n ...e-payment-audit-refund-live-bridge.unit.spec.ts |  26 +-\n .../payment/stripe-payment-audit.unit.spec.ts      |  33 ++\n .../api/admin/operator/refund-recovery/route.ts    |  18 ++\n .../__tests__/link-resolution-chain.test.ts        |  21 +-\n .../api/webhooks/stripe/payment-intent/route.ts    |  12 +-\n .../payment/__tests__/minor-units-type-fixture.ts  |  46 +++\n .../payment/__tests__/numeric-minor.unit.test.ts   | 128 ++++++++\n .../payment-audit-missing-amount.unit.spec.ts      |  13 +\n .../__tests__/story-5-1-fix-r1.unit.spec.ts        |  65 ++++\n .../stripe-refund-ingress-r2.unit.spec.ts          | 121 ++++++++\n .../stripe-refund-ingress-r3.unit.spec.ts          | 279 +++++++++++++++++\n .../__tests__/stripe-refund-ingress.unit.spec.ts   | 163 ++++++++++\n packages/api/src/lib/payment/numeric-minor.ts      | 303 +++++++++++++++++--\n .../api/src/lib/payment/refund-bridge-recovery.ts  |  49 +++\n .../src/lib/payment/refund-ingress-recovery-sql.ts |  43 +++\n .../api/src/lib/payment/refund-workflow-refusal.ts |  16 +\n .../src/lib/payment/stripe-payment-intent-event.ts |   5 +-\n .../api/src/lib/payment/stripe-refund-ingress.ts   | 191 ++++++++++++\n packages/api/src/lib/rls-pool-hook.ts              |  22 +-\n .../amount-normalization.ts                        |  61 +---\n .../modules/payment-stripe-multi-market/service.ts | 104 +++----\n .../notification-payload-contract.test.ts          |   8 +\n .../modules/voucher-delivery/multi-vendor-pdf.ts   |  27 +-\n .../voucher-delivery/notification-formatting.ts    |  25 +-\n .../purchase-confirmation-intent.ts                |   1 +\n .../entitlement-transition-wiring.test.ts          |   9 +-\n .../voucher/__tests__/issue-retention.test.ts      |  26 +-\n .../voucher/__tests__/ledger-writer.test.ts        |  19 +-\n .../voucher/__tests__/posting-profile.test.ts      | 117 ++++----\n .../__tests__/redeem-partial-entitlement.test.ts   |  11 +-\n .../redeem-replay-after-correction.test.ts         |   3 +-\n .../modules/voucher/__tests__/telemetry.test.ts    |  17 ++\n .../voucher-ledger-reconciliation.test.ts          |  25 +-\n .../api/src/modules/voucher/domain-event-outbox.ts |   2 +-\n .../api/src/modules/voucher/entitlement-extend.ts  |   8 +-\n .../api/src/modules/voucher/entitlement-refund.ts  |   3 +-\n .../1779026000000_refund_ingress_instance_dlq.ts   |  36 +++\n .../1779028000000_refund_ingress_charge_subject.ts |  27 ++\n ...ts => 1779030000000_operator_instance_scope.ts} |   2 +-\n .../api/src/modules/voucher/models/entitlement.ts  |  21 +-\n .../api/src/modules/voucher/posting-profile.ts     |  90 +++---\n packages/api/src/modules/voucher/service.ts        |  13 +-\n packages/api/src/modules/voucher/telemetry.ts      |   5 +-\n .../voucher/workflows/expire-entitlement.ts        |  13 +-\n .../modules/voucher/workflows/issue-retention.ts   |  23 +-\n .../workflows/redeem-partial-entitlement.ts        |  41 +--\n .../voucher/workflows/refund-entitlement.ts        |   5 +-\n .../scripts/story-5-1-refund-bridge-population.ts  |  33 ++\n .../subscribers/on-order-placed-stripe-retry.ts    |   4 +-\n .../api/src/subscribers/stripe-payment-audit.ts    |   9 +-\n .../workflows/entitlements/issue-entitlement.ts    |  85 ++++--\n .../entitlements/live-issue-from-payment-intent.ts |  40 +--\n .../src/workflows/payment/stripe-payment-audit.ts  | 142 ++++++---\n 65 files changed, 2952 insertions(+), 626 deletions(-)\n"
+      },
+      "52ed768": {
+        "equal": true,
+        "stat": " .../refund-ingress-recovery-pg.integration.test.ts |  16 ++-\n ...y-4-3-state-event-outbox-pg.integration.test.ts |  56 +++++++++-\n ...rls-pool-hook.state-change-refusal.unit.spec.ts | 117 +++++++++++++++++++++\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  95 +++++++++++++----\n .../state-event-outbox-payment-r1.unit.spec.ts     |  60 ++++++++++-\n ...ipe-payment-audit-issuance-blocked.unit.spec.ts |  20 +++-\n .../admin-core-runtime-registry.unit.spec.ts       |   2 +-\n .../middlewares/__tests__/admin-core.unit.spec.ts  |  26 ++++-\n .../__tests__/middlewares-composition.unit.spec.ts |  10 +-\n packages/api/src/api/middlewares/admin-core.ts     |   7 +-\n .../runtime-surface-registry-names.unit.spec.ts    |  15 ++-\n packages/api/src/lib/rls-observation-mode.ts       |   3 +-\n packages/api/src/lib/rls-pool-hook.ts              |  31 ++++++\n packages/api/src/lib/runtime-surface-registry.ts   |   6 ++\n packages/api/src/loaders/admin-core-rollout.ts     |   6 ++\n .../voucher/__tests__/issue-retention.test.ts      |  19 ++--\n .../voucher/__tests__/reissue-lost-code.test.ts    |  22 ++--\n .../__tests__/state-event-outbox-r1.unit.test.ts   |  11 ++\n .../seed-fixtures-pg-connection.unit.spec.ts       |   2 +-\n .../1779030000000_operator_instance_scope.ts       |  17 +++\n .../src/modules/voucher/state-event-producer.ts    |  58 +++++++++-\n .../modules/voucher/workflows/issue-retention.ts   |  29 +++--\n .../modules/voucher/workflows/reissue-lost-code.ts |  29 +++--\n .../subscribers/on-order-placed-stripe-retry.ts    |  31 +++---\n .../src/workflows/payment/stripe-payment-audit.ts  |  44 +++++---\n 25 files changed, 621 insertions(+), 111 deletions(-)\n",
+        "ignore_cr_stat": " .../refund-ingress-recovery-pg.integration.test.ts |  16 ++-\n ...y-4-3-state-event-outbox-pg.integration.test.ts |  56 +++++++++-\n ...rls-pool-hook.state-change-refusal.unit.spec.ts | 117 +++++++++++++++++++++\n ...rder-placed-stripe-retry-providers.unit.spec.ts |  95 +++++++++++++----\n .../state-event-outbox-payment-r1.unit.spec.ts     |  60 ++++++++++-\n ...ipe-payment-audit-issuance-blocked.unit.spec.ts |  20 +++-\n .../admin-core-runtime-registry.unit.spec.ts       |   2 +-\n .../middlewares/__tests__/admin-core.unit.spec.ts  |  26 ++++-\n .../__tests__/middlewares-composition.unit.spec.ts |  10 +-\n packages/api/src/api/middlewares/admin-core.ts     |   7 +-\n .../runtime-surface-registry-names.unit.spec.ts    |  15 ++-\n packages/api/src/lib/rls-observation-mode.ts       |   3 +-\n packages/api/src/lib/rls-pool-hook.ts              |  31 ++++++\n packages/api/src/lib/runtime-surface-registry.ts   |   6 ++\n packages/api/src/loaders/admin-core-rollout.ts     |   6 ++\n .../voucher/__tests__/issue-retention.test.ts      |  19 ++--\n .../voucher/__tests__/reissue-lost-code.test.ts    |  22 ++--\n .../__tests__/state-event-outbox-r1.unit.test.ts   |  11 ++\n .../seed-fixtures-pg-connection.unit.spec.ts       |   2 +-\n .../1779030000000_operator_instance_scope.ts       |  17 +++\n .../src/modules/voucher/state-event-producer.ts    |  58 +++++++++-\n .../modules/voucher/workflows/issue-retention.ts   |  29 +++--\n .../modules/voucher/workflows/reissue-lost-code.ts |  29 +++--\n .../subscribers/on-order-placed-stripe-retry.ts    |  31 +++---\n .../src/workflows/payment/stripe-payment-audit.ts  |  44 +++++---\n 25 files changed, 621 insertions(+), 111 deletions(-)\n"
+      }
+    },
+    "counts": {
+      "packages/api/src/lib/rls-pool-hook.ts": {
+        "before": {
+          "crlf": 708,
+          "lf": 460
+        },
+        "sprint": {
+          "crlf": 697,
+          "lf": 460
+        },
+        "after": {
+          "crlf": 728,
+          "lf": 460
+        }
+      },
+      "packages/api/src/workflows/payment/stripe-payment-audit.ts": {
+        "before": {
+          "crlf": 0,
+          "lf": 1293
+        },
+        "sprint": {
+          "crlf": 0,
+          "lf": 1345
+        },
+        "after": {
+          "crlf": 0,
+          "lf": 1363
+        }
+      },
+      "packages/api/src/__tests__/integration/story-4-3-state-event-outbox-pg.integration.test.ts": {
+        "before": {
+          "crlf": 0,
+          "lf": 300
+        },
+        "sprint": {
+          "crlf": 0,
+          "lf": 250
+        },
+        "after": {
+          "crlf": 0,
+          "lf": 300
+        }
+      }
+    }
+  },
+  "full_unit_and_pre_push": "not run: explicitly excluded by s1-bramki-merge finding R-3",
+  "runtime": "NEEDS-LIVE-RUN: core-surface-dispositions (existing DW-15-1109), isolated PG and migration runtime left for main session",
+  "dispositions": {
+    "R-1": "FIXED",
+    "R-2": "FIXED",
+    "R-3": "FIXED (required offline verification; live runs assigned to main)"
+  }
+}

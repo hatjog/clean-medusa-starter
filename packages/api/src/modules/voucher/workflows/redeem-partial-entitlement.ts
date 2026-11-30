@@ -1,3 +1,4 @@
+import { fromPgNumeric, tryFromPgNumeric } from "../../../lib/payment/numeric-minor"
 /**
  * redeem-partial-entitlement.ts — Story 4.1 (v1.11.0 Epic 4 / Wave 4 — lifecycle).
  *
@@ -1248,8 +1249,8 @@ function resolveIssuedNetVat(
   }
   const snapshotAmount = (ent.policy_snapshot as Record<string, unknown>)
     .amount_minor
-  const gross = Number(snapshotAmount)
-  if (!Number.isInteger(gross) || gross <= 0) {
+  const gross = tryFromPgNumeric(snapshotAmount)
+  if (gross === null || !Number.isInteger(gross) || gross <= 0) {
     throw new RedeemAmountError(
       `redeem: entitlement ${ent.id} nie niesie brutto emisji ` +
         `(policy_snapshot.amount_minor=${String(snapshotAmount)}), a caller nie ` +
@@ -1638,10 +1639,10 @@ export class RedeemPartialEntitlementOperation {
                 entitlement_type: ent.entitlement_type,
                 lifecycle_event: "REDEEMED" as const,
                 vat_classification: vatClassification,
-                net_minor: netMinor,
-                vat_minor: vatMinor,
-                redeemed_gross_minor: amount,
-                redeemed_gross_to_date_minor: priorRedeemedGross,
+                net_minor: fromPgNumeric(netMinor),
+                vat_minor: fromPgNumeric(vatMinor),
+                redeemed_gross_minor: fromPgNumeric(amount),
+                redeemed_gross_to_date_minor: fromPgNumeric(priorRedeemedGross),
                 redemption_id: redemptionId,
                 currency,
                 expected_currency: ent.issued_amount_currency ?? currency,
@@ -1988,11 +1989,11 @@ export class RedeemPartialEntitlementOperation {
                 entitlement_type: ent.entitlement_type,
                 lifecycle_event: "REFUNDED" as const,
                 vat_classification: vatClassification,
-                net_minor: reversalNetVat.netMinor,
-                vat_minor: reversalNetVat.vatMinor,
-                reversed_gross_minor: target.amount_minor,
-                reversed_gross_to_date_minor: priorTotals.reversed_minor,
-                redeemed_gross_total_minor: priorTotals.redeemed_minor,
+                net_minor: fromPgNumeric(reversalNetVat.netMinor),
+                vat_minor: fromPgNumeric(reversalNetVat.vatMinor),
+                reversed_gross_minor: fromPgNumeric(target.amount_minor),
+                reversed_gross_to_date_minor: fromPgNumeric(priorTotals.reversed_minor),
+                redeemed_gross_total_minor: fromPgNumeric(priorTotals.redeemed_minor),
                 // Dyskryminator = redemption_id WIERSZA ODWRACAJĄCEGO (ADR-178 §2.3).
                 redemption_id: reversalId,
                 currency,
@@ -2245,7 +2246,7 @@ function mapEntitlementRow(
     entitlement_type: row.entitlement_type as EntitlementType,
     state: row.state as EntitlementInstanceState,
     remaining_amount:
-      row.remaining_amount != null ? Number(row.remaining_amount) : null,
+      row.remaining_amount != null ? fromPgNumeric(row.remaining_amount) : null,
     policy_snapshot: snapshotPolicy(snap),
     vat_classification:
       (row.vat_classification ?? null) as VatClassification | null,
@@ -2265,10 +2266,10 @@ function mapRedemptionRow(row: Record<string, unknown>): RedemptionRecord {
     entitlement_id: row.entitlement_id as string,
     idempotency_key: row.idempotency_key as string,
     redemption_id: row.redemption_id as string,
-    amount_minor: Number(row.amount_minor),
+    amount_minor: fromPgNumeric(row.amount_minor),
     resulting_state: row.resulting_state as RedeemOutcome,
-    remaining_after_minor: Number(row.remaining_after_minor),
-    issued_gross_minor: Number(row.issued_gross_minor),
+    remaining_after_minor: fromPgNumeric(row.remaining_after_minor),
+    issued_gross_minor: fromPgNumeric(row.issued_gross_minor),
     created_at: Number(row.created_at),
     kind: row.kind as RedemptionKind,
     reverses_redemption_id: (row.reverses_redemption_id ?? null) as string | null,
@@ -2428,7 +2429,7 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
       COMMISSION_BASE_QUERY,
       [entitlementId]
     )
-    return Number(res.rows[0]?.commission_base_minor ?? 0)
+    return fromPgNumeric(res.rows[0]?.commission_base_minor ?? 0)
   }
 
   async getRedemptionGrossTotals(
@@ -2440,8 +2441,8 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
     )
     // `bigint` wraca z node-pg STRINGiem (ADR-166) — `Number` jest tu jawny.
     return {
-      redeemed_minor: Number(res.rows[0]?.redeemed_minor ?? 0),
-      reversed_minor: Number(res.rows[0]?.reversed_minor ?? 0),
+      redeemed_minor: fromPgNumeric(res.rows[0]?.redeemed_minor ?? 0),
+      reversed_minor: fromPgNumeric(res.rows[0]?.reversed_minor ?? 0),
     }
   }
 
@@ -2489,8 +2490,8 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
       id: row.id as string,
       instance_id: row.instance_id as string,
       market_id: row.market_id as string,
-      reference_amount_minor: Number(row.reference_amount_minor),
-      remaining_minor: Number(row.remaining_minor),
+      reference_amount_minor: fromPgNumeric(row.reference_amount_minor),
+      remaining_minor: fromPgNumeric(row.remaining_minor),
       status: row.status as "ACTIVE" | "REDEEMED",
       redemption_id: (row.redemption_id ?? null) as string | null,
     }))

@@ -1,0 +1,137 @@
+FFFFFFF.                                                                 [100%]
+=================================== FAILURES ===================================
+_____ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] | 0] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke0')
+body = 'row[k] | 0'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+______ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[~~row[k]] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke1')
+body = '~~row[k]'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+____ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] &= 1] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke2')
+body = 'row[k] &= 1'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+____ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] >>> 0] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke3')
+body = 'row[k] >>> 0'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+_____ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[0 ^ row[k]] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke4')
+body = '0 ^ row[k]'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+____ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] <<= 1] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke5')
+body = 'row[k] <<= 1'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+_ test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[~(row[k] as number)] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-946/test_fix_r3_dynamic_bitwise_ke6')
+body = '~(row[k] as number)'
+
+    @pytest.mark.parametrize("body", [
+        "row[k] | 0", "~~row[k]", "row[k] &= 1", "row[k] >>> 0",
+        "0 ^ row[k]", "row[k] <<= 1", "~(row[k] as number)",
+    ])
+    def test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit(tmp_path, body):
+        src = _tree(tmp_path, {"workflows/payment/mutant.ts": f"function f(row,k){{ return {body} }}"})
+        report = v.scan_minor_units_boundary(src)
+>       assert report["verdict"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:581: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] | 0]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[~~row[k]]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] &= 1]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] >>> 0]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[0 ^ row[k]]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[row[k] <<= 1]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r3_dynamic_bitwise_key_has_named_analysis_limit[~(row[k] as number)]
+7 failed, 1 passed, 116 deselected in 6.09s

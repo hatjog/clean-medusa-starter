@@ -79,7 +79,8 @@ export async function startRlsObservationMode(
     // R-3: runtime registry producer — what THIS process loaded (router, workflows, jobs, subscribers).
     let doc: unknown;
     try {
-      doc = collectRuntimeSurfaceRegistry({ router: runtime.router, eventBus: runtime.eventBus });
+      const { readAdminCoreRollout } = require("../api/middlewares/admin-core") as typeof import("../api/middlewares/admin-core")
+      doc = collectRuntimeSurfaceRegistry({ adminCoreRollout: readAdminCoreRollout(), router: runtime.router, eventBus: runtime.eventBus });
     } catch (error) {
       if (!(error instanceof RuntimeRegistryProducerError)) throw error;
       logger?.error?.("RLS runtime surface registry producer failed", { error: error.message });

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "_grow/tools/validate_deferred_work_registry.py",
+    "--root",
+    "."
+  ],
+  "cwd": ".",
+  "returncode": 0,
+  "duration_seconds": 24.12,
+  "test_env": {
+    "DATABASE_URL": "postgresql://localhost:55432/gp_mercur_test",
+    "GP_INSTANCE_ID": "gp-test"
+  }
+}

@@ -1,0 +1,7 @@
+Finalny przebieg obejmuje cały plik test_validate_money_path_symbol_inventory.py (85 przypadków) oraz profil PG i nośniki AD.
+Command: python3 -m pytest -q _grow/tools/test_validate_money_path_symbol_inventory.py _grow/tools/test_validate_money_path_pg_profile.py _grow/tools/test_validate_architecture_ad_carriers.py
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+217 passed in 79.05s (0:01:19)

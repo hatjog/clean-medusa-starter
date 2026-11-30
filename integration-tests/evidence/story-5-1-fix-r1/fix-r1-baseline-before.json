@@ -1,0 +1,27 @@
+{
+  "schema": "gp.story-unit-name-set/1",
+  "phase": "before",
+  "command": "pnpm run test:unit --json --outputFile=/tmp/story-5-1-fix/before.json",
+  "backend_head": "cf8185cfada8f980e1bfb9c583ca0a28298bf999",
+  "totals": {
+    "numFailedTests": 7,
+    "numPassedTests": 5157,
+    "numPendingTests": 39,
+    "numTotalTests": 5203,
+    "numTotalTestSuites": 381
+  },
+  "failed_names": [
+    "AC5(c): missing pubkey → fail-closed exits 1 with 'no signing pubkey configured' when no key env vars set",
+    "GpCoreService — Entitlement Stubs resolveVendorId zwraca vendor_id z gp_core.vendor_seller_mappings",
+    "Story 5.1 AC4 — rozłączne klasy odrzucenia (zero emisji, czytelny powód) brak linku ⇒ 503 link_unresolved, zero emisji i retry Stripe",
+    "Story 6.1 r2 — storefront payment-charge recovery kopia maila jest identyczna z tym samym content_key strony w czterech locale",
+    "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona",
+    "test database startup guard refuses an explicit development URL before Jest executes a fixture despite .env.test",
+    "triggerT30Kickoff — CRIT-7.4 phantom coupling fix AC3: does NOT throw in production when real vendor source enabled"
+  ],
+  "environment": {
+    "database": "gp_mercur_test",
+    "instance_id": "gp-test",
+    "env_source": "/home/robsz/prj/GP/infra/gp-test/.env.test"
+  }
+}

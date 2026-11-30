@@ -1,3 +1,4 @@
+import { minorUnitsToMajorDecimal, fromPgNumeric } from "../../lib/payment/numeric-minor"
 /**
  * entitlement-refund.ts — Story 4.3 (v1.11.0 Epic 4 / Wave 4 — lifecycle L4 refund).
  *
@@ -367,7 +368,7 @@ export const BALANCE_BASIS_LABEL =
   "zwrot niewykorzystanego salda (art. 385¹ KC)" as const
 
 function formatMinor(amountMinor: number, currency: string): string {
-  const major = (amountMinor / 100).toFixed(2)
+  const major = minorUnitsToMajorDecimal(fromPgNumeric(amountMinor), currency)
   return `${major} ${currency}`
 }
 

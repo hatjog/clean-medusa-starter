@@ -1,0 +1,43 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_money_single_integer_type_requires_live_run _______________
+
+    def test_money_single_integer_type_requires_live_run():
+>       out = vmpp.money_single_integer_type(ROOT)
+E       AttributeError: module 'vmpp' has no attribute 'money_single_integer_type'
+
+_grow/tools/test_validate_money_path_pg_profile.py:414: AttributeError
+______________ test_money_single_integer_type_rejects_empty_green ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-828/test_money_single_integer_type0')
+
+    def test_money_single_integer_type_rejects_empty_green(tmp_path):
+        import json
+        evidence = tmp_path / "evidence.json"
+        evidence.write_text(json.dumps({"schema": "gp.money-single-integer-type/1", "status": "PASS"}))
+>       out = vmpp.money_single_integer_type(ROOT, evidence)
+E       AttributeError: module 'vmpp' has no attribute 'money_single_integer_type'
+
+_grow/tools/test_validate_money_path_pg_profile.py:423: AttributeError
+______ test_money_single_integer_type_rejects_stale_and_partial_evidence _______
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-828/test_money_single_integer_type1')
+
+    def test_money_single_integer_type_rejects_stale_and_partial_evidence(tmp_path):
+        import json
+        doc = {
+            "schema": "gp.money-single-integer-type/1", "status": "PASS",
+>           "source_digest": vmpp.money_source_digest(ROOT),
+            "measured_by": "independent-session", "author": "dev-session",
+            "environment": {"instance_id": "gp-test", "postgres_port": 55432, "database": "money_test"},
+            "controls": {k: "PASS" for k in vmpp.MONEY_CONTROLS},
+            "tests": [{"name": "KU-63.1 N=2", "status": "passed"}, {"name": "KU-63.4 refund", "status": "passed"}],
+        }
+E       AttributeError: module 'vmpp' has no attribute 'money_source_digest'
+
+_grow/tools/test_validate_money_path_pg_profile.py:432: AttributeError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_money_single_integer_type_requires_live_run
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_money_single_integer_type_rejects_empty_green
+FAILED _grow/tools/test_validate_money_path_pg_profile.py::test_money_single_integer_type_rejects_stale_and_partial_evidence
+3 failed, 79 deselected in 0.15s

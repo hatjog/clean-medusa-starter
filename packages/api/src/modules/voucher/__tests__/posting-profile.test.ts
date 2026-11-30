@@ -1,3 +1,4 @@
+import { type MinorUnits } from "../../../lib/payment/numeric-minor"
 import { describe, expect, it } from "@jest/globals"
 import { resolveVatClassification, type VatClassification } from "../vat-resolver"
 import { EntitlementType } from "../models/entitlement"
@@ -37,8 +38,8 @@ function baseInput(
     Pick<VoucherPostingInput, "lifecycle_event" | "vat_classification">
 ): VoucherPostingInput {
   return {
-    net_minor: NET,
-    vat_minor: VAT,
+    net_minor: (NET as MinorUnits),
+    vat_minor: (VAT as MinorUnits),
     transaction_id: "ltx_test_2300",
     occurred_at: "2026-06-01T09:15:00Z",
     scope: { instance_id: "gp-dev", market_id: "pl", vendor_id: "vendor_abc", location_id: "loc_001" },
@@ -264,7 +265,7 @@ describe("posting profile voucher_liability_only_v1", () => {
             entitlement_type: EntitlementType.BUNDLE,
             lifecycle_event: "REDEEMED",
             vat_classification: mixedChoiceSetClassification,
-            redeemed_gross_minor: GROSS / 2,
+            redeemed_gross_minor: (GROSS / 2 as MinorUnits),
           })
         )
       )
@@ -282,7 +283,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "REDEEMED",
             vat_classification: "MPV",
-            redeemed_gross_minor: GROSS / 2, // 6150 = 50%
+            redeemed_gross_minor: (GROSS / 2 as MinorUnits), // 6150 = 50%
           })
         )
       )
@@ -305,7 +306,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "REDEEMED",
             vat_classification: "MPV",
-            redeemed_gross_minor: GROSS,
+            redeemed_gross_minor: (GROSS as MinorUnits),
           })
         )
       )
@@ -320,7 +321,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "REDEEMED",
             vat_classification: "SPV",
-            redeemed_gross_minor: redeemed,
+            redeemed_gross_minor: (redeemed as MinorUnits),
           })
         )
         expect(result.posted).toBe(false)
@@ -336,7 +337,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "REDEEMED",
             vat_classification: "MPV",
-            redeemed_gross_minor: GROSS + 1,
+            redeemed_gross_minor: (GROSS + 1 as MinorUnits),
           })
         )
       ).toThrow(VoucherPostingInvariantError)
@@ -350,7 +351,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "EXPIRED",
             vat_classification: "SPV",
-            remaining_gross_minor: GROSS,
+            remaining_gross_minor: (GROSS as MinorUnits),
           })
         )
       )
@@ -374,7 +375,7 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "EXPIRED",
             vat_classification: "MPV",
-            remaining_gross_minor: GROSS,
+            remaining_gross_minor: (GROSS as MinorUnits),
           })
         )
       )
@@ -392,7 +393,7 @@ describe("posting profile voucher_liability_only_v1", () => {
     it("EXPIRED bez salda (remaining=0): no-op księgowy", () => {
       for (const vat of ["SPV", "MPV"] as VatClassification[]) {
         const result = generateVoucherPosting(
-          baseInput({ lifecycle_event: "EXPIRED", vat_classification: vat, remaining_gross_minor: 0 })
+          baseInput({ lifecycle_event: "EXPIRED", vat_classification: vat, remaining_gross_minor: (0 as MinorUnits) })
         )
         expect(result.posted).toBe(false)
       }
@@ -407,8 +408,8 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "EXPIRED",
             vat_classification: "MPV",
-            redeemed_gross_to_date_minor: GROSS / 2,
-            remaining_gross_minor: remaining,
+            redeemed_gross_to_date_minor: (GROSS / 2 as MinorUnits),
+            remaining_gross_minor: (remaining as MinorUnits),
           })
         )
       )
@@ -460,9 +461,9 @@ describe("posting profile voucher_liability_only_v1", () => {
       const events: Array<[VoucherLifecycleEvent, VatClassification, Partial<VoucherPostingInput>]> = [
         ["ISSUED", "SPV", {}],
         ["ISSUED", "MPV", {}],
-        ["REDEEMED", "MPV", { redeemed_gross_minor: GROSS }],
-        ["EXPIRED", "SPV", { remaining_gross_minor: GROSS }],
-        ["EXPIRED", "MPV", { remaining_gross_minor: GROSS }],
+        ["REDEEMED", "MPV", { redeemed_gross_minor: (GROSS as MinorUnits) }],
+        ["EXPIRED", "SPV", { remaining_gross_minor: (GROSS as MinorUnits) }],
+        ["EXPIRED", "MPV", { remaining_gross_minor: (GROSS as MinorUnits) }],
       ]
       for (const [lifecycle_event, vat_classification, extra] of events) {
         const result = generateVoucherPosting(
@@ -488,10 +489,10 @@ describe("posting profile voucher_liability_only_v1", () => {
         baseInput({
           lifecycle_event: "REDEEMED",
           vat_classification: "MPV",
-          net_minor: M_NET,
-          vat_minor: M_VAT,
-          redeemed_gross_minor: redeemed,
-          redeemed_gross_to_date_minor: toDate,
+          net_minor: (M_NET as MinorUnits),
+          vat_minor: (M_VAT as MinorUnits),
+          redeemed_gross_minor: (redeemed as MinorUnits),
+          redeemed_gross_to_date_minor: (toDate as MinorUnits),
         })
       )
     }
@@ -544,10 +545,10 @@ describe("posting profile voucher_liability_only_v1", () => {
           baseInput({
             lifecycle_event: "EXPIRED",
             vat_classification: "MPV",
-            net_minor: M_NET,
-            vat_minor: M_VAT,
-            redeemed_gross_to_date_minor: 100,
-            remaining_gross_minor: 24, // 100+24=124 > 123
+            net_minor: (M_NET as MinorUnits),
+            vat_minor: (M_VAT as MinorUnits),
+            redeemed_gross_to_date_minor: (100 as MinorUnits),
+            remaining_gross_minor: (24 as MinorUnits), // 100+24=124 > 123
           })
         )
       ).toThrow(VoucherPostingInvariantError)
@@ -561,10 +562,10 @@ describe("posting profile voucher_liability_only_v1", () => {
         baseInput({
           lifecycle_event: "EXPIRED",
           vat_classification: "MPV",
-          net_minor: M_NET,
-          vat_minor: M_VAT,
-          redeemed_gross_to_date_minor: 82,
-          remaining_gross_minor: 41,
+          net_minor: (M_NET as MinorUnits),
+          vat_minor: (M_VAT as MinorUnits),
+          redeemed_gross_to_date_minor: (82 as MinorUnits),
+          remaining_gross_minor: (41 as MinorUnits),
         })
       )
       const susp = expectPosted(breakage).lines.find(
@@ -582,9 +583,9 @@ describe("posting profile voucher_liability_only_v1", () => {
         baseInput({
           lifecycle_event: "EXPIRED",
           vat_classification: "SPV",
-          net_minor: 0,
-          vat_minor: 50,
-          remaining_gross_minor: 50,
+          net_minor: (0 as MinorUnits),
+          vat_minor: (50 as MinorUnits),
+          remaining_gross_minor: (50 as MinorUnits),
         })
       )
       expect(spv.posted).toBe(false) // no-op zamiast assertBalanced crash
@@ -594,9 +595,9 @@ describe("posting profile voucher_liability_only_v1", () => {
         baseInput({
           lifecycle_event: "EXPIRED",
           vat_classification: "MPV",
-          net_minor: 0,
-          vat_minor: 50,
-          remaining_gross_minor: 50,
+          net_minor: (0 as MinorUnits),
+          vat_minor: (50 as MinorUnits),
+          remaining_gross_minor: (50 as MinorUnits),
         })
       )
       const tx = expectPosted(mpv)
@@ -622,15 +623,15 @@ describe("posting profile voucher_liability_only_v1", () => {
   describe("Inwarianty: double-entry + append-only (pure)", () => {
     it("assertBalanced rzuca przy niezbilansowanym wpisie", () => {
       const lines: LedgerLine[] = [
-        { ledger_entry_id: "a", account: VOUCHER_LEDGER_ACCOUNTS.CONTRACT_LIABILITY, debit_minor: 100, credit_minor: 0 },
-        { ledger_entry_id: "b", account: VOUCHER_LEDGER_ACCOUNTS.BREAKAGE, debit_minor: 0, credit_minor: 99 },
+        { ledger_entry_id: "a", account: VOUCHER_LEDGER_ACCOUNTS.CONTRACT_LIABILITY, debit_minor: (100 as MinorUnits), credit_minor: (0 as MinorUnits) },
+        { ledger_entry_id: "b", account: VOUCHER_LEDGER_ACCOUNTS.BREAKAGE, debit_minor: (0 as MinorUnits), credit_minor: (99 as MinorUnits) },
       ]
       expect(() => assertBalanced(lines)).toThrow(VoucherPostingInvariantError)
     })
     it("assertBalanced rzuca gdy <2 linii", () => {
       expect(() =>
         assertBalanced([
-          { ledger_entry_id: "a", account: VOUCHER_LEDGER_ACCOUNTS.BREAKAGE, debit_minor: 100, credit_minor: 0 },
+          { ledger_entry_id: "a", account: VOUCHER_LEDGER_ACCOUNTS.BREAKAGE, debit_minor: (100 as MinorUnits), credit_minor: (0 as MinorUnits) },
         ])
       ).toThrow(VoucherPostingInvariantError)
     })
@@ -658,19 +659,19 @@ describe("posting profile voucher_liability_only_v1", () => {
       {
         name: "REDEEMED_PARTIAL",
         lifecycle_event: "REDEEMED",
-        extra: { redeemed_gross_minor: GROSS / 2 },
+        extra: { redeemed_gross_minor: (GROSS / 2 as MinorUnits) },
         posts: { SPV: false, MPV: true },
       },
       {
         name: "REDEEMED_FULL",
         lifecycle_event: "REDEEMED",
-        extra: { redeemed_gross_minor: GROSS },
+        extra: { redeemed_gross_minor: (GROSS as MinorUnits) },
         posts: { SPV: false, MPV: true },
       },
       {
         name: "BREAKAGE",
         lifecycle_event: "EXPIRED",
-        extra: { remaining_gross_minor: GROSS },
+        extra: { remaining_gross_minor: (GROSS as MinorUnits) },
         posts: { SPV: true, MPV: true },
       },
     ]
@@ -718,10 +719,10 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
       baseInput({
         lifecycle_event: "REDEEMED",
         vat_classification: "MPV",
-        net_minor: R_NET,
-        vat_minor: R_VAT,
-        redeemed_gross_to_date_minor: prior,
-        redeemed_gross_minor: portion,
+        net_minor: (R_NET as MinorUnits),
+        vat_minor: (R_VAT as MinorUnits),
+        redeemed_gross_to_date_minor: (prior as MinorUnits),
+        redeemed_gross_minor: (portion as MinorUnits),
       })
     )
   }
@@ -731,11 +732,11 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
       baseInput({
         lifecycle_event: "REFUNDED",
         vat_classification: "MPV",
-        net_minor: R_NET,
-        vat_minor: R_VAT,
-        reversed_gross_to_date_minor: priorReversed,
-        reversed_gross_minor: portion,
-        redeemed_gross_total_minor: R_GROSS,
+        net_minor: (R_NET as MinorUnits),
+        vat_minor: (R_VAT as MinorUnits),
+        reversed_gross_to_date_minor: (priorReversed as MinorUnits),
+        reversed_gross_minor: (portion as MinorUnits),
+        redeemed_gross_total_minor: (R_GROSS as MinorUnits),
       })
     )
   }
@@ -759,8 +760,8 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
       baseInput({
         lifecycle_event: "REDEEMED",
         vat_classification: "MPV",
-        redeemed_gross_to_date_minor: 0,
-        redeemed_gross_minor: GROSS,
+        redeemed_gross_to_date_minor: (0 as MinorUnits),
+        redeemed_gross_minor: (GROSS as MinorUnits),
       })
     )
     const recognized = vatOf(fullRedeem, VOUCHER_LEDGER_ACCOUNTS.VAT_OUTPUT, "credit_minor")
@@ -768,9 +769,9 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
       baseInput({
         lifecycle_event: "REFUNDED",
         vat_classification: "MPV",
-        reversed_gross_minor: GROSS,
-        reversed_gross_to_date_minor: 0,
-        redeemed_gross_total_minor: GROSS,
+        reversed_gross_minor: (GROSS as MinorUnits),
+        reversed_gross_to_date_minor: (0 as MinorUnits),
+        redeemed_gross_total_minor: (GROSS as MinorUnits),
       })
     )
     expect(vatOf(result, VOUCHER_LEDGER_ACCOUNTS.VAT_OUTPUT, "debit_minor")).toBe(recognized)
@@ -783,8 +784,8 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
         baseInput({
           lifecycle_event: "REFUNDED",
           vat_classification: "MPV",
-          reversed_gross_minor: GROSS,
-          reversed_gross_to_date_minor: 1,
+          reversed_gross_minor: (GROSS as MinorUnits),
+          reversed_gross_to_date_minor: (1 as MinorUnits),
         })
       )
     ).toThrow(VoucherPostingInvariantError)
@@ -798,9 +799,9 @@ describe("REFUNDED — VAT odwracany KUMULATYWNIE-MARGINALNIE, jak rozpoznany", 
         baseInput({
           lifecycle_event: "REFUNDED",
           vat_classification: "MPV",
-          reversed_gross_minor: GROSS,
-          reversed_gross_to_date_minor: 0,
-          redeemed_gross_total_minor: GROSS / 2,
+          reversed_gross_minor: (GROSS as MinorUnits),
+          reversed_gross_to_date_minor: (0 as MinorUnits),
+          redeemed_gross_total_minor: (GROSS / 2 as MinorUnits),
         })
       )
     ).toThrow(VoucherPostingInvariantError)

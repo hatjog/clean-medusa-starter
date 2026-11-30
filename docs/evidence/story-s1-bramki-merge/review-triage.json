@@ -1,0 +1,18 @@
+{
+  "scope": "s1-bramki-merge; zachowanie ADR-279 i F3/F4 poza zakresem",
+  "layers": ["blind-hunter", "edge-case-hunter", "verification-gap"],
+  "edge_case_findings": [],
+  "findings": [
+    {"id": "V-1", "severity": "medium", "category": "patch", "status": "FIXED", "claim": "Brak testu fabryki Stripe przez Knex i hook", "evidence": "factory-knex-green.log; factory-knex-mutant-red.log; unit-after.json"},
+    {"id": "B-1", "severity": "low", "category": "patch", "status": "FIXED", "claim": "Test blokował przyszłe prawidłowe applied", "evidence": "Test dopuszcza reserved/applied; rzeczywisty bieżący wpis pozostaje reserved"},
+    {"id": "B-2", "severity": "medium", "category": "patch", "status": "TEST_PREPARED_NEEDS_LIVE_RUN", "claim": "Brak pełnej sekwencji migracji refund 6000, charge 8000, operator 30000", "evidence": "refund-ingress-recovery-pg.integration.test.ts uruchamia sekwencję i sprawdza obie polityki; wykonanie PG przez sesję główną zgodnie z zakresem, istniejący DW-15-1109"},
+    {"id": "B-3", "severity": "low", "category": "reject", "claim": "Atrapa odmowy subscribera nie mierzy dedupu", "reason": "Test i kod pochodzą z wcześniejszej R2, bez regresji wskazanej w rozwiązaniu konfliktów; dedup stałego writera i całego workflow zmierzony nowym V-1. Nie jest dowodem usterki subscribera."},
+    {"id": "B-4", "severity": "low", "category": "reject", "claim": "Atrapa rollbacku subscribera nie przechowuje trwałego stanu", "reason": "Istniejąca kontrola jednostkowa wcześniejszej R2, bez zmiany tej rundy. Trwałość mierzą istniejące testy PG; pomiar PG nie jest deklarowany jako wykonany."},
+    {"id": "B-5", "severity": "low", "category": "reject", "claim": "Dodatkowy test retry subscribera po rollbacku", "reason": "Sugestia dalszej kombinacji scenariuszy wcześniejszego kodu bez wskazanej regresji merge; nie zmieniać zachowania oczekującego na ADR-279."},
+    {"id": "B-6", "severity": "low", "category": "reject", "claim": "Brak mieszanego rosteru zamówień w zastąpionym teście", "reason": "Zmiana testu pochodzi z wcześniejszej R2 i nie jest edytowana w tej rundzie. F3/F4 pozostają jawnie w DW-15-1172/1108; user wykluczył te naprawy."},
+    {"id": "B-7", "severity": "low", "category": "reject", "claim": "Dalsza kombinacja błędu sinka z izolacją zamówień", "reason": "Brak wykazanej nowej usterki; istniejące testy odmowy stałego SQL i rollbacku oraz V-1 pokrywają styki zmienianego kodu. Nie deklarujemy żywego pomiaru subscribera."},
+    {"id": "B-8", "severity": "low", "category": "reject", "claim": "Dodatkowe mutanty kwot w odmowie subscribera", "reason": "Nie wykazano defektu runtime. Ścisła granica numeric-minor, ingress refundu i workflow sprawdzone w wymaganych testach; brak projektowania nowych zachowań H5-A."},
+    {"id": "B-9", "severity": "medium", "category": "patch", "status": "FIXED", "claim": "Reduktor nie wymagał obecności efektywnej polityki refundu", "evidence": "refund-policy-missing-red.log; o5-python-after.log; mutant usunięcia CREATE i późniejszego DROP"},
+    {"id": "B-10", "severity": "low", "category": "reject", "claim": "Brak pomiaru całego sprzątania roli w statycznej klasyfikacji SET/RESET", "reason": "Statyczny klasyfikator nie dowodzi wykonywania migracji i nie jest tak raportowany. Istniejące instrukcje migracji niezmienione; pełna sekwencja PG przygotowana pod B-2 i przekazana sesji głównej. Inne i dynamiczne role pozostają FAIL."}
+  ]
+}

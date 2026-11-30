@@ -1,0 +1,1 @@
+Evidence kontynuacji Dev Story 5.1 (v1.17.0). Kopia z artefaktów super-repo, commitowana razem z backendem zgodnie z ograniczeniem sesji. Pomiary PG/populacji/smoke: NEEDS-LIVE-RUN; runbook-live.md zawiera polecenia. Zbiory nazw pełnego pakietu są zapisane w baseline-dev-*.json.

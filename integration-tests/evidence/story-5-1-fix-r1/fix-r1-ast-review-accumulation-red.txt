@@ -1,0 +1,62 @@
+........................................................................ [ 84%]
+..........FFF                                                            [100%]
+=================================== FAILURES ===================================
+_ test_fix_r1_additional_accumulation_forms[function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-871/test_fix_r1_additional_accumul0')
+body = 'function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}'
+
+    @pytest.mark.parametrize('body', [
+        'function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}',
+        'for(const e of envelopes){total=total+0+e.amount_minor}',
+        'envelopes.forEach(e=>{total=total+e.amount_minor})',
+    ])
+    def test_fix_r1_additional_accumulation_forms(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_envelope_amount_sum_ban(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:457: AssertionError
+_ test_fix_r1_additional_accumulation_forms[for(const e of envelopes){total=total+0+e.amount_minor}] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-871/test_fix_r1_additional_accumul1')
+body = 'for(const e of envelopes){total=total+0+e.amount_minor}'
+
+    @pytest.mark.parametrize('body', [
+        'function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}',
+        'for(const e of envelopes){total=total+0+e.amount_minor}',
+        'envelopes.forEach(e=>{total=total+e.amount_minor})',
+    ])
+    def test_fix_r1_additional_accumulation_forms(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_envelope_amount_sum_ban(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:457: AssertionError
+_ test_fix_r1_additional_accumulation_forms[envelopes.forEach(e=>{total=total+e.amount_minor})] _
+
+tmp_path = PosixPath('/tmp/pytest-of-robsz/pytest-871/test_fix_r1_additional_accumul2')
+body = 'envelopes.forEach(e=>{total=total+e.amount_minor})'
+
+    @pytest.mark.parametrize('body', [
+        'function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}',
+        'for(const e of envelopes){total=total+0+e.amount_minor}',
+        'envelopes.forEach(e=>{total=total+e.amount_minor})',
+    ])
+    def test_fix_r1_additional_accumulation_forms(tmp_path, body):
+        root = _tree(tmp_path, {'workflows/payment/custom.ts': body})
+>       assert v.scan_envelope_amount_sum_ban(root)['verdict'] == 'FAIL'
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         - FAIL
+E         + PASS
+
+_grow/tools/test_validate_money_path_symbol_inventory.py:457: AssertionError
+=========================== short test summary info ============================
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_additional_accumulation_forms[function read(r){return r.amount_minor}; for(const e of envelopes){total=total+read(e)}]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_additional_accumulation_forms[for(const e of envelopes){total=total+0+e.amount_minor}]
+FAILED _grow/tools/test_validate_money_path_symbol_inventory.py::test_fix_r1_additional_accumulation_forms[envelopes.forEach(e=>{total=total+e.amount_minor})]
+3 failed, 82 passed in 49.21s

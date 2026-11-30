@@ -21,6 +21,9 @@ import type {
 import { resolveMoneyPathPgPool } from "../../../lib/rls-connection-source"
 import { requireRuntimeInstanceId } from "../../../lib/runtime-instance-identity"
 import {
+  buildStateChangeMarketRefusal,
+  alarmStateChangeMarketRefusal,
+  StateChangeMarketRequiredError,
   appendInstanceScopedRecordOnClient,
   resolveEnvelopeMarketId,
   appendStateEventOnClient,
@@ -283,6 +286,15 @@ export class ReissueLostCodeWorkflow {
       const old = await tx.getEntitlementForUpdate(input.entitlement_id)
       if (!old) throw new EntitlementNotFoundError(input.entitlement_id)
 
+      // ADR-278 H5-A: refuse before the first business mutation; commit only the refusal.
+      if (resolveEnvelopeMarketId(old.market_id, input.market_id) === null) {
+        const denied = buildStateChangeMarketRefusal("reissue_lost_code", old.id, idempotencyKey, now,
+          { order_id: old.order_id })
+        if (!tx.appendInstanceScopedRecord) throw new Error("GP_STATE_CHANGE_REFUSAL_SINK_REQUIRED")
+        await tx.appendInstanceScopedRecord(denied.record)
+        return denied
+      }
+
       // AC4 guard: reject re-reissue of a successor to prevent the 30-day
       // window from being reset indefinitely. Successors are identified by
       // the GP-XXXX-XXXX-XXXX id produced by generateReadableEntitlementCode.
@@ -384,6 +396,10 @@ export class ReissueLostCodeWorkflow {
     })
 
 
+    if ("refusal" in result) {
+      alarmStateChangeMarketRefusal(result.record)
+      throw result.refusal
+    }
     return result.result
   }
 }
@@ -463,6 +479,7 @@ function buildResult(args: {
   // danych domenowych — bez wartownika. Brak rynku = wiersz o zakresie instancji.
   const runtimeInstanceId = requireRuntimeInstanceId("reissue-lost-code")
   const marketId = resolveEnvelopeMarketId(args.old.market_id, args.market_id)
+  if (marketId === null) throw new StateChangeMarketRequiredError("reissue_lost_code")
   const event: EventEnvelope | null = marketId === null ? null : {
     schema_version: "1",
     event_type: ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE,
@@ -475,17 +492,7 @@ function buildResult(args: {
     idempotency_key: args.idempotencyKey,
     payload,
   }
-  const instanceScopedRecord: InstanceScopedRecord | null =
-    marketId === null
-      ? {
-          scope: { instance_id: runtimeInstanceId, market_id: null },
-          event_type: ENTITLEMENT_LOST_CODE_REISSUED_EVENT_TYPE,
-          occurred_at: occurredAt,
-          idempotency_key: args.idempotencyKey,
-          entitlement_id: args.old.id,
-          payload: { ...payload },
-        }
-      : null
+  const instanceScopedRecord: InstanceScopedRecord | null = null
 
   return {
     old_entitlement_id: args.old.id,

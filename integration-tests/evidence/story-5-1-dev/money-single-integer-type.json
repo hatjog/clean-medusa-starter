@@ -1,0 +1,8 @@
+{
+  "schema": "gp.money-single-integer-type/1",
+  "status": "NEEDS-LIVE-RUN",
+  "reason": "Pomiar niezależny na gp-test wykonuje sesja główna zgodnie z poleceniem operatora.",
+  "commands": [
+    "runbook-live.md"
+  ]
+}

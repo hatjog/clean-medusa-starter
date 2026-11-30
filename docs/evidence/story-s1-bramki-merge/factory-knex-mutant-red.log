@@ -1,0 +1,36 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-s1-bramki-pre-push/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit rls-pool-hook.state-change-refusal '--testNamePattern=merge: Stripe factory'
+
+FAIL packages/api/src/__tests__/lib/rls-pool-hook.state-change-refusal.unit.spec.ts
+  ● merge: Stripe factory with hooked Knex persists marketless refusal before alarm and deduplicates replay
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "deduplicated": false,
+    +   "deduplicated": true,
+        "envelope": Object {
+          "entitlement_issue_failed_reason": "GP_STATE_CHANGE_MARKET_REQUIRED",
+        },
+      }
+
+       99 |     amount_minor: 1234, currency: "PLN" }
+      100 |   const first = await workflow.process("payment.captured", payload)
+    > 101 |   expect(first).toMatchObject({ deduplicated: false,
+          |                 ^
+      102 |     envelope: { entitlement_issue_failed_reason: "GP_STATE_CHANGE_MARKET_REQUIRED" } })
+      103 |   expect([...h.records.values()]).toEqual([expect.objectContaining({
+      104 |     event_type: "entitlement_genesis_active_refused_without_market",
+
+      at Object.toMatchObject (packages/api/src/__tests__/lib/rls-pool-hook.state-change-refusal.unit.spec.ts:101:17)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 5 skipped, 6 total
+Snapshots:   0 total
+Time:        1.665 s, estimated 13 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

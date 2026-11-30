@@ -232,3 +232,11 @@ describe("Story 5.7 — fail-loud na braku pokrycia (AC3.koniec / AC4.8)", () =>
     ).toThrow(NotificationBodyVarsIncompleteError)
   })
 })
+
+describe("Story 5.1 r2 — waluta przechodzi przez builder potwierdzenia", () => {
+  it.each([[1234, "KWD", "1.234"], [1000, "JPY", "1000"]])("%i %s ma właściwy wykładnik w mailu", (minor, currency, display) => {
+    const data = buildPurchaseConfirmationNotification(fullInput({ locale: "en", voucher_value_minor: minor, voucher_currency: currency })).data as Record<string, unknown>
+    expect(data.voucher_value).toBe(display)
+    expect(data.voucher_currency).toBe(currency)
+  })
+})
