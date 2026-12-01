@@ -654,7 +654,7 @@ describe("Story 2.6 — listing: odmowa fail-closed w kształcie realnego wejśc
       async (_db: unknown, _sc: string, marketId?: string) =>
         CATALOG.filter((p) => !marketId || p.market === marketId).map((p) => p.id)
     );
-    const pages = [];
+    const pages: Array<{ products: Array<{ id: string }>; count: number }> = [];
     for (const offset of [0, 1, 2]) {
       const res = await runWithFakeCore({ limit: "1", offset: String(offset) });
       pages.push(res.body as { products: Array<{ id: string }>; count: number });
