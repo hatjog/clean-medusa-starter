@@ -214,8 +214,11 @@ function lockfilePatches(lockText: string): Record<string, { hash: string; path?
 type MarkerSpec = { markers: string[]; runtime?: { symbol: string; check: (mod: any) => boolean } }
 const PATCH_MARKERS: Record<string, Record<string, MarkerSpec>> = {
   "@medusajs/test-utils@2.14.2": {
+    "dist/database.js": {
+      markers: ["const immutableAuditTables = [", "if (immutableAuditTables.includes(table_name)) continue;"],
+    },
     "dist/medusa-test-runner.js": { markers: ['exports.__gpTestRunnerPhasesPatch = "gp-core-boot@1";',
-      "await gpWithOwnerModules(container, async () => {", "await fixturePool.destroy();", "await gp.ready(appContainer);"] },
+      "await gpWithOwnerModules(container, async () => {", "this.gpSupport().destroyRunnerPools([...fixtureModulePools, fixturePool])", "await gp.ready(appContainer);"] },
   },
   "@medusajs/medusa@2.14.2": {
     "dist/loaders/index.js": { markers: ['exports.__gpBootPhasesPatch = "gp-core-boot@1";', "await gp.f4(container);", "await gp.f5(container, expressApp);"] },

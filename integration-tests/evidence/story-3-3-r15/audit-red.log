@@ -1,0 +1,29 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts
+
+FAIL packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts (11.307 s)
+  ● ADR-276 r15 — teardown zachowuje niezmienne audyty › TRUNCATE obejmuje dane przypadku, pomija obie jawne tabele audytu także w weryfikacji
+
+    immutable_audit
+
+      14 |       sql.push(query)
+      15 |       if (query.includes("information_schema.tables")) return { rows: ["cart", "operator_multi_vendor_flag_audit", "voucher_pii_consent_audit"].map(table_name => ({ table_name })) }
+    > 16 |       if (/TRUNCATE.*audit/.test(query)) throw new Error("immutable_audit")
+         |                                                ^
+      17 |       return { rows: [] }
+      18 |     } }
+      19 |     await db.teardown({ schema: "public" })
+
+      at Object.raw (packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts:16:48)
+      at Object.teardown (../../../../../GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_patch_hash=3ed85892153411795510999dddd2c55a4e2689a4051813a3_8b74b6d4bb0596affaec8aae1c9cddb2/node_modules/@medusajs/test-utils/src/database.ts:265:15)
+      at Object.<anonymous> (packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts:19:5)
+
+{"level":"error","message":"Error during database teardown:","timestamp":"2026-12-01 00:42:02"}
+{"level":"error","message":"immutable_audit","stack":[{"columnNumber":48,"fileName":"/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts","functionName":"Object.raw","lineNumber":16,"methodName":"raw","native":false,"typeName":"Object"},{"columnNumber":15,"fileName":"/home/robsz/prj/GP/GP/backend/node_modules/.pnpm/@medusajs+test-utils@2.14.2_patch_hash=3ed85892153411795510999dddd2c55a4e2689a4051813a3_8b74b6d4bb0596affaec8aae1c9cddb2/node_modules/@medusajs/test-utils/src/database.ts","functionName":"Object.teardown","lineNumber":265,"methodName":"teardown","native":false,"typeName":"Object"},{"columnNumber":5,"fileName":"/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/GP/backend/packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts","functionName":null,"lineNumber":19,"methodName":null,"native":false,"typeName":"Object"}],"timestamp":"2026-12-01 00:42:02"}
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+Snapshots:   0 total
+Time:        12.237 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

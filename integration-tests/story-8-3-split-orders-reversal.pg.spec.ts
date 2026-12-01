@@ -9,8 +9,9 @@
  */
 import fs from "node:fs"
 import path from "node:path"
+import { randomUUID } from "node:crypto"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows"
 import { stripeReversalProbe as probe } from "./story-8-3-app/providers"
@@ -42,7 +43,7 @@ medusaIntegrationTestRunner({
   inApp: true,
   cwd: application,
   medusaConfigFile: application,
-  dbName: `gp_story_8_3_reversal_${process.env.JEST_WORKER_ID ?? "1"}_test`,
+  dbName: `gp_story_8_3_reversal_${randomUUID().replaceAll("-", "").slice(0, 16)}_test`,
   env: { PORT: "", REDIS_URL: "" },
   testSuite: ({ api, getContainer, dbConnection }) => {
     let sent: Array<{ code: string }>
@@ -52,6 +53,9 @@ medusaIntegrationTestRunner({
       // Both exist only after the runner finishes migrations and app startup.
       expect(getContainer()).not.toBeNull()
       expect(typeof dbConnection.raw).toBe("function")
+      // ADR-276: kontekst fixture nie przenika do niejawnego odczytu runtime.
+      await expect(getContainer().resolve<any>(ContainerRegistrationKeys.PG_CONNECTION).raw("SELECT 1")).rejects.toThrow("missing_market_context")
+      await expect(getContainer().resolve<any>(Modules.WORKFLOW_ENGINE).listWorkflowExecutions({})).resolves.toEqual(expect.any(Array))
       const installedMain = require.resolve("@medusajs/core-flows", { paths: [require.resolve("@medusajs/medusa")] })
       const installedStep = fs.readFileSync(path.join(path.dirname(installedMain), "payment/steps/authorize-payment-session.js"), "utf8")
       expect(installedStep).toContain("captured payment cannot be cancelled")

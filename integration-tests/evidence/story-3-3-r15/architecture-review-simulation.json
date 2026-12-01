@@ -1,0 +1,51 @@
+{
+  "errors": [],
+  "report": {
+    "release": "v1.17.0",
+    "spine": "_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ARCHITECTURE-SPINE.md",
+    "map": "_bmad-output/releases/v1.17.0/planning-artifacts/architecture/architecture-GP-2026-11-22/ad-validator-map.yaml",
+    "ads_in_spine": 30,
+    "ads_in_map": 30,
+    "carriers_existing_resolved": 76,
+    "carriers_required_open": 43,
+    "revision": 2,
+    "checks": {
+      "structure": "PASS",
+      "window": "PASS",
+      "members": "PASS",
+      "ku_parity": "PASS",
+      "evidence_role": "PASS",
+      "semantics_change_ref": "PASS",
+      "r1_due_story": "PASS",
+      "r1_closeout": "NOT_RUN (bez --closeout)",
+      "r1_red_run_evidence": "PASS"
+    },
+    "not_measured": {},
+    "ku_in_spine": 216,
+    "ku_in_map": 216,
+    "ku_without_carrier": [],
+    "members_per_gate": {
+      "acl-grant-determinism": 1,
+      "alert-channel-delivered-via": 1,
+      "bearer-model-anti-drift": 1,
+      "closed-state-tables-parity": 3,
+      "delivery-pg-profile": 3,
+      "hg-6-7-b-ledger-consistency": 1,
+      "journey-population-verdict": 1,
+      "money-path-pg-profile": 17,
+      "money-path-symbol-inventory": 6,
+      "platform-boot-guards": 1,
+      "release-governance-sets": 1,
+      "retention-pg-profile": 1,
+      "rls-hook-smoke-harness": 3,
+      "sync-no-silent-defaults": 1,
+      "typed-client-sunset-blocking": 1,
+      "vendor-panel-missing-routes": 1
+    },
+    "closeout": false,
+    "errors": []
+  },
+  "sprint_sha256_before": "5781408a5b7d593a7be8517be1c4aec743390b7616f9fc6cf5d325e11de31b71",
+  "sprint_sha256_after": "5781408a5b7d593a7be8517be1c4aec743390b7616f9fc6cf5d325e11de31b71",
+  "unchanged": true
+}

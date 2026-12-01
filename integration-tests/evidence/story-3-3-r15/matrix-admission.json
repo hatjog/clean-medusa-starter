@@ -1,0 +1,51 @@
+{
+  "schema": "gp.story-3-3.r15.matrix/1",
+  "rows": {
+    "a": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_row": "a"
+    },
+    "b": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_row": "b"
+    },
+    "c": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_row": "c"
+    },
+    "d": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_row": "d"
+    },
+    "e": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_row": "e"
+    },
+    "f": {
+      "status": "PASS",
+      "evidence": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r14/matrix-admission.json",
+      "source_rows": [
+        "f-develop",
+        "f-exec"
+      ]
+    },
+    "g": {
+      "status": "PASS",
+      "runner": "runner-ku-79-25.json",
+      "runner_cases": 2,
+      "saga": "fixture83-pg.json",
+      "saga_cases": 5,
+      "controls": [
+        "TRUNCATE operator_multi_vendor_flag_audit => immutable_violation",
+        "PG_CONNECTION without market => missing_market_context",
+        "workflow_execution on dedicated role => success"
+      ]
+    }
+  },
+  "runtime_capture_run_id": "05f28a0b-e957-4729-9d5b-b465032c72bd"
+}

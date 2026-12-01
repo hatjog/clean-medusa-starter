@@ -1,5 +1,7 @@
 /** ADR-276 R2(f): wejście dostępne wyłącznie dla natywnego runnera testów. */
 import { createHash } from "node:crypto"
+import fs from "node:fs"
+import path from "node:path"
 import { ModulesSdkUtils } from "@medusajs/framework/utils"
 import { registerCoreBootPhases } from "../packages/api/src/lib/boot/register-core-boot-phases"
 import { checkBootInstanceIdentity } from "../packages/api/src/lib/boot/instance-identity-guard"
@@ -80,6 +82,11 @@ export async function beginRunnerSession(config: { clientUrl: string; dbName: st
       await admin.query(`CREATE DATABASE ${identifier(name)} TEMPLATE ${identifier(sourceName)}`)
       created.push(name)
     }
+    if (process.env.GP_TEST_RUNNER_SESSION_EVIDENCE) {
+      fs.mkdirSync(process.env.GP_TEST_RUNNER_SESSION_EVIDENCE, { recursive: true })
+      fs.writeFileSync(path.join(process.env.GP_TEST_RUNNER_SESSION_EVIDENCE, config.dbName + ".json"),
+        JSON.stringify({ ownedDatabases: [...created], pid: process.pid, created_at: new Date().toISOString() }, null, 2) + "\n")
+    }
     set("DATABASE_URL", owner.href); set("GP_MERCUR_DATABASE_URL", owner.href)
     const runtimeCore = new URL(core.href); runtimeCore.pathname = "/" + coreDatabase
     set("GP_CORE_DATABASE_URL", runtimeCore.href)
@@ -136,6 +143,44 @@ export function createRunnerPool(config: { clientUrl: string; schema?: string })
   assertRunnerDatabase(config.clientUrl)
   return ModulesSdkUtils.createPgConnection({ clientUrl: config.clientUrl, schema: config.schema,
     pool: { min: 0, max: 2 } })
+}
+
+/** Pule faktycznych instancji modułów tej sesji, zanim clearInstances zgubi referencje. */
+export function runnerModulePools(application: any): any[] {
+  const pools = new Set<any>()
+  for (const service of Object.values(application?.modules ?? {}) as any[]) {
+    const scope = service?.__container__
+    if (!scope || !Object.keys(scope).includes("manager")) continue
+    const pool = scope.manager?.getConnection?.().getKnex?.()
+    if (!pool) continue
+    const config = pool.client?.config?.connection
+    const owner = new URL(process.env.DATABASE_URL!)
+    const target = config?.connectionString ? new URL(config.connectionString) : undefined
+    const host = (value: string) => ["127.0.0.1", "::1", "[::1]"].includes(value) ? "localhost" : value
+    if ((target ? target.pathname.slice(1) : config?.database) !== owner.pathname.slice(1) ||
+        host(target ? target.hostname : config?.host) !== host(owner.hostname) ||
+        String(target ? target.port || "5432" : config?.port || "5432") !== (owner.port || "5432")) throw new Error("GP_TEST_RUNNER_MODULE_POOL_TARGET_REFUSED")
+    assertRunnerDatabase(process.env.DATABASE_URL!)
+    pools.add(pool)
+  }
+  return [...pools]
+}
+
+/** LinkLoader importuje pliki z cache Node; definicje linków nie są instancjami DB. */
+export async function resetRunnerInstances(clear: () => Promise<void>, sdk = require("@medusajs/framework/modules-sdk")): Promise<void> {
+  const links = [...sdk.MedusaModule.getCustomLinks()]
+  await clear()
+  for (const link of links) sdk.MedusaModule.setCustomLink(link)
+}
+
+/** Każdy własny zasób dostaje próbę zamknięcia również po błędzie poprzedniego. */
+export async function finishRunnerCleanup(tasks: Array<() => Promise<unknown>>): Promise<void> {
+  const results = await Promise.allSettled(tasks.map(task => Promise.resolve().then(task)))
+  if (results.some(result => result.status === "rejected")) throw new Error("GP_TEST_RUNNER_RESOURCE_CLEANUP_FAILED")
+}
+
+export async function destroyRunnerPools(pools: any[]): Promise<void> {
+  await finishRunnerCleanup([...new Set(pools)].map(pool => () => pool.destroy()))
 }
 
 export function registerRunnerPhases(config: any): void {

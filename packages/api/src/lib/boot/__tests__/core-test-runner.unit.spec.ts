@@ -20,12 +20,13 @@ function loadRunner(mutant?: string) {
   let source = fs.readFileSync(target, "utf8").replaceAll("await import(", "require(")
   fs.rmSync(temp, { recursive: true, force: true })
   if (mutant === "migration-pool") source = source.replace('delete options.database;', '')
-  if (mutant === "fixture-close") source = source.replace("await fixturePool.destroy();", "")
+  if (mutant === "fixture-close") source = source.replace("this.gpSupport().destroyRunnerPools([...fixtureModulePools, fixturePool])", "Promise.resolve()")
   if (mutant === "runtime-ready") source = source.replace("await gp.ready(appContainer);", "")
   if (mutant === "module-shutdown") source = source.replace("else await this.loadedApplication?.onApplicationShutdown?.();", "")
   if (mutant === "reapply-overrides") source = source.replace("env: {} });", "env: this.env });")
   const order: string[] = []
   const pools: any[] = []
+  const modulePools: any[] = []
   const config = { modules: { auth: { options: { database: { clientUrl: "auth-pool" }, keep: true } },
     workflows: { options: { database: { clientUrl: "workflow-pool" } } }, product: { options: { keep: true } } } }
   const makeContainer = (previous?: any): any => {
@@ -38,6 +39,16 @@ function loadRunner(mutant?: string) {
   let lastFixture: any
   let ready = false
   const support = {
+    runnerModulePools: () => {
+      const pool = { closed: false, destroy: async () => { pool.closed = true } }
+      modulePools.push(pool); return [pool]
+    },
+    resetRunnerInstances: (clear: () => Promise<void>) => clear(),
+    destroyRunnerPools: (values: any[]) => Promise.all([...new Set(values)].map(pool => pool.destroy())),
+    finishRunnerCleanup: async (tasks: Array<() => Promise<unknown>>) => {
+      const settled = await Promise.allSettled(tasks.map(task => Promise.resolve().then(task)))
+      if (settled.some(result => result.status === "rejected")) throw new Error("GP_TEST_RUNNER_RESOURCE_CLEANUP_FAILED")
+    },
     beginRunnerSession: jest.fn(async (c: any) => ({ ownedDatabase: c.dbName, restore: jest.fn(), cleanup: jest.fn() })),
     assertRunnerDatabase: jest.fn(() => { order.push("guard") }),
     createRunnerPool: () => {
@@ -103,7 +114,7 @@ function loadRunner(mutant?: string) {
   const runner = new Runner({ cwd: root, dbName: "gp_runner_test" })
   runner.gpSession = { ownedDatabase: runner.dbName, restore: jest.fn(), cleanup: jest.fn() }
   runner.gpSupport = () => support
-  return { runner, exports: mod.exports, config, order, pools, deps, setReady: (v: boolean) => { ready = v } }
+  return { runner, exports: mod.exports, config, order, pools, modulePools, deps, setReady: (v: boolean) => { ready = v } }
 }
 
 describe("ADR-276 R2(f) — natywny test-utils, dwa przypadki", () => {
@@ -170,7 +181,8 @@ describe("ADR-276 R2(f) — natywny test-utils, dwa przypadki", () => {
     expect(h.pools[2].closed).toBe(true)
     expect(h.order.indexOf("runtime-shutdown")).toBeGreaterThan(-1)
     expect(h.order.indexOf("runtime-shutdown")).toBeLessThan(h.order.lastIndexOf("close:2"))
-    expect(h.order.at(-1)).toBe("clear")
+    expect(h.order).toContain("clear")
+    expect(h.modulePools.every(pool => pool.closed)).toBe(true)
   })
   it("cleanup bez dowodu utworzenia własnej bazy nie wywołuje DROP", async () => {
     const h = loadRunner(); const drop = jest.spyOn(h.runner.dbUtils, "shutdown")
@@ -190,6 +202,7 @@ describe("ADR-276 R2(f) — natywny test-utils, dwa przypadki", () => {
     await expect(h.runner.setupApplication()).rejects.toThrow("GP_RLS_HOOK_NOT_ARMED")
     expect(h.pools[2].closed).toBe(true)
     expect(h.order).toContain("shutdown:2")
+    expect(h.modulePools.every(pool => pool.closed)).toBe(true)
   })
   it("owner config zachowuje format tablicy bez zmiany oryginalnych options.database", async () => {
     const h = loadRunner(); const original = h.config.modules

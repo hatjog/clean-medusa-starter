@@ -184,12 +184,16 @@ A new patch or a new target file without a row in `PATCH_MARKERS` fails the chec
 | Field | Value |
 |---|---|
 | **Target** | `@medusajs/test-utils@2.14.2` |
-| **Lockfile hash** | `3ed85892153411795510999dddd2c55a4e2689a4051813a3cd327ebcf02f1f46` |
-| **Last verified** | 2026-11-30 — patch w katalogu tymczasowym, dwa przypadki runnera i mutanty; instalacja NEEDS-LIVE-RUN |
+| **Lockfile hash** | `484adf6e50291ae13e3a72f101d6e80e21392f416af6a763b8381be7ec2f2ea2` |
+| **Last verified** | 2026-12-01 — prywatna kopia zależności, KU-79.25 dwa przypadki PASS na własnych klonach; TRUNCATE audytu odmawia, bez rynku odmowa; instalacja w gp-test NEEDS-LIVE-RUN |
 | **Story** | v1.17.0 3.3-r9, ADR-276 R2(f), KU-79.25 |
 | **Fix** | Migracje/syncLinks na kopii konfiguracji owner bez auth/workflows.options.database; osobna pula DDL/teardown; od drugiego przypadku owner fixture z zamknięciem i clearInstances, następnie świeża pula wykonania, awaitowane F3/F4 i ready przed ciałem testu. |
 | **Regression test** | core-test-runner.unit.spec.ts; core-boot-patches.unit.spec.ts; framework-patch-guard.test.ts |
 | **Expiry condition** | Przy zmianie 2.14.2 ponowić S-1b i dwa przypadki runnera z mutantami; usunięcie wymaga nowego ADR. |
+
+R15: teardown pomija jawnie `operator_multi_vendor_flag_audit`, `voucher_pii_consent_audit`, `operator_t30_kickoff`, `phase_b_smoke_gate_ratifications` i `voucher_delivery_decision`; ich triggery pozostają aktywne, dane znikają dopiero przy DROP własnego klonu. Przed resetem zachowuje referencje pul modułów, zamyka je po lifecycle i usuwa cache singletonów korzenia Awilix po fixture. Definicje linków z importów Node są zachowane przy resetowaniu instancji DB. Evidence: super-repo `evidence/3-3/r15/` oraz `integration-tests/evidence/story-3-3-r15/`.
+
+Provisioning starej sześciokolumnowej tabeli seller w szablonie: po załadowaniu zatwierdzonego `infra/gp-test/.env.test` wykonać `node integration-tests/manual/story-3-3-r15-refresh-pg-profile.cjs` (transakcja ROLLBACK), następnie `node integration-tests/manual/story-3-3-r15-refresh-pg-profile.cjs --apply`. CLI wybiera wyłącznie `gp_mercur_pg_test` z markerem gp-test/pg_profile i właścicielem; test funkcji używa własnego profilu `gp_story_seller_<id>_pg_test`. Skrypt blokuje tabelę, sprawdza typy/NULL-e/defaulty, PK, CHECK i definicje indeksów; zachowuje dane i bierze DDL oraz backfill z zainstalowanych migracji Mercur. Przyjmuje dokładnie stary stub albo pełny model, ponowienie jest idempotentne, obcy kształt odmawia. Nie uruchamia stacka ani migracji na live. Test środowiskowy: `node integration-tests/manual/story-3-3-r15-profile-proof.cjs`; kontrola mutanta bezwarunkowego COMMIT musi odmawiać z `GP_R15_MUTANT_COMMIT=1`.
 
 Cztery łatki ADR-276 są zadeklarowane. S-1 sprawdza znacznik i skrót test-utils wyłącznie w runnerze. Przed configLoaderOverride helper tworzy dwie własne, nieistniejące bazy Mercur/core z jawnych szablonów `*_pg_test` (właściciel + dodatni marker `pg_profile`, zgodny z `GP_CORE_DATABASE_URL`). Granty dziedziczy z przygotowanego szablonu; hasła bierze ze zmiennych `GP_WORKFLOW_ENGINE_DATABASE_PASSWORD` i `GP_AUTH_IDENTITY_DATABASE_PASSWORD`, nie zmienia globalnych haseł ról. Dedykowane URL-e otrzymują cel własnego klonu przed ładowaniem konfiguracji i pełnym audytem ról. Cleanup zamyka własną aplikację i pule, następnie kasuje zwykłym DROP wyłącznie oba klony z dowodem utworzenia w tej sesji (bez pg-god.shutdown) i odtwarza środowisko operatora. Zajęty template lub istniejący cel = odmowa, bez kończenia sesji PostgreSQL.
 

@@ -24,7 +24,14 @@
     "package": "@medusajs/test-utils",
     "file": "dist/medusa-test-runner.js",
     "patch": "@medusajs__test-utils@2.14.2.patch",
-    "sha256": "373bd05940089e62eb34b213b8b7330dce9199b572b45dc6049813291e7c1836",
-    "patch_hash": "3ed85892153411795510999dddd2c55a4e2689a4051813a3cd327ebcf02f1f46"
+    "sha256": "37e53820e660514457494d40b5899811a880229cfbd435c83e82930ac04d2aff",
+    "patch_hash": "484adf6e50291ae13e3a72f101d6e80e21392f416af6a763b8381be7ec2f2ea2"
+  },
+  {
+    "package": "@medusajs/test-utils",
+    "file": "dist/database.js",
+    "patch": "@medusajs__test-utils@2.14.2.patch",
+    "sha256": "02fc6a437dcd4a120c4bcf134fffbf7dbb2131e1c27e4f7ee7bdad8b38c4b116",
+    "patch_hash": "484adf6e50291ae13e3a72f101d6e80e21392f416af6a763b8381be7ec2f2ea2"
   }
 ]

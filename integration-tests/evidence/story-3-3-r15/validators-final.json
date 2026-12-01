@@ -1,0 +1,55 @@
+{
+  "architecture-ad-carriers": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_architecture_ad_carriers.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  "deferred-work-registry": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_deferred_work_registry.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  "gate-registry-parity": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_gate_registry_parity.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  "runtime-inventory": {
+    "command": [
+      "node",
+      "GP/backend/scripts/story-3-3-core-runtime-inventory.cjs",
+      "--check"
+    ],
+    "rc": 0
+  },
+  "pool-allowlist": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_db_connection_pool_allowlist.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  "patches-freshness": {
+    "command": [
+      "python3",
+      "_grow/tools/validate_patches_freshness.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  }
+}

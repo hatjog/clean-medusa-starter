@@ -1,6 +1,6 @@
 jest.mock("../register-core-boot-phases", () => ({ registerCoreBootPhases: jest.fn() }))
 jest.mock("../../../loaders/market-context-cache", () => ({ marketContextCache: { ensureLoaded: jest.fn() } }))
-import { assertRunnerDatabase, beginRunnerSession, registerRunnerPhases } from "../../../../../../integration-tests/gp-core-runner"
+import { assertRunnerDatabase, beginRunnerSession, registerRunnerPhases, runnerModulePools, resetRunnerInstances, destroyRunnerPools } from "../../../../../../integration-tests/gp-core-runner"
 import { registerCoreBootPhases } from "../register-core-boot-phases"
 import { marketContextCache } from "../../../loaders/market-context-cache"
 
@@ -23,6 +23,27 @@ describe("ADR-276 R2(f) — strażnik pomocnika runnera", () => {
     expect(() => assertRunnerDatabase(process.env.DATABASE_URL!)).toThrow("GP_TEST_RUNNER_POOL_TARGET_REFUSED")
     process.env.GP_AUTH_IDENTITY_DATABASE_URL = "postgres://gp_auth_identity@localhost/gp_runner_test"
     expect(() => assertRunnerDatabase(process.env.DATABASE_URL!)).not.toThrow()
+  })
+  it("zachowuje referencje pul modułów, deduplikuje współdzielone i odmawia obcej bazy", () => {
+    const pool = { client: { config: { connection: { connectionString: process.env.DATABASE_URL } } } }
+    const service = { __container__: { manager: { getConnection: () => ({ getKnex: () => pool }) } } }
+    expect(runnerModulePools({ modules: { a: service, b: service, c: {} } })).toEqual([pool])
+    pool.client.config.connection.connectionString = "postgres://owner@localhost/foreign_test"
+    expect(() => runnerModulePools({ modules: { a: service } })).toThrow("GP_TEST_RUNNER_MODULE_POOL_TARGET_REFUSED")
+  })
+  it("reset instancji zachowuje definicje linków z importów cache Node", async () => {
+    const link = { name: "product-seller" }
+    const links = [link]
+    const sdk = { MedusaModule: { getCustomLinks: () => links, setCustomLink: (value: any) => links.push(value) } }
+    await resetRunnerInstances(async () => { links.length = 0 }, sdk)
+    expect(links).toEqual([link])
+  })
+  it("po odmowie zamknięcia jednej puli próbuje pozostałych i deduplikuje wspólną", async () => {
+    const first = { destroy: jest.fn(async () => { throw new Error("close failed") }) }
+    const last = { destroy: jest.fn(async () => {}) }
+    await expect(destroyRunnerPools([first, last, last])).rejects.toThrow("GP_TEST_RUNNER_RESOURCE_CLEANUP_FAILED")
+    expect(first.destroy).toHaveBeenCalledTimes(1)
+    expect(last.destroy).toHaveBeenCalledTimes(1)
   })
   it("pełna aplikacja inicjalizuje cache i jawnie deklaruje wejście runnera", async () => {
     registerRunnerPhases({ modules: { voucher: {} } })
