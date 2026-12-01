@@ -218,7 +218,8 @@ export async function attemptAlertRow(
   const emit = deps.emit ?? emitStructuredAlert
   const deliver = deps.deliver ?? deliverAlert
   const now = (deps.now ?? (() => new Date()))()
-  const delivery = await deliver(row.payload, deps.deliverDeps ?? { env, emit })
+  // Story 8.2 (AD-72): id wiersza idzie do odbiornika — odbiór koreluje się po `alert_id`.
+  const delivery = await deliver(row.payload, { ...(deps.deliverDeps ?? { env, emit }), correlation_id: row.alert_id })
   const attemptCount = row.attempt_count + 1
   let status: AlertDeliveryRow["status"]
   let outcome: string | null = null

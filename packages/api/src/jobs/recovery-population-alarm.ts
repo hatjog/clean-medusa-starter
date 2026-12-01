@@ -66,6 +66,27 @@ export type RecoveryPopulationAlarmRunResult = {
   failure?: { reason: string; error: string; delivery: AlertDeliveryResult }
 }
 
+/**
+ * Story 8.2 (AD-72, DW-15-345): `delivered_via` per populacja z wyniku przebiegu —
+ * wejście evidence SM-6 (`sm-6-recovery.yaml`). Populacja bez dostarczenia ma
+ * pusty kanał (`""`), nigdy domyślny; status dostarczenia nazwany.
+ */
+export type PopulationDeliveredVia = {
+  population_type: RecoveryPopulationType
+  market_id: string
+  delivery_status: AlertDeliveryResult["status"] | "no_alarm"
+  delivered_via: string
+}
+
+export function deliveredViaByPopulation(result: RecoveryPopulationAlarmRunResult): PopulationDeliveredVia[] {
+  return result.outcomes.map((o) => ({
+    population_type: o.population_type,
+    market_id: o.market_id,
+    delivery_status: o.delivery ? o.delivery.status : "no_alarm",
+    delivered_via: o.delivery && o.delivery.status === "delivered" ? o.delivery.delivered_via : "",
+  }))
+}
+
 export type RecoveryPopulationAlarmDeps = {
   env?: NodeJS.ProcessEnv
   registry?: RecoveryPopulationAdapterRegistry
