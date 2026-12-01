@@ -849,6 +849,37 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
   /** ADR-165 §4 / cykl 5 — druga klasa sygnału tej samej bramki: co force zniszczył. */
   const vendorContentOverwrites: VendorContentOverwrite[] = []
 
+  // R3 R-17: każdy przebieg vendors może zmienić własność, także bootstrap.
+  // Sygnały trafiają do tych samych pól raportu i ostrzeżeń sync-vendors.
+  const relayVendorSummary = (vendorSummary: Awaited<ReturnType<typeof gpConfigSyncVendors>>) => {
+    // W2 — typowany sygnał zamiast „jakiś warning". Tylko pominięcie
+    // bramki własności ADR-165 eskaluje run; zastane warningi etapu
+    // (vendor suspended, brak sellerId) zostają warningami.
+    for (const skip of vendorSummary?.ownership_protected ?? []) {
+      ownershipProtectedSkips.push(skip)
+    }
+
+    // F-1/F-5 (review 5.7) — relay do raportu orchestratora, bo to jedyne,
+    // co widzi `gp catalog sync`. Bez niego brak adresu salonu wychodzi na
+    // jaw dopiero jako `failed` w ledgerze PO zakupie klientki.
+    for (const failure of vendorSummary?.address_write_failures ?? []) {
+      addressWriteFailures.push(failure)
+    }
+    for (const rejection of vendorSummary?.vendor_status_rejections ?? []) {
+      vendorStatusRejections.push(rejection)
+    }
+    for (const vendorId of vendorSummary?.sellers_without_address ?? []) {
+      sellersWithoutAddress.push(vendorId)
+    }
+
+    // ADR-165 §4 (cykl 5) — to samo dla drugiej strony bramki. Bez tego
+    // relayu raport orchestratora (jedyne, co widzi `gp catalog sync`)
+    // nie niósł ANI JEDNEGO śladu po tym, co force skasował.
+    for (const overwrite of vendorSummary?.vendor_overwritten ?? []) {
+      vendorContentOverwrites.push(overwrite)
+    }
+  }
+
   try {
     const changedEntityIds = await collectChangedEntityIds(orchestratorArgs)
     const stageDefinitions = [
@@ -898,11 +929,12 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
             // wtedy `missing_product`, bez zapisu) idzie PRZED katalogiem, a
             // etap `sync-vendors` niżej zostaje etapem linkowania SPL po
             // katalogu — idempotentny, więc drugi przebieg domyka linki.
-            // Relay sygnałów (ownership/adresy/statusy) tylko z etapu właściwego.
-            await invokeStageEntrypoint(gpConfigSyncVendors, container, stageArgs, {
-              stage: "sync-catalog",
+            // Relay sygnałów również z bootstrapu: force mógł już nadpisać treść.
+            const bootstrapVendors = await invokeStageEntrypoint(gpConfigSyncVendors, container, stageArgs, {
+              stage: "sync-vendors",
               sink: stageExitSignals,
             })
+            relayVendorSummary(bootstrapVendors)
             await invokeStageEntrypoint(gpConfigSyncCatalog, container, stageArgs, {
               stage: "sync-catalog",
               sink: stageExitSignals,
@@ -970,32 +1002,7 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
             })
           })
 
-          // W2 — typowany sygnał zamiast „jakiś warning". Tylko pominięcie
-          // bramki własności ADR-165 eskaluje run; zastane warningi etapu
-          // (vendor suspended, brak sellerId) zostają warningami.
-          for (const skip of vendorSummary?.ownership_protected ?? []) {
-            ownershipProtectedSkips.push(skip)
-          }
-
-          // F-1/F-5 (review 5.7) — relay do raportu orchestratora, bo to jedyne,
-          // co widzi `gp catalog sync`. Bez niego brak adresu salonu wychodzi na
-          // jaw dopiero jako `failed` w ledgerze PO zakupie klientki.
-          for (const failure of vendorSummary?.address_write_failures ?? []) {
-            addressWriteFailures.push(failure)
-          }
-          for (const rejection of vendorSummary?.vendor_status_rejections ?? []) {
-            vendorStatusRejections.push(rejection)
-          }
-          for (const vendorId of vendorSummary?.sellers_without_address ?? []) {
-            sellersWithoutAddress.push(vendorId)
-          }
-
-          // ADR-165 §4 (cykl 5) — to samo dla drugiej strony bramki. Bez tego
-          // relayu raport orchestratora (jedyne, co widzi `gp catalog sync`)
-          // nie niósł ANI JEDNEGO śladu po tym, co force skasował.
-          for (const overwrite of vendorSummary?.vendor_overwritten ?? []) {
-            vendorContentOverwrites.push(overwrite)
-          }
+          relayVendorSummary(vendorSummary)
 
           return orchestratorArgs.dryRun ? "vendor dry-run completed" : "vendor sync completed"
         },

@@ -1,0 +1,32 @@
+{
+  "round": "r3",
+  "date": "2026-12-01",
+  "baseline_backend": "f1b8ae141056babf2e3a64f75e5f9c9341ac3504",
+  "finding_source": "s1r6-fixfindings-2026-11-28.json#1.5-r3",
+  "fixed": [
+    "R-14",
+    "R-17"
+  ],
+  "unit": {
+    "passed": 138,
+    "failed": 0,
+    "list": "impact-tests-r3.txt",
+    "before": "backend-before-r3.json",
+    "after": "backend-after-r3.json",
+    "before_kind": "red-before-fix-with-regression-tests"
+  },
+  "typecheck": {
+    "command": "pnpm exec tsc --noEmit -p tsconfig.json",
+    "before_rc": 2,
+    "after_rc": 2,
+    "identical_output": true,
+    "existing_errors": [
+      "packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts:660",
+      "packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts:662",
+      "packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts:663"
+    ]
+  },
+  "new_red_names": [],
+  "live_status": "NEEDS-LIVE-RUN (sesja główna, DW-15-1331)",
+  "eol": "CRLF zachowane; git diff --stat == git diff --ignore-cr-at-eol --stat"
+}

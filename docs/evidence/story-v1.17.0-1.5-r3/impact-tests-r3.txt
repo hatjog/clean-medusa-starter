@@ -1,0 +1,12 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit --listTests --findRelatedTests packages/api/src/scripts/gp-config-backfill-seller-columns.ts packages/api/src/scripts/gp-config-sync-orchestrator.ts packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.order.unit.spec.ts packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts
+
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-money-path-brakes.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/medusa-exec-market-context.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.refusals.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.order.unit.spec.ts
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

@@ -253,7 +253,9 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
       const seenContexts: Array<string | undefined> = []
       const service = makeService([ofMarket('a', 'bonbeauty'), ofMarket('b', 'testmarketb'), ofMarket('c', 'testmarketb')])
       service.list.mockImplementation(async () => {
-        seenContexts.push(marketContextStorage.getStore()?.market_id)
+        const market = marketContextStorage.getStore()?.market_id
+        if (!market) throw Object.assign(new Error('GP_RLS_MARKET_CONTEXT_REQUIRED'), { error_code: 'GP_RLS_MARKET_CONTEXT_REQUIRED' })
+        seenContexts.push(market)
         return [ofMarket('a', 'bonbeauty'), ofMarket('b', 'testmarketb'), ofMarket('c', 'testmarketb')]
       })
       const updated: Array<[string, string | undefined]> = []
@@ -274,7 +276,8 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
         ['seller-b', 'testmarketb'],
         ['seller-c', 'testmarketb'],
       ])
-      expect(seenContexts).toEqual(expect.arrayContaining(['bonbeauty', 'testmarketb']))
+      expect(seenContexts).toEqual(['bonbeauty', 'bonbeauty', 'testmarketb'])
+      expect(logSpy.mock.calls.some((c) => String(c[0]).includes('\"applied\": 3'))).toBe(true)
       expect(summary.markets?.map((m) => m.status)).toEqual(['ok', 'ok'])
       expect(summary.ok).toBe(true)
     })
@@ -304,7 +307,12 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
     })
 
     it('seller poza rosterem nie znika po cichu — nazwany warning GP_SYSTEM_ROW_OUTSIDE_ROSTER', async () => {
-      const service = makeService([ofMarket('a', 'bonbeauty'), ofMarket('x', 'ghostmarket')])
+      const rows = [ofMarket('a', 'bonbeauty'), ofMarket('x', 'ghostmarket')]
+      const service = makeService(rows)
+      service.list.mockImplementation(async () => {
+        if (!marketContextStorage.getStore()?.market_id) throw new Error('GP_RLS_MARKET_CONTEXT_REQUIRED')
+        return rows
+      })
       const summary = await gpConfigBackfillSellerColumns({
         container: rosterContainer(service, ['bonbeauty']),
         args: [],

@@ -1,0 +1,65 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts
+
+FAIL packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts (7.271 s)
+  ● R3 — bootstrap vendors zachowuje audyt ADR-165 w raporcie › force=true: sygnał pierwszego przebiegu jest w raporcie, także gdy drugi już go nie zwraca
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 8
+    + Received  + 1
+
+    - Array [
+    -   Object {
+    -     "fields": Array [
+    -       "description",
+    -     ],
+    -     "vendor_id": "salon-a",
+    -   },
+    - ]
+    + Array []
+
+      55 |     expect(written).toBeDefined()
+      56 |     const report = JSON.parse(String(written![1]))
+    > 57 |     expect(report[force ? "vendor_overwritten" : "ownership_protected"]).toEqual([signal])
+         |                                                                          ^
+      58 |     expect(report.warnings.join("\n")).toContain("sync-vendors: ADR-165")
+      59 |     if (!force) expect(report.ok).toBe(false)
+      60 |     expect(db.client.releaseConnection).toHaveBeenCalledWith(connection)
+
+      at toEqual (packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts:57:74)
+
+  ● R3 — bootstrap vendors zachowuje audyt ADR-165 w raporcie › force=false: sygnał pierwszego przebiegu jest w raporcie, także gdy drugi już go nie zwraca
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 8
+    + Received  + 1
+
+    - Array [
+    -   Object {
+    -     "fields": Array [
+    -       "description",
+    -     ],
+    -     "vendor_id": "salon-a",
+    -   },
+    - ]
+    + Array []
+
+      55 |     expect(written).toBeDefined()
+      56 |     const report = JSON.parse(String(written![1]))
+    > 57 |     expect(report[force ? "vendor_overwritten" : "ownership_protected"]).toEqual([signal])
+         |                                                                          ^
+      58 |     expect(report.warnings.join("\n")).toContain("sync-vendors: ADR-165")
+      59 |     if (!force) expect(report.ok).toBe(false)
+      60 |     expect(db.client.releaseConnection).toHaveBeenCalledWith(connection)
+
+      at toEqual (packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts:57:74)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        7.588 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

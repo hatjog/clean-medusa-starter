@@ -1,0 +1,596 @@
+{
+  "success": true,
+  "numPassedTests": 138,
+  "numFailedTests": 0,
+  "numTotalTests": 138,
+  "startTime": 1796084258425,
+  "testResults": [
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-backfill-seller-columns.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "planSellerColumnBackfill — kontrakt własności przepisuje rejestr do pustej kolumny dla pola w seeded_fields",
+          "status": "passed"
+        },
+        {
+          "fullName": "planSellerColumnBackfill — kontrakt własności NIE dotyka kolumny, która ma już treść (może być vendora)",
+          "status": "passed"
+        },
+        {
+          "fullName": "planSellerColumnBackfill — kontrakt własności NIE rusza pola spoza seeded_fields — nigdy go nie zasialiśmy",
+          "status": "passed"
+        },
+        {
+          "fullName": "planSellerColumnBackfill — kontrakt własności pomija pole, gdy rejestr jest pusty — nie ma czego przepisać",
+          "status": "passed"
+        },
+        {
+          "fullName": "planSellerColumnBackfill — kontrakt własności obsługuje wszystkie trzy pola z własną kolumną (name/description/logo)",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint AD-53: brak instancji odmawia przed listą i zapisem sellerów",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint bez --apply NICZEGO nie zapisuje, ale raportuje plan",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint z obiema połówkami kanału zapisuje kolumnę",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint jest idempotentny — drugi przebieg nie ma nic do zrobienia",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint filtruje po markecie — nie dotyka sellerów innego marketu",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint Story 1.5: bez marketId — iteracja po rosterze (pkt 54) żaden seller rostera nie jest pominięty — każdy rynek pod własnym kontekstem",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint Story 1.5: bez marketId — iteracja po rosterze (pkt 54) rynek bez kontekstu ⇒ nazwana odmowa tylko dla niego, pozostałe przetworzone",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint Story 1.5: bez marketId — iteracja po rosterze (pkt 54) seller poza rosterem nie znika po cichu — nazwany warning GP_SYSTEM_ROW_OUTSIDE_ROSTER",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint Story 1.5: bez marketId — iteracja po rosterze (pkt 54) pusty roster ⇒ nazwana odmowa, zero zapisów (bez domyślnego rynku)",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint Story 1.5: z marketId w argv filtruje do sellerów tego rynku",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) bez kanału (argv jak z `medusa exec`) — ZERO zapisów, sam plan",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) samo odziedziczone GP_BACKFILL_APPLY=true zostaje planem i jest głośno ignorowane",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) token + GP_BACKFILL_APPLY=true razem włączają zapis",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) wartość inna niż prawdziwościowa NIE włącza zapisu (bezpieczna domyślność)",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) skrypt ma wpis w package.json — inaczej nie ma jak go uruchomić",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint kanał zapisu GP_BACKFILL_APPLY (cykl 7 R8) podpowiedź w planie wskazuje kanał, który realnie działa",
+          "status": "passed"
+        },
+        {
+          "fullName": "gpConfigBackfillSellerColumns — entrypoint błąd zapisu jest głośny: warning + niezerowy kod wyjścia",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.vendor-relay.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "R3 — bootstrap vendors zachowuje audyt ADR-165 w raporcie force=true: sygnał pierwszego przebiegu jest w raporcie, także gdy drugi już go nie zwraca",
+          "status": "passed"
+        },
+        {
+          "fullName": "R3 — bootstrap vendors zachowuje audyt ADR-165 w raporcie force=false: sygnał pierwszego przebiegu jest w raporcie, także gdy drugi już go nie zwraca",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-money-path-brakes.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "normalizeMoneyPathBrakes brak bloku => wszystkie pięć hamulców zaciągniętych",
+          "status": "passed"
+        },
+        {
+          "fullName": "normalizeMoneyPathBrakes blok częściowy => brakujące przełączniki dostają wartość bezpieczną",
+          "status": "passed"
+        },
+        {
+          "fullName": "normalizeMoneyPathBrakes literówka w stanie zatrzymuje sync PRZED zapisem",
+          "status": "passed"
+        },
+        {
+          "fullName": "normalizeMoneyPathBrakes przełącznik spoza piątki jest błędem, nie polem ignorowanym",
+          "status": "passed"
+        },
+        {
+          "fullName": "normalizeMoneyPathBrakes pusty blok jest błędem — „nic” nie jest deklaracją",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-1: nieaktualna projekcja `released` przy źródle `engaged` jest odmową PRZED zapisem",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-4: zgodne źródło i projekcja `released` (legalne zwolnienie) przechodzą",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-1: raport niesie proweniencję kanonicznego źródła (ścieżka + sha256)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-1: sidecar z innym sha źródła jest raportowany jako projekcja nie z tego źródła",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-1: brak kanonicznego źródła jest rozjazdem fatalnym, nie zgodnością",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-3/R-18: zastany rozjazd bazy (released przy źródle engaged) — dry-run kończy etap błędem fatalnym pre-apply i exitCode=1",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-15/R-19: zastany rozjazd w dry-run przez runStage => failed + nazwany kod, run ok=false / exit 1",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-18: pusta baza bez wiersza rynku w dry-run => failed (brak wpisu nie zwalnia hamulca)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-18: zgodna baza w dry-run => ok (kontrola: hamulec nie wywraca zgodnego runu)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-17/R-18: apply z zastanym rozjazdem naprawia w stronę źródła i NAZYWA rozjazd w warnings runu",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-16: literówka w KANONICZNYM źródle (relesed) => fatal source-invalid przez runStage, baza nietknięta",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-16: ta sama literówka w źródle I projekcji (assemble kopiuje) też jest fatalna, nie warningiem locales",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-16: nieparsowalny YAML kanonicznego źródła => fatal source-invalid",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-25 (a): zły YAML tylko w PROJEKCJI => fatal projection-invalid (dry-run i apply), run ok=false / exit 1",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-25 (b): zły YAML w ŹRÓDLE i PROJEKCJI => fatal source-invalid (źródło czytane pierwsze)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-25 (c): zły YAML tylko w ŹRÓDLE (regresja R-16) => fatal source-invalid",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-3: apply naprawia zastany rozjazd w stronę źródła i to jest widoczne w raporcie",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-3: martwy zapis (mutant) przy zastanym rozjeździe wywraca etap kodem po apply",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) rozjazd source↔runtime jest odmową (fail-closed), nie zwolnieniem",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) brak wiersza runtime jest rozjazdem, nie zgodnością przez wartość domyślną",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) brak wpisu w runtime dla jednego przełącznika jest rozjazdem",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) przełącznik spoza ADR-177 w runtime jest rozjazdem",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-9: budżet/cutoff dopisany do bloku hamulców jest rozjazdem (runtime) i błędem (źródło)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) checkMoneyPathBrakesBeforeApply: literówka w projekcji jest błędem, nie zgodnością",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — kontrakt round-tripu na fixture'ach (kanoniczne źródło) R-16: checkMoneyPathBrakesBeforeApply — literówka w kanonicznym źródle jest fatalna (source-invalid)",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-dev/bonbeauty: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-test/bonbeauty: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-dev/bonevent: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-test/bonevent: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-dev/bongarden: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-test/bongarden: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-dev/mercur: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-test/mercur: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-dev/testmarketb: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 6.8 — pomiar: kanoniczne źródło == projekcja na żywym repo gp-test/testmarketb: źródło gp-ops/markets odtwarza się w projekcji GP/config",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 1.2 (v1.17.0) — KU-75.5: sync może hamulec wyłącznie zaciągnąć (AD-75, AD-68) scalanie: `engaged` w bazie zostaje `engaged` przy `released` w źródle",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 1.2 (v1.17.0) — KU-75.5: sync może hamulec wyłącznie zaciągnąć (AD-75, AD-68) scalanie: zaciągnięcie (`released` w bazie -> `engaged` ze źródła) przechodzi",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 1.2 (v1.17.0) — KU-75.5: sync może hamulec wyłącznie zaciągnąć (AD-75, AD-68) scalanie: brak wiersza (pierwszy insert) przyjmuje stan źródła",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 1.2 (v1.17.0) — KU-75.5: sync może hamulec wyłącznie zaciągnąć (AD-75, AD-68) KU-75.5: apply ze źródłem `released` NIE zwalnia hamulca zaciągniętego w bazie i kończy się nazwaną odmową",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/medusa-exec-market-context.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real commission-smoke acquires inside explicitly declared bonbeauty",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real commission-smoke acquires inside explicitly declared testmarketb",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real commission-smoke refuses absent market before resolving a database",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire config positional scope wins over ambient values and survives await",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire nested orchestrator scope cannot change market before its stage runs",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire config scope flags are relayed as positional scope to existing parsers",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire config relays canonical scope and preserves remaining args [\"gp-test\",\"testmarketb\",\"force-vendor-overwrite\",\"--dry-run\"]",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire config relays canonical scope and preserves remaining args [\"--instance\",\"gp-test\",\"--market\",\"testmarketb\",\"force-vendor-overwrite\",\"--dry-run\"]",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire first-market relays canonical scope and preserves remaining args [\"--market\",\"testmarketb\",\"backfill-apply\"]",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire first-market relays canonical scope and preserves remaining args [\"--instance=gp-fixture\",\"--market=testmarketb\",\"backfill-apply\"]",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire first-market relays canonical scope and preserves remaining args [\"testmarketb\",\"backfill-apply\",\"--dry-run\"]",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real config media script reads and updates inherited testmarketb without env defaults",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real first-market script filters inherited testmarketb without reading all sellers as its scope",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire rejects invalid or missing market \"\" before entrypoint",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire rejects invalid or missing market \"bad market\" before entrypoint",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire rejects invalid or missing market \"bad;market\" before entrypoint",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire seed list is split into separate invocations with only the current market",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire real seed-gp-core opens each fixture transaction in that market",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire converted collect-sm2-live-window entry refuses before database or provider access when market is absent",
+          "status": "passed"
+        },
+        {
+          "fullName": "Story 3.4 R-10 medusa exec before acquire converted story-1-10-voucher-delivery-proof entry refuses before database or provider access when market is absent",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "parseOrchestratorArgs parses args array and dry-run flag",
+          "status": "passed"
+        },
+        {
+          "fullName": "parseOrchestratorArgs falls back to env vars",
+          "status": "passed"
+        },
+        {
+          "fullName": "parseOrchestratorArgs parses overwrite flag from args",
+          "status": "passed"
+        },
+        {
+          "fullName": "parseOrchestratorArgs parsuje flage allow-skip z argumentow",
+          "status": "passed"
+        },
+        {
+          "fullName": "parseOrchestratorArgs parsuje jawny apply gate dla stage sync-reviews",
+          "status": "passed"
+        },
+        {
+          "fullName": "stage registry — sync-reviews behawioralny sync-reviews jest opcjonalny — błąd nie rzuca wyjątkiem z runStage",
+          "status": "passed"
+        },
+        {
+          "fullName": "stage registry — sync-reviews behawioralny parseOrchestratorArgs rozpoznaje --apply i przekazuje dalej do stageArgs",
+          "status": "passed"
+        },
+        {
+          "fullName": "stage registry — sync-reviews behawioralny --dry-run orchestratora wyklucza apply (dry-run twardy override dla stage reviews)",
+          "status": "passed"
+        },
+        {
+          "fullName": "stage registry — sync-reviews behawioralny sync-vendors pojawia się przed sync-reviews w pliku orchestratora (kolejność stage'ów)",
+          "status": "passed"
+        },
+        {
+          "fullName": "stage registry — sync-reviews behawioralny sync-i18n-content jest po sync-catalog i sync-vendors (treść tłumaczeń wymaga istniejących encji kategorii/produktów ORAZ sprzedawców)",
+          "status": "passed"
+        },
+        {
+          "fullName": "assertTranslationStageGate blokuje staging/canary/production bez Translation FF i bez allow-skip",
+          "status": "passed"
+        },
+        {
+          "fullName": "assertTranslationStageGate pozwala na override --allow-skip oraz lokalny stage",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage returns ok for successful stage",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage zwraca skipped dla pominietego etapu",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage gracefully downgrades optional stage failure to warning",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage throws on required stage failure",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage Story 6.8: fatalny błąd z nazwanym kodem na etapie opcjonalnym daje failed, nie warning",
+          "status": "passed"
+        },
+        {
+          "fullName": "runStage Story 6.8: zwykły błąd etapu opcjonalnego nadal jest warningiem (kontrakt locales bez zmian)",
+          "status": "passed"
+        },
+        {
+          "fullName": "executeMarketRuntimeStage — wrapper nie połyka summary.ok=false summary.ok=false bez wyjątku => failed z nazwanym kodem",
+          "status": "passed"
+        },
+        {
+          "fullName": "executeMarketRuntimeStage — wrapper nie połyka summary.ok=false brak raportu etapu => failed (brak wpisu nie jest sukcesem)",
+          "status": "passed"
+        },
+        {
+          "fullName": "executeMarketRuntimeStage — wrapper nie połyka summary.ok=false summary.ok=true => ok, a nazwane warningi etapu trafiają do warningów runu",
+          "status": "passed"
+        },
+        {
+          "fullName": "applyFatalStageVerdict — etap failed wywraca run (R-15/R-20) failed => ok=false i exitCode=1",
+          "status": "passed"
+        },
+        {
+          "fullName": "applyFatalStageVerdict — etap failed wywraca run (R-15/R-20) same warningi => run nietknięty",
+          "status": "passed"
+        },
+        {
+          "fullName": "buildHealthReport reports visibility ratio, SPL count and SEO coverage for current market",
+          "status": "passed"
+        },
+        {
+          "fullName": "sendSlackNotification posts summary payload to webhook",
+          "status": "passed"
+        },
+        {
+          "fullName": "callRevalidateAll calls storefront revalidate-all endpoint with secret header",
+          "status": "passed"
+        },
+        {
+          "fullName": "withStageEnv — normalizacja kanałów destrukcyjnych (V1) zeruje odziedziczone GP_FORCE_VENDOR_OVERWRITE na czas etapu",
+          "status": "passed"
+        },
+        {
+          "fullName": "withStageEnv — normalizacja kanałów destrukcyjnych (V1) przywraca wartość operatora po etapie (i usuwa, gdy jej nie było)",
+          "status": "passed"
+        },
+        {
+          "fullName": "withStageEnv — normalizacja kanałów destrukcyjnych (V1) neutralizuje odziedziczone GP_BACKFILL_APPLY na granicy etapu",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) parseOrchestratorArgs wymaga env ORAZ pozycyjnego tokenu intencji (cykl 5)",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) samo odziedziczone env NIE włącza kanału i jest raportowane głośno",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) sam token bez potwierdzenia w env też jest ignorowany i raportowany",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) domyślnie kanał jest wyłączony",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) buildStageArgs dokłada --force-vendor-overwrite (druga połówka koniunkcji)",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) buildStageArgs NIE dokłada flagi, gdy kanał jest wyłączony",
+          "status": "passed"
+        },
+        {
+          "fullName": "kanał --force-vendor-overwrite jest OSIĄGALNY przez orchestrator (W3) withStageEnv ustawia env na 'true' dokładnie wtedy, gdy taka jest intencja runu",
+          "status": "passed"
+        },
+        {
+          "fullName": "invokeStageEntrypoint — nie połyka kodu wyjścia etapu (V4) przechwytuje niezerowy process.exitCode etapu do sinka sygnałów",
+          "status": "passed"
+        },
+        {
+          "fullName": "invokeStageEntrypoint — nie połyka kodu wyjścia etapu (V4) nie zaraża orchestratora kodem wyjścia etapu (izolacja zachowana)",
+          "status": "passed"
+        },
+        {
+          "fullName": "invokeStageEntrypoint — nie połyka kodu wyjścia etapu (V4) nie zgłasza sygnału, gdy etap zakończył się zerem",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.refusals.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "KU-75.3 — brak celu syncu = nazwana odmowa, nie domyślka orkiestrator bez argv i env odmawia GP_SYNC_TARGET_MISSING [instance, market]",
+          "status": "passed"
+        },
+        {
+          "fullName": "KU-75.3 — brak celu syncu = nazwana odmowa, nie domyślka orkiestrator z instancją, bez rynku — odmowa [market], nie bonbeauty",
+          "status": "passed"
+        },
+        {
+          "fullName": "KU-75.3 — brak celu syncu = nazwana odmowa, nie domyślka etapy (payments, market-runtime) też odmawiają bez celu",
+          "status": "passed"
+        },
+        {
+          "fullName": "KU-75.3 — brak celu syncu = nazwana odmowa, nie domyślka requireSyncTarget zgłasza oba braki naraz",
+          "status": "passed"
+        },
+        {
+          "fullName": "KU-75.3 — brak celu syncu = nazwana odmowa, nie domyślka jawny cel z argv albo z env przechodzi bez zmian",
+          "status": "passed"
+        },
+        {
+          "fullName": "AD-75 — orkiestrator nie gubi odmów katalogu statusów sprzedawcy odmowy trafiają do raportu, warningów i zdejmują ok",
+          "status": "passed"
+        },
+        {
+          "fullName": "AD-75 — orkiestrator nie gubi odmów katalogu statusów sprzedawcy brak odmów: ok bez zmian, pusta lista w raporcie",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-1-5-synce-gp-config-bez-cichych-domyslek/GP/backend/packages/api/src/__tests__/scripts/gp-config-sync-orchestrator.order.unit.spec.ts",
+      "assertionResults": [
+        {
+          "fullName": "orchestrator — kolejność syncu po DROP DB (AC2, DW-15-142) plan ze źródła jest niepusty i zawiera katalog oraz sprzedawców",
+          "status": "passed"
+        },
+        {
+          "fullName": "orchestrator — kolejność syncu po DROP DB (AC2, DW-15-142) po DROP DB: 0 linii 'lack runtime row' i niepusty SPL",
+          "status": "passed"
+        },
+        {
+          "fullName": "orchestrator — kolejność syncu po DROP DB (AC2, DW-15-142) kontrola ujemna: kolejność baseline (katalog przed sprzedawcami) emituje 'lack runtime row'",
+          "status": "passed"
+        },
+        {
+          "fullName": "orchestrator — kolejność syncu po DROP DB (AC2, DW-15-142) kontrola ujemna: sprzedawcy wyłącznie przed katalogiem nie tworzą SPL",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

@@ -346,9 +346,20 @@ export async function gpConfigBackfillSellerColumnsAcrossRoster({ container, arg
   const sellerModuleService = resolveSellerService(container)
   const logger = { error: (m: string, meta?: unknown) => console.error(m, meta ?? "") }
 
-  let roster: readonly string[] = []
   const outcomes = await runPerRosterMarket(container, BACKFILL_ORIGIN, logger, async (marketId, markets) => {
-    roster = markets
+    // Odczyt również wymaga rynku przy aktywnym hooku RLS. Audyt wierszy
+    // spoza rostera wykonujemy raz, w kontekście pierwszego rynku.
+    if (marketId === markets[0]) {
+      const outside = (await listSellers(sellerModuleService)).filter((seller) =>
+        isOutsideRoster(sellerMarketId(seller), markets)
+      )
+      if (outside.length > 0) {
+        summary.warnings.push(
+          `${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: ${outside.length} seller(s) poza rosterem ` +
+            `(${outside.map((s) => String(s.handle ?? s.id ?? "?")).join(", ")}) — brak kontekstu rynku, nieprzetworzeni`
+        )
+      }
+    }
     await backfillSellersOfMarket(sellerModuleService, marketId, apply, summary)
     return marketId
   })
@@ -364,18 +375,6 @@ export async function gpConfigBackfillSellerColumnsAcrossRoster({ container, arg
         `${outcome.error_code}: rynek '${outcome.market_id}' odmówiony (${outcome.error_class}) — pozostałe rynki przetworzone`
       )
     }
-  }
-
-  // Rynki rostera mogły paść przed callbackiem; roster bierzemy z wyników.
-  if (roster.length === 0) roster = outcomes.map((o) => o.market_id)
-  const outside = (await listSellers(sellerModuleService)).filter((seller) =>
-    isOutsideRoster(sellerMarketId(seller), roster)
-  )
-  if (outside.length > 0) {
-    summary.warnings.push(
-      `${SYSTEM_ROSTER_ROW_OUTSIDE_ROSTER_CODE}: ${outside.length} seller(s) poza rosterem ` +
-        `(${outside.map((s) => String(s.handle ?? s.id ?? "?")).join(", ")}) — brak kontekstu rynku, nieprzetworzeni`
-    )
   }
 
   return finishSummary(summary)
