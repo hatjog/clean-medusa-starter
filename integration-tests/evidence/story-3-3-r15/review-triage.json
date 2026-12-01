@@ -1,0 +1,48 @@
+{
+  "review_layers": [
+    "blind-hunter",
+    "edge-case-hunter",
+    "verification-gap"
+  ],
+  "fixed": [
+    {
+      "claim": "seller canonical CHECK/PK/default/index semantics",
+      "resolution": "Canonical temporary model includes additions; PK/default/type/CHECK/index definitions validated, backfill applied; own-profile proof plus COMMIT mutant."
+    },
+    {
+      "claim": "dry-run persistence not verified",
+      "resolution": "profile-proof checks schema/count from a new connection after ROLLBACK and COMMIT; unconditional COMMIT mutant fails."
+    },
+    {
+      "claim": "startup failure misses captured module pools",
+      "resolution": "modulePools scoped outside try; startup catch destroys all known pools; startup/ready error tests now supply module pools and require all closed."
+    },
+    {
+      "claim": "first cleanup failure skips later resources",
+      "resolution": "finishRunnerCleanup/allSettled and deduplicated destroyRunnerPools; unit proof second pool attempted after first rejects."
+    },
+    {
+      "claim": "database.js lacks runtime integrity pin",
+      "resolution": "Added independent database.js hash and mutant to core-boot-patches; patch target markers declared."
+    },
+    {
+      "claim": "preparation assumes old dependency and leaks temp on failure",
+      "resolution": "Detects fully current installed files by hashes; reverses explicit installed patch ref otherwise; failed private copies removed."
+    }
+  ],
+  "rejected": [
+    {
+      "claim": "test every retained table with separate live TRUNCATE",
+      "reason": "Additional coverage beyond r15 contract; all five actual triggers inventoried, all five omitted from native teardown, required operator audit mutant measured twice under real runner."
+    },
+    {
+      "claim": "handle hypothetical modules with nonenumerable or non-Knex managers",
+      "reason": "Known Medusa 2.14.2 module scope shape is enumerable and uses Knex; actual dedicated/shared pools and successful DROP measured. No unsupported module introduced."
+    },
+    {
+      "claim": "replay obsolete constraint removals on six-column stub",
+      "reason": "These constraints are absent from accepted stub/canonical PK shape; obsolete statements reported explicitly, canonical unique indexes verified. No legacy constraint is reintroduced."
+    }
+  ],
+  "remaining": []
+}

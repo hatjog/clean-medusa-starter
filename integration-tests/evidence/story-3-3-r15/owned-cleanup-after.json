@@ -1,0 +1,20 @@
+{
+  "ownedDatabases": [
+    "gp_story_8_3_reversal_2a4a9c05a4ac47b2_test",
+    "gp_story_core_be130ebc5d66f534_test",
+    "gp_story_8_3_reversal_a34db3e457e84c56_test",
+    "gp_story_core_553a5d3fb0d7a530_test",
+    "gp_story_8_3_reversal_d75fa9792ff64080_test",
+    "gp_story_core_54a8569fc6788b4f_test",
+    "medusa-01m8qdy5fmqx6xg9pjrrccfv62-integration-1_test",
+    "gp_story_core_5dd15a9fb6221d3d_test",
+    "medusa-01m8qe8j8x0m8zj09e2t9k3x9f-integration-1_test",
+    "gp_story_core_bbaef0a67f772c78_test",
+    "medusa-01m8qegr5dhm7j4qccxn54nvq0-integration-1_test",
+    "gp_story_core_85b9aa1f698aea45_test",
+    "medusa-01m8qf569k9sh788xw7cnm80r0-integration-1_test",
+    "gp_story_core_f9ce46f3ff1f67b7_test"
+  ],
+  "existingDatabases": [],
+  "connections": []
+}

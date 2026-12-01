@@ -16,7 +16,7 @@ function patched(entry: typeof records[number]) {
   const target = path.join(temp, entry.file)
   fs.mkdirSync(path.dirname(target), { recursive: true }); fs.copyFileSync(original, target)
   // Działa także po zainstalowaniu łatki przez sesję główną.
-  if (!fs.readFileSync(target, "utf8").includes("gp-core-boot@1")) {
+  if (!fs.readFileSync(target, "utf8").includes(entry.file === "dist/database.js" ? "const immutableAuditTables = [" : "gp-core-boot@1")) {
     execFileSync("patch", ["--batch", "--fuzz=0", "-p1", "-i", path.join(root, "patches", entry.patch)], { cwd: temp })
   }
   return { source: fs.readFileSync(target, "utf8"), original, target }
@@ -135,10 +135,11 @@ describe("ADR-276 łatki na prawdziwym kodzie Medusa 2.14.2", () => {
     const b = boot("no-f5"); await b.run(); expect(b.order).not.toContain("F5")
   })
   it("skrót każdej łatki zgadza się z wynikiem patch; mutant treści mimo znacznika odmawia", () => {
-    const files = new Map(records.map(r => [r.package, patched(r).target]))
-    expect(() => verifyCoreBootPatchFiles(pkg => files.get(pkg)!)).not.toThrow()
-    fs.appendFileSync(files.get("@medusajs/medusa")!, "\n// mutant preserved marker\n")
-    expect(() => verifyCoreBootPatchFiles(pkg => files.get(pkg)!)).toThrow("GP_CORE_BOOT_PATCH_MISSING")
+    const files = new Map(records.map(r => [r.package + "/" + r.file, patched(r).target]))
+    const resolve = (pkg: string, file: string) => files.get(pkg + "/" + file)!
+    expect(() => verifyCoreBootPatchFiles(resolve, true)).not.toThrow()
+    fs.appendFileSync(resolve("@medusajs/test-utils", "dist/database.js"), "\n// mutant preserved marker\n")
+    expect(() => verifyCoreBootPatchFiles(resolve, true)).toThrow("GP_CORE_BOOT_PATCH_MISSING")
   })
   it.each(records.filter(r => ["@medusajs/rbac", "@medusajs/translation"].includes(r.package)))("F3 $package czeka na synchronizację; lifecycle nie powtarza jej", async entry => {
     const p = patched(entry)

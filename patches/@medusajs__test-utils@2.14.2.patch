@@ -37,7 +37,7 @@
          this.schema = config.schema ?? "public";
          this.cwd = config.cwd ?? config.medusaConfigFile ?? process.cwd();
          this.modulesConfigPath = config.medusaConfigFile ?? this.cwd;
-@@ -64,11 +85,65 @@
+@@ -64,11 +85,71 @@
              },
          });
      }
@@ -61,17 +61,20 @@
 +        support.assertRunnerDatabase(this.dbConfig.clientUrl);
 +        const runtimePool = support.createRunnerPool(this.dbConfig);
 +        let applicationShutdown;
++        let modulePools = [];
 +        this.loadedApplication = null;
 +        try {
 +            container.register({ [utils_1.ContainerRegistrationKeys.PG_CONNECTION]: (0, awilix_1.asValue)(runtimePool) });
 +            support.registerRunnerPhases(container.resolve(utils_1.ContainerRegistrationKeys.CONFIG_MODULE));
 +            const appLoader = new MedusaAppLoader({ medusaConfigPath: this.modulesConfigPath, cwd: this.cwd });
 +            this.loadedApplication = await appLoader.load();
++            modulePools = support.runnerModulePools(this.loadedApplication);
 +            const { shutdown, container: appContainer, port } = await (0, medusa_test_runner_utils_1.startApp)({ cwd: this.modulesConfigPath, env: {} });
 +            applicationShutdown = shutdown;
 +            this.globalContainer = appContainer;
 +            this.shutdown = async () => {
-+                await shutdown();
++                try { await shutdown(); }
++                finally { await support.destroyRunnerPools([...modulePools, runtimePool]); }
 +                this.apiUtils?.cancelToken?.source?.cancel("Request canceled by shutdown");
 +            };
 +            const { default: axios } = await import("axios");
@@ -86,8 +89,11 @@
 +                if (applicationShutdown) await applicationShutdown();
 +                else await this.loadedApplication?.onApplicationShutdown?.();
 +            } finally {
-+                await runtimePool.destroy();
-+                await (0, medusa_test_runner_utils_1.clearInstances)();
++                await support.finishRunnerCleanup([
++                    () => support.destroyRunnerPools([...modulePools, runtimePool]),
++                    () => support.resetRunnerInstances(() => (0, medusa_test_runner_utils_1.clearInstances)()),
++                    () => container.dispose?.(),
++                ]);
 +            }
 +            throw error;
 +        }
@@ -106,7 +112,7 @@
          }
          catch (error) {
              logger_1.logger.error(`Error initializing database: ${error?.message}`);
-@@ -93,45 +168,29 @@
+@@ -93,46 +174,30 @@
              await this.hooks.beforeServerStart(container);
          }
          await this.initializeDatabase();
@@ -152,7 +158,7 @@
 -        }
 -    }
 +        } finally {
-+            try { await (0, medusa_test_runner_utils_1.clearInstances)(); }
++            try { await this.gpSupport().resetRunnerInstances(() => (0, medusa_test_runner_utils_1.clearInstances)()); }
 +            finally { await migrationPool.destroy(); }
 +        }
 +        await this.gpStartRuntime();
@@ -164,12 +170,14 @@
              process.removeAllListeners("SIGINT");
 -            await this.dbUtils.shutdown(this.dbName);
              await this.shutdown();
+-            await (0, medusa_test_runner_utils_1.clearInstances)();
 +            await this.dbUtils.pgConnection_?.destroy();
 +            this.dbUtils.pgConnection_ = null;
-             await (0, medusa_test_runner_utils_1.clearInstances)();
++            await this.gpSupport().resetRunnerInstances(() => (0, medusa_test_runner_utils_1.clearInstances)());
              if (this.apiUtils?.cancelToken?.source) {
                  this.apiUtils.cancelToken.source.cancel("Cleanup");
-@@ -148,13 +207,20 @@
+             }
+@@ -148,13 +213,20 @@
          }
          catch (error) {
              logger_1.logger.error("Error during cleanup:", error?.message);
@@ -191,14 +199,14 @@
              await this.setupApplication();
          }
          catch (error) {
-@@ -169,23 +235,33 @@
+@@ -169,23 +241,39 @@
          }
          await this.afterEach();
          const container = this.globalContainer;
 +        this.gpSupport().assertRunnerDatabase(this.dbConfig.clientUrl);
 +        // Stary serwer i moduły nie mogą dotykać fazy fixture ani jej puli owner.
 +        await this.shutdown();
-+        await (0, medusa_test_runner_utils_1.clearInstances)();
++        await this.gpSupport().resetRunnerInstances(() => (0, medusa_test_runner_utils_1.clearInstances)());
          const copiedContainer = (0, utils_1.createMedusaContainer)({}, container);
 -        try {
 -            const { MedusaAppLoader } = await import("@medusajs/framework");
@@ -209,11 +217,13 @@
 +        const fixturePool = this.gpSupport().createRunnerPool(this.dbConfig);
 +        copiedContainer.register({ [utils_1.ContainerRegistrationKeys.PG_CONNECTION]: (0, awilix_1.asValue)(fixturePool) });
 +        let fixture;
++        let fixtureModulePools = [];
 +        try {
 +            await gpWithOwnerModules(copiedContainer, async () => {
 +                const { MedusaAppLoader } = await import("@medusajs/framework");
 +                const fixtureLoader = new MedusaAppLoader({ container: copiedContainer, medusaConfigPath: this.modulesConfigPath, cwd: this.cwd });
 +                fixture = await fixtureLoader.load();
++                fixtureModulePools = this.gpSupport().runnerModulePools(fixture);
 +                await (0, core_flows_1.createDefaultsWorkflow)(copiedContainer).run();
              });
 -            await medusaAppLoader.runModulesLoader();
@@ -228,9 +238,13 @@
 +        } finally {
 +            try { await fixture?.onApplicationShutdown?.(); }
 +            finally {
-+                await (0, medusa_test_runner_utils_1.clearInstances)();
-+                await fixturePool.destroy();
-+                await copiedContainer.dispose?.();
++                await this.gpSupport().finishRunnerCleanup([
++                    () => this.gpSupport().resetRunnerInstances(() => (0, medusa_test_runner_utils_1.clearInstances)()),
++                    () => this.gpSupport().destroyRunnerPools([...fixtureModulePools, fixturePool]),
++                    () => copiedContainer.dispose?.(),
++                    // Awilix cache singletonów jest w korzeniu, a nie w scope fixture.
++                    () => container.dispose?.(),
++                ]);
 +            }
 +        }
 +        // Nowe instancje, świeża pula runtime; startApp awaituje F2–F5 przed HTTP.
@@ -240,7 +254,7 @@
      async afterEach() {
          try {
              await (0, wait_workflow_executions_1.waitWorkflowExecutions)(this.globalContainer);
-@@ -217,6 +293,7 @@
+@@ -217,6 +305,7 @@
          };
      }
  }
@@ -248,3 +262,22 @@
  function medusaIntegrationTestRunner({ moduleName, dbName, medusaConfigFile, schema = "public", env = {}, debug = false, inApp = false, testSuite, hooks, cwd, disableAutoTeardown, }) {
      const runner = new MedusaTestRunner({
          moduleName,
+--- a/dist/database.js
++++ b/dist/database.js
+@@ -162,12 +162,16 @@
+             const { rows: tableNames } = await runRawQuery(`SELECT table_name
+                                               FROM information_schema.tables
+                                               WHERE table_schema = '${schema}';`);
++            // ADR-276: audyt append-only pozostaje do DROP własnego klonu sesji.
++            // Nigdy DISABLE TRIGGER ani CASCADE przez chronione tabele.
++            const immutableAuditTables = ["operator_multi_vendor_flag_audit", "voucher_pii_consent_audit", "operator_t30_kickoff", "phase_b_smoke_gate_ratifications", "voucher_delivery_decision"];
+             const skipIndexPartitionPrefix = "cat_";
+             const mainPartitionTables = ["index_data", "index_relation"];
+             let hasIndexTables = false;
+             const tablesToTruncate = [];
+             const allTablesToVerify = [];
+             for (const { table_name } of tableNames) {
++                if (immutableAuditTables.includes(table_name)) continue;
+                 if (mainPartitionTables.includes(table_name)) {
+                     hasIndexTables = true;
+                 }

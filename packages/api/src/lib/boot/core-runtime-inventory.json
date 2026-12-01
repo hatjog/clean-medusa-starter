@@ -49,7 +49,7 @@
     }
   },
   "source": "startowy.json + admin-core.json (v1.17.0)",
-  "source_sha256": "aba7317a93e90c5b21701f8eb5614c98cf5e0d7cda0eb7309877728bd3868f05",
+  "source_sha256": "7e09007134524f90342784dc2bc5ca3ab9ff9cfe6900137bd64e7bbbe4073297",
   "surfaces": [
     "job:gp:alert-delivery-retry",
     "job:gp:alert-evaluator-cron",
@@ -975,7 +975,7 @@
         "GP/backend/packages/api/src/lib/boot/__tests__/s1b-adr281.unit.spec.ts",
         "_grow/tools/test_adr281_boot_rules.py"
       ],
-      "live_status": "NEEDS-LIVE-RUN"
+      "live_status": "PASS"
     }
   ]
 }

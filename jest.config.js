@@ -36,6 +36,7 @@ module.exports = {
   // @noble/ed25519 v2 jest ESM-only i nie przechodzi przez require() w Jest CJS.
   // Mapujemy go na reczny mock CJS oparty o Node crypto tylko w test env.
   moduleNameMapper: {
+    ...(process.env.GP_TEST_RUNNER_UTILS_PATH ? { "^@medusajs/test-utils(.*)$": process.env.GP_TEST_RUNNER_UTILS_PATH + "$1" } : {}),
     // Worktree testuje własną projekcję rejestru, nie symlink node_modules głównego checkoutu.
     "^@gp/messaging$": "<rootDir>/packages/messaging/src/index.ts",
     "^@noble/ed25519$": "<rootDir>/__mocks__/@noble/ed25519.js",

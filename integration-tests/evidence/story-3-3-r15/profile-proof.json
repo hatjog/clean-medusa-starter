@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "database": "gp_story_seller_e74cbaaed87b4b5b_pg_test",
+  "checks": [
+    "wrong_marker_refused",
+    "wrong_type_refused",
+    "missing_primary_key_refused",
+    "dry_run_rolled_back_verified_from_new_connection",
+    "apply_committed_and_rows_preserved",
+    "canonical_status_check_and_unique_index_enforced",
+    "second_apply_idempotent",
+    "wrong_named_index_refused"
+  ]
+}

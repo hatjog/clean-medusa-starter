@@ -1,0 +1,382 @@
+{
+  "database": "gp_mercur_pg_test",
+  "applied": true,
+  "sources": [
+    {
+      "file": "Migration20260324104737.js",
+      "sha256": "da7a723006cfc752cab6ecbc4edbece4806155f5a84e659e3db5564c30932d2e"
+    },
+    {
+      "file": "Migration20260330093053.js",
+      "sha256": "5f53d7cdf87d0493dc56e5cc2de67b987d024a952cea54a5a14979b5f2e06e3b"
+    },
+    {
+      "file": "Migration20260331113435.js",
+      "sha256": "3c08d6b63f1b33db69d646253e08415c067b8b06e09d7a3d541d4df81947b9db"
+    },
+    {
+      "file": "Migration20260401093720.js",
+      "sha256": "5eec86d4464649c2d3ad5d7cb7dafda8c296cd21f18f70eff28e6332c6b8de3d"
+    },
+    {
+      "file": "Migration20260410120000.js",
+      "sha256": "22060070d44998b4e294298d3803ad859676b5d4e0a26af1090af3290308e839"
+    },
+    {
+      "file": "Migration20260421102419.js",
+      "sha256": "60c39b50be002e6afaf3c980e792970664824c43371287381fa92aecd0713ed5"
+    },
+    {
+      "file": "Migration20260422130000.js",
+      "sha256": "31e8d74eced226cbac7c4fb982d930153c41b47dcb574892c9790755bc37e199"
+    },
+    {
+      "file": "Migration20260422140000.js",
+      "sha256": "8c5332a1e8841c6ca20ee24e748cfd95f0384190cd37331a7744f1dce750cb99"
+    },
+    {
+      "file": "Migration20260427100000.js",
+      "sha256": "99b46cba0a7973119b8384b7f3fcf36f6e2f2d22cd2d729d5e7d9925464c4658"
+    }
+  ],
+  "marker_before": {
+    "instance_id": "gp-test",
+    "stack_role": "pg_profile",
+    "login_role": "postgres",
+    "owner": "postgres"
+  },
+  "before": [
+    {
+      "name": "id",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "handle",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "currency_code",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "metadata",
+      "type": "jsonb",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "logo",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "banner",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "website_url",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "external_id",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "required": true,
+      "default_sql": "'pending_approval'::text"
+    },
+    {
+      "name": "status_reason",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "is_premium",
+      "type": "boolean",
+      "required": true,
+      "default_sql": "false"
+    },
+    {
+      "name": "closed_from",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "closed_to",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "required": true,
+      "default_sql": "now()"
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "required": true,
+      "default_sql": "now()"
+    },
+    {
+      "name": "deleted_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "closure_note",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "approved_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "rejected_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    }
+  ],
+  "rows_before": 2,
+  "constraints_after": [
+    {
+      "name": "seller_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "seller_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['open'::text, 'pending_approval'::text, 'suspended'::text, 'terminated'::text])))"
+    }
+  ],
+  "indexes_after": [
+    {
+      "name": "IDX_seller_active_closure",
+      "definition": "CREATE INDEX \"IDX_seller_active_closure\" ON public.seller USING btree (status, closed_from, closed_to) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "name": "IDX_seller_deleted_at",
+      "definition": "CREATE INDEX \"IDX_seller_deleted_at\" ON public.seller USING btree (deleted_at) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "name": "IDX_seller_email_unique",
+      "definition": "CREATE UNIQUE INDEX \"IDX_seller_email_unique\" ON public.seller USING btree (email) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "name": "IDX_seller_external_id_unique",
+      "definition": "CREATE UNIQUE INDEX \"IDX_seller_external_id_unique\" ON public.seller USING btree (external_id) WHERE ((deleted_at IS NULL) AND (external_id IS NOT NULL))"
+    },
+    {
+      "name": "IDX_seller_handle_unique",
+      "definition": "CREATE UNIQUE INDEX \"IDX_seller_handle_unique\" ON public.seller USING btree (handle) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "name": "IDX_seller_name_unique",
+      "definition": "CREATE UNIQUE INDEX \"IDX_seller_name_unique\" ON public.seller USING btree (name) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "name": "seller_pkey",
+      "definition": "CREATE UNIQUE INDEX seller_pkey ON public.seller USING btree (id)"
+    }
+  ],
+  "obsolete_constraints_not_reintroduced": [
+    "alter table if exists \"seller\" drop constraint if exists \"seller_external_id_unique\";",
+    "alter table if exists \"seller\" drop constraint if exists \"seller_handle_unique\";",
+    "alter table if exists \"seller\" drop constraint if exists \"seller_name_unique\";",
+    "alter table if exists \"seller\" drop constraint if exists \"seller_email_unique\";"
+  ],
+  "after": [
+    {
+      "name": "id",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "handle",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "currency_code",
+      "type": "text",
+      "required": true,
+      "default_sql": null
+    },
+    {
+      "name": "metadata",
+      "type": "jsonb",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "logo",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "banner",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "website_url",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "external_id",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "required": true,
+      "default_sql": "'pending_approval'::text"
+    },
+    {
+      "name": "status_reason",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "is_premium",
+      "type": "boolean",
+      "required": true,
+      "default_sql": "false"
+    },
+    {
+      "name": "closed_from",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "closed_to",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "required": true,
+      "default_sql": "now()"
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "required": true,
+      "default_sql": "now()"
+    },
+    {
+      "name": "deleted_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "closure_note",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "approved_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    },
+    {
+      "name": "rejected_at",
+      "type": "timestamp with time zone",
+      "required": false,
+      "default_sql": null
+    }
+  ],
+  "rows_after": 2,
+  "marker_after": {
+    "instance_id": "gp-test",
+    "stack_role": "pg_profile"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "round": "3.3-r15",
+  "backend_parent": "0b868830f4892250a8cbc5bc43db4f3827b9a7d7",
+  "super_head": "5f3b593868971ddc47347b7853a5ef2ec071133c",
+  "backend_branch": "story/v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku",
+  "unit": {
+    "suites": 49,
+    "total": 1048,
+    "passed": 1047,
+    "rc": 1,
+    "red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "baseline_red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "new_red_names": []
+  },
+  "final_targeted": {
+    "suites": 8,
+    "passed": 133,
+    "success": true
+  },
+  "python": {
+    "passed": 166,
+    "rc": 0
+  },
+  "typecheck": {
+    "command": "pnpm exec tsc --noEmit -p tsconfig.json",
+    "rc": 0
+  },
+  "runner": {
+    "passed": 2,
+    "success": true
+  },
+  "saga": {
+    "passed": 5,
+    "success": true
+  },
+  "matrix": "PASS a-g",
+  "gate": "PASS, capture_run_id 05f28a0b-e957-4729-9d5b-b465032c72bd",
+  "closed_dw": [
+    1240,
+    1192,
+    1212,
+    774,
+    1250,
+    1251,
+    1260,
+    1261
+  ],
+  "fixed": 4,
+  "deferred": 0,
+  "eol": {
+    "normal_diff_equals_ignore_cr_at_eol": true,
+    "whitespace_rc": 0,
+    "whitespace_mode": "cr-at-eol (preserved CRLF)"
+  },
+  "source_sha256": {
+    "integration-tests/gp-core-runner.ts": "1092a22ece4b6a5e96ed993a0ba33f21cd3f6dde39bf9aa35edbefca4cf12f56",
+    "integration-tests/http/story-3-3-runner.spec.ts": "aba5ca95ababe136cae0d191c69e114e2c81392ad8969e300c94de3eb52caad5",
+    "integration-tests/manual/story-3-3-r15-patch-runtime.cjs": "7ce557f16ac45dde2f2a258c13c16abc2bdbe048098fdbe32586761931eddb2d",
+    "integration-tests/manual/story-3-3-r15-profile-proof.cjs": "7fba7152c1725ad5de457978c336e5a72e4a0c4708985317e8778d9b0f66a9d7",
+    "integration-tests/manual/story-3-3-r15-refresh-pg-profile.cjs": "f76918ca424a07bcfe95b041a0ce691b38a8d9e51d95587a6f621d1aecf73ed2",
+    "integration-tests/story-8-3-app/medusa-config.ts": "62657e285fcab7de453fbf332748246fd3098c5b95f8a621a9f3edf7894a6d90",
+    "integration-tests/story-8-3-split-orders-reversal.pg.spec.ts": "1fbfc75144db16f4cae26201605f90e925338c5898d56c6027b96561dfa7ca69",
+    "jest.config.js": "02515926ac26f33659ea63066352aa4510a8f527962bde53e587d5e9ab0e68b4",
+    "packages/api/src/lib/__tests__/framework-patch-guard.test.ts": "52ff92cc5af6af2b34ba8820c78fc9e171147735f50e61bd50dcf91fb9c56cee",
+    "packages/api/src/lib/boot/__tests__/core-boot-patches.unit.spec.ts": "238074f7fac7a0bb39b4a25c12ff7047fd474bbb3dca3b0b50087e88c74ea932",
+    "packages/api/src/lib/boot/__tests__/core-runtime-registry.unit.spec.ts": "0b803d0aee284fe8d9293286bca8e9ea9ea5bea7aaa8123b70362ee2ad2138a6",
+    "packages/api/src/lib/boot/__tests__/core-test-runner-support.unit.spec.ts": "1a39c13b354cc80ec312b3ad09266c599a2b890ded61de1c35b860c721bbc153",
+    "packages/api/src/lib/boot/__tests__/core-test-runner.unit.spec.ts": "51afaac27383b7e4d8e34e7fdc6d79f81032a4cc76f53f60c9abbb1de2d66ef7",
+    "packages/api/src/lib/boot/__tests__/pg-profile-seller.unit.spec.ts": "fa336ddbe0290e3aa2bdb8b3c64b5a714f2af8dc3952afe7cbb277ac82091c6d",
+    "packages/api/src/lib/boot/__tests__/runner-audit-teardown.unit.spec.ts": "a350ef36f3c436dc19c84c25e71a6cc452c2102f3c06b6b8675963c327066b14",
+    "packages/api/src/lib/boot/__tests__/story83-dedicated-pools.unit.spec.ts": "d69b0b928bbb64392dff4f971f0e577839ec0265839c216b2e6192779aa7657c",
+    "packages/api/src/lib/boot/core-boot-patch-integrity.json": "71d159f1ef1f947c8e7b8968f139943a2215298d8954fb8c92eefddf5053edce",
+    "packages/api/src/lib/boot/core-runtime-inventory.json": "26dde6ae15652021c02a0ff9d9330496ff29a96f4996ca6c3d1328ca340aaaa3",
+    "patches/@medusajs__test-utils@2.14.2.patch": "484adf6e50291ae13e3a72f101d6e80e21392f416af6a763b8381be7ec2f2ea2",
+    "patches/README.md": "7958b66a1f922cb1b930a6685263f7b40246bc55dabf9a42777c9369df6ea324",
+    "pnpm-lock.yaml": "1d3e61b73beee8ed3e2c4677640740ac3add8aba1ed8a9889681259c91729608"
+  },
+  "shared_gp_test": "NEEDS-LIVE-RUN by main session after integration; no operation on port 9002",
+  "cleanup": "Owned session names only; ordinary DROP, no connection termination. Profiles used only through documented provisioning."
+}

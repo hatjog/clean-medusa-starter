@@ -28,10 +28,8 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
       admin_core_rollout: "off", counts_by_kind: { route: 1, subscriber: 1, job: 1 } })
     expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus, adminCoreRollout: "off" })
     expect(h.capture().declared_dispositions).toHaveLength(8)
-    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "PASS")).toHaveLength(7)
-    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "NEEDS-LIVE-RUN")).toEqual([
-      expect.objectContaining({ name: "admin-core:module-loaders", live_status: "NEEDS-LIVE-RUN" }),
-    ])
+    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "PASS")).toHaveLength(8)
+    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "NEEDS-LIVE-RUN")).toEqual([])
   })
   it.each([undefined, "0", "true", "yes", "", "1"])("integracja ADR-277: F5 przekazuje ścisły rollout %s do rzeczywistego producenta", value => {
     const previous = process.env.GP_ADMIN_CORE_MARKET_CONTEXT_ENABLED
