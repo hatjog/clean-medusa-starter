@@ -34,6 +34,8 @@ import { runInVendorSellerMarketContext } from "../../../../../lib/vendor-seller
 import { resolveRlsConnectionSource } from "../../../../../lib/rls-connection-source"
 import {
   resolveVendorForSeller,
+  panelRedemptionActor,
+  PANEL_ACTOR_REQUIRED_BODY,
   VendorSellerContextError,
   type RequestWithSellerContext,
 } from "../../../../../lib/vendor-seller-context"
@@ -93,15 +95,32 @@ export const POST = async (
     throw error
   }
 
+  // Story 5.5 (AD-66, AC2): korekta zapisuje osobę-aktora sesji `member`.
+  const redemptionActor = panelRedemptionActor(req, sellerId)
+  if (!redemptionActor) {
+    res.status(401).json(PANEL_ACTOR_REQUIRED_BODY)
+    return
+  }
+
   await runInVendorSellerMarketContext(req, res, sellerId, async () => {
-    await correctInSellerMarket(req, res, { code, vendorId, sellerId })
+    await correctInSellerMarket(req, res, { code, vendorId, sellerId, redemptionActor })
   })
 }
 
 async function correctInSellerMarket(
   req: RequestWithSellerContext,
   res: MedusaResponse,
-  { code, vendorId, sellerId }: { code: string; vendorId: string; sellerId: string },
+  {
+    code,
+    vendorId,
+    sellerId,
+    redemptionActor,
+  }: {
+    code: string
+    vendorId: string
+    sellerId: string
+    redemptionActor: NonNullable<ReturnType<typeof panelRedemptionActor>>
+  },
 ): Promise<void> {
   const voucherService = req.scope.resolve(VOUCHER_MODULE) as VoucherService
 
@@ -148,6 +167,7 @@ async function correctInSellerMarket(
       vendor_id: vendorId,
       actor: "vendor",
       actor_hint: "vendor:panel-correction",
+      redemption_actor: redemptionActor,
     })
   } catch (error) {
     if (error instanceof RedemptionCorrectionRefusedError) {

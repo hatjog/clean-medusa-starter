@@ -216,6 +216,7 @@ async function callRedeemRoute(
     params: { code },
     headers: idempotencyKey ? { "idempotency-key": idempotencyKey } : {},
     seller_context: { seller_id: sellerId },
+    auth_context: { actor_type: "member", actor_id: "mem_story55_unit" },
     scope: makeScope(voucherService),
   }
   await REDEEM_ROUTE(req, res)
@@ -231,6 +232,7 @@ async function callLookupRoute(
     params: { code },
     headers: {},
     seller_context: { seller_id: sellerId },
+    auth_context: { actor_type: "member", actor_id: "mem_story55_unit" },
     scope: makeScope(),
   }
   await LOOKUP_ROUTE(req, res)

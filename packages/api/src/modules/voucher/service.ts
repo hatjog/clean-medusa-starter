@@ -2306,6 +2306,38 @@ export class VoucherService {
   }
 
   /**
+   * v1.17.0 Story 5.5 (AD-66, ADR-264) — identyfikatory aktora BIEŻĄCEJ
+   * realizacji kodu (najnowszy wiersz `REDEMPTION`) w zakresie najemcy.
+   * Zwraca same identyfikatory; nazwę rozwiązuje `redemption-actor-display.ts`.
+   * `null` dla kodu nieznanego/cudzego i dla realizacji bez wiersza kanonicznego.
+   */
+  async getCurrentRedemptionActorForSeller(
+    sellerId: string,
+    code: string
+  ): Promise<{ actor_member_id: string | null; actor_seller_id: string | null } | null> {
+    const scope = await this.getPool().query<{ seller_id: string }>(
+      `SELECT seller_id FROM voucher WHERE code = $1`,
+      [code]
+    )
+    if (scope.rows.length === 0) return null
+    if (scope.rows[0].seller_id !== sellerId) return null
+    const res = await this.getPool().query<{
+      actor_member_id: string | null
+      actor_seller_id: string | null
+    }>(
+      `SELECT vr.actor_member_id, vr.actor_seller_id
+         FROM voucher_redemption vr
+         JOIN entitlement_instance ei ON ei.id = vr.entitlement_id
+        WHERE ei.policy_snapshot->>'voucher_code' = $1
+          AND vr.kind = 'REDEMPTION'
+        ORDER BY vr.created_at DESC
+        LIMIT 1`,
+      [code]
+    )
+    return res.rows[0] ?? null
+  }
+
+  /**
    * v1.16.0 Story 5.7 (AC2, D-36) — projekcja KOREKTY na stanie kodu, w
    * transakcji wołającego (`client`). Kod wraca do stanu sprzed realizacji
    * (`payload.prior_status` najnowszego zdarzenia `claimed` ścieżki vendor),

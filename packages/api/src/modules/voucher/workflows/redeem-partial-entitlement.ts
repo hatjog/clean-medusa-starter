@@ -575,6 +575,8 @@ export type RedeemPartialInput = {
   actor_hint?: string
   /** Tożsamość realizującego (transferability `personalized`/`hybrid`). */
   redeeming_customer_id?: string | null
+  /** Story 5.5 (AD-66): osoba-aktor realizacji — zapisywana w wierszu kanonicznym. */
+  redemption_actor?: RedemptionActorAttribution | null
   now?: Date
 }
 
@@ -641,6 +643,8 @@ export type CorrectRedemptionInput = {
   actor?: TransitionActor
   actor_hint?: string
   vendor_id?: string | null
+  /** Story 5.5 (AD-66): osoba-aktor korekty — zapisywana w wierszu korekty. */
+  redemption_actor?: RedemptionActorAttribution | null
   now?: Date
 }
 
@@ -728,6 +732,38 @@ export type RedemptionRecord = {
    */
   issued_gross_minor: number
   created_at: number
+  /**
+   * v1.17.0 Story 5.5 (AD-66, ADR-264, DW-15-328) — atrybucja realizacji do
+   * osoby-aktora. Kanał `panel` wymaga OBU identyfikatorów (CHECK
+   * `voucher_redemption_panel_actor_check`, `NOT VALID` — wiersze zastane
+   * zostają bez atrybucji). Wyłącznie IDENTYFIKATORY: nazwa i e-mail osoby
+   * nigdy nie trafiają do wiersza, ledgera ani koperty outboxu (AD-80);
+   * nazwę rozwiązuje się przy ODCZYCIE (`redemption-actor-display.ts`).
+   */
+  channel?: RedemptionChannel | null
+  actor_member_id?: string | null
+  actor_seller_id?: string | null
+}
+
+/** Kanał realizacji (CHECK `voucher_redemption_channel_check`). */
+export type RedemptionChannel = "panel" | "api" | "system"
+
+/** Atrybucja aktora przekazywana przez trasę panelu (Story 5.5, AC2). */
+export type RedemptionActorAttribution = {
+  channel: RedemptionChannel
+  actor_member_id: string | null
+  actor_seller_id: string | null
+}
+
+/** Pola atrybucji wiersza z (opcjonalnego) wejścia — brak ⇒ NULL-e. */
+export function redemptionActorColumns(
+  actor: RedemptionActorAttribution | null | undefined
+): Pick<RedemptionRecord, "channel" | "actor_member_id" | "actor_seller_id"> {
+  return {
+    channel: actor?.channel ?? null,
+    actor_member_id: actor?.actor_member_id ?? null,
+    actor_seller_id: actor?.actor_seller_id ?? null,
+  }
 }
 
 /** Wiersz entitlementu potrzebny redeemowi (podzbiór `entitlement_instance`). */
@@ -1564,6 +1600,7 @@ export class RedeemPartialEntitlementOperation {
         kind: REDEMPTION_KIND_REDEMPTION,
         reverses_redemption_id: null,
         ...markets,
+        ...redemptionActorColumns(input.redemption_actor),
       }
       const ins = await tx.insertRedemption(record)
       if (!ins.inserted) {
@@ -2139,6 +2176,7 @@ export class RedeemPartialEntitlementOperation {
         entitlement_id: ent.id,
         idempotency_key: target.idempotency_key,
         redemption_id: correctionId,
+        ...redemptionActorColumns(input.redemption_actor),
         amount_minor: target.amount_minor,
         resulting_state:
           EntitlementInstanceState.REDEMPTION_REVERSED as unknown as RedeemOutcome,
@@ -2509,8 +2547,8 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
          (entitlement_id, idempotency_key, redemption_id, amount_minor,
           resulting_state, remaining_after_minor, issued_gross_minor, created_at,
           kind, reverses_redemption_id, market_id, purchase_market_id,
-          redemption_market_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          redemption_market_id, channel, actor_member_id, actor_seller_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
        ON CONFLICT (entitlement_id, idempotency_key, kind) DO NOTHING`,
       [
         record.entitlement_id,
@@ -2526,6 +2564,10 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
         record.market_id,
         record.purchase_market_id,
         record.redemption_market_id,
+        // Story 5.5: atrybucja DOPISANA na końcu — pozycje $1..$13 bez zmian.
+        record.channel ?? null,
+        record.actor_member_id ?? null,
+        record.actor_seller_id ?? null,
       ]
     )
     return { inserted: (res.rowCount ?? 0) === 1 }

@@ -98,6 +98,9 @@ function createWorld(opts: { entitlementType?: string } = {}) {
         market_id: params[10],
         purchase_market_id: params[11],
         redemption_market_id: params[12],
+        channel: params[13] ?? null,
+        actor_member_id: params[14] ?? null,
+        actor_seller_id: params[15] ?? null,
       }
       redemptions.set(key, row)
       world.inserts.push({ ...row })
@@ -141,6 +144,17 @@ function serviceFor(w: ReturnType<typeof createWorld>) {
       w.world.voucherStatus = "claimed"
       return { status: "redeemed", prior_status: prior, voucher: voucher() }
     }),
+    // v1.17.0 Story 5.5: odczyt aktora bieżącej realizacji (atrapa = ostatni wiersz REDEMPTION).
+    getCurrentRedemptionActorForSeller: jest.fn(async (s: string) => {
+      if (s !== SELLER_ID) return null
+      const last = [...w.world.inserts].reverse().find((r) => r.kind === "REDEMPTION")
+      return last
+        ? {
+            actor_member_id: (last.actor_member_id as string | null) ?? null,
+            actor_seller_id: (last.actor_seller_id as string | null) ?? null,
+          }
+        : null
+    }),
     restoreAfterCorrectionForSeller: jest.fn(async (s: string) => {
       if (s !== SELLER_ID || w.world.voucherStatus !== "claimed") {
         throw new Error("restoreVoucherCodeAfterCorrection: kod nie jest 'claimed'")
@@ -151,11 +165,17 @@ function serviceFor(w: ReturnType<typeof createWorld>) {
   }
 }
 
+const MEMBERS: Record<string, { first_name: string; last_name: string; email: string }> = {
+  mem_story55_unit: { first_name: "Anna", last_name: "Kowalska", email: "anna@example.test" },
+  mem_story55_b: { first_name: "Beata", last_name: "Nowak", email: "beata@example.test" },
+}
+
 function makeReq(
   w: ReturnType<typeof createWorld>,
   service: ReturnType<typeof serviceFor>,
   sellerId: string,
   idempotencyKey?: string,
+  memberId: string | null = "mem_story55_unit",
 ) {
   const knexStub = ((table: string) => {
     if (table !== "seller") throw new Error(`unexpected table ${table}`)
@@ -173,12 +193,20 @@ function makeReq(
     body: {},
     headers: idempotencyKey ? { "idempotency-key": idempotencyKey } : {},
     seller_context: { seller_id: sellerId },
+    ...(memberId ? { auth_context: { actor_type: "member", actor_id: memberId } } : {}),
     scope: {
       resolve: (key: string) => {
         if (key === "voucher") return service
         if (key === "event_bus") return w.world.eventBus
         if (key === "gp_core") return { resolveVendorId: async (s: string) => `vendor_${s}` }
         if (key === "logger") return { info() {}, warn() {}, error() {} }
+        if (key === "query") {
+          return {
+            graph: async ({ filters }: { filters: { id: string } }) => ({
+              data: MEMBERS[filters.id] ? [{ id: filters.id, ...MEMBERS[filters.id] }] : [],
+            }),
+          }
+        }
         if (key === "posthog") throw new Error("unknown key: posthog")
         return knexStub
       },
@@ -346,5 +374,72 @@ describe("Story 5.7 AC2 — POST /vendor/vouchers/:code/reverse-redemption", () 
     expect(res.body).toEqual({ code: "VOUCHER_NOT_FOUND", message: "Voucher not found" })
     expect(w.world.state).toBe("REDEEMED_FULL")
     expect(w.world.inserts).toHaveLength(1)
+  })
+})
+
+describe("v1.17.0 Story 5.5 — osoba-aktor realizacji i korekty (AD-66, ADR-264)", () => {
+  it("AC2: redeem zapisuje channel=panel, actor_member_id z tokenu i actor_seller_id sesji", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    expect((await redeem(w, s, "panel-actor-key-0001")).statusCode).toBe(200)
+    expect(w.world.inserts[0]).toEqual(
+      expect.objectContaining({
+        kind: "REDEMPTION",
+        channel: "panel",
+        actor_member_id: "mem_story55_unit",
+        actor_seller_id: SELLER_ID,
+      }),
+    )
+  })
+
+  it("AC2: reverse-redemption zapisuje aktora w wierszu korekty", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    await redeem(w, s, "panel-actor-key-0002")
+    const res = makeRes()
+    await reverseHandler(makeReq(w, s, SELLER_ID, undefined, "mem_story55_b"), res as never)
+    expect(res.statusCode).toBe(200)
+    expect(w.world.inserts[1]).toEqual(
+      expect.objectContaining({
+        kind: "REVERSAL",
+        channel: "panel",
+        actor_member_id: "mem_story55_b",
+        actor_seller_id: SELLER_ID,
+      }),
+    )
+  })
+
+  it("AC2: brak sesji member ⇒ 401 na obu trasach, zero wierszy", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    const r1 = makeRes()
+    await redeemHandler(makeReq(w, s, SELLER_ID, "panel-actor-key-0003", null), r1 as never)
+    expect(r1.statusCode).toBe(401)
+    const r2 = makeRes()
+    await reverseHandler(makeReq(w, s, SELLER_ID, undefined, null), r2 as never)
+    expect(r2.statusCode).toBe(401)
+    expect(w.world.inserts).toHaveLength(0)
+  })
+
+  it("AC3: A realizuje, B próbuje ponownie ⇒ odmowa wskazuje A nazwą wyświetlaną, bez e-maila", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    expect((await redeem(w, s, "panel-actor-key-0004")).statusCode).toBe(200)
+    const res = makeRes()
+    await redeemHandler(makeReq(w, s, SELLER_ID, "panel-actor-key-0005", "mem_story55_b"), res as never)
+    expect(res.statusCode).toBe(409)
+    const body = res.body as { reason: string; redemption: { actor?: unknown } }
+    expect(body.reason).toBe("already_redeemed")
+    expect(body.redemption.actor).toEqual({ kind: "member", display_name: "Anna Kowalska" })
+    expect(JSON.stringify(res.body)).not.toContain("@example.test")
+    expect(JSON.stringify(res.body)).not.toContain("mem_story55_unit")
+  })
+
+  it("AC4: PII osoby (nazwa, e-mail) nie trafia do koperty outboxu ani wiersza kanonicznego", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    await redeem(w, s, "panel-actor-key-0006")
+    const dump = JSON.stringify({ outbox: outboxEvents(w.world), rows: w.world.inserts })
+    for (const pii of ["Anna", "Kowalska", "anna@example.test"]) expect(dump).not.toContain(pii)
   })
 })

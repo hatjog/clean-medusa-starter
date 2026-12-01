@@ -64,6 +64,8 @@ import { runInVendorSellerMarketContext } from "../../../../../lib/vendor-seller
 import { resolveRlsConnectionSource } from "../../../../../lib/rls-connection-source"
 import {
   resolveVendorForSeller,
+  panelRedemptionActor,
+  PANEL_ACTOR_REQUIRED_BODY,
   VendorSellerContextError,
   type RequestWithSellerContext,
 } from "../../../../../lib/vendor-seller-context"
@@ -96,6 +98,10 @@ import {
   type EntitlementStateRefusalReason,
 } from "../../../../../modules/voucher/models/types"
 import { VOUCHER_NOT_FOUND_BODY } from "../lookup/route"
+import {
+  resolveRedemptionActorDisplay,
+  type RedemptionActorDisplay,
+} from "../../../../../modules/voucher/redemption-actor-display"
 import {
   buildAuditLogIdFromIdempotencyKey,
   buildPanelIdempotencyKey,
@@ -622,6 +628,16 @@ const handleRedeemRequest = async (
     throw error
   }
 
+  // v1.17.0 Story 5.5 (AD-66, ADR-264, AC2): realizację wykonuje OSOBA —
+  // `actor_member_id` z tokenu sesji `member`, `actor_seller_id` = sprzedawca
+  // zweryfikowany wyżej. Brak sesji `member` ⇒ 401 (wiersz `panel` bez aktora
+  // odrzuciłby CHECK `voucher_redemption_panel_actor_check`).
+  const redemptionActor = panelRedemptionActor(req, authenticatedSellerId)
+  if (!redemptionActor) {
+    res.status(401).json(PANEL_ACTOR_REQUIRED_BODY)
+    return
+  }
+
   // v1.15.0 Story 2.6 (FR-14e, AD-21 §4) — ta trasa jest HTTP, ale NIE `/store/*`,
   // więc nie przechodzi przez `marketContextMiddleware`. Po włączeniu FORCE RLS
   // na tabelach modułu voucher połączenie bez `app.gp_market_id` widzi ZERO
@@ -641,6 +657,7 @@ const handleRedeemRequest = async (
         authenticatedSellerId,
         sellerMarketId,
         idempotencyKeyHeader,
+        redemptionActor,
       })
     },
     // Rynek jest znany DOPIERO tutaj — to jedyne miejsce, w ktorym go publikujemy.
@@ -657,12 +674,14 @@ async function redeemInSellerMarket(
     authenticatedSellerId,
     sellerMarketId,
     idempotencyKeyHeader,
+    redemptionActor,
   }: {
     code: string
     vendorId: string
     authenticatedSellerId: string
     sellerMarketId: string
     idempotencyKeyHeader: string
+    redemptionActor: NonNullable<ReturnType<typeof panelRedemptionActor>>
   },
 ): Promise<void> {
   const voucherService = req.scope.resolve(VOUCHER_MODULE) as VoucherService
@@ -748,8 +767,12 @@ async function redeemInSellerMarket(
       vendor_id: vendorId,
       actor: "vendor",
       actor_hint: "vendor:panel-redeem",
+      redemption_actor: redemptionActor,
     })
   } catch (error) {
+    // Story 5.5 (AC3/AC4): odmowa `already_redeemed` wskazuje osobę —
+    // rozwiązaną przy ODCZYCIE, w obrębie sprzedawcy wiersza.
+    await attachRedemptionActor(req, voucherService, authenticatedSellerId, code, error)
     // Warstwa UPRAWNIENIA odmawia PIERWSZA (`REDEEMABLE_SOURCE_STATES`), więc
     // przy voucherze już zrealizowanym gałąź `redeemForSeller` nigdy nie biegnie
     // i kosmetolożka dostawałaby `422 REDEMPTION_REFUSED` — komunikat o
@@ -777,14 +800,13 @@ async function redeemInSellerMarket(
         new Date(),
       )
       if (reason) {
-        respondToRedemptionError(
-          res,
-          new VoucherRefusedDuringRedeemError(
-            reason,
-            code,
-            redemptionFactFor(reason, current.events),
-          ),
+        const refusal = new VoucherRefusedDuringRedeemError(
+          reason,
+          code,
+          redemptionFactFor(reason, current.events),
         )
+        await attachRedemptionActor(req, voucherService, authenticatedSellerId, code, refusal)
+        respondToRedemptionError(res, refusal)
         return
       }
       // v1.16.0 Story 5.5 (AC3, ADR-219 §4 człon 3): stan vouchera realizację
@@ -971,6 +993,68 @@ class VoucherRefusedDuringRedeemError extends Error {
 type RedemptionFact = {
   redeemed_at: string | null
   redeemed_by: "own_seller" | null
+  /**
+   * v1.17.0 Story 5.5 (AD-66): osoba-aktor — nazwa wyświetlana `member`
+   * wyłącznie dla wiersza TEGO sprzedawcy, inaczej identyfikator
+   * zanonimizowany. Bez e-maila i bez „stanowiska”. Pole nieobecne, gdy
+   * wiersz nie ma atrybucji (realizacje sprzed 5.5).
+   */
+  actor?: RedemptionActorDisplay
+}
+
+/**
+ * Story 5.5: dołącza osobę-aktora do faktu odmowy `already_redeemed`.
+ * Awaria odczytu NIE zmienia odmowy (odmowa zostaje, bez osoby) — skutek
+ * nazwany w logu, nie cichy (NFR-4).
+ */
+async function attachRedemptionActor(
+  req: RequestWithSellerContext,
+  voucherService: VoucherService,
+  sessionSellerId: string,
+  code: string,
+  error: unknown,
+): Promise<void> {
+  if (!(error instanceof VoucherRefusedDuringRedeemError)) return
+  if (error.reason !== "already_redeemed" || !error.redemption) return
+  try {
+    const row = await voucherService.getCurrentRedemptionActorForSeller(
+      sessionSellerId,
+      code,
+    )
+    const actor = await resolveRedemptionActorDisplay(
+      row,
+      sessionSellerId,
+      async (memberId) => {
+        const query = req.scope.resolve("query") as {
+          graph: (q: Record<string, unknown>) => Promise<{ data: Array<Record<string, unknown>> }>
+        }
+        const { data } = await query.graph({
+          entity: "member",
+          // Celowo BEZ `email` — e-mail osoby nie wychodzi w odmowie (AD-66).
+          fields: ["id", "first_name", "last_name"],
+          filters: { id: memberId },
+        })
+        const m = data?.[0]
+        return m
+          ? {
+              first_name: (m.first_name as string | null) ?? null,
+              last_name: (m.last_name as string | null) ?? null,
+            }
+          : null
+      },
+    )
+    if (actor) error.redemption.actor = actor
+  } catch (lookupError) {
+    try {
+      ;(req.scope.resolve("logger") as { warn: (m: string) => void }).warn(
+        `[vendor-redeem] GP_REDEMPTION_ACTOR_LOOKUP_FAILED: ${
+          (lookupError as Error)?.name ?? "Error"
+        }`,
+      )
+    } catch {
+      // logger nieobecny — odmowa i tak wychodzi bez osoby
+    }
+  }
 }
 
 type RedemptionFactEvent = {
