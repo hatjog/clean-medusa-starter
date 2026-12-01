@@ -587,7 +587,7 @@ describe("cc-4 F-05 — POST /vendor/vouchers/:code/redeem", () => {
     // v1.15.0 Story 5.7: koperta niesie teraz także identyfikator wiersza
     // KANONICZNEGO i kwotę — bez nich trasa opisywała zdarzenie finansowe
     // bez ani jednej liczby.
-    expect(body.envelope.redemption_id).toMatch(/^RDM-[0-9A-F]{12}$/)
+    expect(body.envelope.redemption_id).toMatch(/^[0-9a-f]{64}$/) // Story 5.4: digest sha256 (AD-65)
     expect(body.envelope.amount_minor).toBe(ENTITLEMENT_GROSS)
     expect(body.envelope.remaining_after_minor).toBe(0)
   })

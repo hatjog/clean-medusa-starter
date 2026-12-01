@@ -298,6 +298,13 @@ if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-4-1-pg-connection-factories-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-5-4-redemption-id-pg") {
+  // v1.17.0 Story 5.4 (AD-65, KU-65.3/KU-65.4) — kolizja redemption_id i schemat
+  // odczytów workflowów realizacji na realnym PG (`*_test`, GP_STORY_5_4_PG_LIVE=1).
+  module.exports.testMatch = [
+    "**/packages/api/src/modules/voucher/__tests__/redemption-id-collision-postgres.test.[jt]s",
+    "**/packages/api/src/modules/voucher/__tests__/redeem-workflow-schema-postgres.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-5-1-money-single-integer-type-pg") {
   // v1.17.0 Story 5.1 (AD-63, ADR-263, AC1) — jeden typ kwotowy MinorUnits na realnym PG:
   // N=2 linie z NUMERIC jako string, kwota linii w entitlement_issued.v1. Baza `*_test`.

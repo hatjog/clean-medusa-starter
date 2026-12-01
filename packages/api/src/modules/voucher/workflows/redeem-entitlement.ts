@@ -14,7 +14,7 @@
  * scope; every envelope is persisted before COMMIT and published by the outbox relay).
  */
 
-import { createHash } from "node:crypto"
+import { buildRedemptionDigest } from "../../../lib/payment/redemption-id"
 
 import {
   EntitlementInstanceState,
@@ -282,12 +282,10 @@ function buildIdempotencyKey(entitlementId: string, bookingRef: string): string 
   return `entitlement:${entitlementId}:auto-redeem:${bookingRef}`
 }
 
-function buildRedemptionId(idempotencyKey: string): string {
-  const digest = createHash("sha256")
-    .update(idempotencyKey)
-    .digest("hex")
-    .toUpperCase()
-  return `RDM-${digest.slice(0, 8)}`
+// v1.17.0 Story 5.4 (AD-65): lokalny generator `RDM-` + 8 hex (32 bity) usunięty;
+// identyfikator pochodzi z jedynego helpera toru pieniądza.
+function autoRedeemRedemptionId(idempotencyKey: string): string {
+  return buildRedemptionDigest([idempotencyKey])
 }
 
 function buildResult(
@@ -298,7 +296,7 @@ function buildResult(
   idempotent: boolean
 ): RedeemEntitlementResult {
   const occurredAt = now.toISOString()
-  const redemptionId = buildRedemptionId(idempotencyKey)
+  const redemptionId = autoRedeemRedemptionId(idempotencyKey)
   // NOTE (L2): market_id is not in the entitlement_instance DDL (confirmed by T0 recon:
   // DDL = id, entitlement_profile_id, entitlement_type, order_id, state, policy_snapshot,
   // created_at, updated_at). So ent.market_id will always be null/undefined until the

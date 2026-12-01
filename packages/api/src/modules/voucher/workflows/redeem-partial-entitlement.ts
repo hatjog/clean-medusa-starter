@@ -35,6 +35,7 @@ import { fromPgNumeric, tryFromPgNumeric } from "../../../lib/payment/numeric-mi
  */
 
 import { createHash } from "node:crypto"
+import { buildRedemptionDigest } from "../../../lib/payment/redemption-id"
 
 import {
   canTransition,
@@ -227,11 +228,9 @@ export function buildRedemptionId(
   idempotencyKey: string,
   kind: RedemptionKind
 ): string {
-  const digest = createHash("sha256")
-    .update(`${entitlementId}‖${idempotencyKey}‖${kind}`)
-    .digest("hex")
-    .toUpperCase()
-  return `RDM-${digest.slice(0, 12)}`
+  // v1.17.0 Story 5.4 (AD-65): jeden generator — digest sha256 64 hex z helpera
+  // toru pieniądza; preimage (trójka) bez zmian, ale NIE jest identyfikatorem.
+  return buildRedemptionDigest([entitlementId, idempotencyKey, kind])
 }
 
 /**
@@ -368,6 +367,55 @@ export class RedeemEntitlementStateError extends RedeemNotRedeemableError {
     this.name = "RedeemEntitlementStateError"
     this.entitlement_state = entitlementState
   }
+}
+
+/**
+ * v1.17.0 Story 5.4 (AC5, DW-15-179): odmowa TYPU uprawnienia z maszynowym
+ * `reason`. Podtyp `RedeemNotRedeemableError`, więc istniejące `catch` działają,
+ * a trasa panelu oddaje `reason` zamiast gołego `422`.
+ */
+export type RedemptionEdge = "AMOUNT" | "UNIT" | "BUNDLE"
+export const ENTITLEMENT_TYPE_NOT_REDEEMABLE_REASON = "entitlement_type_not_redeemable" as const
+
+export class RedeemUnsupportedEntitlementTypeError extends RedeemNotRedeemableError {
+  readonly reason = ENTITLEMENT_TYPE_NOT_REDEEMABLE_REASON
+  readonly error_code = "ENTITLEMENT_TYPE_NOT_REDEEMABLE"
+  constructor(readonly entitlement_type: string, entitlementId: string) {
+    super(
+      `redeem: entitlement ${entitlementId} ma typ ${entitlement_type}; redeem ` +
+        `dozwolony tylko dla VOUCHER_AMOUNT, CREDIT_PACK, BUNDLE i VOUCHER_SERVICE`
+    )
+    this.name = "RedeemUnsupportedEntitlementTypeError"
+  }
+}
+
+/**
+ * v1.17.0 Story 5.4 (AC4, KU-65.3): kolizja `redemption_id` przy zapisie
+ * (`UNIQUE (redemption_id)` trafione przez INNĄ trójkę preimage) — odmowa
+ * z nazwanym powodem, nigdy cichy replay.
+ */
+export const REDEMPTION_ID_COLLISION_REASON = "redemption_id_collision" as const
+export class RedemptionIdCollisionError extends Error {
+  readonly reason = REDEMPTION_ID_COLLISION_REASON
+  readonly error_code = "REDEMPTION_ID_COLLISION"
+  constructor(readonly redemptionId: string) {
+    super(`realizacja: kolizja redemption_id='${redemptionId}' z innym wierszem — odmowa`)
+    this.name = "RedemptionIdCollisionError"
+  }
+}
+
+/** Constraint unikalności `redemption_id` (migracja 1779004000000). */
+export const REDEMPTION_ID_UNIQUE_CONSTRAINT = "voucher_redemption_redemption_id_key"
+
+/**
+ * Macierz typ → krawędź realizacji (AC5). Typ bez krawędzi dostaje nazwaną
+ * odmowę `RedeemUnsupportedEntitlementTypeError` (`reason`).
+ */
+export function resolveRedemptionEdge(type: EntitlementType): RedemptionEdge | null {
+  if (AMOUNT_REDEEMABLE_TYPES.has(type)) return "AMOUNT"
+  if (type === UNIT_REDEEMABLE_TYPE) return "UNIT"
+  if (type === BUNDLE_REDEEMABLE_TYPE) return "BUNDLE"
+  return null
 }
 
 export class RedeemChoiceSetItemError extends Error {
@@ -1139,11 +1187,7 @@ async function resolveRedeemSpend(
     }
   }
 
-  throw new RedeemNotRedeemableError(
-    `redeem: entitlement ${ent.id} ma typ ${ent.entitlement_type}; redeem ` +
-      `dozwolony tylko dla VOUCHER_AMOUNT, CREDIT_PACK, BUNDLE ` +
-      `i VOUCHER_SERVICE`
-  )
+  throw new RedeemUnsupportedEntitlementTypeError(ent.entitlement_type, ent.id)
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -2322,7 +2366,7 @@ export class PostgresRedeemPartialStore implements RedeemPartialStore {
   }
 }
 
-class PostgresRedeemPartialTx implements RedeemPartialTx {
+export class PostgresRedeemPartialTx implements RedeemPartialTx {
   constructor(private readonly client: BorrowedPgClient) {}
 
   async getEntitlementForUpdate(
@@ -2504,7 +2548,9 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
     // w PK ROZSZERZONY O `kind` (migracja 1779004000000): bez tego członu
     // odwrócenie o tym samym `idempotency_key` co realizacja zostałoby
     // wchłonięte jako replay i licznik prowizji NIGDY BY NIE ZSZEDŁ.
-    const res = await this.client.query(
+    let res: { rowCount?: number | null }
+    try {
+    res = await this.client.query(
       `INSERT INTO ${VOUCHER_REDEMPTION_TABLE}
          (entitlement_id, idempotency_key, redemption_id, amount_minor,
           resulting_state, remaining_after_minor, issued_gross_minor, created_at,
@@ -2528,6 +2574,14 @@ class PostgresRedeemPartialTx implements RedeemPartialTx {
         record.redemption_market_id,
       ]
     )
+    } catch (err) {
+      // Story 5.4 (AC4): `UNIQUE (redemption_id)` trafione przez INNĄ trójkę.
+      const pgErr = err as { code?: string; constraint?: string }
+      if (pgErr?.code === "23505" && pgErr.constraint === REDEMPTION_ID_UNIQUE_CONSTRAINT) {
+        throw new RedemptionIdCollisionError(record.redemption_id)
+      }
+      throw err
+    }
     return { inserted: (res.rowCount ?? 0) === 1 }
   }
 
@@ -2921,6 +2975,11 @@ class InMemoryRedeemPartialTx implements RedeemPartialTx {
       record.kind
     )
     if (this.redemptions.has(key)) return { inserted: false }
+    for (const existing of this.redemptions.values()) {
+      if (existing.redemption_id === record.redemption_id) {
+        throw new RedemptionIdCollisionError(record.redemption_id)
+      }
+    }
     this.redemptions.set(key, { ...record })
     return { inserted: true }
   }

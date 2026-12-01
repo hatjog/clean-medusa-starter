@@ -103,6 +103,8 @@ import {
   RedeemAmountError,
   RedeemEntitlementStateError,
   RedeemNotRedeemableError,
+  RedeemUnsupportedEntitlementTypeError,
+  RedemptionIdCollisionError,
   RedemptionBalanceError,
   RedemptionEntitlementAmbiguousError,
   RedemptionEntitlementNotFoundError,
@@ -1087,6 +1089,26 @@ function respondToRedemptionError(res: MedusaResponse, error: unknown): void {
     error instanceof RedemptionBalanceError
   ) {
     res.status(422).json({ code: error.error_code, message: error.message })
+    return
+  }
+  // v1.17.0 Story 5.4 (AC5, DW-15-179): typ bez krawędzi realizacji to
+  // NAZWANA odmowa z `reason`, nie gołe `422 REDEMPTION_REFUSED`.
+  if (error instanceof RedeemUnsupportedEntitlementTypeError) {
+    res.status(422).json({
+      code: error.error_code,
+      reason: error.reason,
+      entitlement_type: error.entitlement_type,
+      message: error.message,
+    })
+    return
+  }
+  // v1.17.0 Story 5.4 (AC4): kolizja `redemption_id` — odmowa z powodem.
+  if (error instanceof RedemptionIdCollisionError) {
+    res.status(409).json({
+      code: error.error_code,
+      reason: error.reason,
+      message: error.message,
+    })
     return
   }
   if (

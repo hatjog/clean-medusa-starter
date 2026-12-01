@@ -909,7 +909,7 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
       // atrapie puli i pękła tutaj. Dlatego porównanie jest jawnie po `Number`.
       expect(Number(row.amount_minor)).toBe(ISSUED_GROSS)
       expect(Number(row.remaining_after_minor)).toBe(0)
-      expect(row.redemption_id).toMatch(/^RDM-[0-9A-F]{12}$/)
+      expect(row.redemption_id).toMatch(/^[0-9a-f]{64}$/) // Story 5.4: digest sha256 (AD-65)
       expect(row.kind).toBe("REDEMPTION")
       expect(row.reverses_redemption_id).toBeNull()
       expect(row.market_id).toBe(MARKET_A)
