@@ -6,6 +6,10 @@ import {
 import type { Knex } from "knex";
 import { marketContextStorage } from "../../../../lib/market-context";
 import { searchProductIdsForSalesChannel } from "../../../../lib/product-market-scope";
+import {
+  MARKET_SCOPE_DENIED_COHORT,
+  recordRequest,
+} from "../../../../lib/request-log-aggregator";
 import { augmentProductsWithVendorMeta } from "../../../../lib/multi-vendor-resolver";
 
 type SearchBody = {
@@ -22,6 +26,74 @@ type QueryGraphResult = {
   data: Array<Record<string, unknown>>;
 };
 
+/**
+ * v1.17.0 Story 2.6 (AD-57, DW-15-068, ADR-262) — kontrakt odmowy wyszukiwania.
+ *
+ * Wcześniej brak kanału w kontekście dawał PUSTĄ odpowiedź 200 — ciche pominięcie
+ * scopingu nieodróżnialne od „brak wyników”. Teraz niepełny kontekst rynku jest
+ * odmową 403 z tym samym kształtem i kohortą co `denyMarketScope()` listingu
+ * (`api/middlewares.ts`, Story 2.3): `{ message, reason }`.
+ */
+export const SEARCH_MARKET_SCOPE_UNRESOLVABLE_MESSAGE = "Market scope unresolvable";
+
+export type SearchMarketScopeDenialReason =
+  | "context_missing"
+  | "market_id_missing"
+  | "sales_channel_id_missing";
+
+export function searchMarketScopeDenialReason(
+  context: { market_id?: string; sales_channel_id?: string } | undefined
+): SearchMarketScopeDenialReason | null {
+  if (!context?.market_id && !context?.sales_channel_id) {
+    return "context_missing";
+  }
+  if (!context.market_id) {
+    return "market_id_missing";
+  }
+  if (!context.sales_channel_id) {
+    return "sales_channel_id_missing";
+  }
+  return null;
+}
+
+function denySearchMarketScope(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  reason: SearchMarketScopeDenialReason
+): void {
+  const context = marketContextStorage.getStore();
+  const payload = {
+    reason,
+    gate: "request",
+    path: req.originalUrl ?? req.url,
+    method: req.method,
+    market_id: context?.market_id ?? null,
+    sales_channel_id: context?.sales_channel_id ?? null,
+  };
+  const message = "[gp] market-scope-denied (search)";
+  let logger: { warn?: (...args: unknown[]) => void } | undefined;
+  try {
+    logger = req.scope?.resolve?.(ContainerRegistrationKeys.LOGGER) as typeof logger;
+  } catch {
+    logger = undefined;
+  }
+  if (typeof logger?.warn === "function") {
+    logger.warn(message, payload);
+  } else {
+    console.warn(message, payload);
+  }
+  recordRequest({
+    ts: Date.now(),
+    duration_ms: 0,
+    status_code: 403,
+    cohort: MARKET_SCOPE_DENIED_COHORT,
+  });
+  res.status(403).json({
+    message: SEARCH_MARKET_SCOPE_UNRESOLVABLE_MESSAGE,
+    reason,
+  });
+}
+
 function buildEmptyResponse(body: SearchBody, processingTimeMS = 0) {
   return {
     products: [],
@@ -37,7 +109,16 @@ function buildEmptyResponse(body: SearchBody, processingTimeMS = 0) {
 }
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const salesChannelId = marketContextStorage.getStore()?.sales_channel_id;
+  // Rynek żądania jest TYLKO ten z `marketContextStorage` (hak AD-52) — bez
+  // ponownego wyliczania z klucza, kanału ani nagłówka (DW-15-097).
+  const context = marketContextStorage.getStore();
+  const denial = searchMarketScopeDenialReason(context);
+  if (denial) {
+    denySearchMarketScope(req, res, denial);
+    return;
+  }
+  const salesChannelId = context!.sales_channel_id as string;
+  const marketId = context!.market_id;
   const raw = ((req.validatedBody ?? req.body ?? {}) as Partial<SearchBody>);
   const page = typeof raw.page === "number" && !isNaN(raw.page) && raw.page >= 0 ? raw.page : 0;
   const hitsPerPage =
@@ -55,16 +136,11 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   };
   const startedAt = Date.now();
 
-  if (!salesChannelId) {
-    res.json(buildEmptyResponse(body, Date.now() - startedAt));
-    return;
-  }
-
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex;
   const offset = page * hitsPerPage;
   const { productIds, count } = await searchProductIdsForSalesChannel(
     db,
-    salesChannelId,
+    { salesChannelId, marketId },
     {
       query: body.query,
       offset,

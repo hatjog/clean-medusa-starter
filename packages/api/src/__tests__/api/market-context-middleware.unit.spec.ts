@@ -218,7 +218,7 @@ describe("Product List Market Scope Middleware", () => {
     );
 
     expect(next).toHaveBeenCalled();
-    expect(mockListProductIdsForSalesChannel).toHaveBeenCalledWith("db", "sc_bb");
+    expect(mockListProductIdsForSalesChannel).toHaveBeenCalledWith("db", "sc_bb", "bonbeauty");
     expect(req.query.id).toEqual(["prod_bb"]);
     expect(req.filterableFields.id).toEqual(["prod_bb"]);
     // No response re-fetch: the already-priced core response is filtered in place.

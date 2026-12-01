@@ -1,0 +1,1602 @@
+{
+  "schema": "gp.story33.r14.matrix/1",
+  "rows": {
+    "a": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_f5bf86cd4ec9_test",
+        "gp_story_core_33_r14_f5bf86cd4ec9_test"
+      ],
+      "runs": {
+        "shared": {
+          "rc": 3,
+          "capture": "owned-server.343.json",
+          "run_id": "9eb7c009-a6c3-477a-b75e-3191dfe32687",
+          "pid": 343,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_f5bf86cd4ec9_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_f5bf86cd4ec9_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "g": {
+      "status": "NEEDS-LIVE-RUN",
+      "reason": "DW-15-1240 open",
+      "command": "node integration-tests/manual/story-3-3-r9-runner.cjs --run --json"
+    },
+    "b": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_737e5426ea3b_test",
+        "gp_story_core_33_r14_737e5426ea3b_test"
+      ],
+      "runs": {
+        "shared": {
+          "rc": 3,
+          "capture": "owned-server.343.json",
+          "run_id": "82c8fd5f-4a4b-4a27-a53a-1e6bc9988959",
+          "pid": 343,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 1,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "enqueue",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "deliver",
+              "event": "store.store.created",
+              "subscriber": "gp-s1b-delivery-probe",
+              "phase": "F5",
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": true
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_737e5426ea3b_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_737e5426ea3b_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "c": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_fb15916913db_test",
+        "gp_story_core_33_r14_fb15916913db_test"
+      ],
+      "runs": {
+        "server": {
+          "rc": 3,
+          "capture": "owned-server.439.json",
+          "run_id": "eec2f4cf-1c95-4f17-9a2e-ac4b11c3d925",
+          "pid": 439,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 1,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "enqueue",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 439,
+              "workerMode": "server",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        },
+        "worker": {
+          "rc": 3,
+          "capture": "owned-server.535.json",
+          "run_id": "a72d6a76-01e3-4da6-b651-abbf2e866081",
+          "pid": 535,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "deliver",
+              "event": "store.store.created",
+              "subscriber": "gp-s1b-delivery-probe",
+              "phase": "F5",
+              "pid": 535,
+              "workerMode": "worker",
+              "armed": true
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_fb15916913db_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_fb15916913db_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "d": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_df5e9c25dc5c_test",
+        "gp_story_core_33_r14_df5e9c25dc5c_test"
+      ],
+      "runs": {
+        "order-mutant": {
+          "rc": 3,
+          "capture": "owned-server.343.json",
+          "run_id": "4a01ecb5-f158-4524-8620-ec4324b0b4b9",
+          "pid": 343,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [
+            "pre_F4_relations_require_ADR_disposition"
+          ],
+          "outside": [
+            "api_key",
+            "price_preference",
+            "publishable_api_key_sales_channel",
+            "sales_channel",
+            "store",
+            "store_currency"
+          ],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "F1",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "shared",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "mutant": {
+        "schema": "gp.s1b.order-mutant/1",
+        "original_sha256": "81df0dc37fe4a55507c1b3aa7965c37572afd215e7e105f07da41790d78aab92",
+        "mutant_sha256": "815ddb2bd78880d5fdd61c8500f52af1c3d3a6db71387a24ff7e4cced9577a1b",
+        "integrity_copy_updated": true,
+        "mutation": "createDefaults before f2Begin; collector bus instrumented before emission; package copy and integrity in /tmp"
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_df5e9c25dc5c_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_df5e9c25dc5c_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "e": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_ab272b836ea1_test",
+        "gp_story_core_33_r14_ab272b836ea1_test"
+      ],
+      "runs": {
+        "first": {
+          "rc": 3,
+          "capture": "owned-server.343.json",
+          "run_id": "1b66b330-781d-4e2c-9dd1-b3f2fcbd2b2b",
+          "pid": 343,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        },
+        "second": {
+          "rc": 3,
+          "capture": "owned-server.439.json",
+          "run_id": "5e8ec39e-045e-4d65-8383-b2e879a44489",
+          "pid": 439,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        },
+        "tax-drift": {
+          "rc": 3,
+          "capture": "owned-server.535.json",
+          "run_id": "390f923c-f1ed-46f9-8cb7-dccb2f1112ce",
+          "pid": 535,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        },
+        "partial": {
+          "rc": 3,
+          "capture": "owned-server.631.json",
+          "run_id": "2118b68d-de78-4b31-a8ee-df3a2e247308",
+          "pid": 631,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 631,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 631,
+              "workerMode": "server",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_ab272b836ea1_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_ab272b836ea1_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "f-develop": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_ba96cad34000_test",
+        "gp_story_core_33_r14_ba96cad34000_test"
+      ],
+      "runs": {
+        "f-develop": {
+          "rc": 3,
+          "capture": "owned-server.770.json",
+          "run_id": "b164254b-d521-44e0-89f5-d67288cc8ce4",
+          "pid": 770,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 770,
+              "workerMode": "server",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": false,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_ba96cad34000_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_ba96cad34000_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    },
+    "f-exec": {
+      "redis_initial_dbsize": 0,
+      "databases": [
+        "gp_story_33_r14_4ff5424e1eaa_test",
+        "gp_story_core_33_r14_4ff5424e1eaa_test"
+      ],
+      "runs": {
+        "f-exec": {
+          "rc": 3,
+          "capture": "owned-server.343.json",
+          "run_id": "fad201d0-fade-411a-b6f9-f6122efb5a78",
+          "pid": 343,
+          "armed": true,
+          "status": "PARTIAL",
+          "not_measured": [],
+          "outside": [],
+          "guard": "PASS",
+          "phases": [
+            {
+              "phase": "f2Begin",
+              "result": "begin",
+              "sequence": 0
+            },
+            {
+              "phase": "f2Begin",
+              "result": "complete",
+              "sequence": 1
+            },
+            {
+              "phase": "f2End",
+              "result": "begin",
+              "sequence": 2
+            },
+            {
+              "phase": "f2End",
+              "result": "complete",
+              "sequence": 3
+            },
+            {
+              "phase": "f3",
+              "result": "begin",
+              "sequence": 4
+            },
+            {
+              "phase": "f3",
+              "result": "complete",
+              "sequence": 5
+            },
+            {
+              "phase": "f4",
+              "result": "begin",
+              "sequence": 6
+            },
+            {
+              "phase": "f4",
+              "result": "complete",
+              "sequence": 7
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 8
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 9
+            },
+            {
+              "phase": "f5",
+              "result": "begin",
+              "sequence": 10
+            },
+            {
+              "phase": "f5",
+              "result": "complete",
+              "sequence": 11
+            },
+            {
+              "phase": "ready",
+              "result": "begin",
+              "sequence": 12
+            },
+            {
+              "phase": "ready",
+              "result": "complete",
+              "sequence": 13
+            }
+          ],
+          "events": [
+            {
+              "operation": "emit",
+              "event": "sales_channel.sales-channel.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "store.store-currency.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "pricing.price-preference.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "api_key.api-key.created",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            },
+            {
+              "operation": "emit",
+              "event": "LinkPublishableApiKeySalesChannel.attached",
+              "phase": "createDefaults",
+              "recipients": 0,
+              "wildcard_recipients": 0,
+              "pid": 343,
+              "workerMode": "server",
+              "armed": false
+            }
+          ],
+          "translation_module_loaded": true,
+          "rbac_module_loaded": true
+        }
+      },
+      "cleanup": [
+        {
+          "database": "gp_story_33_r14_4ff5424e1eaa_test",
+          "status": "DROPPED",
+          "force": false
+        },
+        {
+          "database": "gp_story_core_33_r14_4ff5424e1eaa_test",
+          "status": "DROPPED",
+          "force": false
+        }
+      ]
+    }
+  }
+}

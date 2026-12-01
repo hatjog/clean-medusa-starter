@@ -1,0 +1,45 @@
+{
+  "schema": "gp.s1b.launch/1",
+  "status": "PARTIAL",
+  "capture_run_id": "33097195-5cd0-47d0-ae0e-43b56a2c872a",
+  "launch_id": "fb2d68be-4f7a-49f6-bb80-658b21876308",
+  "mode": "start",
+  "worker_mode": "shared",
+  "child_exit_code": 0,
+  "child_exit_signal": null,
+  "stopped_by_collector": true,
+  "shutdown_reason": "deadline",
+  "forced_kill": false,
+  "captures": [
+    {
+      "file": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server.343.json",
+      "pid": 343,
+      "status": "NEEDS-LIVE-RUN",
+      "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.343.json"
+    },
+    {
+      "file": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server.375.json",
+      "pid": 375,
+      "status": "NEEDS-LIVE-RUN",
+      "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.375.json"
+    },
+    {
+      "file": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server.386.json",
+      "pid": 386,
+      "status": "NEEDS-LIVE-RUN",
+      "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.386.json"
+    },
+    {
+      "file": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server.397.json",
+      "pid": 397,
+      "status": "NEEDS-LIVE-RUN",
+      "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.397.json"
+    },
+    {
+      "file": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server.409.json",
+      "pid": 409,
+      "status": "NEEDS-LIVE-RUN",
+      "runtime_registry_path": "/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-3-3-powierzchnie-rdzenia-bez-zrodla-rynku/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/3-3/r13/a-shared/owned-server-runtime.409.json"
+    }
+  ]
+}

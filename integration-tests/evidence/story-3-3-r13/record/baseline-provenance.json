@@ -1,0 +1,11 @@
+{
+  "backend_base": "4cc391dd7f0f226b9c5abcf6b5a18d2e8820038d",
+  "tracked_paths_restored_to_HEAD_during_baseline": [
+    "integration-tests/evidence/story-3-3-r12/measure-owned.cjs",
+    "integration-tests/manual/story-3-3-r9-s1b.cjs",
+    "packages/api/src/lib/boot/__tests__/s1b-collector.unit.spec.ts",
+    "packages/api/src/lib/boot/core-runtime-inventory.json"
+  ],
+  "new_untracked_measurement_helpers_not_imported_by_baseline": true,
+  "all_original_working_bytes_restored": true
+}

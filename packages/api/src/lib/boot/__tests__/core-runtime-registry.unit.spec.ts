@@ -29,7 +29,7 @@ describe("ADR-276 rejestr tylko po rejestracji powierzchni", () => {
     expect(h.collect).toHaveBeenCalledWith({ router: h.router, eventBus: h.bus, adminCoreRollout: "off" })
     expect(h.capture().declared_dispositions).toHaveLength(8)
     expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "PASS")).toHaveLength(7)
-    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "declared")).toEqual([
+    expect(h.capture().declared_dispositions.filter((d: any) => d.status === "implemented" && d.live_status === "NEEDS-LIVE-RUN")).toEqual([
       expect.objectContaining({ name: "admin-core:module-loaders", live_status: "NEEDS-LIVE-RUN" }),
     ])
   })

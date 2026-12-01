@@ -254,7 +254,7 @@ describe("Story 2.3 — productListMarketScopeMiddleware fail-closed", () => {
 
     expect(next).toHaveBeenCalled();
     expect(res.statusCode).not.toBe(403);
-    expect(mockListProductIdsForSalesChannel).toHaveBeenCalledWith("db", "sc_bb");
+    expect(mockListProductIdsForSalesChannel).toHaveBeenCalledWith("db", "sc_bb", "bonbeauty");
     expect(req.query.id).toEqual(["prod_bb"]);
 
     const payload = res.body as { products: Array<{ id: string }>; count: number };
@@ -494,5 +494,184 @@ describe("Story 2.3 — productListMarketScopeMiddleware fail-closed", () => {
     } finally {
       consoleWarn.mockRestore();
     }
+  });
+});
+
+/**
+ * v1.17.0 Story 2.6 (AC1 DW-15-068, AC4 ADR-262) — kształt REALNEGO wejścia.
+ * Pod `app.use` Express ustawia `req.path === "/"`, a pełna ścieżka żyje
+ * w `originalUrl`. Brama wejściowa musi odmówić niezależnie od tego kształtu,
+ * a log odmowy musi nieść pełną ścieżkę `/store/products`.
+ */
+describe("Story 2.6 — listing: odmowa fail-closed w kształcie realnego wejścia", () => {
+  let logger: { warn: jest.Mock };
+
+  function makeRealShapeReq(query: Record<string, unknown> = {}) {
+    const req = makeReq(logger, query);
+    req.path = "/";
+    req.url = "/?limit=12";
+    req.baseUrl = "/store/products";
+    req.originalUrl = "/store/products?limit=12&fields=%2Bmetadata";
+    return req;
+  }
+
+  beforeEach(() => {
+    mockListProductIdsForSalesChannel.mockReset();
+    mockListProductIdsForSalesChannel.mockResolvedValue(["prod_bb"]);
+    logger = { warn: jest.fn() };
+    _resetForTest();
+  });
+
+  it("AC1: req.path='/' + originalUrl=/store/products bez kanału ⇒ 403 z kodem, scoping nie pominięty", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await marketContextStorage.run(PARTIAL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, next);
+    });
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({
+      message: MARKET_SCOPE_UNRESOLVABLE_MESSAGE,
+      reason: "sales_channel_id_missing",
+    });
+    expect(mockListProductIdsForSalesChannel).not.toHaveBeenCalled();
+    const [, payload] = logger.warn.mock.calls[0];
+    expect(payload.path).toBe("/store/products");
+    expect(payload.gate).toBe("request");
+  });
+
+  it("AC1: realne wejście bez ŻADNEGO kontekstu ⇒ 403 context_missing (nigdy pusta 200)", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await productListMarketScopeMiddleware(req, res as any, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(403);
+    expect((res.body as { reason: string }).reason).toBe("context_missing");
+  });
+
+  it("AC4: listing bonbeauty z produktem testmarketb w ciele ⇒ produkt testmarketb nie wychodzi", async () => {
+    const req = makeRealShapeReq();
+    const res = makeRes();
+    const next = jest.fn();
+
+    await marketContextStorage.run(FULL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, next);
+      await (res as any).json({
+        products: [
+          { id: "prod_bb", metadata: { gp: { market_id: "bonbeauty" } } },
+          { id: "prod_tmb", metadata: { gp: { market_id: "testmarketb" } } },
+        ],
+        count: 2,
+      });
+    });
+
+    expect(next).toHaveBeenCalled();
+    const ids = (res.body as { products: Array<{ id: string }> }).products.map((p) => p.id);
+    expect(ids).toEqual(["prod_bb"]);
+    expect(ids).not.toContain("prod_tmb");
+  });
+
+  /**
+   * Runda 2 — atrapa rdzenia RESPEKTUJĄCA oba filtry: wstrzyknięty przez
+   * middleware `filterableFields.id` ORAZ filtr klienta (`handle`), z paginacją
+   * po już zawężonym zbiorze i z `fields` klienta (bez `metadata` rdzeń nie
+   * zwraca metadanych). Zbiór ID kanału+rynku zwraca mock
+   * `listProductIdsForSalesChannel` — tak, jak zwraca go zapytanie z warstwą
+   * rynku (PG: `search-market-scope.integration.spec.ts`).
+   */
+  type CatalogProduct = { id: string; handle: string; market: string };
+  const CATALOG: CatalogProduct[] = [
+    { id: "prod_bb1", handle: "bb-1", market: "bonbeauty" },
+    { id: "prod_bb2", handle: "bb-2", market: "bonbeauty" },
+    { id: "prod_tmb", handle: "tmb-handle", market: "testmarketb" },
+  ];
+
+  async function runWithFakeCore(query: Record<string, unknown>) {
+    const req = makeRealShapeReq(query);
+    const res = makeRes();
+    let advanced = false;
+    await marketContextStorage.run(FULL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, () => {
+        advanced = true;
+      });
+      if (!advanced) return;
+      const ids = req.filterableFields?.id as string[] | undefined;
+      const handle = req.query.handle as string | undefined;
+      const fields = typeof req.query.fields === "string" ? req.query.fields : "";
+      const withMetadata = !fields || fields.includes("metadata");
+      const matched = CATALOG.filter(
+        (p) => (!ids || ids.includes(p.id)) && (!handle || p.handle === handle)
+      );
+      const offset = Number(req.query.offset ?? 0);
+      const limit = Number(req.query.limit ?? 50);
+      const page = matched.slice(offset, offset + limit).map((p) =>
+        withMetadata
+          ? { id: p.id, handle: p.handle, metadata: { gp: { market_id: p.market } } }
+          : { id: p.id, handle: p.handle }
+      );
+      await (res as any).json({ products: page, count: matched.length, offset, limit });
+    });
+    return res;
+  }
+
+  it("runda 2 HIGH: fields bez metadata NIE omija izolacji (obcy produkt w kanale bonbeauty)", async () => {
+    // Kanał bonbeauty zawiera obcy produkt, ale zapytanie z warstwą rynku go
+    // wyklucza: middleware MUSI przekazać rynek do zapytania.
+    mockListProductIdsForSalesChannel.mockImplementation(
+      async (_db: unknown, _sc: string, marketId?: string) =>
+        CATALOG.filter((p) => !marketId || p.market === marketId).map((p) => p.id)
+    );
+    const res = await runWithFakeCore({ handle: "tmb-handle", fields: "id,title,handle" });
+
+    expect(mockListProductIdsForSalesChannel).toHaveBeenCalledWith("db", "sc_bb", "bonbeauty");
+    expect(JSON.stringify(res.body)).not.toContain("prod_tmb");
+  });
+
+  it("runda 2 HIGH: brama wyjściowa — produkt bez widocznego rynku spoza zbioru zapytania ⇒ odpada (fail-closed)", async () => {
+    mockListProductIdsForSalesChannel.mockResolvedValue(["prod_bb1"]);
+    const req = makeRealShapeReq({ fields: "id,title,handle" });
+    const res = makeRes();
+    await marketContextStorage.run(FULL_CONTEXT, async () => {
+      await productListMarketScopeMiddleware(req, res as any, jest.fn());
+      // Rdzeń zwrócił (np. przez rozjazd) produkt spoza zbioru — bez metadanych.
+      await (res as any).json({
+        products: [{ id: "prod_bb1" }, { id: "prod_tmb" }],
+        count: 2,
+      });
+    });
+    const ids = (res.body as { products: Array<{ id: string }> }).products.map((p) => p.id);
+    expect(ids).toEqual(["prod_bb1"]);
+  });
+
+  it("runda 2 MEDIUM: paginacja — count liczy tylko własne, żadna strona nie zdradza obcego", async () => {
+    mockListProductIdsForSalesChannel.mockImplementation(
+      async (_db: unknown, _sc: string, marketId?: string) =>
+        CATALOG.filter((p) => !marketId || p.market === marketId).map((p) => p.id)
+    );
+    const pages = [];
+    for (const offset of [0, 1, 2]) {
+      const res = await runWithFakeCore({ limit: "1", offset: String(offset) });
+      pages.push(res.body as { products: Array<{ id: string }>; count: number });
+    }
+    expect(pages.map((p) => p.count)).toEqual([2, 2, 2]);
+    expect(pages.map((p) => p.products.map((x) => x.id))).toEqual([["prod_bb1"], ["prod_bb2"], []]);
+  });
+
+  it("runda 2 AC4: handle produktu testmarketb ⇒ ta sama odpowiedź co nieistniejący handle (brak wyroczni istnienia)", async () => {
+    // Realnie: produkt testmarketb jest tylko w swoim kanale — zbiór ID bonbeauty go nie zawiera.
+    mockListProductIdsForSalesChannel.mockResolvedValue(["prod_bb1", "prod_bb2"]);
+    const foreign = await runWithFakeCore({ handle: "tmb-handle" });
+    const missing = await runWithFakeCore({ handle: "nie-istnieje" });
+
+    expect(JSON.stringify(foreign.body)).not.toContain("prod_tmb");
+    expect(foreign.statusCode).toBe(missing.statusCode);
+    expect(foreign.body).toEqual(missing.body);
+    expect((foreign.body as { products: unknown[] }).products).toEqual([]);
   });
 });

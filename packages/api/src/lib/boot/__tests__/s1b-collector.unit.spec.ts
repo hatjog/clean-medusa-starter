@@ -4,7 +4,118 @@ import { tmpdir } from "node:os"
 import { execFileSync } from "node:child_process"
 import { EventEmitter } from "node:events"
 import { RlsMarketContextRequiredError } from "../../rls-pool-hook"
-const { targets, createCollector, launch, summarizeCaptures, ownedProcessShutdown } = require(resolve(__dirname, "../../../../../../integration-tests/manual/story-3-3-r9-s1b.cjs"))
+const { targets, createCollector, launch, summarizeCaptures, ownedProcessShutdown } = require(process.env.GP_S1B_COLLECTOR_UNDER_TEST || resolve(__dirname, "../../../../../../integration-tests/manual/story-3-3-r9-s1b.cjs"))
+
+describe("ADR-280 P4", () => {
+  it("KU-280.4/6: źródło listy to fragment, a fazy są rozłączne", async () => {
+    const dir=mkdtempSync(join(tmpdir(),"gp-boot-tables-"))
+    try {
+      const source=resolve(__dirname,"../../../../../../../../_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/populacje/sm-1-powierzchnie.d/admin-core.json")
+      for (const table of ["store_currency","price_preference","publishable_api_key_sales_channel"]) {
+        const fragment=JSON.parse(readFileSync(source,"utf8"))
+        const template=fragment.surfaces.find((r: any)=>r.name==="admin-core:module-loaders").template
+        template.boot_phase_tables=template.boot_phase_tables.filter((e: any)=>e.phase!=="createDefaults" || e.table!==table)
+        const file=join(dir,"fragment.json");writeFileSync(file,JSON.stringify(fragment))
+        const c=createCollector({runId:"fragment",fragmentPath:file})
+        class PG {async _query(_connection: unknown,_data: unknown){}}
+        c.instrumentClient(PG)
+        const f=c.wrapCallbacks({f2End(){},async f3(){}})
+        f.f2End();await new PG()._query({}, {sql:"select * from "+table})
+        expect(c.document().pre_F4_relations_outside_closed_list).toEqual([table])
+        await f.f3();await new PG()._query({}, {sql:"select * from store"})
+        expect(c.document().pre_F4_relations_outside_closed_list).toContain("store")
+      }
+    } finally {rmSync(dir,{recursive:true,force:true})}
+  })
+  it("KU-280.12: SHA-256 sześciu plików core-flows i mutant jednego bajtu", () => {
+    const root=resolve(__dirname,"../../../../../..")
+    const {verifyCoreDefaults} = require(resolve(root,"integration-tests/evidence/story-3-3-r13/guards.cjs"))
+    expect(verifyCoreDefaults()).toMatchObject({status:"PASS",mismatches:[]})
+    const dir=mkdtempSync(join(tmpdir(),"gp-core-pin-"))
+    try {
+      const source=join(root,"integration-tests/evidence/story-3-3-r13/core-defaults-sha256.json")
+      const pins=JSON.parse(readFileSync(source,"utf8"))
+      const key=Object.keys(pins.files).find(k=>k.endsWith("/create-stores.js"))!
+      pins.files[key]="0".repeat(64)
+      const mutated=join(dir,"pins.json");writeFileSync(mutated,JSON.stringify(pins))
+      expect(verifyCoreDefaults(mutated)).toMatchObject({status:"FAIL",mismatches:[key]})
+    } finally {rmSync(dir,{recursive:true,force:true})}
+  })
+  it("KU-280.8/9: sonda rejestruje odbiorcę, enqueue i uzbrojoną dostawę", async () => {
+    const handlers = new Map<string, any[]>()
+    const bus: any = { eventToSubscribersMap: handlers,
+      subscribe(name: string, handler: any) { handlers.set(name,[...(handlers.get(name)||[]), handler]) },
+      queue_: { async addBulk(jobs: any[]) {return jobs} },
+      async emit(e: any) { if (handlers.get(e.name)?.length) await this.queue_.addBulk([{name:e.name}]) },
+    }
+    const c = createCollector({runId:"probe",workerMode:"shared",deliveryProbe:"store.store.created"})
+    const filtered: string[]=[]
+    const f = c.wrapCallbacks({f2Begin(){
+      const subscribe=bus.subscribe
+      bus.subscribe=(name: string,...args: any[])=>{filtered.push(name);return subscribe.call(bus,name,...args)}
+    }, f2End(){}, async f4(){}, f5(){}})
+    const container = {resolve: () => bus}
+    f.f2Begin(container); f.f2End(container)
+    expect(filtered).toContain("store.store.created")
+    await bus.emit({name:"store.store.created"})
+    await f.f4(container); f.f5(container)
+    await handlers.get("store.store.created")?.[0]({name:"store.store.created"})
+    const doc = c.document()
+    expect(doc.probe_run).toBe(true)
+    expect(doc.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({operation:"emit",recipients:1,wildcard_recipients:0}),
+      expect.objectContaining({operation:"enqueue",event:"store.store.created"}),
+      expect.objectContaining({operation:"deliver",armed:true,workerMode:"shared",pid:process.pid}),
+    ]))
+    expect(doc.not_measured).not.toContain("recipient_enqueue_mismatch")
+  })
+  it("measure-owned przyjmuje worker, drugi boot, develop i exec oraz odmawia 9002", () => {
+    const {measurementOptions} = require(resolve(__dirname,"../../../../../../integration-tests/evidence/story-3-3-r12/measure-owned.cjs"))
+    for (const worker of ["shared","server","worker"]) {
+      expect(measurementOptions({GP_R12_WORKER_MODE:worker,GP_R12_EXPECT_SEEDED:"1",GP_R12_REDIS_URL:"redis://localhost:16390/0"}))
+        .toMatchObject({workerMode:worker,seeded:true,mode:worker==="worker"?"worker":"start",port:19037})
+    }
+    for (const mode of ["develop","exec"]) expect(measurementOptions({GP_R12_MODE:mode,GP_R12_REDIS_URL:"redis://localhost:16390/0"}).mode).toBe(mode)
+    expect(() => measurementOptions({GP_R12_PORT:"9002"})).toThrow()
+  })
+  it("KU-280.1/2: raw omijający query i transakcja dziedziczą pulę połączenia", async () => {
+    const c = createCollector({runId:"raw"})
+    const connection = {}
+    class PG {
+      async acquireConnection() { return connection }
+      async _query(_connection: unknown, _data: unknown) { return {rows:[]} }
+      async query(conn: unknown, data: unknown) { return this._query(conn,data) }
+    }
+    c.instrumentClient(PG)
+    const db = new PG()
+    await c.wrapCallbacks({async f4() {}}).f4({resolve: () => ({client:db})})
+    const conn = await db.acquireConnection()
+    await Object.create(db)._query(conn,{sql:"insert into store_currency(id) values ('secret')"})
+    const d = c.document()
+    expect(d.queries).toHaveLength(1)
+    expect(d.acquires[0].query_count).toBe(1)
+    expect(d.queries[0]).toMatchObject({tables:["store_currency"],pool:{id:d.acquires[0].pool.id,source:"shared_pg_connection"}})
+    expect(JSON.stringify(d)).not.toContain("secret")
+  })
+  it("KU-280.3: acquire bez zapytania wymusza NEEDS-LIVE-RUN mimo ukończonego F5", async () => {
+    const c = createCollector({runId:"missing"})
+    class PG { async acquireConnection() {return {}} }
+    c.instrumentClient(PG)
+    await new PG().acquireConnection()
+    const f = c.wrapCallbacks({async f4() {}, f5() {}})
+    await f.f4({resolve(){}}); f.f5()
+    expect(c.document().not_measured).toContain("acquire_without_observed_query")
+    expect(c.document().status).toBe("NEEDS-LIVE-RUN")
+  })
+  it("P4(b): pg hook_control bez celu tabelowego", () => {
+    const c = createCollector({runId:"pg"})
+    class PG {query(_sql: unknown) {return {rows:[]}}}
+    c.instrumentPg(PG)
+    new PG().query("SELECT set_config('app.gp_market_id','secret',false)")
+    expect(c.document().queries[0]).toMatchObject({kind:"hook_control",tables:[]})
+    expect(JSON.stringify(c.document())).not.toContain("secret")
+  })
+})
 
 describe("S-1b collector r9", () => {
   let dir: string
@@ -12,7 +123,7 @@ describe("S-1b collector r9", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
   function fixture() {
     class Client {
-      async query(_connection: unknown, _data: unknown) { return { rows: [] } }
+      async _query(_connection: unknown, _data: unknown) { return { rows: [] } }
       async acquireConnection() { return {} }
     }
     const output = join(dir, "capture.json")
@@ -20,34 +131,36 @@ describe("S-1b collector r9", () => {
     c.instrumentClient(Client)
     const db = new Client()
     const handlers = new Map<string, (...args: unknown[]) => unknown>()
-    const bus = { subscribe: (event: string, handler: any, _context: any) => handlers.set(event, handler),
-      emit: (event: any) => handlers.get(event.name)?.(event) }
+    const bus = { eventToSubscribersMap:new Map(), queue_:{addBulk(_jobs: any[]) {}},
+      subscribe: (event: string, handler: any, _context: any) => {handlers.set(event, handler);bus.eventToSubscribersMap.set(event,[handler])},
+      emit: (event: any) => {bus.queue_.addBulk([{name:event.name}]);return handlers.get(event.name)?.(event)} }
     const container = { resolve: () => bus }
     const phases = c.wrapCallbacks({ f2Begin() {}, f2End() {}, async f3() {}, async f4() {}, async ready() {}, f5() {} })
     return { c, db, output, container, phases, bus }
   }
   it("captures phases, target tables and calls real client without SQL or values", async () => {
     const h = fixture()
-    await h.db.query({}, { sql: "insert into public.sales_channel(name) values ('postgres://u@db/test')", bindings: ["secret-token"] })
+    await h.db._query({}, { sql: "insert into public.sales_channel(name) values ('postgres://u@db/test')", bindings: ["secret-token"] })
     h.phases.f2Begin(h.container)
     h.bus.subscribe("sales_channel.created", () => {}, { subscriberId: "test-receiver" })
     h.phases.f2End(h.container)
     h.bus.emit({ name: "sales_channel.created", data: { secret: "event-secret" } })
-    await h.phases.f3(h.container); await h.phases.f4(h.container); await h.db.acquireConnection()
+    await h.phases.f3(h.container); await h.phases.f4(h.container); const connection = await h.db.acquireConnection(); await h.db._query(connection, {sql:"select 1"})
     await h.phases.ready(h.container); h.phases.f5(h.container)
     const doc = JSON.parse(readFileSync(h.output, "utf8"))
     expect(doc.armed).toBe(true)
     expect(doc.queries[0]).toMatchObject({ phase: "F1", armed: false, tables: ["public.sales_channel"] })
     expect(doc.queries[0].stack.length).toBeGreaterThan(0)
     expect(doc.acquires[0].armed).toBe(true)
-    expect(doc.events.map((e: any) => e.operation)).toEqual(["emit", "deliver"])
-    expect(doc.status).toBe("PARTIAL")
+    expect(doc.events.map((e: any) => e.operation)).toEqual(["emit", "enqueue", "deliver"])
+    expect(doc.status).toBe("NEEDS-LIVE-RUN")
+    expect(doc.not_measured).toContain("writer_unresolved")
     for (const secret of ["postgres://", "secret-token", "event-secret"]) expect(JSON.stringify(doc)).not.toContain(secret)
   })
   it("mutant without F4 remains unarmed and outside-table query remains visible", async () => {
     const h = fixture()
     h.phases.f2Begin(h.container); h.phases.f2End(h.container)
-    await h.db.query({}, { sql: "select * from voucher_instance" })
+    await h.db._query({}, { sql: "select * from voucher_instance" })
     h.phases.f5(h.container)
     expect(h.c.document()).toMatchObject({ armed: false, pre_F4_relations_outside_closed_list: ["voucher_instance"] })
     expect(h.c.document().not_measured).toContain("F4_not_confirmed")
@@ -70,6 +183,8 @@ describe("S-1b collector r9", () => {
     expect(targets("select 'from secret_table' as text -- join secret_token")).toEqual({ tables: [], target_resolution: "tableless" })
     expect(targets('select * from "public"."store" join api_key on true').tables).toEqual(["api_key", "public.store"])
     expect(targets("select * from (select 1)").target_resolution).toBe("unresolved")
+    expect(targets("insert into publishable_api_key_sales_channel(id) values ('x') on conflict(id) do update set id=excluded.id").tables)
+      .toEqual(["publishable_api_key_sales_channel"])
   })
   it("stale capture, failed phase and abnormal exit never count as current measurement", () => {
     const phases = ["f2Begin", "f2End", "f3", "f4", "ready", "f5"].map(phase => ({ phase, result: "complete" }))
@@ -113,17 +228,17 @@ describe("S-1b collector r9", () => {
     class Client {
       config = { connection: { application_name: "gp-auth-identity" } }
       async acquireConnection() { return {} }
-      async query(_connection: unknown, data: any) {
+      async _query(_connection: unknown, data: any) {
         if (data.code) throw Object.assign(new Error("sensitive-query-error"), { code: data.code })
         return { rows: [] }
       }
     }
     h.c.instrumentClient(Client)
     const a = new Client(), b = new Client()
-    await a.query({}, { sql: "select * from auth_identity" })
+    await a._query({}, { sql: "select * from auth_identity" })
     await a.acquireConnection(); await b.acquireConnection()
-    await expect(a.query({}, { sql: "select * from voucher_instance", code: "42501" })).rejects.toThrow()
-    await expect(a.query({}, { sql: "select * from missing_table", code: "42P01" })).rejects.toThrow()
+    await expect(a._query({}, { sql: "select * from voucher_instance", code: "42501" })).rejects.toThrow()
+    await expect(a._query({}, { sql: "select * from missing_table", code: "42P01" })).rejects.toThrow()
     const doc = h.c.document()
     expect(doc.queries.map((q: any) => q.result)).toEqual(["succeeded", "refused", "error"])
     expect(doc.queries[1].error_code).toBe("42501")
@@ -163,7 +278,7 @@ describe("S-1b collector r9", () => {
   it("NODE_OPTIONS preload automatically captures actual Knex and later Medusa callback registration", () => {
     const root = resolve(__dirname, "../../../../../..")
     const script = resolve(root, "integration-tests/manual/story-3-3-r9-s1b.cjs")
-    let preload = script
+    let preload = process.env.GP_S1B_COLLECTOR_UNDER_TEST || script
     if (process.env.GP_S1B_AUTOLOAD_MUTANT) {
       preload = join(dir, "mutant-preload.cjs")
       const source = readFileSync(script, "utf8")
@@ -175,6 +290,8 @@ describe("S-1b collector r9", () => {
     const probe = `
       const path = require("node:path")
       const knex = require("knex")({ client: "pg", connection: {}, pool: { min: 0, max: 1 } })
+      const { AbstractSqlConnection } = require(require.resolve("@mikro-orm/knex", {paths:[path.dirname(require.resolve("@medusajs/utils"))]}))
+      AbstractSqlConnection.prototype.patchKnexClient.call({})
       const loaderFile = path.join(path.dirname(require.resolve("@medusajs/medusa/package.json")), "dist/loaders/index.js")
       const loader = require(loaderFile)
       const fake = { query(_config, callback) { callback(null, { rows: [], rowCount: 0 }) } }
@@ -187,7 +304,7 @@ describe("S-1b collector r9", () => {
       const container = { resolve() { return { subscribe() {}, emit() {} } } }
       ;(async () => {
         const connection = await knex.client.acquireConnection()
-        await knex.client.query(connection, { sql: "select * from public.sales_channel where name = ?", bindings: ["not-for-evidence"] })
+        await knex.client.query(connection, { sql: "select * from public.sales_channel where name = 'not-for-evidence'", bindings: [] })
         await knex.client.releaseConnection(connection)
         phases.f2Begin(container); phases.f2End(container)
         await phases.f3(container); await phases.f4(container); await phases.ready(container)

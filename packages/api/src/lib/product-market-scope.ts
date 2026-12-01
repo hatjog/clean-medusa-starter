@@ -33,11 +33,22 @@ function buildScopedProductQuery(db: Knex, salesChannelId: string) {
     .whereNull("psc.deleted_at");
 }
 
+/**
+ * Zbiór ID produktów listingu (v1.17.0 Story 2.6 runda 2 — findingi HIGH/MEDIUM).
+ *
+ * Gdy podany jest `marketId`, warstwa `gp.market_id` (AD-57) jest nakładana
+ * W ZAPYTANIU — przed paginacją rdzenia — więc obcorynkowy produkt podpięty do
+ * kanału rynku żądania nie wchodzi do zbioru ID, niezależnie od `fields` klienta,
+ * a `count` rdzenia liczy wyłącznie własne produkty.
+ */
 export async function listProductIdsForSalesChannel(
   db: Knex,
-  salesChannelId: string
+  salesChannelId: string,
+  marketId?: string
 ): Promise<string[]> {
-  const rows = await buildScopedProductQuery(db, salesChannelId)
+  const scoped = buildScopedProductQuery(db, salesChannelId);
+  const query = marketId ? applyProductMarketLayer(scoped, marketId) : scoped;
+  const rows = await query
     .orderBy("product.updated_at", "desc")
     .orderBy("product.id", "asc");
 
@@ -234,12 +245,65 @@ export async function filterProductIdsByFilters(
   };
 }
 
+/**
+ * Rynek żądania wyszukiwania (v1.17.0 Story 2.6, AD-57, DW-15-097).
+ *
+ * Oba pola pochodzą z `marketContextStorage` (hak AD-52) — wywołujący przekazuje
+ * je wprost z kontekstu, nigdy nie wylicza rynku ponownie (z kanału, klucza
+ * czy nagłówka).
+ */
+export type SearchMarketScope = {
+  salesChannelId: string;
+  marketId: string;
+};
+
+/**
+ * Warstwa `gp.market_id` (AD-57): produkt, którego metadane wskazują INNY rynek
+ * niż rynek żądania, wypada z wyniku nawet wtedy, gdy jest podpięty do kanału
+ * sprzedaży rynku żądania. Kanał nie jest dowodem rynku — to jest warstwa,
+ * która tę lukę zamyka.
+ *
+ * Semantyka odczytu rynku produktu jest lustrem `productMarketId()` z
+ * `api/middlewares.ts` (brama wyjściowa listingu): obiekt `metadata.gp` →
+ * `gp.market_id`; inaczej legacy `metadata.market_id`; pusty/biały napis =
+ * brak rynku. Produkt bez rynku w metadanych zostaje (zakres kanału nadal
+ * obowiązuje) — tak samo jak w listingu.
+ */
+export const PRODUCT_MARKET_ID_SQL = `NULLIF(BTRIM(CASE WHEN jsonb_typeof(product.metadata->'gp') = 'object' THEN product.metadata->'gp'->>'market_id' ELSE product.metadata->>'market_id' END), '')`;
+
+export function applyProductMarketLayer<T extends Knex.QueryBuilder>(
+  query: T,
+  marketId: string
+): T {
+  return query.whereRaw(
+    `(${PRODUCT_MARKET_ID_SQL} IS NULL OR ${PRODUCT_MARKET_ID_SQL} = ?)`,
+    [marketId]
+  ) as T;
+}
+
+export class SearchMarketScopeMissingError extends Error {
+  constructor(readonly missing: "sales_channel_id" | "market_id") {
+    super(`search market scope incomplete: ${missing} missing`);
+    this.name = "SearchMarketScopeMissingError";
+  }
+}
+
 export async function searchProductIdsForSalesChannel(
   db: Knex,
-  salesChannelId: string,
+  scope: SearchMarketScope,
   args: SearchArgs
 ): Promise<{ productIds: string[]; count: number }> {
-  const baseQuery = buildScopedProductQuery(db, salesChannelId);
+  // Fail-closed: niepełny zakres to błąd, nigdy zapytanie bez warstwy rynku.
+  if (!scope?.salesChannelId) {
+    throw new SearchMarketScopeMissingError("sales_channel_id");
+  }
+  if (!scope.marketId) {
+    throw new SearchMarketScopeMissingError("market_id");
+  }
+  const baseQuery = applyProductMarketLayer(
+    buildScopedProductQuery(db, scope.salesChannelId),
+    scope.marketId
+  );
   const trimmedQuery = args.query.trim();
 
   if (trimmedQuery) {

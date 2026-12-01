@@ -1,0 +1,5 @@
+{
+  "identical_stats": true,
+  "normal": " .../evidence/story-3-3-r12/measure-owned.cjs       |  25 ++--\n integration-tests/manual/story-3-3-r9-s1b.cjs      |  91 ++++++++++---\n .../lib/boot/__tests__/s1b-collector.unit.spec.ts  | 144 +++++++++++++++++++--\n .../api/src/lib/boot/core-runtime-inventory.json   |   2 +-\n 4 files changed, 223 insertions(+), 39 deletions(-)\n",
+  "ignore_cr_at_eol": " .../evidence/story-3-3-r12/measure-owned.cjs       |  25 ++--\n integration-tests/manual/story-3-3-r9-s1b.cjs      |  91 ++++++++++---\n .../lib/boot/__tests__/s1b-collector.unit.spec.ts  | 144 +++++++++++++++++++--\n .../api/src/lib/boot/core-runtime-inventory.json   |   2 +-\n 4 files changed, 223 insertions(+), 39 deletions(-)\n"
+}

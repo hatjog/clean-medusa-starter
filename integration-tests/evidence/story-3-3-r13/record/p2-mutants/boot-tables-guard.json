@@ -1,0 +1,73 @@
+{
+  "schema": "gp.s1b.boot-tables-guard/1",
+  "capture_run_id": "r13-p2",
+  "status": "PASS",
+  "rows": [
+    {
+      "relname": "api_key",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "price_preference",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "publishable_api_key_sales_channel",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "rbac_policy",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "rbac_role",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "rbac_role_parent",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "rbac_role_policy",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "sales_channel",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "store",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "store_currency",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    },
+    {
+      "relname": "translation_settings",
+      "relrowsecurity": false,
+      "relforcerowsecurity": false,
+      "has_market_column": false
+    }
+  ]
+}
