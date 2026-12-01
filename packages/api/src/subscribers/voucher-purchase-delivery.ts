@@ -143,6 +143,49 @@ export const MARKET_RUNTIME_CONFIG_INCOMPLETE_ERROR_CODE =
   "VOUCHER_DELIVERY_MARKET_RUNTIME_CONFIG_INCOMPLETE"
 
 /**
+ * Story 1.5 (AC4) — decyzja PO 2026-12-01 pkt 54 (`decisions-2026-11-22.md`):
+ * placeholder z `market.yaml` (np. `platform@example.com`, domena `.dev.local`)
+ * w `support_email`/`market_url` zatrzymuje wysyłkę maila fail-closed tym
+ * nazwanym kodem dla rynku. Sync zostaje bez zmian (DW-15-1332 zamknięte).
+ */
+export const MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE =
+  "VOUCHER_DELIVERY_MARKET_RUNTIME_CONFIG_PLACEHOLDER"
+
+/** Domeny zarezerwowane/placeholderowe (RFC 2606/6761) i lokalne dev. */
+const PLACEHOLDER_HOST_RULES: readonly RegExp[] = [
+  /(^|\.)example\.(com|org|net)$/,
+  // `.test` (RFC 6761) świadomie poza listą: fixtury testów jednostkowych
+  // używają go jako realnego hosta; lista = wartości z market.yaml (pkt 54).
+  /\.(local|localdomain|example|invalid)$/,
+  /^(example|placeholder|changeme)(\.|$)/,
+]
+
+function isPlaceholderHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase().replace(/\.$/, "")
+  return normalized !== "" && PLACEHOLDER_HOST_RULES.some((rule) => rule.test(normalized))
+}
+
+/** Nazwy pól kontaktu rynku z wartością-placeholderem (nigdy same wartości). */
+export function findMarketContactPlaceholders(contact: {
+  supportEmail: string
+  marketUrl: string
+}): Array<"support_email" | "market_url"> {
+  const found: Array<"support_email" | "market_url"> = []
+  const emailDomain = contact.supportEmail.includes("@")
+    ? contact.supportEmail.slice(contact.supportEmail.lastIndexOf("@") + 1)
+    : ""
+  if (!emailDomain || isPlaceholderHost(emailDomain)) found.push("support_email")
+  let host = ""
+  try {
+    host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(contact.marketUrl) ? contact.marketUrl : `https://${contact.marketUrl}`).hostname
+  } catch {
+    host = ""
+  }
+  if (!host || isPlaceholderHost(host)) found.push("market_url")
+  return found
+}
+
+/**
  * Próg staleness porzuconej rezerwacji (R-2.3-L9). `queued` starsze niż ten
  * próg nie jest „wysyłką w locie u innego workera" — z dużym prawdopodobieństwem
  * to wiersz po crashu procesu między INSERT-em a `markSent/markFailed`.
@@ -876,6 +919,43 @@ export async function handleVoucherPurchaseDelivery(
           ...(supportEmail ? [] : ["support_email"]),
           ...(marketUrl ? [] : ["market_url"]),
         ],
+      },
+    )
+    return {
+      outcome: "failed",
+      entitlement_id: entitlementId,
+      dispatch_id: await recordPreflightConfigurationFailure(
+        {
+          entitlementId,
+          marketId,
+          locale,
+          errorCode,
+          recipientEmail,
+          handoffRecipientEmail,
+          dispatchTarget,
+          measurementContext,
+        },
+        deps,
+      ),
+      market_id: marketId,
+      locale,
+      error_code: errorCode,
+      handoff: null,
+    }
+  }
+
+  const placeholderFields = findMarketContactPlaceholders({ supportEmail, marketUrl })
+  if (placeholderFields.length > 0) {
+    const errorCode = MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE
+    deps.logger?.error?.(
+      "[voucher-purchase-delivery] runtime config rynku zawiera placeholder z market.yaml — " +
+        "wysyłka wstrzymana dla tego rynku (podmień wartość w gp-ops/markets/<rynek>)",
+      {
+        entitlement_id: entitlementId,
+        market_id: marketId,
+        error_code: errorCode,
+        // Nazwy pól, nigdy ich wartości.
+        placeholder: placeholderFields,
       },
     )
     return {

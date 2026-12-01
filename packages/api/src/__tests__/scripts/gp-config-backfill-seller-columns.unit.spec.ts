@@ -16,6 +16,8 @@
 
 import path from 'node:path'
 
+import { marketContextStorage } from '../../lib/market-context'
+
 import gpConfigBackfillSellerColumns, {
   BACKFILL_APPLY_ENV,
   BACKFILL_APPLY_POSITIONAL,
@@ -214,6 +216,130 @@ describe('gpConfigBackfillSellerColumns — entrypoint', () => {
 
     expect(summary.scanned).toBe(0)
     expect(service.update).not.toHaveBeenCalled()
+  })
+
+  // Story 1.5 (AC1) — decyzja PO 2026-12-01 pkt 54 (decisions-2026-11-22.md):
+  // bez `marketId` skrypt iteruje po WSZYSTKICH rynkach rostera, każdy pod
+  // własnym kontekstem rynku (AD-21/AD-53 bez wyjątku). DW-15-1330 zamknięte.
+  describe('Story 1.5: bez marketId — iteracja po rosterze (pkt 54)', () => {
+    let previousMarket: string | undefined
+    let errSpy: jest.SpyInstance
+    beforeEach(() => {
+      previousMarket = process.env.GP_MARKET_ID
+      delete process.env.GP_MARKET_ID
+      errSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    })
+    afterEach(() => {
+      if (previousMarket === undefined) delete process.env.GP_MARKET_ID
+      else process.env.GP_MARKET_ID = previousMarket
+      errSpy.mockRestore()
+    })
+
+    function rosterContainer(service: any, markets: string[]) {
+      return {
+        resolve: (key: string) => {
+          if (key === 'seller') return service
+          if (key === 'gp_market_loader') return { listActive: async () => markets }
+          throw new Error(`not registered: ${key}`)
+        },
+      }
+    }
+
+    const ofMarket = (id: string, market: string) =>
+      seller({ id: `seller-${id}`, handle: id }, { market_id: market, seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+
+    it('żaden seller rostera nie jest pominięty — każdy rynek pod własnym kontekstem', async () => {
+      process.env[BACKFILL_APPLY_ENV] = 'true'
+      const seenContexts: Array<string | undefined> = []
+      const service = makeService([ofMarket('a', 'bonbeauty'), ofMarket('b', 'testmarketb'), ofMarket('c', 'testmarketb')])
+      service.list.mockImplementation(async () => {
+        const market = marketContextStorage.getStore()?.market_id
+        if (!market) throw Object.assign(new Error('GP_RLS_MARKET_CONTEXT_REQUIRED'), { error_code: 'GP_RLS_MARKET_CONTEXT_REQUIRED' })
+        seenContexts.push(market)
+        return [ofMarket('a', 'bonbeauty'), ofMarket('b', 'testmarketb'), ofMarket('c', 'testmarketb')]
+      })
+      const updated: Array<[string, string | undefined]> = []
+      service.update.mockImplementation(async (id: string) => {
+        updated.push([id, marketContextStorage.getStore()?.market_id])
+        return { id }
+      })
+
+      const summary = await gpConfigBackfillSellerColumns({
+        container: rosterContainer(service, ['bonbeauty', 'testmarketb']),
+        args: [BACKFILL_APPLY_POSITIONAL],
+      } as any)
+
+      expect(summary.scanned).toBe(3)
+      expect(summary.applied).toBe(3)
+      expect(updated.sort()).toEqual([
+        ['seller-a', 'bonbeauty'],
+        ['seller-b', 'testmarketb'],
+        ['seller-c', 'testmarketb'],
+      ])
+      expect(seenContexts).toEqual(['bonbeauty', 'bonbeauty', 'testmarketb'])
+      expect(logSpy.mock.calls.some((c) => String(c[0]).includes('\"applied\": 3'))).toBe(true)
+      expect(summary.markets?.map((m) => m.status)).toEqual(['ok', 'ok'])
+      expect(summary.ok).toBe(true)
+    })
+
+    it('rynek bez kontekstu ⇒ nazwana odmowa tylko dla niego, pozostałe przetworzone', async () => {
+      const service = makeService([])
+      service.list.mockImplementation(async () => {
+        if (marketContextStorage.getStore()?.market_id === 'testmarketb') {
+          throw Object.assign(new Error('no market context'), { error_code: 'GP_SYSTEM_MARKET_CONTEXT_DENIED' })
+        }
+        return [ofMarket('a', 'bonbeauty'), ofMarket('b', 'testmarketb')]
+      })
+
+      const summary = await gpConfigBackfillSellerColumns({
+        container: rosterContainer(service, ['bonbeauty', 'testmarketb']),
+        args: [],
+      } as any)
+
+      expect(summary.plans.map((p) => p.seller_id)).toEqual(['seller-a'])
+      expect(summary.markets).toEqual([
+        { market_id: 'bonbeauty', status: 'ok' },
+        expect.objectContaining({ market_id: 'testmarketb', status: 'failed', error_code: 'GP_SYSTEM_ROSTER_MARKET_FAILED' }),
+      ])
+      expect(summary.warnings.join('\n')).toContain("rynek 'testmarketb' odmówiony")
+      expect(summary.ok).toBe(false)
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('seller poza rosterem nie znika po cichu — nazwany warning GP_SYSTEM_ROW_OUTSIDE_ROSTER', async () => {
+      const rows = [ofMarket('a', 'bonbeauty'), ofMarket('x', 'ghostmarket')]
+      const service = makeService(rows)
+      service.list.mockImplementation(async () => {
+        if (!marketContextStorage.getStore()?.market_id) throw new Error('GP_RLS_MARKET_CONTEXT_REQUIRED')
+        return rows
+      })
+      const summary = await gpConfigBackfillSellerColumns({
+        container: rosterContainer(service, ['bonbeauty']),
+        args: [],
+      } as any)
+      expect(summary.scanned).toBe(1)
+      expect(summary.warnings.join('\n')).toMatch(/GP_SYSTEM_ROW_OUTSIDE_ROSTER: 1 seller\(s\) poza rosterem \(x\)/)
+      expect(summary.ok).toBe(false)
+    })
+
+    it('pusty roster ⇒ nazwana odmowa, zero zapisów (bez domyślnego rynku)', async () => {
+      const service = makeService([ofMarket('a', 'bonbeauty')])
+      await expect(gpConfigBackfillSellerColumns({
+        container: rosterContainer(service, []), args: [],
+      } as any)).rejects.toMatchObject({ name: 'SystemMarketRosterError' })
+      expect(service.update).not.toHaveBeenCalled()
+    })
+  })
+
+  it('Story 1.5: z marketId w argv filtruje do sellerów tego rynku', async () => {
+    const own = seller({ id: 'seller-a', handle: 'a' }, { market_id: 'bonbeauty', seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+    const other = seller({ id: 'seller-b', handle: 'b' }, { market_id: 'testmarketb', seeded_fields: ['description'], description: SEEDED_DESCRIPTION })
+    const service = makeService([own, other])
+    const summary = await gpConfigBackfillSellerColumns({
+      container: makeContainer(service), args: ['testmarketb'],
+    } as any)
+    expect(summary.market_id).toBe('testmarketb')
+    expect(summary.scanned).toBe(1)
   })
 
   // Cykl 7 R8 — `medusa exec` odrzuca `--apply` (yargs strict: „Unknown

@@ -146,19 +146,17 @@ describe("parseArgs", () => {
     expect(result.dryRun).toBe(false)
   })
 
-  it("uses defaults when args and env are both missing", () => {
+  // Story 1.5 (AD-75, KU-75.3) — brak celu = nazwana odmowa, nie gp-dev/bonbeauty.
+  it("refuses with GP_SYNC_TARGET_MISSING when args and env are both missing", () => {
     process.env.GP_CONFIG_ROOT = "/config"
-    const result = parseArgs(undefined)
-    expect(result.instanceId).toBe("gp-dev")
-    expect(result.marketId).toBe("bonbeauty")
-    expect(result.dryRun).toBe(false)
+    expect(() => parseArgs(undefined)).toThrow(/GP_SYNC_TARGET_MISSING/)
   })
 
   it("parses dryRun from flag and env var", () => {
     process.env.GP_CONFIG_ROOT = "/config"
     process.env.GP_DRY_RUN = "true"
 
-    expect(parseArgs(undefined).dryRun).toBe(true)
+    expect(parseArgs(["gp-dev", "bonbeauty"]).dryRun).toBe(true)
     expect(parseArgs(["gp-dev", "bonbeauty", "--dry-run"]).dryRun).toBe(true)
   })
 })

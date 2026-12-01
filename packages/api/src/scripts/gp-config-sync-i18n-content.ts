@@ -1,3 +1,4 @@
+import { requireSyncInstance, requireSyncMarket } from "./gp-config-sync-target"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import type { ExecArgs } from "@medusajs/framework/types"
 
@@ -137,8 +138,6 @@ type I18nContentSkipped = {
 
 type I18nContentResult = I18nContentSummary | I18nContentSkipped
 
-const DEFAULT_INSTANCE_ID = "gp-dev"
-const DEFAULT_MARKET_ID = "bonbeauty"
 
 const CONTENT_ENTITY_CONFIGS: EntityContentConfig[] = [
   {
@@ -183,8 +182,8 @@ function resolveProjectRoot(start: string): string {
 }
 
 function parseEntrypointArgs(args: string[] | undefined): I18nContentArgs {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? DEFAULT_INSTANCE_ID).trim()
-  const marketId = (args?.[1] ?? process.env.GP_MARKET_ID ?? DEFAULT_MARKET_ID).trim()
+  const instanceId = requireSyncInstance("gp-config-sync-i18n-content", args?.[0])
+  const marketId = requireSyncMarket("gp-config-sync-i18n-content", args?.[1])
   const configRoot = (
     process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")
   ).trim()

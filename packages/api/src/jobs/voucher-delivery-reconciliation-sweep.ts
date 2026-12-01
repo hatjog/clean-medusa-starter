@@ -125,6 +125,7 @@ import {
   handleVoucherPurchaseDelivery,
   MARKET_LOCALES_UNAVAILABLE_ERROR_CODE,
   MARKET_RUNTIME_CONFIG_INCOMPLETE_ERROR_CODE,
+  MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE,
   MARKET_RUNTIME_CONFIG_UNAVAILABLE_ERROR_CODE,
   STALE_QUEUED_THRESHOLD_MS,
   type PurchaseDeliveryDeps,
@@ -276,6 +277,9 @@ export const SWEEP_GLOBAL_FAILURE_ERROR_CODES: readonly string[] = [
   // zaparkowała, i mail przepadałby dla całego okna awarii.
   MARKET_RUNTIME_CONFIG_UNAVAILABLE_ERROR_CODE,
   MARKET_RUNTIME_CONFIG_INCOMPLETE_ERROR_CODE,
+  // Story 1.5 (AC4, pkt 54): placeholder w kontakcie rynku — ustępuje po
+  // podmianie wartości w gp-ops/markets i syncu, bez udziału wiersza.
+  MARKET_RUNTIME_CONFIG_PLACEHOLDER_ERROR_CODE,
   // Kształt bazy deep-linku: `..._NOT_CONFIGURED` łapie sufiks, `..._NOT_REACHABLE`
   // nie — a jest tą samą klasą (env rynku do poprawienia przez operatora).
   "VOUCHER_DELIVERY_STOREFRONT_URL_NOT_REACHABLE",

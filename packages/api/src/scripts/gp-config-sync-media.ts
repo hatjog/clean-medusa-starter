@@ -1,3 +1,4 @@
+import { requireSyncInstance, requireSyncMarket } from "./gp-config-sync-target"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 
@@ -365,8 +366,8 @@ export function parseArgs(args: string[] | undefined): {
   configRoot: string
   dryRun: boolean
 } {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
-  const marketId = (args?.[1] ?? process.env.GP_MARKET_ID ?? "bonbeauty").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-media", args?.[0])
+  const marketId = requireSyncMarket("gp-config-sync-media", args?.[1])
   const configRoot = (process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")).trim()
   const dryRun = parseDryRunFlag(args)
 

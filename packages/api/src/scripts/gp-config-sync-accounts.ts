@@ -1,3 +1,4 @@
+import { requireSyncInstance } from "./gp-config-sync-target"
 import { requireMarketContext } from "../lib/system-market-context"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
@@ -102,7 +103,7 @@ function parseArgs(args: string[] | undefined): {
   configRoot: string
   dryRun: boolean
 } {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-accounts", args?.[0])
   const configRoot = (
     process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")
   ).trim()

@@ -1,3 +1,4 @@
+import { requireSyncInstance, requireSyncMarket } from "./gp-config-sync-target"
 import { withMedusaExecMarketContext } from "../lib/medusa-exec-market-context"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -33,6 +34,7 @@ import gpConfigSyncShipping from "./gp-config-sync-shipping"
 import gpConfigSyncVendors, {
   type OwnershipProtectedSkip,
   type VendorContentOverwrite,
+  type VendorStatusRejection,
 } from "./gp-config-sync-vendors"
 import { isTranslationFeatureFlagEnabled } from "../lib/translation-ff-config"
 
@@ -120,6 +122,12 @@ type OrchestratorSummary = {
   address_write_failures?: Array<{ vendor_id: string; reason: string }>
   sellers_without_address?: string[]
   /**
+   * Story 1.5 (AD-75, DW-15-028) — odmowy zamkniętego katalogu statusów
+   * sprzedawcy z etapu `sync-vendors`. Orkiestrator NIE gubi odmów: niepuste
+   * ⟹ `ok: false` + warning. Kod wyjścia bez zmian (decyzja PO DW-15-334).
+   */
+  vendor_status_rejections?: VendorStatusRejection[]
+  /**
    * ADR-165 §4 (cykl 5) — treść vendora, którą `--force` REALNIE nadpisał.
    * Niepuste NIE oznacza porażki (operator o to prosił), ale `gp catalog sync`
    * odróżnia po tym polu „nadpisano treść vendora" od zwykłego sukcesu.
@@ -144,8 +152,8 @@ type OrchestratorSummary = {
 }
 
 export function parseOrchestratorArgs(args: string[] | undefined): OrchestratorArgs {
-  const instanceId = (args?.[0] ?? process.env.GP_INSTANCE_ID ?? "gp-dev").trim()
-  const marketId = (args?.[1] ?? process.env.GP_MARKET_ID ?? "bonbeauty").trim()
+  const instanceId = requireSyncInstance("gp-config-sync-orchestrator", args?.[0])
+  const marketId = requireSyncMarket("gp-config-sync-orchestrator", args?.[1])
   const configRoot = (
     process.env.GP_CONFIG_ROOT ?? path.resolve(process.cwd(), "../config")
   ).trim()
@@ -457,6 +465,28 @@ export function applyFatalStageVerdict(
   if (stages.some((stage) => stage.status === "failed")) {
     summary.ok = false
     process.exitCode = 1
+  }
+}
+
+/**
+ * Story 1.5 (AD-75, DW-15-028) — relay odmów katalogu statusów sprzedawcy do
+ * raportu orkiestratora. Odmowa nie istnieje wyłącznie w raporcie etapu:
+ * trafia do `vendor_status_rejections`, do `warnings` i zdejmuje `ok`.
+ * Kodu wyjścia NIE podnosi — eskalacja do `exitCode=1` czeka na decyzję PO
+ * (DW-15-334); wydzielone, żeby mutant usuwający relay był czerwony w teście.
+ */
+export function applyVendorStatusRejectionsVerdict(
+  summary: { ok: boolean; warnings: string[]; vendor_status_rejections?: VendorStatusRejection[] },
+  rejections: ReadonlyArray<VendorStatusRejection>,
+): void {
+  summary.vendor_status_rejections = [...rejections]
+  if (rejections.length === 0) return
+  summary.ok = false
+  for (const rejection of rejections) {
+    summary.warnings.push(
+      `sync-vendors: status vendora '${rejection.vendor_id}' ` +
+        `(${rejection.status ?? "null"}) ODRZUCONY — ${rejection.reason}; sprzedawca nie zsynchronizowany`
+    )
   }
 }
 
@@ -815,8 +845,40 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
   const addressWriteFailures: Array<{ vendor_id: string; reason: string }> = []
   /** F-5 (review 5.7) — sellerzy bez adresu: ich mail potwierdzenia NIE wyjdzie. */
   const sellersWithoutAddress: string[] = []
+  const vendorStatusRejections: VendorStatusRejection[] = []
   /** ADR-165 §4 / cykl 5 — druga klasa sygnału tej samej bramki: co force zniszczył. */
   const vendorContentOverwrites: VendorContentOverwrite[] = []
+
+  // R3 R-17: każdy przebieg vendors może zmienić własność, także bootstrap.
+  // Sygnały trafiają do tych samych pól raportu i ostrzeżeń sync-vendors.
+  const relayVendorSummary = (vendorSummary: Awaited<ReturnType<typeof gpConfigSyncVendors>>) => {
+    // W2 — typowany sygnał zamiast „jakiś warning". Tylko pominięcie
+    // bramki własności ADR-165 eskaluje run; zastane warningi etapu
+    // (vendor suspended, brak sellerId) zostają warningami.
+    for (const skip of vendorSummary?.ownership_protected ?? []) {
+      ownershipProtectedSkips.push(skip)
+    }
+
+    // F-1/F-5 (review 5.7) — relay do raportu orchestratora, bo to jedyne,
+    // co widzi `gp catalog sync`. Bez niego brak adresu salonu wychodzi na
+    // jaw dopiero jako `failed` w ledgerze PO zakupie klientki.
+    for (const failure of vendorSummary?.address_write_failures ?? []) {
+      addressWriteFailures.push(failure)
+    }
+    for (const rejection of vendorSummary?.vendor_status_rejections ?? []) {
+      vendorStatusRejections.push(rejection)
+    }
+    for (const vendorId of vendorSummary?.sellers_without_address ?? []) {
+      sellersWithoutAddress.push(vendorId)
+    }
+
+    // ADR-165 §4 (cykl 5) — to samo dla drugiej strony bramki. Bez tego
+    // relayu raport orchestratora (jedyne, co widzi `gp catalog sync`)
+    // nie niósł ANI JEDNEGO śladu po tym, co force skasował.
+    for (const overwrite of vendorSummary?.vendor_overwritten ?? []) {
+      vendorContentOverwrites.push(overwrite)
+    }
+  }
 
   try {
     const changedEntityIds = await collectChangedEntityIds(orchestratorArgs)
@@ -859,12 +921,26 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
           }
 
           await withStageEnv(orchestratorArgs, async () => {
+            // Story 1.5 AC2 / DW-15-142 — wariant „linkowanie SPL po katalogu”.
+            // Cykl: katalog czyta wiersze `seller` (bramka statusu + vendor
+            // pricing), a sprzedawcy tworzą SPL z produktów w BAZIE. Po DROP DB
+            // katalog bez sellerów emitował „sellers with slug lack runtime row”.
+            // Przebieg wstępny sprzedawców (wiersze `seller`; linki kończą się
+            // wtedy `missing_product`, bez zapisu) idzie PRZED katalogiem, a
+            // etap `sync-vendors` niżej zostaje etapem linkowania SPL po
+            // katalogu — idempotentny, więc drugi przebieg domyka linki.
+            // Relay sygnałów również z bootstrapu: force mógł już nadpisać treść.
+            const bootstrapVendors = await invokeStageEntrypoint(gpConfigSyncVendors, container, stageArgs, {
+              stage: "sync-vendors",
+              sink: stageExitSignals,
+            })
+            relayVendorSummary(bootstrapVendors)
             await invokeStageEntrypoint(gpConfigSyncCatalog, container, stageArgs, {
               stage: "sync-catalog",
               sink: stageExitSignals,
             })
           })
-          return "catalog sync completed"
+          return "catalog sync completed (seller rows bootstrapped before catalog)"
         },
       },
       {
@@ -926,29 +1002,7 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
             })
           })
 
-          // W2 — typowany sygnał zamiast „jakiś warning". Tylko pominięcie
-          // bramki własności ADR-165 eskaluje run; zastane warningi etapu
-          // (vendor suspended, brak sellerId) zostają warningami.
-          for (const skip of vendorSummary?.ownership_protected ?? []) {
-            ownershipProtectedSkips.push(skip)
-          }
-
-          // F-1/F-5 (review 5.7) — relay do raportu orchestratora, bo to jedyne,
-          // co widzi `gp catalog sync`. Bez niego brak adresu salonu wychodzi na
-          // jaw dopiero jako `failed` w ledgerze PO zakupie klientki.
-          for (const failure of vendorSummary?.address_write_failures ?? []) {
-            addressWriteFailures.push(failure)
-          }
-          for (const vendorId of vendorSummary?.sellers_without_address ?? []) {
-            sellersWithoutAddress.push(vendorId)
-          }
-
-          // ADR-165 §4 (cykl 5) — to samo dla drugiej strony bramki. Bez tego
-          // relayu raport orchestratora (jedyne, co widzi `gp catalog sync`)
-          // nie niósł ANI JEDNEGO śladu po tym, co force skasował.
-          for (const overwrite of vendorSummary?.vendor_overwritten ?? []) {
-            vendorContentOverwrites.push(overwrite)
-          }
+          relayVendorSummary(vendorSummary)
 
           return orchestratorArgs.dryRun ? "vendor dry-run completed" : "vendor sync completed"
         },
@@ -1235,6 +1289,7 @@ async function gpConfigSyncOrchestrator({ container, args }: ExecArgs) {
     // Story 6.8 (R-2) — etap z błędem fatalnym (nazwany kod) wywraca run
     // także w dry-run: rozjazd hamulca ścieżki pieniądza nie jest kosmetyką.
     applyFatalStageVerdict(summary, stages)
+    applyVendorStatusRejectionsVerdict(summary, vendorStatusRejections)
 
     if (!orchestratorArgs.dryRun && process.env.SLACK_WEBHOOK_URL?.trim()) {
       try {
