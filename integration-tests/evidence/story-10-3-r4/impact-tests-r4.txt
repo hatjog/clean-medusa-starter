@@ -1,0 +1,41 @@
+Środowisko: set -a; . /home/robsz/prj/GP/infra/gp-test/.env.test; set +a
+GP_MERCUR_DATABASE_URL: lokalne przekierowanie wyłącznie nazwy bazy na gp_mercur_pg_test
+export DATABASE_URL=$GP_MERCUR_DATABASE_URL GP_INSTANCE_ID=gp-test
+pnpm run test:unit --listTests --findRelatedTests jest.config.js packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts 'packages/api/src/api/vendor/customer-groups/[id]/customers/route.ts' 'packages/api/src/api/vendor/customer-groups/[id]/route.ts' packages/api/src/api/vendor/customer-groups/route.ts 'packages/api/src/api/vendor/customers/[id]/route.ts' packages/api/src/api/vendor/customers/route.ts packages/api/src/lib/vendor-auth-matcher.ts packages/api/src/lib/vendor-customer-groups.ts packages/api/src/lib/vendor-customer-projections.ts packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts packages/api/src/modules/vendor-customer-groups/migrations/Migration20261202103000.ts packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit --listTests --findRelatedTests jest.config.js packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts 'packages/api/src/api/vendor/customer-groups/[id]/customers/route.ts' 'packages/api/src/api/vendor/customer-groups/[id]/route.ts' packages/api/src/api/vendor/customer-groups/route.ts 'packages/api/src/api/vendor/customers/[id]/route.ts' packages/api/src/api/vendor/customers/route.ts packages/api/src/lib/vendor-auth-matcher.ts packages/api/src/lib/vendor-customer-groups.ts packages/api/src/lib/vendor-customer-projections.ts packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts packages/api/src/modules/vendor-customer-groups/migrations/Migration20261202103000.ts packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/middlewares/__tests__/middlewares-composition.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/lib/boot/__tests__/closed-core-subscribers.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/webhooks/stripe/__tests__/stripe-route-inventory.unit.test.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/webhooks/stripe/payment-intent/__tests__/middlewares-config.unit.test.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/middlewares/__tests__/vendor.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/store/payment-collections/[id]/payment-sessions/__tests__/reinit-no-second-charge.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/vendor-auth-per-vendor-secret.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/mercur-regression-smoke.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/vendor-auth-replay-cross-instance.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/vendor/__tests__/vendor-panel-gp-routes.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/middlewares/vendor-auth-matcher.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/middlewares/__tests__/vendor-bootstrap-market-context.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/vendor-auth-hmac.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/vendor/training-cert-upload.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/store-products-search-market-scope.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/market-context-middleware.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/product-detail-market-scope.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/product-list-market-scope-fail-closed.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/store-rls-hook-install.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/api/customer-market-guard.unit.spec.ts
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+rc=0
+
+Wynik: 25 suit; 391 PASS / 1 FAIL (H6 zastany na 324b62d184096e4ce66ea7c7dcff74b61a574d67); new_red_names=[]
+Lista profilu PG: impact-pg-list-r4.txt; wynik 9 PASS, zero SKIP
+env -u GP_INSTANCE_ID: no-instance-list-r4.txt, no-instance-r4-green.txt (39 PASS), pg-no-instance-r4.txt (9 PASS)
+Ostatnia zmiana po pomiarze zbioru: jawne pobranie id do projekcji; retest projections-r4-final.txt 2 PASS, PG ponownie 9 PASS; finalny typecheck rc=0.

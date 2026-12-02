@@ -42,15 +42,32 @@ export function groupNotFound(res: MedusaResponse): void {
   res.status(404).json({ code: "NOT_FOUND", message: "Customer group not found" })
 }
 
-type GraphQuery = { graph: (input: Record<string, unknown>) => Promise<{ data: any[] }> }
+/** Core workflow errors may be serialized; never forward their technical name. */
+export function groupConflict(error: unknown, res: MedusaResponse, name: string): void {
+  const failure = error as { type?: string; message?: string } | null
+  // Medusa 2.14 db-error-mapper reports a name uniqueness violation as invalid_data.
+  if (!failure || (failure.type !== "duplicate_error" && !(failure.type === "invalid_data"
+    && /^Customer group with name: [\s\S]*, already exists\.$/.test(failure.message ?? "")))) throw error
+  res.status(409).json({ code: "DUPLICATE_ERROR", message: `Customer group with name: ${name}, already exists.` })
+}
 
 /** Also scope legacy/admin-added memberships: group ownership never widens customer access. */
-export async function sellerGroupCustomers(query: GraphQuery, groupId: string, sellerId: string): Promise<any[]> {
-  const { data } = await query.graph({ entity: "customer_group", fields: ["id", "customers.*"], filters: { id: groupId } })
-  const customers = data[0]?.customers ?? []
-  if (!customers.length) return []
-  const { data: links } = await query.graph({ entity: "seller_customer", fields: ["customer_id"],
-    filters: { seller_id: sellerId, customer_id: customers.map((customer: { id: string }) => customer.id) } })
-  const allowed = new Set(links.map((link) => link.customer_id))
-  return customers.filter((customer: { id: string }) => allowed.has(customer.id))
+export async function sellerGroupCustomers(db: Knex, groupId: string, sellerId: string): Promise<any[]> {
+  const { rows } = await db.raw(`SELECT c.* FROM customer c
+    JOIN customer_group_customer gc ON gc.customer_id = c.id AND gc.deleted_at IS NULL
+    JOIN seller_seller_customer_customer sc ON sc.customer_id = c.id AND sc.deleted_at IS NULL
+    WHERE c.deleted_at IS NULL AND gc.customer_group_id = ? AND sc.seller_id = ?
+    ORDER BY c.id`, [groupId, sellerId])
+  return rows
+}
+
+/** No unscoped graph expansion, including recursive groups.customers.groups fields. */
+export async function sellerCustomerGroups(db: Knex, customerId: string, sellerId: string, marketId: string, withCustomers: boolean): Promise<GroupRow[]> {
+  const { rows } = await db.raw(`SELECT g.* ${GROUP_SCOPE_SQL}
+    AND EXISTS (SELECT 1 FROM customer_group_customer gc WHERE gc.customer_group_id = g.id
+      AND gc.customer_id = ? AND gc.deleted_at IS NULL) ORDER BY g.id`, [sellerId, marketId, customerId])
+  return Promise.all((rows as GroupRow[]).map(async (group) => ({
+    ...publicGroup(group, sellerId),
+    ...(withCustomers ? { customers: await sellerGroupCustomers(db, group.id, sellerId) } : {}),
+  })))
 }

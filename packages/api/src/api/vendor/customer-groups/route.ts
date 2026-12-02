@@ -3,7 +3,7 @@ import type { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Knex } from "knex"
 import { createVendorCustomerGroupWorkflow } from "../../../workflows/customer-groups/create-vendor-customer-group"
-import { GROUP_SCOPE_SQL, groupBody, publicGroup, technicalGroupName, type GroupRow } from "../../../lib/vendor-customer-groups"
+import { GROUP_SCOPE_SQL, groupBody, groupConflict, publicGroup, technicalGroupName, type GroupRow } from "../../../lib/vendor-customer-groups"
 import {
   type VendorPanelRequest, VENDOR_PANEL_MAX_LIMIT, badPagination, parsePagination, withVendorPanelMarket,
 } from "../../../lib/vendor-panel-route"
@@ -31,9 +31,13 @@ export const POST = async (req: VendorPanelRequest, res: MedusaResponse): Promis
     return
   }
   return withVendorPanelMarket(req, res, req.seller_context, async ({ sellerId, memberId, marketId }) => {
-    const { result } = await createVendorCustomerGroupWorkflow(req.scope).run({
-      input: { sellerId, marketId, name: technicalGroupName(sellerId, body.name!), metadata: body.metadata ?? {}, created_by: memberId ?? undefined },
-    })
-    res.status(201).json({ customer_group: publicGroup(result as unknown as GroupRow, sellerId), market_id: marketId })
+    try {
+      const { result } = await createVendorCustomerGroupWorkflow(req.scope).run({
+        input: { sellerId, marketId, name: technicalGroupName(sellerId, body.name!), metadata: body.metadata ?? {}, created_by: memberId ?? undefined },
+      })
+      res.status(201).json({ customer_group: publicGroup(result as unknown as GroupRow, sellerId), market_id: marketId })
+    } catch (error) {
+      groupConflict(error, res, body.name!)
+    }
   })
 }

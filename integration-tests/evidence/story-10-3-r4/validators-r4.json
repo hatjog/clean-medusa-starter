@@ -1,0 +1,76 @@
+[
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_architecture_ad_carriers.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_deferred_work_registry.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/assert_auth_transport.py",
+      "--root",
+      ".",
+      "--json"
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_vendor_panel_missing_routes.py"
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_system_market_context_adoption.py"
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_route_market_guard_coverage.py"
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_test_db_isolation.py"
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_migration_registry.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  },
+  {
+    "command": [
+      "python3",
+      "_grow/tools/validate_db_connection_pool_allowlist.py",
+      "--root",
+      "."
+    ],
+    "rc": 0
+  }
+]

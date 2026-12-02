@@ -1,0 +1,47 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts (15.489 s)
+  ✓ R-1: real PG executes migration up() twice, without policy duplication (245 ms)
+  ✓ R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group (346 ms)
+  ✓ R-3(b): production members SQL filters salon sel_a (88 ms)
+  ✓ R-3(b): production members SQL filters salon sel_b (38 ms)
+  ✕ R-3: RLS read, no-market deny, cross-market WITH CHECK denial (98 ms)
+  ✓ R-3(d): actual create handler and SDK persist the authenticated second market (174 ms)
+  ✓ R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update (438 ms)
+  ✓ R-5: detail shared customer returns only each salon groups and customers (343 ms)
+  ✓ R-5: list shared customer returns only each salon groups and customers (209 ms)
+
+  ● R-3: RLS read, no-market deny, cross-market WITH CHECK denial
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "cg_a",
+        "cg_b",
+        "cg_deleted",
+    +   "cg_other",
+      ]
+
+      182 |       const who = (await trx.raw("SELECT current_user AS role")).rows[0].role
+      183 |       expect(who).toBe("medusa_store")
+    > 184 |       expect((await trx("gp_seller_customer_group").whereNull("deleted_at").orderBy("customer_group_id")).map((r) => r.customer_group_id)).toEqual(expected)
+          |                                                                                                                                            ^
+      185 |     })
+      186 |   }
+      187 |   await expect(runtime(market, async (trx) => {
+
+      at toEqual (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:184:140)
+      at Object.<anonymous> (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:181:5)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 passed, 9 total
+Snapshots:   0 total
+Time:        15.728 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

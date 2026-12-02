@@ -29,7 +29,7 @@ export const POST = async (req: VendorPanelRequest, res: MedusaResponse): Promis
       }
     }
     await linkCustomersToCustomerGroupWorkflow(req.scope).run({ input: { id: group.id, add, remove } })
-    const visibleCustomers = await sellerGroupCustomers(query, group.id, sellerId)
+    const visibleCustomers = await sellerGroupCustomers(db, group.id, sellerId)
     res.json({ customer_group: { ...publicGroup(group, sellerId), customers: visibleCustomers }, market_id: marketId })
   })
 }

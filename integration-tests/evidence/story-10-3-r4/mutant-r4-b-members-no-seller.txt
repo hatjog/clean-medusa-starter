@@ -1,0 +1,130 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts
+  ✓ R-1: real PG executes migration up() twice, without policy duplication (88 ms)
+  ✓ R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group (69 ms)
+  ✕ R-3(b): production members SQL filters salon sel_a (20 ms)
+  ✕ R-3(b): production members SQL filters salon sel_b (10 ms)
+  ✓ R-3: RLS read, no-market deny, cross-market WITH CHECK denial (40 ms)
+  ✓ R-3(d): actual create handler and SDK persist the authenticated second market (42 ms)
+  ✓ R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update (100 ms)
+  ✕ R-5: detail shared customer returns only each salon groups and customers (36 ms)
+  ✕ R-5: list shared customer returns only each salon groups and customers (24 ms)
+
+  ● R-3(b): production members SQL filters salon sel_a
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+        "cus_a",
+    +   "cus_b",
+    +   "cus_other",
+    +   "cus_shared",
+    +   "cus_shared",
+        "cus_shared",
+      ]
+
+      173 | it.each([[a, ["cus_a", "cus_shared"]], [b, ["cus_b", "cus_shared"]]])("R-3(b): production members SQL filters salon %s", async (sellerId, expected) => {
+      174 |   await runtime(market, async (trx) => {
+    > 175 |     expect((await sellerGroupCustomers(trx, "cg_a", sellerId as string)).map((c) => c.id)).toEqual(expected)
+          |                                                                                            ^
+      176 |   })
+      177 | })
+      178 |
+
+      at toEqual (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:175:92)
+      at packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:174:3
+
+  ● R-3(b): production members SQL filters salon sel_b
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+    +   "cus_a",
+        "cus_b",
+    +   "cus_other",
+    +   "cus_shared",
+    +   "cus_shared",
+        "cus_shared",
+      ]
+
+      173 | it.each([[a, ["cus_a", "cus_shared"]], [b, ["cus_b", "cus_shared"]]])("R-3(b): production members SQL filters salon %s", async (sellerId, expected) => {
+      174 |   await runtime(market, async (trx) => {
+    > 175 |     expect((await sellerGroupCustomers(trx, "cg_a", sellerId as string)).map((c) => c.id)).toEqual(expected)
+          |                                                                                            ^
+      176 |   })
+      177 | })
+      178 |
+
+      at toEqual (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:175:92)
+      at packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:174:3
+
+  ● R-5: detail shared customer returns only each salon groups and customers
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+        "cus_a",
+    +   "cus_b",
+    +   "cus_other",
+    +   "cus_shared",
+    +   "cus_shared",
+        "cus_shared",
+      ]
+
+      225 |       const customer = out.body.customer ?? out.body.customers[0]
+      226 |       expect(customer.groups.map((g: any) => [g.id, g.name])).toEqual([[groupId, groupId]])
+    > 227 |       expect(customer.groups[0].customers.map((c: any) => c.id)).toEqual(customerIds)
+          |                                                                  ^
+      228 |       expect(JSON.stringify(customer)).not.toMatch(/gp-scg:|cus_other/)
+      229 |       expect(customer.groups[0].customers.every((c: any) => !c.groups)).toBe(true)
+      230 |     })
+
+      at toEqual (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:227:66)
+      at packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:222:5
+
+  ● R-5: list shared customer returns only each salon groups and customers
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+        "cus_a",
+    +   "cus_b",
+    +   "cus_other",
+    +   "cus_shared",
+    +   "cus_shared",
+        "cus_shared",
+      ]
+
+      225 |       const customer = out.body.customer ?? out.body.customers[0]
+      226 |       expect(customer.groups.map((g: any) => [g.id, g.name])).toEqual([[groupId, groupId]])
+    > 227 |       expect(customer.groups[0].customers.map((c: any) => c.id)).toEqual(customerIds)
+          |                                                                  ^
+      228 |       expect(JSON.stringify(customer)).not.toMatch(/gp-scg:|cus_other/)
+      229 |       expect(customer.groups[0].customers.every((c: any) => !c.groups)).toBe(true)
+      230 |     })
+
+      at toEqual (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:227:66)
+      at packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:222:5
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 5 passed, 9 total
+Snapshots:   0 total
+Time:        3.479 s, estimated 4 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

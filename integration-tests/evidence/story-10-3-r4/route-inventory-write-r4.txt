@@ -1,0 +1,1 @@
+routeInventory: wrote _bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/panel-route-inventory.yaml

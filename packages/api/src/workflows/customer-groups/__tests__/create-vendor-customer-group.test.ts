@@ -31,3 +31,6 @@ describe("10.3 r3 — creation and link saga", () => {
     expect(remove).toHaveBeenCalledWith(["cg_a"])
   })
 })
+
+// Unit tests own the instance fixture; no ignored .env dependency.
+beforeAll(() => { process.env.GP_INSTANCE_ID ||= "gp-unit-test" })

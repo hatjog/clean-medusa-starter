@@ -1,0 +1,23 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts
+
+FAIL packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts (6.214 s)
+  ● 10.3 r4 — duplicate errors use only the display name › create duplicate never exposes technical name or seller id
+
+    Customer group with name: gp-scg:5:sel_a:VIP, already exists.
+
+
+
+  ● 10.3 r4 — duplicate errors use only the display name › update duplicate never exposes technical name or seller id
+
+    Customer group with name: gp-scg:5:sel_a:VIP, already exists.
+
+
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 28 passed, 30 total
+Snapshots:   0 total
+Time:        6.403 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.
