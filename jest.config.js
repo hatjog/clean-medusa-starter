@@ -56,7 +56,11 @@ module.exports = {
   globalSetup: "./integration-tests/global-setup.js",
 };
 
-if (process.env.TEST_TYPE === "integration:http") {
+if (process.env.TEST_TYPE === "rls-hook-boot-pg") {
+  module.exports.testMatch = ["**/integration-tests/rls-hook-boot.pg.spec.[jt]s"];
+} else if (process.env.TEST_TYPE === "rls-hook-boot-first-admin-job-pg") {
+  module.exports.testMatch = ["**/integration-tests/rls-hook-boot-first-admin-job.pg.spec.[jt]s"];
+} else if (process.env.TEST_TYPE === "integration:http") {
   module.exports.testMatch = ["**/integration-tests/http/*.spec.[jt]s"];
 } else if (process.env.TEST_TYPE === "integration:modules") {
   module.exports.testMatch = ["**/packages/api/src/modules/*/__tests__/**/*.[jt]s"];

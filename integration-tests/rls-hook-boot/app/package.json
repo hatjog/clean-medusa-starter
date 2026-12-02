@@ -1,0 +1,8 @@
+{
+  "name": "gp-story-3-7-boot-proof",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@medusajs/medusa": "2.14.2"
+  }
+}

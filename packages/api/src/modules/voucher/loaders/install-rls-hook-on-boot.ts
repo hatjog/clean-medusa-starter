@@ -33,16 +33,10 @@ import { isRlsPoolHookInstalled } from "../../../lib/rls-pool-hook"
 import {
   assertHookInstallAllowed,
   resolveProcessMode,
-  type ProcessMode,
 } from "../../../lib/boot/process-mode-table"
 import { isCoreBootPhasesRegistered } from "../../../lib/boot/register-core-boot-phases"
 
 export const RLS_HOOK_BOOT_INSTALLER_MISSING = "GP_RLS_HOOK_BOOT_INSTALLER_MISSING"
-
-export type RlsHookBootDecision = {
-  mode: ProcessMode | "registered"
-  installsHook: boolean
-}
 
 type LoaderArgs = { container?: { resolve: (key: string) => unknown } }
 
@@ -53,9 +47,9 @@ function integrationTestRunner(env: Record<string, string | undefined>): boolean
 
 export default async function installRlsHookOnBootLoader(
   args?: LoaderArgs | Record<string, unknown>,
-): Promise<RlsHookBootDecision> {
+): Promise<void> {
   // F2-F5 registered for this process: F4 installs the hook before the first request.
-  if (isCoreBootPhasesRegistered()) return { mode: "registered", installsHook: true }
+  if (isCoreBootPhasesRegistered()) return
   const decision = resolveProcessMode(process.argv, {
     env: process.env,
     integrationTestRunner: integrationTestRunner(process.env),
@@ -74,5 +68,4 @@ export default async function installRlsHookOnBootLoader(
       ? (container as { resolve: (key: string) => unknown }).resolve(ContainerRegistrationKeys.PG_CONNECTION)
       : undefined
   assertHookInstallAllowed(decision.mode, isRlsPoolHookInstalled(db as never))
-  return decision
 }

@@ -68,7 +68,7 @@ describe("Story 3.7 AC1 — instalacja hooka RLS na boocie (macierz trybów)", (
     const names = loaders.map(l => l.name)
     // Kolejność realnego bootu: rejestracja faz, potem kontrakt instalatora, potem seed.
     for (const l of loaders.filter(l => l.name !== "voucherSeedFixturesLoader" && l.name !== "assertRlsConnectionSourceLoader")) {
-      await l({ container: h.container })
+      await expect(l({ container: h.container })).resolves.toBeUndefined()
     }
     const loaderPath = join(dirname(require.resolve("@medusajs/medusa/package.json")), "dist/loaders/index.js")
     const gp = require(loaderPath).__gpBootPhasesCallbacks
