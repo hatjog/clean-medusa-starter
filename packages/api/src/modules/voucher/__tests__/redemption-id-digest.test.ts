@@ -8,15 +8,17 @@
  */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals"
 import { handleStateOutboxSql, outboxEvents } from "../../../__tests__/helpers/state-event-outbox-fake"
+import { minorUnits } from "../../../lib/payment/numeric-minor"
 import {
   REDEMPTION_ID_MIN_HEX_LENGTH,
   buildRedemptionDigest,
   isDigestRedemptionId,
 } from "../../../lib/payment/redemption-id"
-import { EntitlementInstanceState } from "../models/entitlement"
+import { EntitlementInstanceState, EntitlementType } from "../models/entitlement"
 import { PostgresRedeemEntitlementStore, RedeemEntitlementWorkflow } from "../workflows/redeem-entitlement"
 import {
   InMemoryRedeemPartialStore,
+  RedeemPartialEntitlementOperation,
   REDEMPTION_ID_COLLISION_REASON,
   REDEMPTION_KIND_REDEMPTION,
   REDEMPTION_KIND_REVERSAL,
@@ -35,6 +37,7 @@ afterAll(() => {
 const HEX = /^[0-9a-f]+$/
 
 function assertDigestId(id: string): void {
+  expect(id).toHaveLength(64)
   expect(id.length).toBeGreaterThanOrEqual(REDEMPTION_ID_MIN_HEX_LENGTH)
   expect(id).toMatch(HEX)
   expect(id).not.toMatch(/^RDM-/)
@@ -93,6 +96,50 @@ describe("Story 5.4 AC2 — redemption_id = digest sha256 ≥ 128 bitów z jedne
     assertDigestId(id)
     expect(id).toBe(buildRedemptionDigest(["entitlement:ent_5_4_auto:auto-redeem:booking-5-4"]))
   })
+
+  it.each(["partial", "full", "reverse", "correct"] as const)(
+    "r3 — zapis %s zachowuje pełny digest właściwego preimage",
+    async (operation) => {
+      const code = "GP-5-4-R3"
+      const store = new InMemoryRedeemPartialStore([{
+        id: "ent_r3", entitlement_type: operation === "correct" ? EntitlementType.VOUCHER_SERVICE : EntitlementType.VOUCHER_AMOUNT,
+        state: EntitlementInstanceState.ACTIVE, remaining_amount: operation === "correct" ? 1 : 300,
+        policy_snapshot: { transferability: "bearer", voucher_code: code, amount_minor: minorUnits(300) },
+        vat_classification: "MPV", market_id: "bonbeauty", sales_channel_id: "sc_bonbeauty",
+        vendor_id: null, location_id: null, recipient_customer_id: null,
+      }])
+      const op = new RedeemPartialEntitlementOperation({
+        store, events: { emit: async () => { throw new Error("zapis poza outboxem") } },
+        clock: () => new Date("2026-12-02T10:00:00Z"),
+      })
+      const redeemed = await op.redeem({
+        entitlement_id: "ent_r3", amount_minor: operation === "correct" ? undefined : operation === "partial" ? 100 : 300,
+        redeem_full: operation === "correct",
+        idempotency_key: "r3-key", currency: "PLN", voucher_net_minor: 244, voucher_vat_minor: 56,
+        market_id: "bonbeauty", sales_channel_id: "sc_bonbeauty",
+      })
+      assertDigestId(redeemed.redemption_id)
+      if (operation === "reverse") {
+        const reversed = await op.reverse({
+          reverses_redemption_id: redeemed.redemption_id,
+          currency: "PLN", voucher_net_minor: 244, voucher_vat_minor: 56,
+        })
+        assertDigestId(reversed.redemption_id)
+      }
+      if (operation === "correct") {
+        const corrected = await op.correct({ voucher_code: code, actor: "vendor" })
+        assertDigestId(corrected.redemption_id)
+      }
+      const rows = store.listRedemptions()
+      expect(rows).toHaveLength(operation === "reverse" || operation === "correct" ? 2 : 1)
+      for (const row of rows) {
+        assertDigestId(row.redemption_id)
+        expect(row.redemption_id).toBe(buildRedemptionDigest([
+          row.entitlement_id, row.idempotency_key, row.kind,
+        ]))
+      }
+    }
+  )
 })
 
 describe("Story 5.4 AC1 — identyfikatory starego formatu czytane bez przepisania", () => {
