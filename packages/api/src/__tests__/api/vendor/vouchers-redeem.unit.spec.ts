@@ -249,6 +249,9 @@ function createRedemptionFakeDb(opts: {
         market_id: params[10],
         purchase_market_id: params[11],
         redemption_market_id: params[12],
+        channel: params[13] ?? null,
+        actor_member_id: params[14] ?? null,
+        actor_seller_id: params[15] ?? null,
       })
       return { rows: [], rowCount: 1 }
     }
@@ -346,6 +349,9 @@ function makeRequest(opts: {
       "sellerContext" in opts
         ? (opts.sellerContext ?? undefined)
         : { seller_id: SELLER_ID },
+    // v1.17.0 Story 5.5 (AD-66): łańcuch Mercura `authenticate("member")`
+    // wypełnia `auth_context` — trasa zapisuje z niego osobę-aktora.
+    auth_context: { actor_type: "member", actor_id: "mem_story55_unit" },
     headers: {
       "x-vendor-signature": sigHeader,
       ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),

@@ -245,6 +245,7 @@ async function callRedeemRoute(
     // vouchera i ta suita jej nie stawia (rezolucja na realnym Postgresie ma
     // własną suitę: `voucher-redeem-for-seller.integration.spec.ts`).
     seller_context: { seller_id: SELLER_A },
+    auth_context: { actor_type: "member", actor_id: "mem_story55_unit" },
     scope: {
       resolve: (key: string) => {
         if (key === ContainerRegistrationKeys.PG_CONNECTION) return db
@@ -1067,6 +1068,63 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
   // AC3 — zdarzenie odwracające i licznik prowizji
   // ───────────────────────────────────────────────────────────────────────────
 
+  describe("v1.17.0 Story 5.5 AC1 — nośnik aktora realizacji (AD-66, ADR-264)", () => {
+    const cloneRow = (channel: string | null, member: string | null, seller: string | null, suffix: string) =>
+      admin.raw(
+        `INSERT INTO voucher_redemption
+           (entitlement_id, idempotency_key, redemption_id, amount_minor, resulting_state,
+            remaining_after_minor, issued_gross_minor, created_at, kind, reverses_redemption_id,
+            market_id, purchase_market_id, redemption_market_id, channel, actor_member_id, actor_seller_id)
+         SELECT entitlement_id, idempotency_key || ?, redemption_id || ?, amount_minor, resulting_state,
+                remaining_after_minor, issued_gross_minor, created_at, kind, reverses_redemption_id,
+                market_id, purchase_market_id, redemption_market_id, ?, ?, ?
+           FROM voucher_redemption LIMIT 1`,
+        [suffix, suffix, channel, member, seller],
+      )
+
+    it("trasa panelu zapisuje channel=panel, actor_member_id z tokenu i actor_seller_id sesji", async () => {
+      const res = await callRedeemRoute(CODE_A, "panel-actor-55-0001")
+      expect(res.statusCode).toBe(200)
+      const rows = await admin.raw(`SELECT channel, actor_member_id, actor_seller_id FROM voucher_redemption`)
+      expect(rows.rows).toEqual([
+        { channel: "panel", actor_member_id: "mem_story55_unit", actor_seller_id: SELLER_A },
+      ])
+    })
+
+    it("CHECK aktora jest NOT VALID, a kolumny aktora zostają NULL-owalne (bez SET NOT NULL)", async () => {
+      const c = await admin.raw(
+        `SELECT convalidated, pg_get_constraintdef(oid) AS def FROM pg_constraint
+          WHERE conname = 'voucher_redemption_panel_actor_check'`,
+      )
+      expect(c.rows).toHaveLength(1)
+      expect(c.rows[0].convalidated).toBe(false)
+      expect(c.rows[0].def).toMatch(/IS DISTINCT FROM 'panel'/)
+      const cols = await admin.raw(
+        `SELECT column_name, is_nullable FROM information_schema.columns
+          WHERE table_name = 'voucher_redemption'
+            AND column_name IN ('channel','actor_member_id','actor_seller_id') ORDER BY column_name`,
+      )
+      expect(cols.rows.map((r: any) => r.is_nullable)).toEqual(["YES", "YES", "YES"])
+    })
+
+    it("kontrola NEGATYWNA: nowy wiersz panelowy bez actor_member_id jest ODRZUCONY z nazwą CHECK-a", async () => {
+      await callRedeemRoute(CODE_A, "panel-actor-55-0002")
+      await expect(cloneRow("panel", null, SELLER_A, "-neg")).rejects.toThrow(
+        /voucher_redemption_panel_actor_check/,
+      )
+      await expect(cloneRow("kiosk", null, null, "-neg2")).rejects.toThrow(/voucher_redemption_channel_check/)
+    })
+
+    it("wiersz bez kanału (zastany kształt) zostaje bez atrybucji — NULL, bez backfillu", async () => {
+      await callRedeemRoute(CODE_A, "panel-actor-55-0003")
+      await cloneRow(null, null, null, "-legacy")
+      const rows = await admin.raw(
+        `SELECT channel, actor_member_id FROM voucher_redemption WHERE idempotency_key LIKE '%-legacy'`,
+      )
+      expect(rows.rows).toEqual([{ channel: null, actor_member_id: null }])
+    })
+  })
+
   describe("AC3 — odwrócenie jest osobnym rodzajem wpisu, a licznik SCHODZI", () => {
     async function redeemThenBuildOperation() {
       const res = await callRedeemRoute(CODE_A, "panel-action-reversal")
@@ -1088,6 +1146,22 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
         },
       })
     }
+
+    it("Story 5.5 r3 R-7 — lookup aktora wykonuje SQL na schemacie migracji i wyklucza odwróconą realizację", async () => {
+      const { runInHttpMarketContext } = require("../../lib/http-market-context")
+      const redemptionId = await redeemThenBuildOperation()
+      const lookup = () => runInHttpMarketContext(MARKET_A, () =>
+        service.getCurrentRedemptionActorForSeller(SELLER_A, CODE_A),
+      )
+      await expect(lookup()).resolves.toEqual({
+        actor_member_id: "mem_story55_unit",
+        actor_seller_id: SELLER_A,
+      })
+      await runInHttpMarketContext(MARKET_A, () =>
+        operationWithLedger().reverse({ reverses_redemption_id: redemptionId }),
+      )
+      await expect(lookup()).resolves.toBeNull()
+    })
 
     it("licznik prowizji SCHODZI po odwróceniu — zmierzone zapytaniem z ADR-178 §2.3", async () => {
       const { runInHttpMarketContext } = require("../../lib/http-market-context")

@@ -31,7 +31,35 @@ import { VendorNotMappedError } from "../modules/gp-core/service"
 
 export type RequestWithSellerContext = MedusaRequest & {
   seller_context?: { seller_id?: string }
+  auth_context?: { actor_id?: string; actor_type?: string }
 }
+
+/**
+ * v1.17.0 Story 5.5 (AD-66, ADR-264, AC2) — osoba-aktor realizacji z sesji
+ * panelu: `actor_member_id` z tokenu (`auth_context.actor_id`, typ `member`),
+ * `actor_seller_id` = `seller_id` ZWERYFIKOWANY wobec członkostwa przez łańcuch
+ * Mercura (`ensureSellerMiddleware`), przekazany przez trasę po
+ * `resolveVendorForSeller`. `null` = brak sesji `member` — trasa odmawia 401,
+ * bo wiersz kanału `panel` bez aktora odrzuciłby CHECK (fail-closed).
+ */
+export function panelRedemptionActor(
+  req: RequestWithSellerContext,
+  verifiedSellerId: string
+): { channel: "panel"; actor_member_id: string; actor_seller_id: string } | null {
+  const actor = req.auth_context
+  if (!actor || actor.actor_type !== "member") return null
+  if (typeof actor.actor_id !== "string" || actor.actor_id.trim().length === 0) return null
+  return {
+    channel: "panel",
+    actor_member_id: actor.actor_id.trim(),
+    actor_seller_id: verifiedSellerId,
+  }
+}
+
+export const PANEL_ACTOR_REQUIRED_BODY = {
+  code: "UNAUTHORIZED",
+  message: "brak sesji osoby salonu — zaloguj się w panelu ponownie",
+} as const
 
 export type VendorSellerIdentity = {
   vendor_id: string
