@@ -1,0 +1,40 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts (13.88 s)
+  ✓ R-1: real PG executes migration up() twice, without policy duplication (220 ms)
+  ✓ R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group (217 ms)
+  ✓ R-3(b): production members SQL filters salon sel_a (79 ms)
+  ✓ R-3(b): production members SQL filters salon sel_b (26 ms)
+  ✕ R-3: RLS read, no-market deny, cross-market WITH CHECK denial (156 ms)
+  ✓ R-3(d): actual create handler and SDK persist the authenticated second market (170 ms)
+  ✓ R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update (485 ms)
+  ✓ R-5: detail shared customer returns only each salon groups and customers (356 ms)
+  ✓ R-5: list shared customer returns only each salon groups and customers (233 ms)
+
+  ● R-3: RLS read, no-market deny, cross-market WITH CHECK denial
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      185 |     })
+      186 |   }
+    > 187 |   await expect(runtime(market, async (trx) => {
+          |         ^
+      188 |     await trx("gp_seller_customer_group").insert({ id: "wrong", seller_id: a, customer_group_id: "cg_unlinked", market_id: otherMarket })
+      189 |   })).rejects.toMatchObject({ code: "42501" })
+      190 | })
+
+      at expect (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:113:15)
+      at Object.expect (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:187:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 passed, 9 total
+Snapshots:   0 total
+Time:        14.104 s, estimated 15 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

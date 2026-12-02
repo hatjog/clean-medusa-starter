@@ -1,0 +1,17 @@
+{
+  "baseline": "324b62d184096e4ce66ea7c7dcff74b61a574d67",
+  "restored_byte_for_byte": true,
+  "files": {
+    "jest.config.js": "8cfe7cca4b6b0de79d3da0b719381c05efb46f4a9235727d2ddc33a1962f3e28",
+    "package.json": "60eb8db2fc9d344a900ada313076c07a52c9620c27f4ec9ab35cd193c4ff639f",
+    "packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts": "a81ed73f339395a553d2cd0fd380c5bed82b20a02abfb9e83cfeedab1052e6f2",
+    "packages/api/src/api/vendor/customer-groups/[id]/customers/route.ts": "b8f856c54b14ec57c4466cef624d91ee0cd2f2f137c449e3f592bae28ca14154",
+    "packages/api/src/api/vendor/customer-groups/[id]/route.ts": "9d4fa11347f525416e39112b03f4acdbf3e190ba24fd423604b111d2c97b1850",
+    "packages/api/src/api/vendor/customer-groups/route.ts": "be0a4066077456c7c6ee4b10b88b1c7b3f8cae175a2944559d1138eeb75f654e",
+    "packages/api/src/lib/vendor-auth-matcher.ts": "e3477f871b8154be616b508fa96870b8d20b8cfbc8c7587028d4d0ae42924272",
+    "packages/api/src/lib/vendor-customer-groups.ts": "4798a94bd1e56d9e5a903a4aca586f7746fe27e94a1da6bcd64357f2e71e3c0a",
+    "packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts": "b68b26b75479743e49595f5575882976c2e66b8c1374990d14efe11187fa33fd",
+    "packages/api/src/modules/vendor-customer-groups/migrations/Migration20261202103000.ts": "ff85f03f23b9d99d4c3cad26262f82d482f62b64b92487609a8608838d7aaf37",
+    "packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts": "ad0111c27907bbff141efdb3157511f2110cbcb0749a533bd0c7b273b7e780ec"
+  }
+}

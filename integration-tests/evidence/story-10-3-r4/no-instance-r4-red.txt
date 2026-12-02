@@ -1,0 +1,484 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+
+FAIL packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts (6.736 s)
+  ● 10.3 r4 — duplicate errors use only the display name › create duplicate never exposes technical name or seller id
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r4 — duplicate errors use only the display name › update duplicate never exposes technical name or seller id
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r4 — duplicate errors use only the display name › unrelated workflow failure still propagates
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "unavailable"
+    Received message:   "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev"
+
+          71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+          72 |   if (!instanceId) {
+        > 73 |     throw new HttpMarketContextError(
+             |           ^
+          74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+          75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+          76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+      at Object.toThrow (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at Object.toThrow (packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts:65:60)
+
+  ● 10.3 r3 — group ownership is a GP link › GET: foreign and absent group have identical 404 and no workflow/graph access
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › POST: foreign and absent group have identical 404 and no workflow/graph access
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › DELETE: foreign and absent group have identical 404 and no workflow/graph access
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › CUSTOMERS: foreign and absent group have identical 404 and no workflow/graph access
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › GET: own group requested as seller B stays invisible
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › POST: own group requested as seller B stays invisible
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › DELETE: own group requested as seller B stays invisible
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › CUSTOMERS: own group requested as seller B stays invisible
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › GET: foreign market refused before lookup
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › POST: foreign market refused before lookup
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › DELETE: foreign market refused before lookup
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › CUSTOMERS: foreign market refused before lookup
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › detail returns display label and customers
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › update keeps technical seller namespace, strips forged ownership and displays the label
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › delete invokes core only for the owned group
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › add customers requires the seller_customer link
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › remove customers requires the seller_customer link
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › add refuses foreign and missing customer with the same 404 and no write
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › remove refuses foreign and missing customer with the same 404 and no write
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › invalid batch null gives 400
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › invalid batch {} gives 400
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › invalid batch {"add":"cus_a"} gives 400
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+  ● 10.3 r3 — group ownership is a GP link › invalid batch {"remove":[4]} gives 400
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+
+FAIL packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+  ● 10.3 r3 — creation and link saga › real SDK/core workflow creates group and writes the authenticated seller-market link
+
+    WorkflowMarketContextError: gp-link-seller-customer-group: explicit market and instance required before acquire
+
+      24 |   const instanceId = savedScope?.instance_id ?? ambient?.instance_id ?? resolveRuntimeInstanceId()
+      25 |   if (!marketId || !/^[a-zA-Z0-9_-]+$/.test(marketId) || !instanceId || !/^[a-zA-Z0-9_-]+$/.test(instanceId)) {
+    > 26 |     throw new WorkflowMarketContextError(operation, "explicit market and instance required before acquire")
+         |           ^
+      27 |   }
+      28 |   if ((ambient?.market_id && ambient.market_id !== marketId)
+      29 |     || (ambient?.instance_id && ambient.instance_id !== instanceId)
+
+      at runInWorkflowMarketContext (packages/api/src/lib/workflow-market-context.ts:26:11)
+      at Object.<anonymous>.async.container.container (packages/api/src/workflows/customer-groups/create-vendor-customer-group.ts:14:36)
+      at Object.invoke (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/utils/composer/helpers/create-step-handler.ts:91:67)
+      at DistributedTransaction.handler (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/workflow/workflow-manager.ts:214:16)
+      at stepHandler (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1193:14)
+          at async Promise.allSettled (index 0)
+      at promiseAll (../../../../../GP/backend/node_modules/.pnpm/@medusajs+utils@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/utils/src/common/promise-all.ts:27:18)
+      at TransactionOrchestrator.executeNext (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1037:7)
+      at executeNext (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1438:14)
+      at TransactionOrchestrator.resume (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1453:5)
+      at LocalWorkflow.run (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/workflow/local-workflow.ts:375:5)
+      at originalExecution (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/helper/workflow-export.ts:144:26)
+      at LocalWorkflow.newRun [as run] (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/helper/workflow-export.ts:226:12)
+      at Object.<anonymous> (packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts:23:24)
+      ⮑ sat /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/workflows/customer-groups/create-vendor-customer-group.ts: [gp-create-vendor-customer-group -> gp-link-seller-customer-group (invoke)]
+
+  ● 10.3 r3 — creation and link saga › failed link compensates the real core creation step, leaving no orphan group
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "message": "link unavailable",
+    +   "message": "gp-link-seller-customer-group: explicit market and instance required before acquire",
+      }
+
+      28 |   it("failed link compensates the real core creation step, leaving no orphan group", async () => {
+      29 |     raw.mockRejectedValue(new Error("link unavailable"))
+    > 30 |     await expect(run()).rejects.toMatchObject({ message: "link unavailable" })
+         |                                 ^
+      31 |     expect(remove).toHaveBeenCalledWith(["cg_a"])
+      32 |   })
+      33 | })
+
+      at Object.toMatchObject (../../../../../GP/backend/node_modules/.pnpm/expect@29.7.0/node_modules/expect/build/index.js:218:22)
+      at Object.toMatchObject (packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts:30:33)
+
+Test Suites: 2 failed, 2 total
+Tests:       28 failed, 4 passed, 32 total
+Snapshots:   0 total
+Time:        10.519 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,32 @@
+baseline backend 324b62d184096e4ce66ea7c7dcff74b61a574d67
+pnpm run test:unit packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts --testNamePattern H6 --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/10-3/baseline-h6-r4.json
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts --testNamePattern H6 --json --outputFile=/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/10-3/baseline-h6-r4.json
+
+FAIL packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts
+  ● Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem › H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona
+
+    HttpMarketContextError: trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; brak instancji jest odmową, nie domyślnym gp-dev
+
+      71 |   const instanceId = resolveRuntimeInstanceId(options?.instanceId)
+      72 |   if (!instanceId) {
+    > 73 |     throw new HttpMarketContextError(
+         |           ^
+      74 |       "trasa HTTP nie ma jawnego instance_id z routingu lub konfiguracji środowiska; " +
+      75 |         "brak instancji jest odmową, nie domyślnym gp-dev",
+      76 |     )
+
+      at runInHttpMarketContext (packages/api/src/lib/http-market-context.ts:73:11)
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:31)
+      at handleRedeemRequest (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:651:3)
+      at POST (packages/api/src/api/vendor/vouchers/[code]/redeem/route.ts:252:5)
+      at Object.<anonymous> (packages/api/src/__tests__/api/vendor/vouchers-redeem.unit.spec.ts:1550:5)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 69 skipped, 70 total
+Snapshots:   0 total
+Time:        1.783 s, estimated 10 s
+Test results written to: ../../_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/10-3/baseline-h6-r4.json
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

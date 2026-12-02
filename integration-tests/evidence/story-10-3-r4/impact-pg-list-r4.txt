@@ -1,0 +1,6 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit --listTests --findRelatedTests packages/api/src/lib/vendor-customer-groups.ts packages/api/src/lib/vendor-customer-projections.ts packages/api/src/api/vendor/customer-groups/route.ts packages/api/src/modules/vendor-customer-groups/migrations/Migration20261202103000.ts
+
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

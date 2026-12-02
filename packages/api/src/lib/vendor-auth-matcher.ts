@@ -73,6 +73,8 @@ export const VENDOR_GP_OWNED_ROUTES: readonly string[] = [
   "/vendor/competitive-insights",
   // v1.17.0 Story 10.3 (DW-15-172, PO D-24/D-25): siedem tras panelu po
   // stronie GP — wszystkie zwolnione niżej jako `mercur-seller-context`.
+  "/vendor/customers",
+  "/vendor/customers/:id",
   "/vendor/customer-groups",
   "/vendor/customer-groups/:id",
   "/vendor/customer-groups/:id/customers",
@@ -170,6 +172,16 @@ export const VENDOR_HMAC_EXEMPT_ROUTES: readonly VendorHmacExemption[] = [
       "vendor-panel seller notifications (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
       "populates req.seller_context after the seller_member check and the route passes it " +
       "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/customers",
+    transport: "mercur-seller-context",
+    reason: "Story 10.3 r4: GP overrides core customer reads; Mercur membership sets req.seller_context passed to withVendorPanelMarket; groups require the seller-market GP link.",
+  },
+  {
+    matcher: "/vendor/customers/:id",
+    transport: "mercur-seller-context",
+    reason: "Story 10.3 r4: GP overrides core customer reads; Mercur membership sets req.seller_context passed to withVendorPanelMarket; groups require the seller-market GP link.",
   },
   {
     matcher: "/vendor/customer-groups",

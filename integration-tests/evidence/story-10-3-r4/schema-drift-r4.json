@@ -1,0 +1,12 @@
+{
+  "files": [
+    "GP/backend/packages/api/src/lib/vendor-customer-groups.ts",
+    "GP/backend/packages/api/src/lib/vendor-customer-projections.ts",
+    "GP/backend/packages/api/src/api/vendor/customers/route.ts",
+    "GP/backend/packages/api/src/api/vendor/customers/[id]/route.ts",
+    "GP/backend/packages/api/src/api/vendor/customer-groups/route.ts",
+    "GP/backend/packages/api/src/api/vendor/customer-groups/[id]/route.ts",
+    "GP/backend/packages/api/src/api/vendor/customer-groups/[id]/customers/route.ts"
+  ],
+  "findings": []
+}

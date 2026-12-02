@@ -7,6 +7,10 @@ jest.mock("../../../lib/http-market-context", () => ({
   ...jest.requireActual("../../../lib/http-market-context"),
   resolveSellerMarketId: async (_db: unknown, seller: string) => seller === "sel_a" ? "bonbeauty" : "testmarketb",
 }))
+const create = jest.fn()
+jest.mock("../../../workflows/customer-groups/create-vendor-customer-group", () => ({
+  createVendorCustomerGroupWorkflow: () => ({ run: create }),
+}))
 const update = jest.fn()
 const remove = jest.fn()
 const batch = jest.fn()
@@ -15,6 +19,7 @@ jest.mock("@medusajs/core-flows", () => ({
   deleteCustomerGroupsWorkflow: () => ({ run: remove }),
   linkCustomersToCustomerGroupWorkflow: () => ({ run: batch }),
 }))
+import * as list from "../customer-groups/route"
 import * as detail from "../customer-groups/[id]/route"
 import * as customers from "../customer-groups/[id]/customers/route"
 
@@ -27,6 +32,7 @@ function res() {
 function request(id = "cg_a", seller = "sel_a", body: unknown = { name: "Regular" }) {
   // Relational fake: metadata can never authorize; SQL must use seller AND market.
   const raw = jest.fn(async (sql: string, args: unknown[]) => {
+    if (sql.includes("SELECT c.*")) return { rows: [{ id: "cus_a" }] }
     expect(sql).toMatch(/JOIN gp_seller_customer_group/)
     expect(sql).toMatch(/l.seller_id = \? AND l.market_id = \?/)
     expect(sql).not.toMatch(/metadata.*seller_id/)
@@ -44,6 +50,23 @@ beforeEach(() => {
   update.mockImplementation(async ({ input }) => ({ result: [{ ...group, ...input.update }] }))
   remove.mockResolvedValue({})
   batch.mockResolvedValue({})
+})
+
+describe("10.3 r4 — duplicate errors use only the display name", () => {
+  it.each([["create", list.POST, create], ["update", detail.POST, update]] as const)("%s duplicate never exposes technical name or seller id", async (_name, handler, workflow) => {
+    for (const type of ["duplicate_error", "invalid_data"]) {
+      workflow.mockRejectedValue({ type, message: `Customer group with name: ${technicalGroupName("sel_a", "VIP")}, already exists.` })
+      const out = res()
+      await run(handler, request("cg_a", "sel_a", { name: "VIP" }), out)
+      expect(out.statusCode).toBe(409)
+      expect(out.body).toEqual({ code: "DUPLICATE_ERROR", message: "Customer group with name: VIP, already exists." })
+      expect(JSON.stringify(out.body)).not.toMatch(/gp-scg:|sel_a/)
+    }
+  })
+  it("unrelated workflow failure still propagates", async () => {
+    create.mockRejectedValue(new Error("unavailable"))
+    await expect(run(list.POST, request(), res())).rejects.toThrow("unavailable")
+  })
 })
 
 describe("10.3 r3 — group ownership is a GP link", () => {
@@ -129,3 +152,6 @@ describe("10.3 r3 — group ownership is a GP link", () => {
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ type: "forbidden" }))
   })
 })
+
+// Unit tests own the instance fixture; no ignored .env dependency.
+beforeAll(() => { process.env.GP_INSTANCE_ID ||= "gp-unit-test" })

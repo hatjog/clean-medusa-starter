@@ -1,0 +1,340 @@
+[FAIL] SCREEN_PANEL_PIN_DRIFT panel-screen-set.yaml: panel_commit=7335d8384c8a041211ea92f8e89ad0be86067395 nie odpowiada 401d36aac4d3106b4db74f9e4812f5a20b075071.
+[FAIL] INVENTORY_PIN_DRIFT panel_pin: 629db7f94bf65f062d5b16c42afbcd593398acfd nie odpowiada bieżącemu pinowi 401d36aac4d3106b4db74f9e4812f5a20b075071.
+[FAIL] INVENTORY_PIN_DRIFT backend_pin: f48bfe733b46042c3837efad3be7780fa7608442 nie odpowiada bieżącemu pinowi 324b62d184096e4ce66ea7c7dcff74b61a574d67.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/customer-groups/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT DELETE /vendor/customer-groups/:param: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/inventory-items/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/inventory-items/:param/location-levels/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/products/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/products/:param/options/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/products/:param/variants/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT DELETE /vendor/promotions/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/customer-groups: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/customer-groups: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/customer-groups/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/customer-groups/:param: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/customers: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje exists (plugin-route-module).
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/customers/:param: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje exists (plugin-route-module).
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/inventory-items: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/inventory-items/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/inventory-items/:param/location-levels: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/members: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/notifications: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/orders: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/orders/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/orders/:param/changes: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/orders/:param/commission: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/product-collections: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/products: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/products/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/products/:param/applicable-attributes: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/products/:param/variants: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/promotions: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/promotions/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/promotions/:param/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/promotions/rule-attribute-options/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT GET /vendor/promotions/rule-value-options/:param/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/sellers/me/onboarding: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] BACKEND_RESOLUTION_DRIFT GET /vendor/sellers/me/reviews: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/customer-groups: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT POST /vendor/customer-groups: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/customer-groups/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT POST /vendor/customer-groups/:param: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/customer-groups/:param/customers: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT POST /vendor/customer-groups/:param/customers: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/inventory-items/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/inventory-items/:param/location-levels/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/inventory-items/:param/location-levels/batch: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/inventory-items/location-levels/batch: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/orders/:param/cancel: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/orders/:param/complete: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/orders/:param/fulfillments: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/orders/:param/fulfillments/:param/mark-as-delivered: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/orders/:param/fulfillments/:param/shipments: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/:param/options: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/:param/options/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/:param/variants: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/:param/variants/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/products/export: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/promotions: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/promotions/:param: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] SESSION_CONTRACT_DRIFT POST /vendor/promotions/:param/:param/batch: Kontrakt musi podawać pełny profil każdego rzeczywistego transportu.
+[FAIL] BACKEND_RESOLUTION_DRIFT POST /vendor/sellers/me/onboarding: Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje missing (absent-in-backend-sources).
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:126: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:126: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:126: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:149: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:149: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:149: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/customer-groups/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:288: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:131: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:131: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:131: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/inventory-items/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:216: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:152: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:152: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:152: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:242: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:425: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:425: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:425: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:445: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:445: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:445: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/products/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:175: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:93: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:93: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:93: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/products/:param/options/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:105: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:265: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:265: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:265: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:293: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:293: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:293: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/products/:param/variants/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:137: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT DELETE /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:163: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT DELETE /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:163: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT DELETE /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:163: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING DELETE /vendor/promotions/rule-value-options/:param/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:402: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:58: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:58: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:58: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT GET /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:37: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:37: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:37: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/customer-groups/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:271: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/lib/client/vendor-api.ts:311: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/inventory-items <- GP/vendor-panel/src/hooks/api/inventory.tsx:44: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/inventory-items <- GP/vendor-panel/src/hooks/api/inventory.tsx:44: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/inventory-items <- GP/vendor-panel/src/hooks/api/inventory.tsx:44: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/inventory-items <- GP/vendor-panel/src/lib/client/vendor-api.ts:204: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:74: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:74: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:74: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/inventory-items/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:222: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:185: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:185: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:185: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:279: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:279: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/hooks/api/inventory.tsx:279: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/inventory-items/location-levels/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:262: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders <- GP/vendor-panel/src/hooks/api/orders.tsx:114: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/orders <- GP/vendor-panel/src/lib/client/vendor-api.ts:332: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders/:param <- GP/vendor-panel/src/hooks/api/orders.tsx:52: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders/:param <- GP/vendor-panel/src/hooks/api/orders.tsx:92: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders/:param <- GP/vendor-panel/src/hooks/api/orders.tsx:166: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/orders/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:320: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders/:param/changes <- GP/vendor-panel/src/hooks/api/orders.tsx:143: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING GET /vendor/orders/:param/commission <- GP/vendor-panel/src/hooks/api/orders.tsx:69: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/orders/:param/commission <- GP/vendor-panel/src/lib/client/vendor-api.ts:326: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/orders/:param/complete <- GP/vendor-panel/src/lib/client/vendor-api.ts:371: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:365: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:365: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:365: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:127: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:127: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:127: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:335: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:335: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:335: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/products/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:152: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/products/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:181: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/products/:param/applicable-attributes <- GP/vendor-panel/src/hooks/api/products.tsx:313: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/products/:param/applicable-attributes <- GP/vendor-panel/src/hooks/api/products.tsx:313: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/products/:param/applicable-attributes <- GP/vendor-panel/src/hooks/api/products.tsx:313: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/products/:param/options/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:111: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:154: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:154: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:154: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/products/:param/variants/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:146: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING GET /vendor/products/export <- GP/vendor-panel/src/lib/client/vendor-api.ts:195: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:106: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:106: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:106: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/promotions <- GP/vendor-panel/src/lib/client/vendor-api.ts:390: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:55: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:55: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:55: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/promotions/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:378: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/promotions/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:85: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/promotions/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:85: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/promotions/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:85: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/promotions/:param/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:384: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/promotions/rule-attribute-options/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:128: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/promotions/rule-attribute-options/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:128: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/promotions/rule-attribute-options/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:128: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING GET /vendor/promotions/rule-attribute-options/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:396: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT GET /vendor/promotions/rule-value-options/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:151: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT GET /vendor/promotions/rule-value-options/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:151: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT GET /vendor/promotions/rule-value-options/:param/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:151: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] SDK_CALL_SITE_MISSING POST /admin/orders/:param/fulfillments/:param/cancel <- GP/vendor-panel/src/hooks/api/orders.tsx:215: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] SDK_CALL_SITE_MISSING POST /admin/orders/:param/transfer <- GP/vendor-panel/src/hooks/api/orders.tsx:341: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] SDK_CALL_SITE_MISSING POST /admin/orders/:param/transfer/cancel <- GP/vendor-panel/src/hooks/api/orders.tsx:362: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:86: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:86: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/customer-groups <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:86: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/customer-groups <- GP/vendor-panel/src/lib/client/vendor-api.ts:277: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/customer-groups <- GP/vendor-panel/src/lib/client/vendor-api.ts:282: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:106: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:106: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/customer-groups/:param <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:106: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/customer-groups/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:294: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:173: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:173: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:173: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:200: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:200: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/hooks/api/customer-groups.tsx:200: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/customer-groups/:param/customers <- GP/vendor-panel/src/lib/client/vendor-api.ts:301: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:112: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:112: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/inventory-items/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:112: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/inventory-items/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:210: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/inventory-items/:param/location-levels <- GP/vendor-panel/src/lib/client/vendor-api.ts:232: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:204: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:204: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/hooks/api/inventory.tsx:204: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/inventory-items/:param/location-levels/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:248: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/inventory-items/:param/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:231: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/inventory-items/:param/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:231: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/inventory-items/:param/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:231: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/inventory-items/:param/location-levels/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:256: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/inventory-items/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:256: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/inventory-items/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:256: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/inventory-items/location-levels/batch <- GP/vendor-panel/src/hooks/api/inventory.tsx:256: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING POST /vendor/orders/:param/cancel <- GP/vendor-panel/src/hooks/api/orders.tsx:286: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/orders/:param/cancel <- GP/vendor-panel/src/lib/client/vendor-api.ts:366: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/orders/:param/changes <- GP/vendor-panel/src/lib/client/vendor-api.ts:338: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING POST /vendor/orders/:param/complete <- GP/vendor-panel/src/hooks/api/orders.tsx:311: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING POST /vendor/orders/:param/fulfillments <- GP/vendor-panel/src/hooks/api/orders.tsx:184: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/orders/:param/fulfillments <- GP/vendor-panel/src/lib/client/vendor-api.ts:344: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING POST /vendor/orders/:param/fulfillments/:param/mark-as-delivered <- GP/vendor-panel/src/hooks/api/orders.tsx:265: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/orders/:param/fulfillments/:param/mark-as-delivered <- GP/vendor-panel/src/lib/client/vendor-api.ts:360: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TYPED_CLIENT_CONSUMER_MISSING POST /vendor/orders/:param/fulfillments/:param/shipments <- GP/vendor-panel/src/hooks/api/orders.tsx:242: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/orders/:param/fulfillments/:param/shipments <- GP/vendor-panel/src/lib/client/vendor-api.ts:354: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:377: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:377: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products <- GP/vendor-panel/src/hooks/api/products.tsx:377: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/products <- GP/vendor-panel/src/lib/client/vendor-api.ts:158: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/products <- GP/vendor-panel/src/lib/client/vendor-api.ts:164: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:401: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:401: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param <- GP/vendor-panel/src/hooks/api/products.tsx:401: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/products/:param/applicable-attributes <- GP/vendor-panel/src/lib/client/vendor-api.ts:186: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param/options <- GP/vendor-panel/src/hooks/api/products.tsx:48: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param/options <- GP/vendor-panel/src/hooks/api/products.tsx:48: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param/options <- GP/vendor-panel/src/hooks/api/products.tsx:48: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/products/:param/options <- GP/vendor-panel/src/lib/client/vendor-api.ts:99: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:69: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:69: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param/options/:param <- GP/vendor-panel/src/hooks/api/products.tsx:69: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:172: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:172: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param/variants <- GP/vendor-panel/src/hooks/api/products.tsx:172: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/products/:param/variants <- GP/vendor-panel/src/lib/client/vendor-api.ts:121: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/products/:param/variants <- GP/vendor-panel/src/lib/client/vendor-api.ts:127: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:193: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:193: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:193: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:220: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:220: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/:param/variants/:param <- GP/vendor-panel/src/hooks/api/products.tsx:220: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/products/export <- GP/vendor-panel/src/hooks/api/products.tsx:474: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/products/export <- GP/vendor-panel/src/hooks/api/products.tsx:474: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/products/export <- GP/vendor-panel/src/hooks/api/products.tsx:474: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:186: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:186: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions <- GP/vendor-panel/src/hooks/api/promotions.tsx:186: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions <- GP/vendor-panel/src/lib/client/vendor-api.ts:417: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:209: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:209: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:209: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:232: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:232: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions/:param <- GP/vendor-panel/src/hooks/api/promotions.tsx:232: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:408: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:423: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param <- GP/vendor-panel/src/lib/client/vendor-api.ts:429: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:260: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:260: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:260: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:286: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:286: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:286: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] TRANSPORT_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:309: Kod używa vendorApi, artefakt mercurVendorClient.
+[FAIL] CONSUMER_ANCHOR_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:309: Anchor artefaktu nie wskazuje literalnego call-site'u.
+[FAIL] TYPED_CLIENT_METHOD_DRIFT POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/hooks/api/promotions.tsx:309: Konsument klienta typowanego musi zachować pełny łańcuch vendorApi.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:439: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:448: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:461: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] CALL_SITE_MISSING POST /vendor/promotions/:param/:param/batch <- GP/vendor-panel/src/lib/client/vendor-api.ts:467: Call-site z kodu panelu nie ma konsumenta w artefakcie.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:287: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:215: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:241: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:174: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:104: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:136: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:401: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:270: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:310: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:203: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:221: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:261: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:113: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:331: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:51: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:91: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:165: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:319: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:142: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:68: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:325: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:370: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:151: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:180: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:110: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:145: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:194: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:389: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:377: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:383: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:395: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:214: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:340: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:361: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:276: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:281: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:293: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:300: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:209: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:231: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:247: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:255: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:285: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:365: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:337: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:310: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:183: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:343: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:264: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:359: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/hooks/api/orders.tsx:241: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:353: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:157: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:163: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:185: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:98: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:120: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:126: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:416: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:407: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:422: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:428: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:438: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:447: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:460: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.
+[FAIL] STALE_CONSUMER GP/vendor-panel/src/lib/mercur-vendor-client.ts:466: Konsument artefaktu nie odpowiada bieżącemu call-site'owi.

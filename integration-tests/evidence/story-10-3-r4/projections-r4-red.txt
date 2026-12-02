@@ -1,0 +1,69 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts
+
+FAIL packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts
+  ● 10.3 r4 detail: core groups are replaced with owned groups and seller members
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+      Array [
+        Object {
+          "id": "cg_a",
+    -     "name": "VIP",
+    +     "name": "gp-scg:5:sel_a:VIP",
+    +   },
+    +   Object {
+    +     "id": "cg_b",
+    +     "name": "gp-scg:5:sel_b:Secret",
+        },
+      ]
+
+      28 |   await marketContextStorage.run({ market_id: "bonbeauty" } as never, () => handler(req, out))
+      29 |   const customer = out.body.customer ?? out.body.customers[0]
+    > 30 |   expect(customer.groups.map((g: any) => ({ id: g.id, name: g.name }))).toEqual([{ id: "cg_a", name: "VIP" }])
+         |                                                                         ^
+      31 |   expect(JSON.stringify(customer)).not.toMatch(/sel_b|cg_b|cus_b|gp-scg:/)
+      32 |   expect(req.queryConfig.fields).toEqual(["id", "groups.*", "groups.customers.*"])
+      33 | })
+
+      at toEqual (packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts:30:73)
+
+  ● 10.3 r4 list: core groups are replaced with owned groups and seller members
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+      Array [
+        Object {
+          "id": "cg_a",
+    -     "name": "VIP",
+    +     "name": "gp-scg:5:sel_a:VIP",
+    +   },
+    +   Object {
+    +     "id": "cg_b",
+    +     "name": "gp-scg:5:sel_b:Secret",
+        },
+      ]
+
+      28 |   await marketContextStorage.run({ market_id: "bonbeauty" } as never, () => handler(req, out))
+      29 |   const customer = out.body.customer ?? out.body.customers[0]
+    > 30 |   expect(customer.groups.map((g: any) => ({ id: g.id, name: g.name }))).toEqual([{ id: "cg_a", name: "VIP" }])
+         |                                                                         ^
+      31 |   expect(JSON.stringify(customer)).not.toMatch(/sel_b|cg_b|cus_b|gp-scg:/)
+      32 |   expect(req.queryConfig.fields).toEqual(["id", "groups.*", "groups.customers.*"])
+      33 | })
+
+      at toEqual (packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts:30:73)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        1.748 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+ ELIFECYCLE  Command failed with exit code 1.

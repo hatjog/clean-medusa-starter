@@ -1,0 +1,947 @@
+$ python3 _grow/tools/validate_architecture_ad_carriers.py --root .
+[PASS] v1.17.0: 30 AD w spine, 82 nosnikow istniejacych, 37 wymaganych w oknie; KU 216 spine / 216 mapa, 13 bramek z czlonami
+  [NOT_RUN (bez --closeout)] r1_closeout
+
+rc=0
+
+$ python3 _grow/tools/validate_deferred_work_registry.py --root .
+[validate_deferred_work_registry] DW-15-1008 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1008 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1008 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1028 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1028 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1028 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1048 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1048 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1048 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1068 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1068 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1068 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1088 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1088 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1088 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1108 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1108 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1108 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1109 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1109 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1109 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1128 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1128 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1128 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1129 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1129 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1129 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1130 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1130 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1130 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1131 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1131 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1131 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1151 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1151 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1151 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1152 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1152 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1152 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1172 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1172 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1172 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1192 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1192 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1192 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1212 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1212 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1212 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1213 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1213 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1213 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1214 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1214 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1214 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1215 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1215 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1215 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1216 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1216 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1216 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1240 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1240 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1240 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1250 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1250 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1250 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1251 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1251 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1251 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1260 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1260 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1260 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1261 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1261 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1261 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1310 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1310 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1310 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1311 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1311 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1311 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1312 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1312 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1312 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1330 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1330 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1330 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1331 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1331 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1331 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1332 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1332 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1332 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1350 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1350 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1350 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1351 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1351 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1351 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1370 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1370 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1370 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1371 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1371 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1371 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1372 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1372 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1372 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1373 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1373 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1373 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1374 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1374 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1374 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1375 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1375 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1375 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1376 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1376 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1376 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1377 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1377 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1377 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1378 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1378 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1378 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1379 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1379 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1379 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1390 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1390 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1390 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1391 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1391 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1391 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1392 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1392 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1392 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1410 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1410 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1410 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1450 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1450 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1450 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1461 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1461 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-1461 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-485 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-485 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-485 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-486 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-486 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-486 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-487 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-487 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-487 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-488 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-488 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-488 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-489 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-489 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-489 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-490 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-490 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-490 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-491 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-491 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-491 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-492 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-492 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-492 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-493 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-493 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-493 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-494 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-494 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-494 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-495 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-495 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-495 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-496 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-496 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-496 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-497 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-497 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-497 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-498 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-498 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-498 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-499 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-499 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-499 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-500 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-500 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-500 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-501 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-501 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-501 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-502 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-502 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-502 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-504 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-504 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-504 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-505 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-505 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-505 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-506 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-506 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-506 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-507 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-507 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-507 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-512 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-512 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-512 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-513 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-513 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-513 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-514 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-514 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-514 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-515 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-515 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-515 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-516 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-516 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-516 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-517 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-517 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-517 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-535 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-535 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-535 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-539 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-539 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-539 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-540 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-540 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-540 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-541 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-541 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-541 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-542 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-542 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-542 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-543 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-543 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-543 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-563 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-563 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-563 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-583 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-583 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-583 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-584 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-584 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-584 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-585 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-585 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-585 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-586 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-586 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-586 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-587 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-587 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-587 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-588 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-588 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-588 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-589 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-589 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-589 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-590 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-590 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-590 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-591 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-591 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-591 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-592 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-592 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-592 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-647 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-647 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-647 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-707 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-707 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-707 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-708 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-708 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-708 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-709 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-709 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-709 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-710 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-710 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-710 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-711 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-711 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-711 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-728 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-728 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-728 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-748 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-748 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-748 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-749 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-749 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-749 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-750 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-750 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-750 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-771 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-771 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-771 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-772 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-772 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-772 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-773 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-773 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-773 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-774 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-774 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-774 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-775 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-775 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-775 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-795 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-795 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-795 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-796 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-796 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-796 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-797 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-797 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-797 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-798 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-798 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-798 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-818 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-818 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-818 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-819 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-819 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-819 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-820 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-820 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-820 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-821 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-821 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-821 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-848 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-848 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-848 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-868 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-868 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-868 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-888 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-888 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-888 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-908 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-908 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-908 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-928 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-928 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-928 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-948 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-948 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-948 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-968 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-968 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-968 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-988 na refie 'grow/v1.17.0-sprint-1' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-988 na refie 'story/v1.17.0-3-7-instalacja-hooka-rls-na-boocie' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] DW-15-988 na refie 'worktree-agent-aa15477a7919904cb' pominiete: tresc wpisu identyczna co do znaku — to ta sama praca na dwoch refach, nie kolizja
+[validate_deferred_work_registry] warstwa rezerwacji DW: PASS (534 id: 186 legacy <= dw_max {'DW-15': 1379}, 348 z ledgera, w tym 12 z --range)
+[validate_deferred_work_registry] rejestr: /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/_bmad-output/releases/v1.17.0/implementation-artifacts/deferred-work.md (wydanie v1.17.0 (zrodlo: _bmad/bmm/config.yaml -> implementation_artifacts))
+  total=534 open=489 resolved=45 unclassified=0
+  pozycje otwarte (id, status):
+    - DW-15-263 (status: open)
+    - DW-15-264 (status: open)
+    - DW-15-265 (status: open)
+    - DW-15-266 (status: open)
+    - DW-15-267 (status: open)
+    - DW-15-268 (status: open)
+    - DW-15-269 (status: open)
+    - DW-15-270 (status: open)
+    - DW-15-271 (status: open)
+    - DW-15-272 (status: open)
+    - DW-15-273 (status: open)
+    - DW-15-279 (status: open)
+    - DW-15-282 (status: open)
+    - DW-15-283 (status: open)
+    - DW-15-284 (status: open)
+    - DW-15-285 (status: open)
+    - DW-15-286 (status: open)
+    - DW-15-288 (status: open)
+    - DW-15-289 (status: open)
+    - DW-15-290 (status: open)
+    - DW-15-291 (status: open)
+    - DW-15-292 (status: open)
+    - DW-15-293 (status: open)
+    - DW-15-294 (status: open)
+    - DW-15-296 (status: open)
+    - DW-15-298 (status: open)
+    - DW-15-299 (status: open)
+    - DW-15-303 (status: open)
+    - DW-15-297 (status: open)
+    - DW-15-309 (status: open)
+    - DW-15-310 (status: open)
+    - DW-15-311 (status: open)
+    - DW-15-307 (status: open)
+    - DW-15-312 (status: open)
+    - DW-15-313 (status: open)
+    - DW-15-306 (status: open)
+    - DW-15-304 (status: open)
+    - DW-15-315 (status: open)
+    - DW-15-302 (status: open)
+    - DW-15-300 (status: open)
+    - DW-15-301 (status: open)
+    - DW-15-317 (status: open)
+    - DW-15-308 (status: open)
+    - DW-15-319 (status: open)
+    - DW-15-320 (status: open)
+    - DW-15-325 (status: open)
+    - DW-15-329 (status: open)
+    - DW-15-330 (status: open)
+    - DW-15-331 (status: open)
+    - DW-15-332 (status: open)
+    - DW-15-334 (status: open)
+    - DW-15-327 (status: open)
+    - DW-15-328 (status: open)
+    - DW-15-336 (status: open)
+    - DW-15-337 (status: open)
+    - DW-15-338 (status: open)
+    - DW-15-341 (status: open)
+    - DW-15-342 (status: open)
+    - DW-15-343 (status: open)
+    - DW-15-344 (status: open)
+    - DW-15-345 (status: open)
+    - DW-15-349 (status: open)
+    - DW-15-350 (status: open)
+    - DW-15-351 (status: open)
+    - DW-15-352 (status: open)
+    - DW-15-353 (status: open)
+    - DW-15-348 (status: open)
+    - DW-15-354 (status: open)
+    - DW-15-355 (status: open)
+    - DW-15-356 (status: open)
+    - DW-15-358 (status: open)
+    - DW-15-362 (status: open)
+    - DW-15-364 (status: open)
+    - DW-15-365 (status: open)
+    - DW-15-371 (status: open)
+    - DW-15-372 (status: open)
+    - DW-15-373 (status: open)
+    - DW-15-377 (status: open)
+    - DW-15-378 (status: open)
+    - DW-15-379 (status: open)
+    - DW-15-380 (status: open)
+    - DW-15-381 (status: open)
+    - DW-15-382 (status: open)
+    - DW-15-383 (status: open)
+    - DW-15-384 (status: open)
+    - DW-15-385 (status: open)
+    - DW-15-386 (status: open)
+    - DW-15-387 (status: open)
+    - DW-15-388 (status: open)
+    - DW-15-389 (status: open)
+    - DW-15-390 (status: open)
+    - DW-15-391 (status: open)
+    - DW-15-392 (status: open)
+    - DW-15-393 (status: open)
+    - DW-15-394 (status: open)
+    - DW-15-395 (status: open)
+    - DW-15-396 (status: open)
+    - DW-15-274 (status: open)
+    - DW-15-249 (status: open)
+    - DW-15-233 (status: open)
+    - DW-15-237 (status: open)
+    - DW-15-001 (status: open)
+    - DW-15-002 (status: open)
+    - DW-15-003 (status: open)
+    - DW-15-004 (status: open)
+    - DW-15-005 (status: open)
+    - DW-15-006 (status: open)
+    - DW-15-007 (status: open)
+    - DW-15-008 (status: open)
+    - DW-15-009 (status: open)
+    - DW-15-010 (status: open)
+    - DW-15-011 (status: open)
+    - DW-15-013 (status: open)
+    - DW-15-014 (status: open)
+    - DW-15-015 (status: open)
+    - DW-15-016 (status: open)
+    - DW-15-017 (status: open)
+    - DW-15-018 (status: open)
+    - DW-15-019 (status: open)
+    - DW-15-020 (status: open)
+    - DW-15-021 (status: open)
+    - DW-15-022 (status: open)
+    - DW-15-023 (status: open)
+    - DW-15-024 (status: open)
+    - DW-15-026 (status: open)
+    - DW-15-027 (status: open)
+    - DW-15-028 (status: open)
+    - DW-15-029 (status: open)
+    - DW-15-030 (status: open)
+    - DW-15-031 (status: open)
+    - DW-15-032 (status: open)
+    - DW-15-033 (status: open)
+    - DW-15-034 (status: open)
+    - DW-15-035 (status: open)
+    - DW-15-036 (status: open)
+    - DW-15-037 (status: open)
+    - DW-15-038 (status: open)
+    - DW-15-039 (status: open)
+    - DW-15-041 (status: open)
+    - DW-15-042 (status: open)
+    - DW-15-045 (status: open)
+    - DW-15-046 (status: open)
+    - DW-15-047 (status: open)
+    - DW-15-048 (status: open)
+    - DW-15-050 (status: open)
+    - DW-15-051 (status: open)
+    - DW-15-052 (status: open)
+    - DW-15-053 (status: open)
+    - DW-15-054 (status: open)
+    - DW-15-055 (status: open)
+    - DW-15-056 (status: open)
+    - DW-15-057 (status: open)
+    - DW-15-058 (status: open)
+    - DW-15-059 (status: open)
+    - DW-15-060 (status: open)
+    - DW-15-061 (status: open)
+    - DW-15-062 (status: open)
+    - DW-15-063 (status: open)
+    - DW-15-064 (status: open)
+    - DW-15-065 (status: open)
+    - DW-15-066 (status: open)
+    - DW-15-067 (status: open)
+    - DW-15-068 (status: open)
+    - DW-15-069 (status: open)
+    - DW-15-070 (status: open)
+    - DW-15-071 (status: open)
+    - DW-15-072 (status: open)
+    - DW-15-073 (status: open)
+    - DW-15-076 (status: open)
+    - DW-15-077 (status: open)
+    - DW-15-078 (status: open)
+    - DW-15-079 (status: open)
+    - DW-15-080 (status: open)
+    - DW-15-081 (status: open)
+    - DW-15-082 (status: open)
+    - DW-15-091 (status: open)
+    - DW-15-083 (status: open)
+    - DW-15-084 (status: open)
+    - DW-15-085 (status: open)
+    - DW-15-086 (status: open)
+    - DW-15-087 (status: open)
+    - DW-15-089 (status: open)
+    - DW-15-088 (status: open)
+    - DW-15-101 (status: open)
+    - DW-15-090 (status: open)
+    - DW-15-094 (status: open)
+    - DW-15-095 (status: open)
+    - DW-15-191 (status: open)
+    - DW-15-097 (status: open)
+    - DW-15-098 (status: open)
+    - DW-15-099 (status: open)
+    - DW-15-103 (status: open)
+    - DW-15-104 (status: open)
+    - DW-15-105 (status: open)
+    - DW-15-106 (status: open)
+    - DW-15-108 (status: open)
+    - DW-15-109 (status: open)
+    - DW-15-110 (status: open)
+    - DW-15-111 (status: open)
+    - DW-15-113 (status: open)
+    - DW-15-114 (status: open)
+    - DW-15-192 (status: open)
+    - DW-15-193 (status: open)
+    - DW-15-194 (status: open)
+    - DW-15-195 (status: open)
+    - DW-15-196 (status: open)
+    - DW-15-197 (status: open)
+    - DW-15-198 (status: open)
+    - DW-15-199 (status: open)
+    - DW-15-200 (status: open)
+    - DW-15-202 (status: open)
+    - DW-15-115 (status: open)
+    - DW-15-116 (status: open)
+    - DW-15-117 (status: open)
+    - DW-15-118 (status: open)
+    - DW-15-119 (status: open)
+    - DW-15-120 (status: open)
+    - DW-15-125 (status: open)
+    - DW-15-126 (status: open)
+    - DW-15-127 (status: open)
+    - DW-15-128 (status: open)
+    - DW-15-129 (status: open)
+    - DW-15-130 (status: open)
+    - DW-15-131 (status: open)
+    - DW-15-133 (status: open)
+    - DW-15-135 (status: open)
+    - DW-15-136 (status: open)
+    - DW-15-137 (status: open)
+    - DW-15-138 (status: open)
+    - DW-15-139 (status: open)
+    - DW-15-140 (status: open)
+    - DW-15-142 (status: open)
+    - DW-15-143 (status: open)
+    - DW-15-144 (status: open)
+    - DW-15-145 (status: open)
+    - DW-15-146 (status: open)
+    - DW-15-147 (status: open)
+    - DW-15-148 (status: open)
+    - DW-15-149 (status: open)
+    - DW-15-150 (status: open)
+    - DW-15-151 (status: open)
+    - DW-15-153 (status: open)
+    - DW-15-154 (status: open)
+    - DW-15-155 (status: open)
+    - DW-15-156 (status: open)
+    - DW-15-157 (status: open)
+    - DW-15-158 (status: open)
+    - DW-15-159 (status: open)
+    - DW-15-160 (status: open)
+    - DW-15-161 (status: open)
+    - DW-15-163 (status: open)
+    - DW-15-164 (status: open)
+    - DW-15-165 (status: open)
+    - DW-15-166 (status: open)
+    - DW-15-167 (status: open)
+    - DW-15-168 (status: open)
+    - DW-15-169 (status: open)
+    - DW-15-172 (status: open)
+    - DW-15-174 (status: open)
+    - DW-15-175 (status: open)
+    - DW-15-176 (status: open)
+    - DW-15-179 (status: open)
+    - DW-15-182 (status: open)
+    - DW-15-183 (status: open)
+    - DW-15-184 (status: open)
+    - DW-15-185 (status: open)
+    - DW-15-186 (status: open)
+    - DW-15-187 (status: open)
+    - DW-15-188 (status: open)
+    - DW-15-190 (status: open)
+    - DW-15-203 (status: open)
+    - DW-15-204 (status: open)
+    - DW-15-205 (status: open)
+    - DW-15-206 (status: open)
+    - DW-15-207 (status: open)
+    - DW-15-208 (status: open)
+    - DW-15-209 (status: open)
+    - DW-15-210 (status: open)
+    - DW-15-211 (status: open)
+    - DW-15-277 (status: open)
+    - DW-15-278 (status: open)
+    - DW-15-212 (status: open)
+    - DW-15-213 (status: open)
+    - DW-15-214 (status: open)
+    - DW-15-215 (status: open)
+    - DW-15-216 (status: open)
+    - DW-15-217 (status: open)
+    - DW-15-218 (status: open)
+    - DW-15-219 (status: open)
+    - DW-15-223 (status: open)
+    - DW-15-225 (status: open)
+    - DW-15-226 (status: open)
+    - DW-15-227 (status: open)
+    - DW-15-253 (status: open)
+    - DW-15-254 (status: open)
+    - DW-15-246 (status: open)
+    - DW-15-247 (status: open)
+    - DW-15-248 (status: open)
+    - DW-15-250 (status: open)
+    - DW-15-251 (status: open)
+    - DW-15-252 (status: open)
+    - DW-15-255 (status: open)
+    - DW-15-256 (status: open)
+    - DW-15-257 (status: open)
+    - DW-15-259 (status: open)
+    - DW-15-260 (status: open)
+    - DW-15-261 (status: open)
+    - DW-15-262 (status: open)
+    - DW-15-276 (status: open)
+    - DW-15-280 (status: open)
+    - DW-15-281 (status: open)
+    - DW-15-322 (status: open)
+    - DW-15-323 (status: open)
+    - DW-15-324 (status: open)
+    - DW-15-340 (status: open)
+    - DW-15-346 (status: open)
+    - DW-15-347 (status: open)
+    - DW-15-357 (status: open)
+    - DW-15-360 (status: open)
+    - DW-15-366 (status: open)
+    - DW-15-367 (status: open)
+    - DW-15-397 (status: open)
+    - DW-15-398 (status: open)
+    - DW-15-399 (status: open)
+    - DW-15-400 (status: open)
+    - DW-15-401 (status: open)
+    - DW-15-402 (status: open)
+    - DW-15-403 (status: open)
+    - DW-15-404 (status: open)
+    - DW-15-405 (status: open)
+    - DW-15-406 (status: open)
+    - DW-15-407 (status: open)
+    - DW-15-408 (status: open)
+    - DW-15-409 (status: open)
+    - DW-15-420 (status: open)
+    - DW-15-421 (status: open)
+    - DW-15-423 (status: open)
+    - DW-15-424 (status: open)
+    - DW-15-425 (status: open)
+    - DW-15-426 (status: open)
+    - DW-15-427 (status: open)
+    - DW-15-444 (status: open)
+    - DW-15-410 (status: open)
+    - DW-15-411 (status: open)
+    - DW-15-412 (status: open)
+    - DW-15-413 (status: open)
+    - DW-15-414 (status: open)
+    - DW-15-415 (status: open)
+    - DW-15-416 (status: open)
+    - DW-15-417 (status: open)
+    - DW-15-428 (status: open)
+    - DW-15-429 (status: open)
+    - DW-15-418 (status: open)
+    - DW-15-431 (status: open)
+    - DW-15-445 (status: open)
+    - DW-15-446 (status: open)
+    - DW-15-430 (status: open)
+    - DW-15-439 (status: open)
+    - DW-15-440 (status: open)
+    - DW-15-441 (status: open)
+    - DW-15-433 (status: open)
+    - DW-15-434 (status: open)
+    - DW-15-435 (status: open)
+    - DW-15-432 (status: open)
+    - DW-15-442 (status: open)
+    - DW-15-443 (status: open)
+    - DW-15-437 (status: open)
+    - DW-15-438 (status: open)
+    - DW-15-447 (status: open)
+    - DW-15-448 (status: open)
+    - DW-15-449 (status: open)
+    - DW-15-451 (status: open)
+    - DW-15-452 (status: open)
+    - DW-15-454 (status: open)
+    - DW-15-455 (status: open)
+    - DW-15-456 (status: open)
+    - DW-15-457 (status: open)
+    - DW-15-459 (status: open)
+    - DW-15-460 (status: open)
+    - DW-15-461 (status: open)
+    - DW-15-458 (status: open)
+    - DW-15-462 (status: open)
+    - DW-15-466 (status: open)
+    - DW-15-467 (status: open)
+    - DW-15-463 (status: open)
+    - DW-15-464 (status: open)
+    - DW-15-465 (status: open)
+    - DW-15-469 (status: open)
+    - DW-15-470 (status: open)
+    - DW-15-468 (status: open)
+    - DW-15-471 (status: open)
+    - DW-15-472 (status: open)
+    - DW-15-473 (status: open)
+    - DW-15-474 (status: open)
+    - DW-15-481 (status: open)
+    - DW-15-482 (status: open)
+    - DW-15-483 (status: open)
+    - DW-15-479 (status: open)
+    - DW-15-484 (status: open)
+    - DW-15-498 (status: open)
+    - DW-15-516 (status: open)
+    - DW-15-517 (status: open)
+    - DW-15-475 (status: open)
+    - DW-15-476 (status: open)
+    - DW-15-493 (status: open)
+    - DW-15-494 (status: open)
+    - DW-15-495 (status: open)
+    - DW-15-540 (status: open)
+    - DW-15-542 (status: open)
+    - DW-15-543 (status: open)
+    - DW-15-487 (status: open)
+    - DW-15-488 (status: open)
+    - DW-15-489 (status: open)
+    - DW-15-490 (status: open)
+    - DW-15-491 (status: open)
+    - DW-15-492 (status: open)
+    - DW-15-512 (status: open)
+    - DW-15-515 (status: open)
+    - DW-15-563 (status: open)
+    - DW-15-504 (status: open)
+    - DW-15-505 (status: open)
+    - DW-15-506 (status: open)
+    - DW-15-583 (status: open)
+    - DW-15-584 (status: open)
+    - DW-15-585 (status: open)
+    - DW-15-586 (status: open)
+    - DW-15-587 (status: open)
+    - DW-15-589 (status: open)
+    - DW-15-590 (status: open)
+    - DW-15-591 (status: open)
+    - DW-15-592 (status: open)
+    - DW-15-486 (status: open)
+    - DW-15-502 (status: open)
+    - DW-15-499 (status: open)
+    - DW-15-500 (status: open)
+    - DW-15-496 (status: open)
+    - DW-15-497 (status: open)
+    - DW-15-507 (status: open)
+    - DW-15-501 (status: open)
+    - DW-15-928 (status: open)
+    - DW-15-771 (status: open)
+    - DW-15-772 (status: open)
+    - DW-15-773 (status: open)
+    - DW-15-710 (status: open)
+    - DW-15-711 (status: open)
+    - DW-15-748 (status: open)
+    - DW-15-749 (status: open)
+    - DW-15-750 (status: open)
+    - DW-15-795 (status: open)
+    - DW-15-798 (status: open)
+    - DW-15-818 (status: open)
+    - DW-15-819 (status: open)
+    - DW-15-820 (status: open)
+    - DW-15-821 (status: open)
+    - DW-15-1128 (status: open)
+    - DW-15-1129 (status: open)
+    - DW-15-1130 (status: open)
+    - DW-15-1131 (status: open)
+    - DW-15-1151 (status: open)
+    - DW-15-1152 (status: open)
+    - DW-15-1108 (status: open)
+    - DW-15-1109 (status: open)
+    - DW-15-1088 (status: open)
+    - DW-15-1172 (status: open)
+    - DW-15-948 (status: open)
+    - DW-15-968 (status: open)
+    - DW-15-988 (status: open)
+    - DW-15-1008 (status: open)
+    - DW-15-1068 (status: open)
+    - DW-15-1048 (status: open)
+    - DW-15-1028 (status: open)
+    - DW-15-1410 (status: open)
+    - DW-15-1370 (status: open)
+    - DW-15-1371 (status: open)
+    - DW-15-1372 (status: open)
+    - DW-15-1331 (status: open)
+    - DW-15-1350 (status: open)
+    - DW-15-1351 (status: open)
+    - DW-15-1312 (status: open)
+    - DW-15-1373 (status: open)
+    - DW-15-1374 (status: open)
+    - DW-15-1375 (status: open)
+    - DW-15-1392 (status: open)
+    - DW-15-1378 (status: open)
+    - DW-15-1379 (status: open)
+    - DW-15-1450 (status: open)
+    - DW-15-1376 (status: open)
+    - DW-15-1377 (status: open)
+    - DW-15-1461 (status: open)
+  zestawienie z czterema zastanymi liczbami:
+  manifest (przed Story 7.1): 69 (roznica: +420) -- przepisane z audytu, nie przeliczone; nie widziało wpisu sklejonego (:233) ani rozroznienia decision != resolution
+  audyt: 70 (roznica: +419) -- +1 wzgledem manifestu; metoda liczenia nieudokumentowana w PRD Zal. A
+  wczesniejszy pomiar: 73 (roznica: +416) -- +3 wzgledem manifestu; metoda liczenia nieudokumentowana w PRD Zal. A
+  analiza drugiego rzedu (retro v1.14.0): 75 (roznica: +414) -- najblizsza strukturalnemu pomiarowi, ale nie rozdzielala wpisu RESOLVED z dwoma otwartymi watkami na wlasne pozycje
+[validate_deferred_work_registry]: OK (warstwa rezerwacji DW: PASS)
+
+rc=0
+
+$ python3 _grow/tools/assert_auth_transport.py --root . --json
+{
+  "auth_source": "GP/backend/packages/api/src/lib/vendor-auth-matcher.ts",
+  "findings": [],
+  "guard": "assertAuthTransport",
+  "status": "ok"
+}
+
+rc=0
+
+$ python3 _grow/tools/validate_vendor_panel_missing_routes.py
+vendor-panel-missing-routes: PASS (populacja 7/7 w GP, braki panelu: 39, zastane: 39)
+
+rc=0
+
+$ python3 _grow/tools/validate_system_market_context_adoption.py
+[PASS] 140 powierzchni z dostępem do bazy wobec populacji SM-1 (1269 wpisów); 46 WOŁA nośnik, 4 nazwany wyjątek ADR, pending wg właściciela: 3.3: 106; bez nośnika: 0; workflow GP poza inwentarzem SM-1 (FAIL bez dyspozycji): 0
+system-market-context-adoption: OK
+
+rc=0
+
+$ python3 _grow/tools/validate_route_market_guard_coverage.py
+[PASS] ADR-109 declares HTTP 404 state
+[PASS] ADR-109 declares HTTP 401 state
+[PASS] ADR-109 declares HTTP 403 state
+[PASS] ADR-109 specifies '3-state' policy
+[PASS] ADR-109 specifies 'cross-market' policy
+[PASS] GP/backend/packages/api/src/api/middlewares.ts: 2 powierzchni katalogu (/store/products, /store/products/:id)
+[PASS] trasa `/store/products` objeta `productListMarketScopeMiddleware`
+[PASS] trasa `/store/products`: ochrona przed `vendorMetaMiddleware`
+[PASS] trasa `/store/products/:id` objeta `productListMarketScopeMiddleware`
+[PASS] trasa `/store/products/:id`: ochrona przed `vendorMetaMiddleware`
+[PASS] brak 404 w galezi cross-market detalu (ADR-109 :44 -> 403)
+validate_route_market_guard_coverage: OK
+
+rc=0
+
+$ python3 _grow/tools/validate_test_db_isolation.py
+[PASS] 459 plików testowych w zakresie profilu `unit`; żaden nie łączy koniunkcji (połączenie do PG) × (adres z DATABASE_URL albo z fallbacku) × (destrukcyjny SQL)
+[PASS] 47 suit profilu PG (`*-pg.integration.*`); żadna nie zakłada atrapy tabeli aplikacji `CREATE TABLE public.*`
+test-db-isolation: OK
+
+rc=0
+
+$ python3 _grow/tools/validate_migration_registry.py --root .
+SKIP: zastana kolizja znacznika `20260507000000` (GP/backend/packages/api/src/migrations/Migration20260507000000VendorDecisionIdempotencyTable.ts, GP/backend/packages/api/src/migrations/Migration20260507000000VendorNotificationLogDedupExtension.ts) — zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikatów należy do story dotykającej tych migracji
+SKIP: zastana kolizja znacznika `20260507400000` (GP/backend/packages/api/src/migrations/Migration20260507400000AdminCapabilityGrantsTable.ts, GP/backend/packages/api/src/migrations/Migration20260507400000FeatureFlagStateTables.ts) — zadeklarowana w `legacy_baseline.collisions`, poza zakresem numeracji tego wydania, NIE naprawiona | activation trigger: rozbicie duplikatów należy do story dotykającej tych migracji
+[PASS] rejestr aktywnego wydania: specs/releases/v1.17.0/migration-registry.yaml
+[PASS] rejestr zgodny ze schemą migration-registry.v1.schema.json
+[PASS] 36 unikalnych znaczników w rejestrze, zero kolizji
+[PASS] 97 plików migracji znalezionych w GP/backend
+[PASS] 64 znaczników zastanych w inwentarzu; żadna migracja poniżej progu nie omija rejestru
+[PASS] 31 migracji w zakresie rejestru (znacznik >= stamp_floor) ma pokrycie we wpisach
+migration-registry: OK (2 skip)
+
+rc=0
+
+$ python3 _grow/tools/validate_db_connection_pool_allowlist.py --root .
+[PASS] ADR-276: jawne options.database obu modułów zgodne z module_dedicated_pool; korpus konstruktorów mierzony osobno
+[PASS] 826 plików korpusu przeskanowanych; 13 wystąpień wzorca własnej puli w 12 plikach, wszystkie objęte allowlistą (12 wpisów, w tym 4 `outside_medusa` i 8 ADR-275 bez terminu oraz 0 z terminem; terminy vs v1.17.0)
+db-connection-pool-allowlist: OK
+
+rc=0

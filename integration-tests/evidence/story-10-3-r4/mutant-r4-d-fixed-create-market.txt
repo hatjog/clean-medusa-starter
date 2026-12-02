@@ -1,0 +1,55 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts (15.203 s)
+  ✓ R-1: real PG executes migration up() twice, without policy duplication (225 ms)
+  ✓ R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group (219 ms)
+  ✓ R-3(b): production members SQL filters salon sel_a (37 ms)
+  ✓ R-3(b): production members SQL filters salon sel_b (19 ms)
+  ✓ R-3: RLS read, no-market deny, cross-market WITH CHECK denial (133 ms)
+  ✕ R-3(d): actual create handler and SDK persist the authenticated second market (186 ms)
+  ✓ R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update (229 ms)
+  ✓ R-5: detail shared customer returns only each salon groups and customers (207 ms)
+  ✓ R-5: list shared customer returns only each salon groups and customers (165 ms)
+
+  ● R-3(d): actual create handler and SDK persist the authenticated second market
+
+    WorkflowMarketContextError: gp-link-seller-customer-group: input, ambient and compensation scopes conflict
+
+      29 |     || (ambient?.instance_id && ambient.instance_id !== instanceId)
+      30 |     || (savedScope && (savedScope.market_id !== marketId || savedScope.instance_id !== instanceId))) {
+    > 31 |     throw new WorkflowMarketContextError(operation, "input, ambient and compensation scopes conflict")
+         |           ^
+      32 |   }
+      33 |   const scope = { market_id: marketId, instance_id: instanceId }
+      34 |   const [result] = await runInSystemMarketContext(
+
+      at runInWorkflowMarketContext (packages/api/src/lib/workflow-market-context.ts:31:11)
+      at Object.<anonymous>.async.container.container (packages/api/src/workflows/customer-groups/create-vendor-customer-group.ts:14:36)
+      at Object.invoke (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/utils/composer/helpers/create-step-handler.ts:91:67)
+      at DistributedTransaction.handler (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/workflow/workflow-manager.ts:214:16)
+      at stepHandler (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1193:14)
+          at async Promise.allSettled (index 0)
+      at promiseAll (../../../../../GP/backend/node_modules/.pnpm/@medusajs+utils@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/utils/src/common/promise-all.ts:27:18)
+      at TransactionOrchestrator.executeNext (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1037:7)
+      at executeNext (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1438:14)
+      at TransactionOrchestrator.resume (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/transaction/transaction-orchestrator.ts:1453:5)
+      at LocalWorkflow.run (../../../../../GP/backend/node_modules/.pnpm/@medusajs+orchestration@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/orchestration/src/workflow/local-workflow.ts:375:5)
+      at originalExecution (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/helper/workflow-export.ts:144:26)
+      at LocalWorkflow.newRun [as run] (../../../../../GP/backend/node_modules/.pnpm/@medusajs+workflows-sdk@2.14.2_@types+node@22.19.17_express@4.22.1/node_modules/@medusajs/workflows-sdk/src/helper/workflow-export.ts:226:12)
+      at packages/api/src/api/vendor/customer-groups/route.ts:35:26
+      at packages/api/src/lib/vendor-panel-route.ts:159:5
+      at runInVendorSellerMarketContext (packages/api/src/lib/vendor-seller-market-context.ts:70:3)
+      at withVendorPanelMarket (packages/api/src/lib/vendor-panel-route.ts:151:3)
+      at packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:195:5
+      at Object.<anonymous> (packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts:193:3)
+      ⮑ sat /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/workflows/customer-groups/create-vendor-customer-group.ts: [gp-create-vendor-customer-group -> gp-link-seller-customer-group (invoke)]
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 passed, 9 total
+Snapshots:   0 total
+Time:        15.377 s, estimated 17 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

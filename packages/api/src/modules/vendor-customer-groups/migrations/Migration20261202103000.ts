@@ -3,6 +3,11 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 /** PO §57(a), story 10.3: GP link, not metadata ownership. Runtime: NEEDS-LIVE-RUN. */
 export class Migration20261202103000 extends Migration {
   async up(): Promise<void> {
+    this.addSql(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medusa_store') THEN
+        RAISE EXCEPTION 'GP_SCG_RUNTIME_ROLE_REQUIRED: medusa_store';
+      END IF;
+    END $$`)
     this.addSql(`CREATE TABLE IF NOT EXISTS gp_seller_customer_group (
       id text PRIMARY KEY,
       seller_id text NOT NULL REFERENCES seller(id) ON DELETE CASCADE,
@@ -31,6 +36,7 @@ export class Migration20261202103000 extends Migration {
         AND g.metadata->>'seller_id' = l.seller_id AND l.deleted_at IS NULL`)
     this.addSql(`ALTER TABLE gp_seller_customer_group ENABLE ROW LEVEL SECURITY`)
     this.addSql(`ALTER TABLE gp_seller_customer_group FORCE ROW LEVEL SECURITY`)
+    this.addSql(`DROP POLICY IF EXISTS gp_scg_market ON gp_seller_customer_group`)
     this.addSql(`CREATE POLICY gp_scg_market ON gp_seller_customer_group FOR ALL TO medusa_store
       USING (market_id = nullif(current_setting('app.gp_market_id', true), ''))
       WITH CHECK (market_id = nullif(current_setting('app.gp_market_id', true), ''))`)
