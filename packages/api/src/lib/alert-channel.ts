@@ -25,6 +25,8 @@
  * Bezpieczeństwo: payload niesie wyłącznie pola podane jawnie przez
  * wywołującego (bez surowych body, bez PII); DSN/URL nie trafiają do wyniku.
  */
+import { createHash } from "node:crypto"
+
 import { emitStructuredAlert, type StructuredAlertPayload } from "./alert-emit"
 
 export const ALERT_CHANNELS_ENV_VAR = "GP_ALERT_CHANNELS" as const
@@ -57,7 +59,17 @@ export type FetchLike = (
 
 export type AlertChannel = {
   kind: AlertChannelKind
-  deliver: (alert: StructuredAlertPayload) => Promise<void>
+  /**
+   * Story 8.2 (AD-72): `correlationId` (id trwałego wiersza alarmu) trafia do
+   * payloadu odbiornika, żeby odbiór dało się odczytać z odbiornika i skorelować
+   * z alarmem (webhook: pole `alert_id`; Sentry: `event_id` + tag `alert_id`).
+   */
+  deliver: (alert: StructuredAlertPayload, correlationId?: string) => Promise<void>
+}
+
+/** Story 8.2: deterministyczny `event_id` Sentry (32 hex) z id alarmu — odczyt odbioru po id. */
+export function sentryEventIdFor(alertId: string): string {
+  return createHash("sha256").update(`gp-alert:${alertId}`).digest("hex").slice(0, 32)
 }
 
 export type AlertChannelAttempt =
@@ -156,8 +168,19 @@ function buildChannel(kind: AlertChannelKind, env: NodeJS.ProcessEnv, fetchImpl:
     if (!url) throw new AlertChannelConfigError(`kanał webhook bez ${ALERT_WEBHOOK_URL_ENV_VAR}`)
     return {
       kind,
-      deliver: (alert) =>
-        postJson(fetchImpl, url, {}, { source: "gp-backend", ...alert, emitted_at: new Date().toISOString() }, limit),
+      deliver: (alert, correlationId) =>
+        postJson(
+          fetchImpl,
+          url,
+          {},
+          {
+            source: "gp-backend",
+            ...alert,
+            ...(correlationId ? { alert_id: correlationId } : {}),
+            emitted_at: new Date().toISOString(),
+          },
+          limit
+        ),
     }
   }
   const dsn = env[ALERT_SENTRY_DSN_ENV_VAR]?.trim()
@@ -165,16 +188,17 @@ function buildChannel(kind: AlertChannelKind, env: NodeJS.ProcessEnv, fetchImpl:
   const { storeUrl, authHeader } = parseSentryDsn(dsn)
   return {
     kind,
-    deliver: (alert) =>
+    deliver: (alert, correlationId) =>
       postJson(
         fetchImpl,
         storeUrl,
         { "x-sentry-auth": authHeader },
         {
+          ...(correlationId ? { event_id: sentryEventIdFor(correlationId) } : {}),
           level: sentryLevel(alert.severity),
           logger: "gp-alert-channel",
           message: `${alert.code}: ${alert.message}`,
-          tags: { alert_code: alert.code },
+          tags: { alert_code: alert.code, ...(correlationId ? { alert_id: correlationId } : {}) },
           extra: alert.context ?? {},
         },
         limit
@@ -232,6 +256,8 @@ export type DeliverAlertDeps = {
   /** Wstrzyknięte kanały (testy); domyślnie z env. */
   channels?: AlertChannel[]
   emit?: (payload: StructuredAlertPayload) => void
+  /** Story 8.2: id trwałego wiersza alarmu przekazywane odbiornikowi (korelacja odbioru). */
+  correlation_id?: string
 }
 
 /**
@@ -257,7 +283,7 @@ export async function deliverAlert(
   for (const channel of resolved.channels) {
     let delivered = false
     try {
-      await channel.deliver(alert)
+      await channel.deliver(alert, deps.correlation_id)
       delivered = true
     } catch (err) {
       attempts.push({

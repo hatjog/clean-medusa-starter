@@ -127,6 +127,8 @@ describeOrNotRun("Story 8.1 — trwały wiersz alarmu (PG)", () => {
         seenAtSend = (await procB.query(`SELECT status, attempt_count FROM ${ALERT_DELIVERY_TABLE}`)).rows
         return delivered
       },
+      // Story 8.2 fix r2 (R-2): `delivered_via` zapisywane tylko z odczytu odbiorcy.
+      confirmReceipt: async (id) => ({ verdict: "PASS", alert_id: id, delivered_via: "webhook", receipt: { channel: "webhook", alert_id: id, receiver_ref: "sink_0", read_at: "2026-11-28T09:00:00.000Z" } }),
     })
     expect(seenAtSend).toEqual([{ status: "pending", attempt_count: 0 }])
     expect(outcome).toMatchObject({ enqueued: true, status: "delivered", outcome_code: "DELIVERED" })
@@ -144,7 +146,8 @@ describeOrNotRun("Story 8.1 — trwały wiersz alarmu (PG)", () => {
     const keyOf = (p: StructuredAlertPayload) => alertKeyFromPayload(SOURCE, p)
     const pA = makeDurableDeliver(async () => ({ client: a, release: () => {} }), keyOf, { now: NOW, deliver })
     const pB = makeDurableDeliver(async () => ({ client: b, release: () => {} }), keyOf, { now: NOW, deliver })
-    await Promise.all([pA(ALERT), pB(ALERT)])
+    const outcomes = await Promise.all([pA(ALERT), pB(ALERT)])
+    expect(outcomes.find((o) => o.status === "delivered")).toMatchObject({ durable: { dedup_key: keyOf(ALERT).dedup_key } })
     expect(sends).toBe(1)
     expect(await count()).toBe(1)
   })

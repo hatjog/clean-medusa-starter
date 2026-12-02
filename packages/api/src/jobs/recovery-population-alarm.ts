@@ -66,6 +66,50 @@ export type RecoveryPopulationAlarmRunResult = {
   failure?: { reason: string; error: string; delivery: AlertDeliveryResult }
 }
 
+/**
+ * Story 8.2 (AD-72, DW-15-345): `delivered_via` per populacja z wyniku przebiegu —
+ * wejście evidence SM-6 (`sm-6-recovery.yaml`, sekcja `alarm_delivery`). Populacja
+ * bez dostarczenia ma pusty kanał (`""`), nigdy domyślny; status dostarczenia nazwany.
+ *
+ * Fix r2 (R-2/R-6): kanał pochodzi WYŁĄCZNIE z werdyktu odczytu odbiorcy
+ * (`receipt.verdict === "PASS"`), nie z 2xx nadawcy; `alert_id` koreluje wpis
+ * z `receipt-live.json`. Przebieg joba emituje ten zestaw jako zdarzenie
+ * `RECOVERY_ALARM_DELIVERED_VIA` (realna ścieżka; producent SM-6 przepisuje je
+ * do `alarm_delivery` — `_grow/tools/rls_hook_smoke_harness.py --alarm-delivery-json`).
+ */
+export const ALERT_CODE_DELIVERED_VIA = "RECOVERY_ALARM_DELIVERED_VIA" as const
+
+export type PopulationDeliveredVia = {
+  population_type: RecoveryPopulationType
+  market_id: string
+  alert_id: string
+  delivery_status: AlertDeliveryResult["status"] | "no_alarm"
+  receipt_verdict: "PASS" | "FAIL" | "NEEDS-LIVE-RUN" | ""
+  delivered_via: string
+}
+
+type ReceiptCarrier = {
+  durable?: { alert_id?: string } | false
+  receipt?: { verdict: "PASS" | "FAIL" | "NEEDS-LIVE-RUN"; alert_id?: string; delivered_via?: string }
+}
+
+export function deliveredViaByPopulation(result: RecoveryPopulationAlarmRunResult): PopulationDeliveredVia[] {
+  return result.outcomes.map((o) => {
+    const carrier = (o.delivery ?? {}) as ReceiptCarrier
+    const receipt = carrier.receipt
+    const durableId = carrier.durable && typeof carrier.durable === "object" ? carrier.durable.alert_id : undefined
+    return {
+      population_type: o.population_type,
+      market_id: o.market_id,
+      alert_id: receipt?.alert_id ?? durableId ?? "",
+      delivery_status: o.delivery ? o.delivery.status : "no_alarm",
+      receipt_verdict: receipt?.verdict ?? "",
+      delivered_via:
+        o.delivery && o.delivery.status === "delivered" && receipt?.verdict === "PASS" ? (receipt.delivered_via ?? "") : "",
+    }
+  })
+}
+
 export type RecoveryPopulationAlarmDeps = {
   env?: NodeJS.ProcessEnv
   registry?: RecoveryPopulationAdapterRegistry
@@ -175,6 +219,13 @@ export async function runRecoveryPopulationAlarm(
     return result
   }
   result.evaluated = result.outcomes.length > 0 && result.outcomes.every((o) => o.evaluated)
+  // fix r2 (R-6): `delivered_via` per populacja wychodzi z realnego przebiegu joba.
+  emit({
+    severity: "INFO",
+    code: ALERT_CODE_DELIVERED_VIA,
+    message: `Alarm populacji recovery: delivered_via per populacja (${result.outcomes.length})`,
+    context: { populations: deliveredViaByPopulation(result) },
+  })
   return result
 }
 

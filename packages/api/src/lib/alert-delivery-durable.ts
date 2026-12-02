@@ -41,6 +41,7 @@ import {
   type AlertDeliveryResult,
   type DeliverAlertDeps,
 } from "./alert-channel"
+import { confirmAlertReceipt, type AlertReceiptVerdict } from "./alert-channel-receipt"
 import { emitStructuredAlert, type StructuredAlertPayload } from "./alert-emit"
 
 export const ALERT_DELIVERY_TABLE = "alert_delivery" as const
@@ -52,6 +53,13 @@ export const ALERT_CLAIM_LEASE_MS_ENV_VAR = "GP_ALERT_CLAIM_LEASE_MS" as const
 export const DEFAULT_CLAIM_LEASE_MS = 300_000
 export const ALERT_OUTCOME_DELIVERED = "DELIVERED" as const
 export const ALERT_OUTCOME_EXHAUSTED = "EXHAUSTED" as const
+/**
+ * Story 8.2 fix r2 (R-2, AD-72): nadawca przyjął (2xx), ale odbiór NIE został odczytany
+ * z odbiornika. Wiersz nie jest ponawiany (bez podwójnej wysyłki), `delivered_via`
+ * zostaje NULL — kanał jest zapisywany WYŁĄCZNIE z odczytu odbiorcy.
+ */
+export const ALERT_OUTCOME_SENDER_ACCEPTED_UNCONFIRMED = "SENDER_ACCEPTED_UNCONFIRMED" as const
+export const ALERT_CODE_RECEIPT_UNCONFIRMED = "ALERT_RECEIPT_UNCONFIRMED" as const
 export const ALERT_MAX_ATTEMPTS_ENV_VAR = "GP_ALERT_MAX_ATTEMPTS" as const
 export const ALERT_RETRY_BASE_MS_ENV_VAR = "GP_ALERT_RETRY_BASE_MS" as const
 export const DEFAULT_MAX_ATTEMPTS = 5
@@ -106,6 +114,11 @@ export type DurableDeps = {
   deliver?: (alert: StructuredAlertPayload, deps?: DeliverAlertDeps) => Promise<AlertDeliveryResult>
   deliverDeps?: DeliverAlertDeps
   emit?: (payload: StructuredAlertPayload) => void
+  /**
+   * Story 8.2 fix r2 (R-2): werdykt odbioru po 2xx nadawcy. Domyślnie
+   * `confirmAlertReceipt` (odczyt z odbiornika, korelacja po `alert_id`).
+   */
+  confirmReceipt?: (alertId: string, delivery: AlertDeliveryResult) => Promise<AlertReceiptVerdict>
 }
 
 function positiveInt(raw: string | undefined, fallback: number): number {
@@ -213,20 +226,50 @@ export async function attemptAlertRow(
   record_failed?: true
   /** fix r1: wiersz zmienił się w międzyczasie (inna próba zapisała wynik pierwsza). */
   superseded?: true
+  /** Story 8.2 fix r2 (R-2): werdykt odczytu odbiorcy (tylko po 2xx nadawcy). */
+  receipt?: AlertReceiptVerdict
 }> {
   const env = deps.env ?? process.env
   const emit = deps.emit ?? emitStructuredAlert
   const deliver = deps.deliver ?? deliverAlert
   const now = (deps.now ?? (() => new Date()))()
-  const delivery = await deliver(row.payload, deps.deliverDeps ?? { env, emit })
+  // Story 8.2 (AD-72): id wiersza idzie do odbiornika — odbiór koreluje się po `alert_id`.
+  const delivery = await deliver(row.payload, { ...(deps.deliverDeps ?? { env, emit }), correlation_id: row.alert_id })
   const attemptCount = row.attempt_count + 1
   let status: AlertDeliveryRow["status"]
   let outcome: string | null = null
   let lastError: string | null = null
   let next = now
+  let receipt: AlertReceiptVerdict | undefined
+  let confirmedVia: string | null = null
   if (delivery.status === "delivered") {
+    // fix r2 (R-2): 2xx nadawcy nie jest dowodem — `delivered_via` tylko z odczytu odbiorcy.
+    const confirm = deps.confirmReceipt ?? ((id: string, d: AlertDeliveryResult) => confirmAlertReceipt(id, d, { env }))
+    try {
+      receipt = await confirm(row.alert_id, delivery)
+    } catch (err) {
+      receipt = {
+        verdict: "FAIL",
+        alert_id: row.alert_id,
+        delivered_via: "",
+        error_code: "ALERT_RECEIPT_MALFORMED",
+        detail: sanitizeAttemptError(err instanceof Error ? err.message : String(err)),
+      }
+    }
     status = "delivered"
-    outcome = ALERT_OUTCOME_DELIVERED
+    if (receipt.verdict === "PASS") {
+      outcome = ALERT_OUTCOME_DELIVERED
+      confirmedVia = receipt.delivered_via
+    } else {
+      const why = receipt.verdict === "FAIL" ? receipt.error_code : receipt.reason
+      outcome = `${ALERT_OUTCOME_SENDER_ACCEPTED_UNCONFIRMED}:${why}`
+      emit({
+        severity: receipt.verdict === "FAIL" ? "ERROR" : "WARN",
+        code: ALERT_CODE_RECEIPT_UNCONFIRMED,
+        message: `Alarm ${row.payload.code}: nadawca ${delivery.delivered_via} przyjal, odbior nie odczytany z odbiornika (${why})`,
+        context: { alert_id: row.alert_id, alert_code: row.payload.code, sender_channel: delivery.delivered_via, receipt_verdict: receipt.verdict, reason: why },
+      })
+    }
   } else {
     const failCode = delivery.status === "failed" ? delivery.code : "ALERT_UNEXPECTED_DEDUPLICATED"
     lastError = sanitizeAttemptError(
@@ -248,9 +291,17 @@ export async function attemptAlertRow(
       attemptCount,
       next.toISOString(),
       outcome,
-      delivery.status === "delivered" ? delivery.delivered_via : null,
+      confirmedVia,
       lastError,
-      JSON.stringify([{ at: now.toISOString(), attempt: attemptCount, status: delivery.status, attempts: delivery.attempts }]),
+      JSON.stringify([
+        {
+          at: now.toISOString(),
+          attempt: attemptCount,
+          status: delivery.status,
+          attempts: delivery.attempts,
+          ...(receipt ? { receipt_verdict: receipt.verdict, ...(receipt.verdict === "PASS" ? { receiver_ref: receipt.receipt.receiver_ref } : {}) } : {}),
+        },
+      ]),
       row.attempt_count,
     ])
   } catch (err) {
@@ -262,9 +313,9 @@ export async function attemptAlertRow(
       message: `Alarm ${row.payload.code}: wynik proby ${attemptCount} niezapisany (${sanitizeAttemptError(err instanceof Error ? err.message : String(err))})`,
       context: { alert_id: row.alert_id, alert_code: row.payload.code, attempt_count: attemptCount, delivery_status: delivery.status },
     })
-    return { status: "pending", outcome_code: null, delivery, record_failed: true }
+    return { status: "pending", outcome_code: null, delivery, record_failed: true, ...(receipt ? { receipt } : {}) }
   }
-  if (written.rowCount === 0) return { status, outcome_code: outcome, delivery, superseded: true }
+  if (written.rowCount === 0) return { status, outcome_code: outcome, delivery, superseded: true, ...(receipt ? { receipt } : {}) }
   if (status === "exhausted") {
     emit({
       severity: "ERROR",
@@ -273,7 +324,7 @@ export async function attemptAlertRow(
       context: { alert_id: row.alert_id, alert_code: row.payload.code, attempt_count: attemptCount, outcome_code: outcome },
     })
   }
-  return { status, outcome_code: outcome, delivery }
+  return { status, outcome_code: outcome, delivery, ...(receipt ? { receipt } : {}) }
 }
 
 /** Zapis trwały, potem pierwsza próba. Przegrany wyścig klucza nie wysyła. */
@@ -410,12 +461,14 @@ export function makeDurableDeliver(
     const emit = deps.emit ?? deliverDeps?.emit ?? emitStructuredAlert
     const durableDeps: DurableDeps = { ...deps, deliverDeps: deliverDeps ?? deps.deliverDeps, emit }
     let handle: DurableStoreHandle | null = null
+    let key: AlertKey
     try {
       let enq: { alert_id: string; enqueued: boolean }
       try {
         handle = await resolveStore()
         if (!handle) throw new Error("store_unresolved")
-        enq = await enqueueAlert(handle.client, keyOf(alert), alert, durableDeps)
+        key = keyOf(alert)
+        enq = await enqueueAlert(handle.client, key, alert, durableDeps)
       } catch (err) {
         const runAlarm = (deps.isRunAlarm ?? isRunOrStoreAlarm)(alert)
         emit({
@@ -451,7 +504,13 @@ export function makeDurableDeliver(
         { alert_id: enq.alert_id, payload: alert, attempt_count: 0, max_attempts: maxAttempts(deps.env ?? process.env) },
         durableDeps
       )
-      return { ...r.delivery, durable: { alert_id: enq.alert_id, row_status: r.status } } as unknown as AlertDeliveryResult
+      // fix r2 (R-2/R-6): wynik niesie werdykt odbioru — `delivered_via` per populacja
+      // czyta kanał potwierdzony odczytem odbiorcy, nie 2xx nadawcy.
+      return {
+        ...r.delivery,
+        durable: { alert_id: enq.alert_id, dedup_key: key.dedup_key, row_status: r.status, outcome_code: r.outcome_code },
+        ...(r.receipt ? { receipt: r.receipt } : {}),
+      } as unknown as AlertDeliveryResult
     } finally {
       handle?.release()
     }

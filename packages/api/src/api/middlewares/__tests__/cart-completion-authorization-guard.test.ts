@@ -339,8 +339,10 @@ describe("Story 8.3 AC2 — porażka kompensacji: wiersz rejestru + wiersz alarm
     // deliverAlert wywołany realnym kanałem, wynik próby zapisany na wierszu.
     expect(delivered).toHaveLength(1)
     expect(delivered[0].code).toBe(COMPENSATION_FAILURE_ALERT_CODE)
+    // Story 8.2 fix r2 (R-2, AD-72): 2xx nadawcy bez odczytu odbiorcy nie zapisuje kanału —
+    // `delivered_via` na wierszu pochodzi wyłącznie z `confirmAlertReceipt` (tu brak czytnika w env).
     expect(h.alertUpdates).toEqual([
-      expect.objectContaining({ alert_id: h.alertRows[0].alert_id, status: "delivered", attempt_count: 1, delivered_via: "webhook" }),
+      expect.objectContaining({ alert_id: h.alertRows[0].alert_id, status: "delivered", attempt_count: 1, delivered_via: null }),
     ])
   })
 
