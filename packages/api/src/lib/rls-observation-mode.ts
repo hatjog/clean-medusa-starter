@@ -99,8 +99,8 @@ export const RLS_RUNTIME_REGISTRY_OUT_ENV = "GP_RLS_HOOK_RUNTIME_REGISTRY_OUT";
 const startByClient = new WeakMap<object, Promise<void>>();
 
 /**
- * R-1: the single live seat of the RLS hook installation (lazy, at the first
- * request of the process). Observation mode requested ⇒ KU-53.9 guard and
+ * R-1: the single seat of the RLS hook installation; since Story 3.7 it is
+ * called on boot by ADR-276 F4 (lazy request-time callers are idempotent no-ops). Observation mode requested ⇒ KU-53.9 guard and
  * observation start ONCE per pool; a refusal is sticky — every later call
  * rejects with the same error, so the process never serves without RLS.
  * Not requested ⇒ the ordinary enforcing hook.

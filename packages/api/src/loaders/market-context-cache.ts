@@ -1,15 +1,10 @@
 import type { MedusaContainer } from "@medusajs/types";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
-  installRlsPoolHook,
-  isRlsPoolHookInstalled,
   readSalesChannelMarketMapWithoutMarketContext,
   type HookLogger,
 } from "../lib/rls-pool-hook";
-import { resolveProcessMode, assertHookInstallAllowed } from "../lib/boot/process-mode-table";
-import { isCoreBootPhasesRegistered } from "../lib/boot/register-core-boot-phases";
 import { emitStructuredAlert } from "../lib/alert-emit";
-import { registerSecretApiKeyAuthenticationAdapter } from "../lib/secret-api-key-authentication";
 
 export const TTL_MS = 60_000;
 
@@ -301,23 +296,6 @@ class MarketContextCache {
 export type { MarketContextCache };
 export const marketContextCache = new MarketContextCache();
 
-export default async function marketContextCacheLoader({
-  container,
-}: {
-  container: MedusaContainer;
-}): Promise<void> {
-  const pgConnection = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-  const decision = resolveProcessMode(process.argv, {
-    env: process.env,
-    // Explicit entry declarations of this workspace's Medusa test runner scripts.
-    integrationTestRunner: ["integration:http", "integration:modules"].includes(process.env.TEST_TYPE ?? ""),
-  });
-  assertHookInstallAllowed(decision.mode, isRlsPoolHookInstalled(pgConnection));
-  if (!decision.installsHook) return;
-  // ADR-276: na rzeczywistym boocie S-1 rejestruje F4; loader cache nie uzbraja przed createDefaults/F3.
-  if (isCoreBootPhasesRegistered()) return;
-  // Before the core router authenticates any /admin request. No request-wide grant.
-  registerSecretApiKeyAuthenticationAdapter(container.resolve(Modules.API_KEY), pgConnection);
-  installRlsPoolHook(pgConnection, resolveLogger(container));
-  await marketContextCache.ensureLoaded(container);
-}
+// v1.17.0 Story 3.7: the dead default export (src/loaders/ is not executed by
+// Medusa, ADR-251 Audit 2026-11-23) is removed; the hook installs on boot in
+// modules/voucher/loaders/install-rls-hook-on-boot.ts (ADR-276 F4).

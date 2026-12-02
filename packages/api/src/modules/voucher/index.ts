@@ -14,6 +14,7 @@ import VoucherService from "./service"
 import voucherSeedFixturesLoader from "./loaders/seed-fixtures"
 import assertRlsConnectionSourceLoader from "./loaders/assert-rls-connection-source"
 import registerStoreKeyMarketContextHookLoader from "./loaders/register-store-key-market-context-hook"
+import installRlsHookOnBootLoader from "./loaders/install-rls-hook-on-boot"
 
 export const VOUCHER_MODULE = "voucher"
 
@@ -663,6 +664,8 @@ export default Module(VOUCHER_MODULE, {
   loaders: [
     assertRlsConnectionSourceLoader,
     registerStoreKeyMarketContextHookLoader,
+    // v1.17.0 Story 3.7 (ADR-251 pkt 7): hook RLS na boocie, nie na pierwszym /store/*.
+    installRlsHookOnBootLoader,
     voucherSeedFixturesLoader,
   ],
 })
