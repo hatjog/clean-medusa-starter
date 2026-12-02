@@ -147,7 +147,7 @@ export async function runRecoveryPopulationAlarm(
 ): Promise<RecoveryPopulationAlarmRunResult> {
   const registry = deps.registry ?? DEFAULT_RECOVERY_ALARM_ADAPTERS
   validateRecoveryAlarmRegistryAtStartup(registry, RECOVERY_POPULATION_ALARM_JOB_POPULATIONS)
-  const emit = deps.emit ?? emitStructuredAlert
+  const emitAlert = deps.emit ?? emitStructuredAlert
   // Story 8.1 (AD-72): domyślnie alarm jest zapisany trwale (`alert_delivery`) PRZED wysłaniem.
   const deliver =
     deps.deliver ??
@@ -157,13 +157,13 @@ export async function runRecoveryPopulationAlarm(
       (payload) => alertKeyFromPayload(SCHEDULE_NAME, payload)
     )
   const env = deps.env ?? process.env
-  const deliverDeps = deps.deliverDeps ?? { env, emit }
+  const deliverDeps = deps.deliverDeps ?? { env, emit: emitAlert }
   const clientForMarket = deps.clientForMarket ?? defaultClientForMarket
   const declared = readDeclaredMarkets(env)
   const result: RecoveryPopulationAlarmRunResult = { evaluated: false, markets: declared ?? [], outcomes: [] }
 
   const send = async (payload: StructuredAlertPayload): Promise<AlertDeliveryResult> => {
-    emit(payload)
+    emitAlert(payload)
     return deliver(payload, deliverDeps)
   }
 
@@ -220,7 +220,7 @@ export async function runRecoveryPopulationAlarm(
   }
   result.evaluated = result.outcomes.length > 0 && result.outcomes.every((o) => o.evaluated)
   // fix r2 (R-6): `delivered_via` per populacja wychodzi z realnego przebiegu joba.
-  emit({
+  emitAlert({
     severity: "INFO",
     code: ALERT_CODE_DELIVERED_VIA,
     message: `Alarm populacji recovery: delivered_via per populacja (${result.outcomes.length})`,
