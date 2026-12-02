@@ -9,6 +9,9 @@ export class Migration1779026000000 extends Migration {
     this.addSql(`SET ROLE gp_runtime_recovery_migrator`)
     this.addSql(`ALTER TABLE mor_policy_dlq_entry ALTER COLUMN market_id DROP NOT NULL`)
     this.addSql(`ALTER TABLE mor_policy_dlq_entry ADD COLUMN IF NOT EXISTS payload_ref JSONB`)
+    // Idempotencja: harness profili PG (voucher-redemption, redeem-for-seller, voucher-service-redeem)
+    // wykonuje SQL wszystkich migracji modułu na bazie już zmigrowanej.
+    this.addSql(`ALTER TABLE mor_policy_dlq_entry DROP CONSTRAINT IF EXISTS refund_ingress_instance_dlq_shape`)
     this.addSql(`ALTER TABLE mor_policy_dlq_entry ADD CONSTRAINT refund_ingress_instance_dlq_shape CHECK (
       market_id IS NOT NULL OR (source_job = 'stripe-refund-ingress'
         AND provenance_source = 'stripe-refund-ingress' AND event_class = 'permanent_data_defect'
@@ -18,10 +21,12 @@ export class Migration1779026000000 extends Migration {
         AND jsonb_typeof(payload_ref) = 'object'
         AND payload_ref->>'stripe_event_id' = event_id
         AND payload_ref->>'payment_intent_id' = subject_id) IS TRUE)`)
+    this.addSql(`DROP POLICY IF EXISTS refund_ingress_instance_append ON mor_policy_dlq_entry`)
     this.addSql(`CREATE POLICY refund_ingress_instance_append ON mor_policy_dlq_entry
       FOR INSERT TO medusa_store WITH CHECK (market_id IS NULL
         AND source_job = 'stripe-refund-ingress'
         AND instance_id = current_setting('app.gp_instance_id', true))`)
+    this.addSql(`DROP POLICY IF EXISTS refund_ingress_operator_read ON mor_policy_dlq_entry`)
     this.addSql(`CREATE POLICY refund_ingress_operator_read ON mor_policy_dlq_entry
       FOR SELECT TO medusa_market_ops USING (market_id IS NULL AND source_job = 'stripe-refund-ingress'
         AND instance_id = current_setting('app.gp_instance_id', true)

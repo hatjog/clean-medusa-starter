@@ -6,7 +6,7 @@ export class Migration1779028000000 extends Migration {
   async up(): Promise<void> {
     this.addSql(`GRANT gp_runtime_recovery_migrator TO CURRENT_USER`)
     this.addSql(`SET ROLE gp_runtime_recovery_migrator`)
-    this.addSql(`ALTER TABLE mor_policy_dlq_entry DROP CONSTRAINT refund_ingress_instance_dlq_shape`)
+    this.addSql(`ALTER TABLE mor_policy_dlq_entry DROP CONSTRAINT IF EXISTS refund_ingress_instance_dlq_shape`)
     this.addSql(`ALTER TABLE mor_policy_dlq_entry ADD CONSTRAINT refund_ingress_instance_dlq_shape CHECK (
       market_id IS NOT NULL OR (source_job = 'stripe-refund-ingress'
         AND provenance_source = 'stripe-refund-ingress' AND event_class = 'permanent_data_defect'
