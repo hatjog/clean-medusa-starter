@@ -2307,7 +2307,7 @@ export class VoucherService {
 
   /**
    * v1.17.0 Story 5.5 (AD-66, ADR-264) — identyfikatory aktora BIEŻĄCEJ
-   * realizacji kodu (najnowszy wiersz `REDEMPTION`) w zakresie najemcy.
+   * realizacji kodu (najnowszy NIEODWRÓCONY wiersz `REDEMPTION`) w zakresie najemcy.
    * Zwraca same identyfikatory; nazwę rozwiązuje `redemption-actor-display.ts`.
    * `null` dla kodu nieznanego/cudzego i dla realizacji bez wiersza kanonicznego.
    */
@@ -2330,6 +2330,13 @@ export class VoucherService {
          JOIN entitlement_instance ei ON ei.id = vr.entitlement_id
         WHERE ei.policy_snapshot->>'voucher_code' = $1
           AND vr.kind = 'REDEMPTION'
+          -- Story 5.5 R-2: realizacja odwrócona korektą nie jest bieżąca —
+          -- jej aktor nie może trafić do odmowy kolejnej próby.
+          AND NOT EXISTS (
+            SELECT 1 FROM voucher_redemption rv
+             WHERE rv.kind = 'REVERSAL'
+               AND rv.reverses_redemption_id = vr.id
+          )
         ORDER BY vr.created_at DESC
         LIMIT 1`,
       [code]

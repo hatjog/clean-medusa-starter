@@ -1016,6 +1016,10 @@ async function attachRedemptionActor(
 ): Promise<void> {
   if (!(error instanceof VoucherRefusedDuringRedeemError)) return
   if (error.reason !== "already_redeemed" || !error.redemption) return
+  // R-2 (runda 2): osoba należy wyłącznie do realizacji panelowej własnego
+  // salonu. Fakt bez atrybucji (`redeemed_by: null`, np. claim publiczny po
+  // korekcie) nie dostaje aktora z innej, wcześniejszej realizacji.
+  if (error.redemption.redeemed_by !== "own_seller") return
   try {
     const row = await voucherService.getCurrentRedemptionActorForSeller(
       sessionSellerId,

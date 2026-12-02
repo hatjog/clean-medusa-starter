@@ -38,6 +38,9 @@ function createWorld(opts: { entitlementType?: string } = {}) {
     redemptions,
     inserts: [] as Row[],
     statements: [] as string[],
+    // R-2 (runda 2): zdarzenia `claimed` kodu — z nich trasa liczy fakt
+    // `redeemed_by` (vendor = payload.prior_status, publiczny claim = brak).
+    events: [] as Array<{ event_type: string; occurred_at: Date; payload: Record<string, unknown> | null }>,
     eventBus: { emit: jest.fn<(event: unknown) => Promise<void>>().mockResolvedValue(undefined) },
   }
   const entRow = () => ({
@@ -131,7 +134,7 @@ function serviceFor(w: ReturnType<typeof createWorld>) {
     expires_at: null,
     created_at: new Date(),
     updated_at: new Date(),
-    events: [],
+    events: w.world.events,
   })
   return {
     getForSeller: jest.fn(async (s: string) => (s === SELLER_ID ? voucher() : null)),
@@ -142,12 +145,23 @@ function serviceFor(w: ReturnType<typeof createWorld>) {
       }
       const prior = w.world.voucherStatus
       w.world.voucherStatus = "claimed"
+      w.world.events.push({
+        event_type: "claimed",
+        occurred_at: new Date(Date.UTC(2026, 10, 30, 10, w.world.events.length)),
+        payload: { prior_status: prior },
+      })
       return { status: "redeemed", prior_status: prior, voucher: voucher() }
     }),
-    // v1.17.0 Story 5.5: odczyt aktora bieżącej realizacji (atrapa = ostatni wiersz REDEMPTION).
+    // v1.17.0 Story 5.5: odczyt aktora bieżącej realizacji (atrapa = ostatni
+    // NIEODWRÓCONY wiersz REDEMPTION — ta sama reguła co SQL produkcyjny, R-2).
     getCurrentRedemptionActorForSeller: jest.fn(async (s: string) => {
       if (s !== SELLER_ID) return null
-      const last = [...w.world.inserts].reverse().find((r) => r.kind === "REDEMPTION")
+      const reversed = new Set(
+        w.world.inserts.filter((r) => r.kind === "REVERSAL").map((r) => r.reverses_redemption_id),
+      )
+      const last = [...w.world.inserts]
+        .reverse()
+        .find((r) => r.kind === "REDEMPTION" && !reversed.has(r.redemption_id))
       return last
         ? {
             actor_member_id: (last.actor_member_id as string | null) ?? null,
@@ -433,6 +447,31 @@ describe("v1.17.0 Story 5.5 — osoba-aktor realizacji i korekty (AD-66, ADR-264
     expect(body.redemption.actor).toEqual({ kind: "member", display_name: "Anna Kowalska" })
     expect(JSON.stringify(res.body)).not.toContain("@example.test")
     expect(JSON.stringify(res.body)).not.toContain("mem_story55_unit")
+  })
+
+  it("R-2: A realizuje → korekta → publiczny claim → B ponawia ⇒ 409 BEZ aktora A", async () => {
+    const w = createWorld()
+    const s = serviceFor(w)
+    expect((await redeem(w, s, "panel-actor-key-0101")).statusCode).toBe(200)
+    expect((await correct(w, s)).statusCode).toBe(200)
+    // `/store/vouchers/:code/claim`: zdarzenie `claimed` bez prior_status,
+    // bez wiersza `voucher_redemption`.
+    w.world.voucherStatus = "claimed"
+    w.world.events.push({
+      event_type: "claimed",
+      occurred_at: new Date(Date.UTC(2026, 10, 30, 12, 0)),
+      payload: null,
+    })
+    const res = makeRes()
+    await redeemHandler(makeReq(w, s, SELLER_ID, "panel-actor-key-0102", "mem_story55_b"), res as never)
+    expect(res.statusCode).toBe(409)
+    const body = res.body as { reason: string; redemption: { redeemed_by: unknown; actor?: unknown } }
+    expect(body.reason).toBe("already_redeemed")
+    expect(body.redemption.redeemed_by).toBeNull()
+    expect(body.redemption.actor).toBeUndefined()
+    expect(JSON.stringify(res.body)).not.toContain("Anna")
+    // Fakt bez atrybucji (`redeemed_by: null`) nie sięga po aktora w ogóle.
+    expect(s.getCurrentRedemptionActorForSeller).not.toHaveBeenCalled()
   })
 
   it("AC4: PII osoby (nazwa, e-mail) nie trafia do koperty outboxu ani wiersza kanonicznego", async () => {
