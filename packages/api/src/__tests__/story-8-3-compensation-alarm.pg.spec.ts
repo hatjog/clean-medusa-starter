@@ -92,7 +92,7 @@ describeOrNotRun("Story 8.3 — alarm kompensacji autoryzacji (PG)", () => {
     expect(delivery?.status).toBe("delivered")
     expect(sent).toEqual([{ code: COMPENSATION_FAILURE_ALERT_CODE }])
     const rows = await pool.query(
-      `SELECT source, market_key, dedup_key, alert_code, status, attempt_count, delivered_via FROM ${ALERT_DELIVERY_TABLE}`
+      `SELECT source, market_key, dedup_key, alert_code, status, attempt_count, delivered_via, outcome_code FROM ${ALERT_DELIVERY_TABLE}`
     )
     expect(rows.rows).toEqual([
       {
@@ -102,7 +102,9 @@ describeOrNotRun("Story 8.3 — alarm kompensacji autoryzacji (PG)", () => {
         alert_code: COMPENSATION_FAILURE_ALERT_CODE,
         status: "delivered",
         attempt_count: 1,
-        delivered_via: "webhook",
+        // Kanał atrapy przyjął wysyłkę, ale nie wystawia odczytu odbioru.
+        delivered_via: null,
+        outcome_code: expect.stringMatching(/^SENDER_ACCEPTED_UNCONFIRMED:/),
       },
     ])
     // eslint-disable-next-line no-console

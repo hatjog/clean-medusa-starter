@@ -40,4 +40,16 @@ describe("Story 8.2 fix r2 — receipt-live.json z realnych jobów", () => {
     })
     expect(doc.receipts).toEqual([expect.objectContaining({ verdict: "NEEDS-LIVE-RUN", delivered_via: "" })])
   })
+
+  it("r3: przenosi klucz trwałego wiersza i wszystkie odczytane wpisy ujścia", () => {
+    const doc = buildReceiptLiveEvidence({
+      measured_at: "2026-12-02T10:00:00.000Z", probe: { status: "READY", raw: [] },
+      deliveries: [{ source: "s", population_type: "compensation_failure", market_id: "m", delivery: {
+        status: "delivered", delivered_via: "webhook", attempts: [],
+        durable: { alert_id: "alrt_a", dedup_key: "key_from_row" },
+        receipt: { ...PASS, receipt: { ...PASS.receipt, receiver_refs: ["sink_1", "sink_2"] } },
+      } as never }],
+    })
+    expect(doc.receipts[0]).toMatchObject({ dedup_key: "key_from_row", receipt: { receiver_refs: ["sink_1", "sink_2"] } })
+  })
 })

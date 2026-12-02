@@ -30,7 +30,8 @@ export type LiveReceiptEntry = {
   alert_id: string
   verdict: AlertReceiptVerdict["verdict"]
   delivered_via: string
-  receipt?: { alert_id: string; receiver_ref: string; read_at: string }
+  dedup_key?: string
+  receipt?: { alert_id: string; receiver_ref: string; receiver_refs?: string[]; read_at: string }
   error_code?: string
   reason?: string
 }
@@ -52,7 +53,7 @@ export type ReceiptLiveEvidence = {
   alarm_delivery: LiveAlarmDelivery[]
 }
 
-type Carrier = { durable?: { alert_id?: string } | false; receipt?: AlertReceiptVerdict; alert_id?: string }
+type Carrier = { durable?: { alert_id?: string; dedup_key?: string } | false; receipt?: AlertReceiptVerdict; alert_id?: string }
 
 export function buildReceiptLiveEvidence(input: {
   measured_at: string
@@ -75,9 +76,10 @@ export function buildReceiptLiveEvidence(input: {
       delivered_via: viaConfirmed,
     })
     if (!d.delivery) continue
-    const base = { source: d.source, population_type: d.population_type, market_id: d.market_id, alert_id: alertId }
+    const dedup_key = c.durable && typeof c.durable === "object" ? c.durable.dedup_key : undefined
+    const base = { source: d.source, population_type: d.population_type, market_id: d.market_id, alert_id: alertId, ...(dedup_key ? { dedup_key } : {}) }
     if (v?.verdict === "PASS") {
-      receipts.push({ ...base, verdict: "PASS", delivered_via: v.delivered_via, receipt: { alert_id: v.receipt.alert_id, receiver_ref: v.receipt.receiver_ref, read_at: v.receipt.read_at } })
+      receipts.push({ ...base, verdict: "PASS", delivered_via: v.delivered_via, receipt: { alert_id: v.receipt.alert_id, receiver_ref: v.receipt.receiver_ref, ...(v.receipt.receiver_refs ? { receiver_refs: v.receipt.receiver_refs } : {}), read_at: v.receipt.read_at } })
     } else if (v?.verdict === "FAIL") {
       receipts.push({ ...base, verdict: "FAIL", delivered_via: "", error_code: v.error_code })
     } else if (v?.verdict === "NEEDS-LIVE-RUN") {

@@ -35,6 +35,38 @@ const ALERT_ID = "alert_8_2_a"
 const NOW = () => new Date("2026-12-01T12:00:00.000Z")
 const noEmit = () => undefined
 
+describe("Story 8.2 r3 — timeout obejmuje nagłówki i ciało odbioru", () => {
+  it("zachowuje wszystkie wpisy odbioru alarmu do pomiaru KU-72.4", async () => {
+    const result = await readReceipt("webhook", ALERT_ID, {
+      env: webhookEnv(), fetch: async () => ({ status: 200, json: async () => ({ entries: [
+        { id: "sink_1", alert_id: ALERT_ID }, { id: "sink_2", alert_id: ALERT_ID }, { id: "foreign", alert_id: "other" },
+      ] }) }),
+    })
+    expect(result).toMatchObject({ ok: true, receipt: { receiver_refs: ["sink_1", "sink_2"] } })
+  })
+
+  it.each(["late", "hung"])("ciało %s ⇒ nazwany FAIL i przerwanie żądania", async (mode) => {
+    let signal: AbortSignal | undefined
+    const result = await Promise.race([
+      confirmAlertReceipt(ALERT_ID,
+        { status: "delivered", delivered_via: "webhook", attempts: [] }, {
+          env: webhookEnv({ GP_ALERT_CHANNEL_TIMEOUT_MS: "25", GP_ALERT_RECEIPT_READ_ATTEMPTS: "1" }),
+          fetch: async (_url, init) => {
+            signal = (init as { signal?: AbortSignal }).signal
+            return { status: 200, json: async () => {
+              if (mode === "hung") return new Promise<unknown>(() => undefined)
+              await new Promise<void>((resolve) => setTimeout(resolve, 150))
+              return { entries: [{ id: "late", alert_id: ALERT_ID }] }
+            } }
+          },
+        }),
+      new Promise<"hung">((resolve) => setTimeout(() => resolve("hung"), 500)),
+    ])
+    expect(result).toMatchObject({ verdict: "FAIL", delivered_via: "", error_code: "ALERT_RECEIVER_UNREACHABLE" })
+    expect(signal?.aborted).toBe(true)
+  })
+})
+
 // Lokalny odbiornik: zapisuje POST-y (ujście) i wystawia log ujścia (GET /sink?alert_id=).
 type Sink = { path: string; body: Record<string, unknown> }
 const sink: Sink[] = []

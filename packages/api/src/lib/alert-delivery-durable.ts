@@ -461,12 +461,14 @@ export function makeDurableDeliver(
     const emit = deps.emit ?? deliverDeps?.emit ?? emitStructuredAlert
     const durableDeps: DurableDeps = { ...deps, deliverDeps: deliverDeps ?? deps.deliverDeps, emit }
     let handle: DurableStoreHandle | null = null
+    let key: AlertKey
     try {
       let enq: { alert_id: string; enqueued: boolean }
       try {
         handle = await resolveStore()
         if (!handle) throw new Error("store_unresolved")
-        enq = await enqueueAlert(handle.client, keyOf(alert), alert, durableDeps)
+        key = keyOf(alert)
+        enq = await enqueueAlert(handle.client, key, alert, durableDeps)
       } catch (err) {
         const runAlarm = (deps.isRunAlarm ?? isRunOrStoreAlarm)(alert)
         emit({
@@ -506,7 +508,7 @@ export function makeDurableDeliver(
       // czyta kanał potwierdzony odczytem odbiorcy, nie 2xx nadawcy.
       return {
         ...r.delivery,
-        durable: { alert_id: enq.alert_id, row_status: r.status, outcome_code: r.outcome_code },
+        durable: { alert_id: enq.alert_id, dedup_key: key.dedup_key, row_status: r.status, outcome_code: r.outcome_code },
         ...(r.receipt ? { receipt: r.receipt } : {}),
       } as unknown as AlertDeliveryResult
     } finally {

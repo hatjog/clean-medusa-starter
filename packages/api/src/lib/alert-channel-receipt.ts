@@ -59,7 +59,7 @@ export const RECEIVER_UNAUTHORIZED = "RECEIVER_UNAUTHORIZED" as const
 
 export type ReceiptFetch = (
   url: string,
-  init: { method: string; headers: Record<string, string> }
+  init: { method: string; headers: Record<string, string>; signal?: AbortSignal }
 ) => Promise<{ status: number; json: () => Promise<unknown> }>
 
 export type AlertReceipt = {
@@ -67,6 +67,8 @@ export type AlertReceipt = {
   alert_id: string
   /** id zdarzenia Sentry albo id wpisu logu ujścia webhooka. */
   receiver_ref: string
+  /** Wszystkie wpisy ujścia dla tego alarmu; odczyt nie ukrywa duplikatów KU-72.4. */
+  receiver_refs?: string[]
   read_at: string
 }
 
@@ -230,18 +232,40 @@ async function readReceiptOnce(
     }
   }
   let res: { status: number; json: () => Promise<unknown> }
+  let body: unknown
+  const controller = new AbortController()
+  const timeoutMs = positiveInt(env[ALERT_CHANNEL_TIMEOUT_ENV_VAR], 5000)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let invalidJson = false
   try {
-    // Odczyt ograniczony czasem (jak kanał): wiszący odbiornik nie trzyma dzierżawy wiersza.
-    const timeoutMs = positiveInt(env[ALERT_CHANNEL_TIMEOUT_ENV_VAR], 5000)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    res = await Promise.race([
-      fetchImpl(url, { method: "GET", headers }),
+    // Jeden limit obejmuje nagłówki i ciało. Abort przerywa również odczyt undici.
+    const response = await Promise.race([
+      (async () => {
+        const response = await fetchImpl(url, { method: "GET", headers, signal: controller.signal })
+        let payload: unknown
+        if (response.status >= 200 && response.status < 300) {
+          try {
+            payload = await response.json()
+          } catch (err) {
+            if (controller.signal.aborted) throw err
+            invalidJson = true
+          }
+        }
+        return { response, payload }
+      })(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`receipt_read_timeout_${timeoutMs}ms`)), timeoutMs)
+        timer = setTimeout(() => {
+          reject(new Error(`receipt_read_timeout_${timeoutMs}ms`))
+          controller.abort()
+        }, timeoutMs)
       }),
-    ]).finally(() => clearTimeout(timer))
+    ])
+    res = response.response
+    body = response.payload
   } catch (err) {
     return { ok: false, unauthorized: false, code: RECEIVER_UNREACHABLE, detail: sanitizeAttemptError(String((err as Error)?.message ?? err)) }
+  } finally {
+    clearTimeout(timer)
   }
   if (res.status === 401 || res.status === 403) {
     return { ok: false, unauthorized: true, code: RECEIVER_UNAUTHORIZED, detail: `receipt_read_http_status_${res.status}` }
@@ -250,10 +274,7 @@ async function readReceiptOnce(
   if (res.status < 200 || res.status >= 300) {
     return { ok: false, unauthorized: false, code: RECEIVER_REJECTED, detail: `receipt_read_http_status_${res.status}` }
   }
-  let body: unknown
-  try {
-    body = await res.json()
-  } catch {
+  if (invalidJson) {
     return { ok: false, unauthorized: false, code: RECEIPT_UNCORRELATED, detail: "receipt body is not JSON" }
   }
   if (channel === "sentry") {
@@ -278,13 +299,18 @@ async function readReceiptOnce(
     return { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: "webhook sink body without entries array" }
   }
   const entries = rawEntries
-  const hit = entries.find(
+  const hits = entries.filter(
     (e): e is { id?: unknown; alert_id?: unknown } => !!e && typeof e === "object" && (e as { alert_id?: unknown }).alert_id === alertId
   )
-  if (!hit) {
+  if (!hits.length) {
     return { ok: false, unauthorized: false, code: entries.length ? RECEIPT_UNCORRELATED : RECEIPT_NOT_FOUND, detail: `webhook sink entries=${entries.length}` }
   }
-  return { ok: true, receipt: { channel, alert_id: alertId, receiver_ref: String(hit.id ?? alertId), read_at } }
+  // Brak id wpisu nie pozwala policzyć odbiorów; alert_id nie jest id odbioru.
+  if (hits.some((hit) => typeof hit.id !== "string" || !hit.id)) {
+    return { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: "webhook sink entry without receiver id" }
+  }
+  const receiver_refs = hits.map((hit) => String(hit.id))
+  return { ok: true, receipt: { channel, alert_id: alertId, receiver_ref: receiver_refs[0], receiver_refs, read_at } }
 }
 
 /**
