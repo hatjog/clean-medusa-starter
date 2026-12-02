@@ -9,6 +9,7 @@ describe("AC1 — rzeczywisty boot Medusy na PG", () => {
     const report = runBootProbe(mode)
     expect(report.verdict).toBe("PASS")
     expect(report.loader_completed).toBe(true)
+    expect(report.voucher_module_loaded).toBe(true)
     expect(report.installed).toBe(true)
     expect(report.before_http).toBe(true)
     expect(report.checkpoint).toBe("medusa-loader:before-http-guard-and-jobs")
@@ -26,7 +27,7 @@ describe("AC1 — rzeczywisty boot Medusy na PG", () => {
     expect(report.installed).toBe(false)
     expect(report.before_http).toBe(false)
   })
-  it.each(["registration-return", "ensure-unreachable", "f4-unreachable"])("KU-53.7: mutant %s nie daje PASS", mutant => {
+  it.each(["registration-return", "ensure-unreachable", "f4-unreachable", "loaders-sliced", "voucher-disabled"])("KU-53.7: mutant %s nie daje PASS", mutant => {
     const report = runBootProbe("start", ["--mutant", mutant])
     expect(report.verdict).toBe("FAIL")
     expect(report.loader_completed).toBe(false)

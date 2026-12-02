@@ -1,6 +1,6 @@
 /**
  * Story 3.7: nowy proces, rzeczywisty default loader Medusy i MedusaAppLoader.
- * Test nie prowadzi callbacków F2–F5. Mutacje są lokalne dla procesu potomnego;
+ * Test nie prowadzi callbacków F2–F5. Mutacje powstają w kopiach tymczasowych;
  * nigdy nie zapisują do node_modules współdzielonego z głównym checkoutem.
  */
 const fs = require('node:fs')
@@ -11,11 +11,11 @@ const args = process.argv.slice(2)
 const opt = (key) => args[args.indexOf(key) + 1]
 const mode = args.includes('--mode') ? opt('--mode') : 'start'
 const scenario = args.includes('--scenario') ? opt('--scenario') : 'boot'
-const mutant = args.includes('--mutant') ? opt('--mutant') : null
 const out = args.includes('--out') ? opt('--out') : opt('--json-out')
 const runId = args.includes('--run-id') ? opt('--run-id') : randomUUID()
-const report = { schema: 'gp.rls-hook-boot.runtime/1', run_id: runId, mode, mutant,
+const report = { schema: 'gp.rls-hook-boot.runtime/2', run_id: runId, mode,
   verdict: 'NOT_MEASURED', installed: false, loader_completed: false, before_http: false,
+  voucher_module_loaded: false,
   pg: null, database: null, error_code: null, admin: null, job: null }
 const backend = path.resolve(__dirname, '../..')
 const fixture = path.join(__dirname, 'app')
@@ -31,19 +31,6 @@ process.on('exit', (code) => {
     save()
   }
 })
-function patchSource(text, file) {
-  const normalized = file.replaceAll('\\', '/')
-  if (mutant === 'registration-return' && normalized.endsWith('/modules/voucher/loaders/register-store-key-market-context-hook.ts')) {
-    return text.replace('  registerCoreBootPhases(container', '  return;\n  registerCoreBootPhases(container')
-  }
-  if (mutant === 'ensure-unreachable' && normalized.endsWith('/lib/boot/core-boot-phases.ts')) {
-    return text.replace('await ensureRlsPoolHook(', 'if (false) await ensureRlsPoolHook(')
-  }
-  if (mutant === 'f4-unreachable' && normalized.endsWith('/@medusajs/medusa/dist/loaders/index.js')) {
-    return text.replace('await gp.f4(container);', 'if (false) await gp.f4(container);')
-  }
-  return text
-}
 async function main() {
   // Probe ma własną, jawną granicę DB, również poza Jest/globalSetup.
   const { assertAllDatabaseUrlsAreTest, readStackMarker, evaluateStackMarker } = require('../test-db-guard')
@@ -60,15 +47,24 @@ async function main() {
   const allowed = evaluateStackMarker('pg_profile', marker)
   if (!allowed.allowed) throw Object.assign(new Error(), { code: allowed.code })
   process.env.GP_INSTANCE_ID = 'gp-test'
-  // Dedicated core pools use the same test target, never a developer URL.
-  process.env.GP_AUTH_IDENTITY_DATABASE_URL = process.env.DATABASE_URL
-  process.env.GP_WORKFLOW_ENGINE_DATABASE_URL = process.env.DATABASE_URL
+  process.env.NODE_ENV = 'test'
+  // Rzeczywisty config weryfikuje tożsamość dedykowanych ról ADR-276.
+  // Sekrety pochodzą z env gp-test; oba połączenia trafiają do celu profilu.
+  for (const [variable, role, secret] of [
+    ['GP_AUTH_IDENTITY_DATABASE_URL', 'gp_auth_identity', 'GP_AUTH_IDENTITY_DATABASE_PASSWORD'],
+    ['GP_WORKFLOW_ENGINE_DATABASE_URL', 'gp_workflow_engine', 'GP_WORKFLOW_ENGINE_DATABASE_PASSWORD'],
+  ]) {
+    if (!process.env[secret]) throw Object.assign(new Error(), { code: 'GP_BOOT_POOL_SECRET_REQUIRED' })
+    const url = new URL(process.env.DATABASE_URL)
+    url.username = role; url.password = process.env[secret]
+    process.env[variable] = url.href
+  }
   delete process.env.GP_RLS_HOOK_RUNTIME_REGISTRY_OUT
   if (Object.hasOwn(process.env, 'GP_RLS_HOOK_OBSERVATION_MODE')) throw Object.assign(new Error(), { code: 'GP_BOOT_OBSERVATION_ENV_REFUSED' })
   process.env.MEDUSA_WORKER_MODE = mode === 'worker' ? 'worker' : 'server'
   const swc = require('@swc/core')
   Module._extensions['.ts'] = (module, filename) => {
-    const source = patchSource(fs.readFileSync(filename, 'utf8'), filename)
+    const source = fs.readFileSync(filename, 'utf8')
     const result = swc.transformSync(source, { filename, jsc: { parser: { syntax: 'typescript', decorators: true },
       target: 'es2022', transform: { legacyDecorator: true, decoratorMetadata: true } }, module: { type: 'commonjs' } })
     module._compile(result.code, filename)
@@ -76,7 +72,7 @@ async function main() {
   const originalJs = Module._extensions['.js']
   Module._extensions['.js'] = (module, filename) => {
     if (filename.replaceAll('\\', '/').endsWith('/@medusajs/medusa/dist/loaders/index.js')) {
-      const source = patchSource(fs.readFileSync(filename, 'utf8'), filename)
+      const source = fs.readFileSync(process.env.GP_BOOT_PROBE_LOADER_SOURCE || filename, 'utf8')
       const checkpoint = 'if (!isWorkerMode(configModule)) expressApp.use(gp.httpGuard(container));'
       if (!source.includes(checkpoint)) throw Object.assign(new Error(), { code: 'GP_BOOT_CHECKPOINT_MISSING' })
       module._compile(source.replace(checkpoint, 'global.__gpStory37BeforeDispatch(container);\n    ' + checkpoint), filename)
@@ -84,6 +80,12 @@ async function main() {
   }
   process.argv = ['node', '/fixture/medusa', mode === 'worker' ? 'start' : mode]
   process.env.TEST_TYPE = mode === 'medusaIntegrationTestRunner' ? 'integration:modules' : 'story-3-7-boot-probe'
+  // Bazy profili wymagają tego samego nośnika grantów dedykowanych pul,
+  // który w aplikacji poprzedza boot. Nie zastępujemy macierzy własnym GRANT.
+  const { MODULE_POOL_ROLES_UP_SQL } = require(path.join(backend,
+    'packages/api/src/migrations/Migration20261130120000ModuleDedicatedPoolRoles.ts'))
+  await adminDb.raw(MODULE_POOL_ROLES_UP_SQL)
+  report.prerequisites = ['Migration20261130120000ModuleDedicatedPoolRoles']
   // Fresh core profile databases have native tables but not the grants from
   // infra/postgres/migrations/003-rls-market-isolation.sql. Reuse the narrow
   // existing GP carrier for the single fixed pre-context F4 map read.
@@ -91,7 +93,7 @@ async function main() {
     'packages/api/src/migrations/Migration20261115160000VoucherPiiCompanionTablesRls.ts'))
   const mapReadGrant = VOUCHER_PII_REDACTION_COLUMN_GRANTS.find(entry => entry.table === 'sales_channel')
   await adminDb.raw(mapReadGrant.sql + ' TO medusa_store')
-  report.prerequisites = ['Migration20261115160000VoucherPiiCompanionTablesRls:sales_channel-column-grant']
+  report.prerequisites.push('Migration20261115160000VoucherPiiCompanionTablesRls:sales_channel-column-grant')
   if (scenario === 'first-admin-job') {
     // App migrations are separate from Medusa module migrations. Apply the
     // existing carrier, never a hand-written replacement of its grant table.
@@ -118,6 +120,8 @@ async function main() {
   const app = express()
   runtime = await loader.default({ directory: fixture, expressApp: app, skipLoadingEntryPoints: true })
   report.loader_completed = true
+  report.voucher_module_loaded = !!runtime.container.resolve('voucher', { allowUnregistered: true })
+  if (!report.voucher_module_loaded) throw Object.assign(new Error(), { code: 'GP_BOOT_VOUCHER_MODULE_NOT_LOADED' })
   const { ContainerRegistrationKeys: Keys } = require('@medusajs/framework/utils')
   db = runtime.container.resolve(Keys.PG_CONNECTION)
   const rls = require(path.join(backend, 'packages/api/src/lib/rls-pool-hook.ts'))
