@@ -2335,7 +2335,7 @@ export class VoucherService {
           AND NOT EXISTS (
             SELECT 1 FROM voucher_redemption rv
              WHERE rv.kind = 'REVERSAL'
-               AND rv.reverses_redemption_id = vr.id
+               AND rv.reverses_redemption_id = vr.redemption_id
           )
         ORDER BY vr.created_at DESC
         LIMIT 1`,

@@ -1147,6 +1147,22 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
       })
     }
 
+    it("Story 5.5 r3 R-7 — lookup aktora wykonuje SQL na schemacie migracji i wyklucza odwróconą realizację", async () => {
+      const { runInHttpMarketContext } = require("../../lib/http-market-context")
+      const redemptionId = await redeemThenBuildOperation()
+      const lookup = () => runInHttpMarketContext(MARKET_A, () =>
+        service.getCurrentRedemptionActorForSeller(SELLER_A, CODE_A),
+      )
+      await expect(lookup()).resolves.toEqual({
+        actor_member_id: "mem_story55_unit",
+        actor_seller_id: SELLER_A,
+      })
+      await runInHttpMarketContext(MARKET_A, () =>
+        operationWithLedger().reverse({ reverses_redemption_id: redemptionId }),
+      )
+      await expect(lookup()).resolves.toBeNull()
+    })
+
     it("licznik prowizji SCHODZI po odwróceniu — zmierzone zapytaniem z ADR-178 §2.3", async () => {
       const { runInHttpMarketContext } = require("../../lib/http-market-context")
       const redemptionId = await redeemThenBuildOperation()
