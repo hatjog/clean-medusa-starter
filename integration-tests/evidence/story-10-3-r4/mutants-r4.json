@@ -1,0 +1,98 @@
+{
+  "command": [
+    "pnpm",
+    "run",
+    "test:integration:story-10-3-vendor-customer-groups-pg"
+  ],
+  "database": "gp_mercur_pg_test",
+  "results": [
+    {
+      "mutant": "a-owned-or",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group"
+      ]
+    },
+    {
+      "mutant": "b-members-no-seller",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3(b): production members SQL filters salon sel_a",
+        "R-3(b): production members SQL filters salon sel_b",
+        "R-5: detail shared customer returns only each salon groups and customers",
+        "R-5: list shared customer returns only each salon groups and customers"
+      ]
+    },
+    {
+      "mutant": "c-deleted-link",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group",
+        "R-5: detail shared customer returns only each salon groups and customers",
+        "R-5: list shared customer returns only each salon groups and customers"
+      ]
+    },
+    {
+      "mutant": "c-deleted-group",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group",
+        "R-5: detail shared customer returns only each salon groups and customers",
+        "R-5: list shared customer returns only each salon groups and customers"
+      ]
+    },
+    {
+      "mutant": "d-fixed-create-market",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3(d): actual create handler and SDK persist the authenticated second market"
+      ]
+    },
+    {
+      "mutant": "r5-projection-no-seller",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-5: detail shared customer returns only each salon groups and customers",
+        "R-5: list shared customer returns only each salon groups and customers"
+      ]
+    },
+    {
+      "mutant": "r1-no-policy-drop",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-1: real PG executes migration up() twice, without policy duplication"
+      ]
+    },
+    {
+      "mutant": "rls-no-with-check",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3: RLS read, no-market deny, cross-market WITH CHECK denial"
+      ]
+    },
+    {
+      "mutant": "rls-no-using",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-3: RLS read, no-market deny, cross-market WITH CHECK denial"
+      ]
+    },
+    {
+      "mutant": "r2-unmapped-conflict",
+      "rc": 1,
+      "killed": true,
+      "red_tests": [
+        "R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update"
+      ]
+    }
+  ]
+}

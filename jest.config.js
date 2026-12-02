@@ -323,6 +323,11 @@ if (process.env.TEST_TYPE === "rls-hook-boot-pg") {
   module.exports.testMatch = [
     "**/packages/api/src/__tests__/integration/story-8-7-rls-hook-pg.integration.test.[jt]s",
   ];
+} else if (process.env.TEST_TYPE === "story-10-3-vendor-customer-groups-pg") {
+  // Story 10.3 r4: production SQL, migration replay and salon isolation, gp_mercur_pg_test only.
+  module.exports.testMatch = [
+    "**/packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.[jt]s",
+  ];
 } else if (process.env.TEST_TYPE === "story-3-4-vendor-market-context-pg") {
   // v1.17.0 Story 3.4 (AC1, AC4) — nośnik kontekstu rynku klasy `vendor` na realnym PG
   // z zainstalowanym hookiem RLS. DATABASE_URL musi wskazywać bazę `*_test`.

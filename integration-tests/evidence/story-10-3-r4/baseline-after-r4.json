@@ -1,0 +1,161 @@
+{
+  "round": "10.3-r4",
+  "super_baseline": "bc23d1d8b3db3816346ab820a5016ffc50052ed1",
+  "backend_baseline": "324b62d184096e4ce66ea7c7dcff74b61a574d67",
+  "fixed": [
+    "R-1",
+    "R-2",
+    "R-3",
+    "R-4",
+    "R-5"
+  ],
+  "deferred": [],
+  "reserved_dw_unused": "DW-15-1462..DW-15-1466",
+  "impact": {
+    "suites": 25,
+    "passed": 391,
+    "failed": 1,
+    "red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "baseline_red_names": [
+      "Story 6.2 — wpiecie nosnika NFR-11 w POST /vendor/vouchers/:code/redeem H6 — brak kontekstu AD-25 ⇒ warn + realizacja nienaruszona"
+    ],
+    "new_red_names": []
+  },
+  "mutants": {
+    "command": [
+      "pnpm",
+      "run",
+      "test:integration:story-10-3-vendor-customer-groups-pg"
+    ],
+    "database": "gp_mercur_pg_test",
+    "results": [
+      {
+        "mutant": "a-owned-or",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group"
+        ]
+      },
+      {
+        "mutant": "b-members-no-seller",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3(b): production members SQL filters salon sel_a",
+          "R-3(b): production members SQL filters salon sel_b",
+          "R-5: detail shared customer returns only each salon groups and customers",
+          "R-5: list shared customer returns only each salon groups and customers"
+        ]
+      },
+      {
+        "mutant": "c-deleted-link",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group",
+          "R-5: detail shared customer returns only each salon groups and customers",
+          "R-5: list shared customer returns only each salon groups and customers"
+        ]
+      },
+      {
+        "mutant": "c-deleted-group",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group",
+          "R-5: detail shared customer returns only each salon groups and customers",
+          "R-5: list shared customer returns only each salon groups and customers"
+        ]
+      },
+      {
+        "mutant": "d-fixed-create-market",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3(d): actual create handler and SDK persist the authenticated second market"
+        ]
+      },
+      {
+        "mutant": "r5-projection-no-seller",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-5: detail shared customer returns only each salon groups and customers",
+          "R-5: list shared customer returns only each salon groups and customers"
+        ]
+      },
+      {
+        "mutant": "r1-no-policy-drop",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-1: real PG executes migration up() twice, without policy duplication"
+        ]
+      },
+      {
+        "mutant": "rls-no-with-check",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3: RLS read, no-market deny, cross-market WITH CHECK denial"
+        ]
+      },
+      {
+        "mutant": "rls-no-using",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-3: RLS read, no-market deny, cross-market WITH CHECK denial"
+        ]
+      },
+      {
+        "mutant": "r2-unmapped-conflict",
+        "rc": 1,
+        "killed": true,
+        "red_tests": [
+          "R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update"
+        ]
+      }
+    ]
+  },
+  "code_sha256": {
+    "jest.config.js": "8cfe7cca4b6b0de79d3da0b719381c05efb46f4a9235727d2ddc33a1962f3e28",
+    "package.json": "60eb8db2fc9d344a900ada313076c07a52c9620c27f4ec9ab35cd193c4ff639f",
+    "packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts": "33c62d8f04cd662f499a885b764e9e419725648721dc03f1c36af334d0137e09",
+    "packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts": "1018bda4f9750763a1490cf3c2bff82c4f2725b2b81ed8e22ce691bd6bd5af29",
+    "packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts": "2fcbe58bd8e8228c7b466a4e7854d463a5fc6e168c8fc15f6b26c8957275dc2b",
+    "packages/api/src/api/vendor/customer-groups/[id]/customers/route.ts": "b8f856c54b14ec57c4466cef624d91ee0cd2f2f137c449e3f592bae28ca14154",
+    "packages/api/src/api/vendor/customer-groups/[id]/route.ts": "9d4fa11347f525416e39112b03f4acdbf3e190ba24fd423604b111d2c97b1850",
+    "packages/api/src/api/vendor/customer-groups/route.ts": "be0a4066077456c7c6ee4b10b88b1c7b3f8cae175a2944559d1138eeb75f654e",
+    "packages/api/src/api/vendor/customers/[id]/route.ts": "c2b85e1926a5278aac4a244525e3b8fef1b811145fd2c50902478742f00ffeb1",
+    "packages/api/src/api/vendor/customers/route.ts": "f4f1c86657b3f33a215f3577b399ae0e34c577a570673c1f12d9dacc536e4cf8",
+    "packages/api/src/lib/vendor-auth-matcher.ts": "e3477f871b8154be616b508fa96870b8d20b8cfbc8c7587028d4d0ae42924272",
+    "packages/api/src/lib/vendor-customer-groups.ts": "4798a94bd1e56d9e5a903a4aca586f7746fe27e94a1da6bcd64357f2e71e3c0a",
+    "packages/api/src/lib/vendor-customer-projections.ts": "0e3b7616076675c42b671da0eb6f20cb5ee82792d4029b28caabc18d9cb6a124",
+    "packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts": "b68b26b75479743e49595f5575882976c2e66b8c1374990d14efe11187fa33fd",
+    "packages/api/src/modules/vendor-customer-groups/migrations/Migration20261202103000.ts": "ff85f03f23b9d99d4c3cad26262f82d482f62b64b92487609a8608838d7aaf37",
+    "packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts": "ad0111c27907bbff141efdb3157511f2110cbcb0749a533bd0c7b273b7e780ec"
+  },
+  "live_status": "NEEDS-LIVE-RUN (HTTP, panel), exact commands in live-runbook-r4.md",
+  "verification": {
+    "pg": {
+      "passed": 9,
+      "skipped": 0,
+      "database": "gp_mercur_pg_test"
+    },
+    "no_instance_unit_passed": 39,
+    "no_instance_pg_passed": 9,
+    "python_passed": 154,
+    "typecheck_rc": 0,
+    "ad_carriers_rc": 0,
+    "deferred_registry_rc": 0,
+    "inventory_release": "v1.17.0",
+    "inventory_rc": 0,
+    "schema_scan_files": 7,
+    "schema_findings": 0
+  },
+  "evidence_committed_in": "GP/backend/integration-tests/evidence/story-10-3-r4"
+}

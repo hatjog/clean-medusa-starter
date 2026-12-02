@@ -1,0 +1,14 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts
+
+PASS packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+PASS packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts
+PASS packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts
+PASS packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       39 passed, 39 total
+Snapshots:   0 total
+Time:        7.365 s, estimated 19 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

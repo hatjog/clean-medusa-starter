@@ -1,0 +1,13 @@
+git diff --stat == git diff --ignore-cr-at-eol --stat: PASS
+ jest.config.js                                     |  5 ++++
+ package.json                                       |  1 +
+ .../__tests__/vendor-customer-groups.unit.spec.ts  | 26 ++++++++++++++++
+ .../vendor/customer-groups/[id]/customers/route.ts |  2 +-
+ .../src/api/vendor/customer-groups/[id]/route.ts   | 19 +++++++-----
+ .../api/src/api/vendor/customer-groups/route.ts    | 14 +++++----
+ packages/api/src/lib/vendor-auth-matcher.ts        | 12 ++++++++
+ packages/api/src/lib/vendor-customer-groups.ts     | 35 ++++++++++++++++------
+ .../__tests__/seller-group-link-migration.test.ts  |  3 ++
+ .../migrations/Migration20261202103000.ts          |  6 ++++
+ .../__tests__/create-vendor-customer-group.test.ts |  3 ++
+ 11 files changed, 103 insertions(+), 23 deletions(-)

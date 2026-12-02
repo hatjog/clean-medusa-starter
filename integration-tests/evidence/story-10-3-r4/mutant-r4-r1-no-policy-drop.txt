@@ -1,0 +1,33 @@
+
+> @gp/api@0.0.1 test:integration:story-10-3-vendor-customer-groups-pg /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=story-10-3-vendor-customer-groups-pg NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit
+
+ ELIFECYCLE  Command failed with exit code 1.
+FAIL packages/api/src/__tests__/integration/story-10-3-vendor-customer-groups-pg.integration.test.ts (14.553 s)
+  ✕ R-1: real PG executes migration up() twice, without policy duplication (82 ms)
+  ✓ R-3(a,c): exact ownership SQL hides foreign salon, foreign market, deleted link and deleted group (195 ms)
+  ✓ R-3(b): production members SQL filters salon sel_a (87 ms)
+  ✓ R-3(b): production members SQL filters salon sel_b (36 ms)
+  ✓ R-3: RLS read, no-market deny, cross-market WITH CHECK denial (189 ms)
+  ✓ R-3(d): actual create handler and SDK persist the authenticated second market (138 ms)
+  ✓ R-2: real PG unique conflict through core db-error-mapper is a safe 409 on create and update (256 ms)
+  ✓ R-5: detail shared customer returns only each salon groups and customers (261 ms)
+  ✓ R-5: list shared customer returns only each salon groups and customers (208 ms)
+
+  ● R-1: real PG executes migration up() twice, without policy duplication
+
+    error: CREATE POLICY gp_scg_market ON gp_seller_customer_group FOR ALL TO medusa_store
+          USING (market_id = nullif(current_setting('app.gp_market_id', true), ''))
+          WITH CHECK (market_id = nullif(current_setting('app.gp_market_id', true), '')) - policy "gp_scg_market" for table "gp_seller_customer_group" already exists
+
+      at parseErrorMessage (../../../../../GP/backend/node_modules/.pnpm/pg-protocol@1.13.0/node_modules/pg-protocol/src/parser.ts:394:9)
+      at Parser.handlePacket (../../../../../GP/backend/node_modules/.pnpm/pg-protocol@1.13.0/node_modules/pg-protocol/src/parser.ts:212:19)
+      at Parser.parse (../../../../../GP/backend/node_modules/.pnpm/pg-protocol@1.13.0/node_modules/pg-protocol/src/parser.ts:105:30)
+      at Socket.<anonymous> (../../../../../GP/backend/node_modules/.pnpm/pg-protocol@1.13.0/node_modules/pg-protocol/src/index.ts:7:48)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 passed, 9 total
+Snapshots:   0 total
+Time:        14.855 s, estimated 15 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

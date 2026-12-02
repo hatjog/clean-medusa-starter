@@ -1,0 +1,28 @@
+{
+  "status": "fail",
+  "release": "v1.17.0",
+  "screen_artifact": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/panel-screen-set.yaml",
+  "route_artifact": "_bmad-output/releases/v1.17.0/implementation-artifacts/evidence/5-1/panel-route-inventory.yaml",
+  "findings": [
+    {
+      "code": "INVENTORY_ROUTE_SET_HASH_DRIFT",
+      "subject": "panel-route-inventory.yaml",
+      "message": "route_set_hash=sha256:e5d86ab5d7dc254ab0173fcd35e09bd78adc8ed7b6333eaecc7148df5086c0b3 nie odpowiada zbiorowi tras bieżącego kodu panelu i backendu (sha256:b8d17c68a55f8f28123108d729ddcc8ec3b8d03339647ac114095c467a1c2a70)."
+    },
+    {
+      "code": "INVENTORY_ROUTE_SET_DRIFT",
+      "subject": "panel-route-inventory.yaml",
+      "message": "Zbiór tras artefaktu różni się od zbioru z kodu — changed: GET /vendor/customers, GET /vendor/customers/:param."
+    },
+    {
+      "code": "BACKEND_RESOLUTION_DRIFT",
+      "subject": "GET /vendor/customers",
+      "message": "Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje exists (plugin-route-module)."
+    },
+    {
+      "code": "BACKEND_RESOLUTION_DRIFT",
+      "subject": "GET /vendor/customers/:param",
+      "message": "Źródła GP/backend rozstrzygają exists (local-route-module), artefakt podaje exists (plugin-route-module)."
+    }
+  ]
+}

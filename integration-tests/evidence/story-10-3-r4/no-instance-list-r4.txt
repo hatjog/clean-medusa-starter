@@ -1,0 +1,9 @@
+
+> @gp/api@0.0.1 test:unit /home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend
+> TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit --listTests packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts
+
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/workflows/customer-groups/__tests__/create-vendor-customer-group.test.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/vendor/__tests__/vendor-customer-groups.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/api/vendor/__tests__/vendor-customer-group-projections.unit.spec.ts
+/home/robsz/prj/GP/.claude/worktrees/story-v1.17.0-10-3-siedem-tras-vendor-po-stronie-gp/GP/backend/packages/api/src/modules/vendor-customer-groups/__tests__/seller-group-link-migration.test.ts
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
