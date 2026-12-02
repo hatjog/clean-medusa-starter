@@ -12,14 +12,20 @@
  *              (brak poświadczeń, nie dowód) — z surowym wyjściem i datą; nigdy PASS.
  *
  * Konfiguracja odczytu (env procesu, nigdy repo; NFR-10):
- *  - `GP_ALERT_SENTRY_API_TOKEN` + `GP_ALERT_SENTRY_ORG` — odczyt zdarzenia przez
- *    Sentry API (`/api/0/projects/<org>/<project>/events/<event_id>/`);
+ *  - `GP_ALERT_SENTRY_API_TOKEN` + `GP_ALERT_SENTRY_ORG` + `GP_ALERT_SENTRY_API_URL`
+ *    — odczyt zdarzenia przez web API Sentry (`<api>/api/0/projects/<org>/<project>/events/<event_id>/`);
+ *    fix r2 (R-3): baza API jest OSOBNA od DSN — host DSN w Sentry SaaS to ingest
+ *    bez web API, a token Bearer nie może jechać na host ingest;
+ *  - ponawianie odczytu (fix r2, R-3): `GP_ALERT_RECEIPT_READ_ATTEMPTS` (domyślnie 3)
+ *    × `GP_ALERT_RECEIPT_READ_DELAY_MS` (domyślnie 2000) — odbiornik przetwarza
+ *    zdarzenie asynchronicznie, więc brak odbioru tuż po 2xx nie jest jeszcze FAIL;
  *  - `GP_ALERT_WEBHOOK_RECEIPT_URL` — log ujścia webhooka (GET `?alert_id=<id>`,
  *    odpowiedź JSON `{ entries: [{ id, alert_id }] }` albo tablica wpisów).
  *
  * Funkcje nie rzucają; DSN/URL/token nie trafiają do wyniku (sanitizacja).
  */
 import {
+  ALERT_CHANNEL_TIMEOUT_ENV_VAR,
   ALERT_CHANNELS_ENV_VAR,
   ALERT_SENTRY_DSN_ENV_VAR,
   ALERT_WEBHOOK_URL_ENV_VAR,
@@ -34,7 +40,13 @@ import {
 export const ALERT_SENTRY_API_TOKEN_ENV_VAR = "GP_ALERT_SENTRY_API_TOKEN" as const
 export const ALERT_SENTRY_ORG_ENV_VAR = "GP_ALERT_SENTRY_ORG" as const
 export const ALERT_WEBHOOK_RECEIPT_URL_ENV_VAR = "GP_ALERT_WEBHOOK_RECEIPT_URL" as const
+export const ALERT_SENTRY_API_URL_ENV_VAR = "GP_ALERT_SENTRY_API_URL" as const
+export const ALERT_RECEIPT_READ_ATTEMPTS_ENV_VAR = "GP_ALERT_RECEIPT_READ_ATTEMPTS" as const
+export const ALERT_RECEIPT_READ_DELAY_MS_ENV_VAR = "GP_ALERT_RECEIPT_READ_DELAY_MS" as const
+export const DEFAULT_RECEIPT_READ_ATTEMPTS = 3
+export const DEFAULT_RECEIPT_READ_DELAY_MS = 2000
 
+export const RECEIPT_MALFORMED = "ALERT_RECEIPT_MALFORMED" as const
 /** Nazwane kody błędu odbiornika (KU-72.1) i braku odbioru. */
 export const RECEIVER_INVALID = "ALERT_RECEIVER_INVALID" as const
 export const RECEIVER_REJECTED = "ALERT_RECEIVER_REJECTED" as const
@@ -67,6 +79,8 @@ export type ReceiptDeps = {
   env?: NodeJS.ProcessEnv
   fetch?: ReceiptFetch
   now?: () => Date
+  /** Wstrzykiwany sen między odczytami (testy); domyślnie setTimeout. */
+  sleep?: (ms: number) => Promise<void>
 }
 
 function declaredChannels(env: NodeJS.ProcessEnv): string[] {
@@ -76,11 +90,15 @@ function declaredChannels(env: NodeJS.ProcessEnv): string[] {
     .filter((c) => c.length > 0)
 }
 
-/** URI bez segmentu hasła/klucza (NFR-10): `https://host/path`. */
+/**
+ * URI bez sekretów (NFR-10, fix r2 R-1): wyłącznie schemat + host. Ścieżka i query
+ * webhooka niosą token (Slack `/services/T/B/<token>`, Discord `/api/webhooks/<id>/<token>`),
+ * userinfo — hasło; żadne z nich nie trafia do evidence.
+ */
 export function redactUri(raw: string): string {
   try {
     const u = new URL(raw)
-    return `${u.protocol}//${u.host}${u.pathname}`
+    return `${u.protocol}//${u.hostname}${u.port ? `:${u.port}` : ""}`
   } catch {
     return "<invalid-uri>"
   }
@@ -102,6 +120,7 @@ export function probeZ5(deps: ReceiptDeps = {}): { status: "READY" | "NEEDS-LIVE
     [ALERT_SENTRY_DSN_ENV_VAR, channels.includes("sentry")],
     [ALERT_SENTRY_API_TOKEN_ENV_VAR, channels.includes("sentry")],
     [ALERT_SENTRY_ORG_ENV_VAR, channels.includes("sentry")],
+    [ALERT_SENTRY_API_URL_ENV_VAR, channels.includes("sentry")],
     [ALERT_WEBHOOK_URL_ENV_VAR, channels.includes("webhook")],
     [ALERT_WEBHOOK_RECEIPT_URL_ENV_VAR, channels.includes("webhook")],
   ] as Array<[string, boolean]>) {
@@ -124,8 +143,43 @@ function isUnauthorized(errors: string): boolean {
   return /http_status_(401|403)\b/.test(errors)
 }
 
-/** Odczyt odbioru z odbiornika danego kanału. */
+type ReadResult =
+  | { ok: true; receipt: AlertReceipt }
+  | { ok: false; unauthorized: boolean; code: string; detail: string }
+
+function positiveInt(raw: string | undefined, fallback: number): number {
+  const n = raw === undefined ? NaN : Number(raw)
+  return Number.isInteger(n) && n > 0 ? n : fallback
+}
+
+/**
+ * Odczyt odbioru z odbiornika danego kanału, z ograniczonym ponawianiem (fix r2 R-3):
+ * ponawiany jest WYŁĄCZNIE brak odbioru (`ALERT_RECEIPT_NOT_FOUND`) — odbiornik
+ * przetwarza zdarzenie asynchronicznie. Nie rzuca (fix r2 R-5).
+ */
 export async function readReceipt(
+  channel: AlertChannelKind,
+  alertId: string,
+  deps: ReceiptDeps = {}
+): Promise<ReadResult> {
+  const env = deps.env ?? process.env
+  const attempts = positiveInt(env[ALERT_RECEIPT_READ_ATTEMPTS_ENV_VAR], DEFAULT_RECEIPT_READ_ATTEMPTS)
+  const delay = positiveInt(env[ALERT_RECEIPT_READ_DELAY_MS_ENV_VAR], DEFAULT_RECEIPT_READ_DELAY_MS)
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+  let last: ReadResult = { ok: false, unauthorized: false, code: RECEIPT_NOT_FOUND, detail: "no read" }
+  for (let i = 0; i < attempts; i += 1) {
+    if (i > 0) await sleep(delay)
+    try {
+      last = await readReceiptOnce(channel, alertId, deps)
+    } catch (err) {
+      last = { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: sanitizeAttemptError(String((err as Error)?.message ?? err)) }
+    }
+    if (last.ok || last.code !== RECEIPT_NOT_FOUND) return last
+  }
+  return { ...last, detail: `${last.detail} (after ${attempts} reads)` } as ReadResult
+}
+
+async function readReceiptOnce(
   channel: AlertChannelKind,
   alertId: string,
   deps: ReceiptDeps = {}
@@ -142,18 +196,25 @@ export async function readReceipt(
     const token = env[ALERT_SENTRY_API_TOKEN_ENV_VAR]?.trim()
     const org = env[ALERT_SENTRY_ORG_ENV_VAR]?.trim()
     const dsn = env[ALERT_SENTRY_DSN_ENV_VAR]?.trim()
-    if (!token || !org || !dsn) {
-      return { ok: false, unauthorized: true, code: RECEIPT_READER_NOT_CONFIGURED, detail: "sentry api token/org/dsn unset" }
+    const apiRaw = env[ALERT_SENTRY_API_URL_ENV_VAR]?.trim()
+    if (!token || !org || !dsn || !apiRaw) {
+      return { ok: false, unauthorized: true, code: RECEIPT_READER_NOT_CONFIGURED, detail: "sentry api token/org/dsn/api_url unset" }
     }
     let parsed: URL
+    let api: URL
     try {
       parseSentryDsn(dsn)
       parsed = new URL(dsn)
     } catch (err) {
       return { ok: false, unauthorized: false, code: RECEIVER_INVALID, detail: sanitizeAttemptError(String((err as Error).message)) }
     }
+    try {
+      api = new URL(apiRaw)
+    } catch {
+      return { ok: false, unauthorized: false, code: RECEIVER_INVALID, detail: `${ALERT_SENTRY_API_URL_ENV_VAR} is not a valid URL` }
+    }
     const project = parsed.pathname.replace(/^\/+|\/+$/g, "")
-    url = `${parsed.protocol}//${parsed.host}/api/0/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/events/${sentryEventIdFor(alertId)}/`
+    url = `${api.protocol}//${api.host}/api/0/projects/${encodeURIComponent(org)}/${encodeURIComponent(project)}/events/${sentryEventIdFor(alertId)}/`
     headers = { authorization: `Bearer ${token}` }
   } else {
     const base = env[ALERT_WEBHOOK_RECEIPT_URL_ENV_VAR]?.trim()
@@ -170,7 +231,15 @@ export async function readReceipt(
   }
   let res: { status: number; json: () => Promise<unknown> }
   try {
-    res = await fetchImpl(url, { method: "GET", headers })
+    // Odczyt ograniczony czasem (jak kanał): wiszący odbiornik nie trzyma dzierżawy wiersza.
+    const timeoutMs = positiveInt(env[ALERT_CHANNEL_TIMEOUT_ENV_VAR], 5000)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    res = await Promise.race([
+      fetchImpl(url, { method: "GET", headers }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`receipt_read_timeout_${timeoutMs}ms`)), timeoutMs)
+      }),
+    ]).finally(() => clearTimeout(timer))
   } catch (err) {
     return { ok: false, unauthorized: false, code: RECEIVER_UNREACHABLE, detail: sanitizeAttemptError(String((err as Error)?.message ?? err)) }
   }
@@ -188,14 +257,30 @@ export async function readReceipt(
     return { ok: false, unauthorized: false, code: RECEIPT_UNCORRELATED, detail: "receipt body is not JSON" }
   }
   if (channel === "sentry") {
-    const ev = body as { eventID?: string; id?: string; tags?: Array<{ key: string; value: string }> }
-    const tagged = Array.isArray(ev?.tags) && ev.tags.some((t) => t.key === "alert_id" && t.value === alertId)
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: "sentry event body is not an object" }
+    }
+    const ev = body as { eventID?: unknown; id?: unknown; tags?: unknown }
+    const tags = Array.isArray(ev.tags) ? ev.tags : []
+    const tagged = tags.some(
+      (t) => !!t && typeof t === "object" && (t as { key?: unknown }).key === "alert_id" && (t as { value?: unknown }).value === alertId
+    )
     const id = ev?.eventID ?? ev?.id
     if (!tagged || !id) return { ok: false, unauthorized: false, code: RECEIPT_UNCORRELATED, detail: "sentry event without alert_id tag" }
     return { ok: true, receipt: { channel, alert_id: alertId, receiver_ref: String(id), read_at } }
   }
-  const entries = Array.isArray(body) ? body : ((body as { entries?: unknown[] })?.entries ?? [])
-  const hit = (entries as Array<{ id?: unknown; alert_id?: unknown }>).find((e) => e?.alert_id === alertId)
+  const rawEntries = Array.isArray(body)
+    ? body
+    : body && typeof body === "object"
+      ? ((body as { entries?: unknown }).entries ?? [])
+      : undefined
+  if (!Array.isArray(rawEntries)) {
+    return { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: "webhook sink body without entries array" }
+  }
+  const entries = rawEntries
+  const hit = entries.find(
+    (e): e is { id?: unknown; alert_id?: unknown } => !!e && typeof e === "object" && (e as { alert_id?: unknown }).alert_id === alertId
+  )
   if (!hit) {
     return { ok: false, unauthorized: false, code: entries.length ? RECEIPT_UNCORRELATED : RECEIPT_NOT_FOUND, detail: `webhook sink entries=${entries.length}` }
   }
@@ -235,7 +320,12 @@ export async function confirmAlertReceipt(
     }
     return { verdict: "FAIL", alert_id: alertId, delivered_via: "", error_code: RECEIPT_NOT_FOUND, detail: `delivery=${delivery.status}` }
   }
-  const read = await readReceipt(delivery.delivered_via, alertId, deps)
+  let read: ReadResult
+  try {
+    read = await readReceipt(delivery.delivered_via, alertId, deps)
+  } catch (err) {
+    read = { ok: false, unauthorized: false, code: RECEIPT_MALFORMED, detail: sanitizeAttemptError(String((err as Error)?.message ?? err)) }
+  }
   if (read.ok) return { verdict: "PASS", alert_id: alertId, delivered_via: delivery.delivered_via, receipt: read.receipt }
   if (read.unauthorized) return nlr(read.code === RECEIVER_UNAUTHORIZED ? RECEIVER_UNAUTHORIZED : Z5_MISSING, [`receipt=${read.code} ${read.detail}`])
   return { verdict: "FAIL", alert_id: alertId, delivered_via: "", error_code: read.code, detail: read.detail }

@@ -14,6 +14,8 @@ import {
   confirmAlertReceipt,
   formatReceiptEvidence,
   probeZ5,
+  readReceipt,
+  redactUri,
   RECEIPT_NOT_FOUND,
   RECEIPT_UNCORRELATED,
   RECEIVER_INVALID,
@@ -95,6 +97,7 @@ function webhookEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     GP_ALERT_CHANNELS: "webhook",
     GP_ALERT_WEBHOOK_URL: `${base}/hook`,
     GP_ALERT_WEBHOOK_RECEIPT_URL: `${base}/sink`,
+    GP_ALERT_RECEIPT_READ_DELAY_MS: "1",
     ...extra,
   }
 }
@@ -140,7 +143,7 @@ describe("Story 8.2 AC1 — sonda braku Z-5", () => {
 
   it("surowe wyjście sondy nie zawiera klucza DSN ani tokenu (NFR-10)", () => {
     const probe = probeZ5({
-      env: { GP_ALERT_CHANNELS: "sentry", GP_ALERT_SENTRY_DSN: "https://secretkey@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "tok_secret", GP_ALERT_SENTRY_ORG: "gp-org" },
+      env: { GP_ALERT_CHANNELS: "sentry", GP_ALERT_SENTRY_DSN: "https://secretkey@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "tok_secret", GP_ALERT_SENTRY_ORG: "gp-org", GP_ALERT_SENTRY_API_URL: "https://sentry.example" },
       now: NOW,
     })
     expect(probe.status).toBe("READY")
@@ -183,6 +186,9 @@ describe("Story 8.2 AC2 — odbiór odczytany z odbiornika, korelacja po alert_i
       GP_ALERT_SENTRY_DSN: base.replace("http://", "http://pubkey@") + "/42",
       GP_ALERT_SENTRY_API_TOKEN: "tok",
       GP_ALERT_SENTRY_ORG: "gp-org",
+      // fix r2 (R-3): web API Sentry osobno od hosta DSN (ingest).
+      GP_ALERT_SENTRY_API_URL: base,
+      GP_ALERT_RECEIPT_READ_DELAY_MS: "1",
     }
     const delivery = await deliverAlert(ALERT, { env, emit: noEmit, correlation_id: "alert_s1" })
     const v = await confirmAlertReceipt("alert_s1", delivery, { env, now: NOW })
@@ -225,15 +231,108 @@ describe("Story 8.2 AC4 — delivered_via per populacja", () => {
       evaluated: true,
       markets: ["bonbeauty"],
       outcomes: [
-        { population_type: "compensation_failure" as never, market_id: "bonbeauty", evaluated: true, overdue_count: 1, alarm: null, delivery: { status: "delivered", delivered_via: "webhook", attempts: [] } },
+        { population_type: "compensation_failure" as never, market_id: "bonbeauty", evaluated: true, overdue_count: 1, alarm: null, delivery: { status: "delivered", delivered_via: "webhook", attempts: [], receipt: { verdict: "PASS", alert_id: "alrt_1", delivered_via: "webhook" } } as never },
+        // fix r2 (R-2/R-6): 2xx nadawcy BEZ odczytu odbiorcy ⇒ pusty kanał.
+        { population_type: "dlq_entry" as never, market_id: "bonbeauty", evaluated: true, overdue_count: 1, alarm: null, delivery: { status: "delivered", delivered_via: "sentry", attempts: [], durable: { alert_id: "alrt_2" }, receipt: { verdict: "NEEDS-LIVE-RUN", alert_id: "alrt_2", delivered_via: "" } } as never },
         { population_type: "deferred_issuance_trace" as never, market_id: "bonbeauty", evaluated: true, overdue_count: 0, alarm: null, delivery: null },
         { population_type: "x" as never, market_id: "bonbeauty", evaluated: false, error: "e", delivery: { status: "failed", code: "ALERT_CHANNEL_ALL_FAILED", attempts: [] } },
       ],
     })
     expect(rows.map((r) => [r.delivery_status, r.delivered_via])).toEqual([
       ["delivered", "webhook"],
+      ["delivered", ""],
       ["no_alarm", ""],
       ["failed", ""],
     ])
+    expect(rows[0]).toMatchObject({ alert_id: "alrt_1", receipt_verdict: "PASS" })
+    expect(rows[1]).toMatchObject({ alert_id: "alrt_2", receipt_verdict: "NEEDS-LIVE-RUN" })
+  })
+})
+
+describe("Story 8.2 fix r2 — R-1 sonda bez ścieżki/query URL (NFR-10)", () => {
+  it("token w ścieżce i query webhooka nie trafia do surowego wyjścia sondy", () => {
+    const probe = probeZ5({
+      env: {
+        GP_ALERT_CHANNELS: "webhook",
+        GP_ALERT_WEBHOOK_URL: "https://hooks.slack.com/services/T01/B02/SeCrEtToKeN?x=1",
+        GP_ALERT_WEBHOOK_RECEIPT_URL: "https://webhook.site/0b7c9f1e-uuid-secret/log?token=QwErTy",
+      },
+      now: NOW,
+    })
+    const raw = probe.raw.join("\n")
+    expect(raw).not.toMatch(/SeCrEtToKeN|services|uuid-secret|QwErTy|token=/)
+    expect(raw).toContain("GP_ALERT_WEBHOOK_URL=https://hooks.slack.com")
+    expect(redactUri("https://u:p@h.example:8443/a/b?c=d")).toBe("https://h.example:8443")
+  })
+})
+
+describe("Story 8.2 fix r2 — R-5 niepoprawna struktura odpowiedzi = nazwany FAIL, nie wyjątek", () => {
+  const delivered = { status: "delivered" as const, delivered_via: "webhook" as const, attempts: [{ channel: "webhook" as const, ok: true as const }] }
+  const sentryDelivered = { status: "delivered" as const, delivered_via: "sentry" as const, attempts: [{ channel: "sentry" as const, ok: true as const }] }
+  it.each([[{ entries: {} }], [{ entries: "error" }], ["plain"], [[null, 5]]])("webhook body %j ⇒ FAIL z kodem", async (body) => {
+    const fetchStub = async () => ({ status: 200, json: async () => body })
+    const v = await confirmAlertReceipt(ALERT_ID, delivered, { env: webhookEnv(), now: NOW, fetch: fetchStub })
+    expect(v.verdict).toBe("FAIL")
+    expect(v.delivered_via).toBe("")
+    expect((v as { error_code: string }).error_code).toMatch(/^ALERT_RECEIPT_/)
+  })
+  it.each([[{ eventID: "e", tags: [null] }], [null], [{ eventID: "e", tags: "x" }]])("sentry body %j ⇒ FAIL z kodem", async (body) => {
+    const env = { GP_ALERT_CHANNELS: "sentry", GP_ALERT_SENTRY_DSN: "https://k@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "t", GP_ALERT_SENTRY_ORG: "o", GP_ALERT_SENTRY_API_URL: "https://sentry.example" }
+    const fetchStub = async () => ({ status: 200, json: async () => body })
+    const v = await confirmAlertReceipt(ALERT_ID, sentryDelivered, { env, now: NOW, fetch: fetchStub })
+    expect(v).toMatchObject({ verdict: "FAIL", delivered_via: "" })
+    expect((v as { error_code: string }).error_code).toMatch(/^ALERT_RECEIPT_/)
+  })
+  it("fetch rzucający nie-Error ⇒ FAIL ALERT_RECEIVER_UNREACHABLE", async () => {
+    const fetchStub = async () => {
+      throw "boom"
+    }
+    const v = await confirmAlertReceipt(ALERT_ID, delivered, { env: webhookEnv(), now: NOW, fetch: fetchStub as never })
+    expect(v).toMatchObject({ verdict: "FAIL", error_code: "ALERT_RECEIVER_UNREACHABLE" })
+  })
+})
+
+describe("Story 8.2 fix r2 — R-3 Sentry API osobno od DSN, ponawianie odczytu", () => {
+  it("odczyt idzie na GP_ALERT_SENTRY_API_URL, nie na host ingest z DSN; token nie jedzie na ingest", async () => {
+    const urls: string[] = []
+    const fetchStub = async (url: string) => {
+      urls.push(url)
+      return { status: 200, json: async () => ({ eventID: "ev1", tags: [{ key: "alert_id", value: ALERT_ID }] }) }
+    }
+    const env = { GP_ALERT_CHANNELS: "sentry", GP_ALERT_SENTRY_DSN: "https://k@o1.ingest.sentry.example/42", GP_ALERT_SENTRY_API_TOKEN: "t", GP_ALERT_SENTRY_ORG: "o", GP_ALERT_SENTRY_API_URL: "https://sentry.example" }
+    const r = await readReceipt("sentry", ALERT_ID, { env, fetch: fetchStub })
+    expect(r.ok).toBe(true)
+    expect(urls[0]).toMatch(/^https:\/\/sentry\.example\/api\/0\/projects\/o\/42\/events\//)
+    expect(urls.join()).not.toContain("ingest")
+  })
+  it("brak GP_ALERT_SENTRY_API_URL ⇒ czytnik nieskonfigurowany (NEEDS-LIVE-RUN), sonda nie READY", async () => {
+    const env = { GP_ALERT_CHANNELS: "sentry", GP_ALERT_SENTRY_DSN: "https://k@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "t", GP_ALERT_SENTRY_ORG: "o" }
+    expect(probeZ5({ env, now: NOW }).status).toBe("NEEDS-LIVE-RUN")
+    const r = await readReceipt("sentry", ALERT_ID, { env, fetch: async () => ({ status: 200, json: async () => ({}) }) })
+    expect(r).toMatchObject({ ok: false, unauthorized: true, code: "ALERT_RECEIPT_READER_NOT_CONFIGURED" })
+  })
+  it("zdarzenie opóźnione: 404, 404, potem odbiór ⇒ PASS po ponowieniu (ograniczonym)", async () => {
+    let calls = 0
+    const sleeps: number[] = []
+    const fetchStub = async () => {
+      calls += 1
+      if (calls < 3) return { status: 404, json: async () => ({}) }
+      return { status: 200, json: async () => ({ eventID: "ev1", tags: [{ key: "alert_id", value: ALERT_ID }] }) }
+    }
+    const env = { GP_ALERT_SENTRY_DSN: "https://k@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "t", GP_ALERT_SENTRY_ORG: "o", GP_ALERT_SENTRY_API_URL: "https://sentry.example", GP_ALERT_RECEIPT_READ_ATTEMPTS: "3", GP_ALERT_RECEIPT_READ_DELAY_MS: "250" }
+    const r = await readReceipt("sentry", ALERT_ID, { env, fetch: fetchStub, sleep: async (ms) => void sleeps.push(ms) })
+    expect(r.ok).toBe(true)
+    expect(sleeps).toEqual([250, 250])
+  })
+  it("zdarzenie nie przychodzi w limicie ⇒ FAIL ALERT_RECEIPT_NOT_FOUND po N odczytach", async () => {
+    let calls = 0
+    const fetchStub = async () => {
+      calls += 1
+      return { status: 404, json: async () => ({}) }
+    }
+    const env = { GP_ALERT_SENTRY_DSN: "https://k@o1.ingest.example/42", GP_ALERT_SENTRY_API_TOKEN: "t", GP_ALERT_SENTRY_ORG: "o", GP_ALERT_SENTRY_API_URL: "https://sentry.example", GP_ALERT_RECEIPT_READ_ATTEMPTS: "4" }
+    const r = await readReceipt("sentry", ALERT_ID, { env, fetch: fetchStub, sleep: async () => undefined })
+    expect(r).toMatchObject({ ok: false, code: RECEIPT_NOT_FOUND })
+    expect(calls).toBe(4)
   })
 })

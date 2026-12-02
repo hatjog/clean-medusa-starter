@@ -121,12 +121,40 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
     expect(early.picked).toBe(0)
 
     accept = true
-    const later = await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 1500), emit: (p) => emitted.push(p) })
+    // Story 8.2 fix r2 (R-2): `delivered_via` tylko z odczytu odbiorcy — tu odbiór potwierdzony.
+    const confirmReceipt = async (id: string) => ({ verdict: "PASS" as const, alert_id: id, delivered_via: "webhook" as const, receipt: { channel: "webhook" as const, alert_id: id, receiver_ref: "sink_0", read_at: t0.toISOString() } })
+    const later = await runAlertDeliveryRetry(store, { env, now: () => new Date(t0.getTime() + 1500), emit: (p) => emitted.push(p), confirmReceipt })
     expect(later).toMatchObject({ picked: 1, delivered: 1, exhausted: 0 })
     const row = [...store.rows.values()][0]
     expect(row).toMatchObject({ status: "delivered", outcome_code: ALERT_OUTCOME_DELIVERED, delivered_via: "webhook", attempt_count: 2 })
     expect(row.attempts).toHaveLength(2)
     expect(hits).toBe(2)
+  })
+
+  it("Story 8.2 fix r2 (R-2): 2xx nadawcy BEZ odczytu odbiorcy ⇒ delivered_via NULL, outcome SENDER_ACCEPTED_UNCONFIRMED, nazwany alarm", async () => {
+    accept = true
+    hits = 0
+    const store = fakeStore()
+    const emitted: StructuredAlertPayload[] = []
+    const t0 = new Date("2026-11-28T10:00:00.000Z")
+    // env bez GP_ALERT_WEBHOOK_RECEIPT_URL: domyślne confirmAlertReceipt nie ma czytnika odbiorcy.
+    const out = await deliverAlertDurably(store, KEY, ALERT, { env: envFor(3), now: () => t0, emit: (p) => emitted.push(p) })
+    expect(hits).toBe(1)
+    expect(out).toMatchObject({ status: "delivered", outcome_code: "SENDER_ACCEPTED_UNCONFIRMED:Z5_MISSING" })
+    const row = [...store.rows.values()][0]
+    expect(row).toMatchObject({ status: "delivered", delivered_via: null })
+    expect(emitted.some((e) => e.code === "ALERT_RECEIPT_UNCONFIRMED")).toBe(true)
+
+    // odbiorca odczytany, ale bez tego alarmu ⇒ FAIL odbioru, ERROR, wciąż bez delivered_via
+    const store2 = fakeStore()
+    const emitted2: StructuredAlertPayload[] = []
+    const out2 = await deliverAlertDurably(store2, KEY, ALERT, {
+      env: envFor(3), now: () => t0, emit: (p) => emitted2.push(p),
+      confirmReceipt: async (id) => ({ verdict: "FAIL", alert_id: id, delivered_via: "", error_code: "ALERT_RECEIPT_NOT_FOUND", detail: "x" }),
+    })
+    expect(out2.enqueued && out2.outcome_code).toBe("SENDER_ACCEPTED_UNCONFIRMED:ALERT_RECEIPT_NOT_FOUND")
+    expect([...store2.rows.values()][0]).toMatchObject({ delivered_via: null })
+    expect(emitted2.find((e) => e.code === "ALERT_RECEIPT_UNCONFIRMED")?.severity).toBe("ERROR")
   })
 
   it("NFR-4: wyczerpanie prób kończy się nazwanym wynikiem na wierszu i ERROR, nie ciszą", async () => {
@@ -325,6 +353,8 @@ describe("Story 8.1 AC2 — ponowienie i nazwane wyczerpanie (KU-72.3, NFR-4)", 
         sends += 1
         return { status: "delivered", delivered_via: "webhook", attempts: [{ channel: "webhook", ok: true }] }
       },
+      // Story 8.2 fix r2: odbiór potwierdzony — test mierzy wyłącznie błąd zapisu wyniku.
+      confirmReceipt: async (id) => ({ verdict: "PASS", alert_id: id, delivered_via: "webhook", receipt: { channel: "webhook", alert_id: id, receiver_ref: "r", read_at: "2026-11-28T16:00:00.000Z" } }),
     })
     const res = await deliver(ALERT, { env: envFor(3), emit: (p) => emitted.push(p) })
     expect(sends).toBe(1)
