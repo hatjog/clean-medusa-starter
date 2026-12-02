@@ -15,11 +15,26 @@ jest.mock("../../../lib/http-market-context", () => {
   return { ...actual, resolveSellerMarketId: (...a: unknown[]) => resolveSellerMarketId(...a) }
 })
 
+const workflowRun = jest.fn()
+jest.mock("@medusajs/core-flows", () => ({
+  createCustomerGroupsWorkflow: () => ({ run: (...a: unknown[]) => workflowRun(...a) }),
+}))
+
+import { wrapWithPoliciesCheck } from "@medusajs/framework/http"
+
 import { marketContextStorage } from "../../../lib/market-context"
+import { CLASS_ROUTE_MODULES } from "../../middlewares/classes"
+import {
+  coreCollectionsListQueryMiddleware,
+  vendorPanelRouteMiddlewares,
+  vendorPanelRoutesModule,
+} from "../../middlewares/vendor-panel-routes"
 import {
   VENDOR_PANEL_GP_ROUTES,
   VENDOR_PANEL_MARKET_CONTEXT_REQUIRED,
   VENDOR_PANEL_MARKET_MISMATCH,
+  VENDOR_PANEL_MAX_LIMIT,
+  VENDOR_PANEL_ROUTE_POLICIES,
   parsePagination,
 } from "../../../lib/vendor-panel-route"
 import * as me from "../me/route"
@@ -32,20 +47,43 @@ import * as reviews from "../sellers/me/reviews/route"
 
 type Graph = jest.Mock
 
-function makeReq(graph: Graph, opts: { seller?: string | null; query?: Record<string, unknown> } = {}) {
+type ReqOpts = {
+  seller?: string | null
+  query?: Record<string, unknown>
+  body?: unknown
+  raw?: jest.Mock
+  extra?: Record<string, unknown>
+}
+
+/**
+ * `graph` doubles as the Knex `raw` for the SQL routes (customer groups,
+ * reviews): a route that reads makes the mock count as "called", so the
+ * 409/401 no-read assertions cover both read paths.
+ */
+function makeReq(graph: Graph, opts: ReqOpts = {}) {
   const seller = opts.seller === undefined ? "sel_bb" : opts.seller
   return {
     seller_context: seller ? { seller_id: seller } : undefined,
     auth_context: { actor_id: "mem_1", actor_type: "member" },
     query: opts.query ?? {},
+    body: opts.body,
+    ...(opts.extra ?? {}),
     scope: {
       resolve: (key: string) => {
         if (key === "query") return { graph }
-        if (key === "__pg_connection__") return {}
+        if (key === "__pg_connection__") return { raw: opts.raw ?? graph }
         throw new Error(`unexpected resolve ${key}`)
       },
     },
   } as never
+}
+
+/** Knex `raw` double: answers by the SQL text. */
+function rawBy(answers: Array<[RegExp, unknown]>): jest.Mock {
+  return jest.fn(async (sql: string) => {
+    for (const [re, rows] of answers) if (re.test(sql)) return { rows }
+    throw new Error(`unexpected SQL ${sql}`)
+  })
 }
 
 function makeRes() {
@@ -104,38 +142,56 @@ const CASES: Case[] = [
   {
     name: "/vendor/customer-groups",
     handler: customerGroups.GET as never,
-    graph: () => jest.fn(async () => ({
-      data: [
-        { id: "cg_own", metadata: { seller_id: "sel_bb" } },
-        { id: "cg_other", metadata: { seller_id: "sel_tm" } },
-        { id: "cg_none", metadata: null },
-      ],
-    })),
-    check: (b) => {
-      expect(b.customer_groups.map((g: { id: string }) => g.id)).toEqual(["cg_own"])
+    // `graph` is the Knex `raw` here (SQL route): the seller filter runs in SQL.
+    graph: () => rawBy([
+      [/COUNT\(\*\)/, [{ count: 1 }]],
+      [/FROM customer_group/, [{ id: "cg_own", name: "VIP", metadata: { seller_id: "sel_bb" } }]],
+    ]),
+    check: (b, g) => {
+      // panel contract (CustomerGroupData): { customer_group_id, customer_group }
+      expect(b.customer_groups).toEqual([
+        { customer_group_id: "cg_own", customer_group: { id: "cg_own", name: "VIP", metadata: { seller_id: "sel_bb" } } },
+      ])
       expect(b.count).toBe(1)
+      for (const call of g.mock.calls) {
+        expect(call[0]).toMatch(/metadata->>'seller_id' = \?/)
+        expect(call[1][0]).toBe("sel_bb")
+      }
     },
   },
   {
     name: "/vendor/product-collections",
     handler: collections.GET as never,
     graph: () => jest.fn(async () => ({ data: [{ id: "pcol_1" }], metadata: { count: 1 } })),
-    check: (b) => expect(b.product_collections).toEqual([{ id: "pcol_1" }]),
+    check: (b, g) => {
+      expect(b.product_collections).toEqual([{ id: "pcol_1" }])
+      expect(g.mock.calls[0][0].entity).toBe("product_collection")
+    },
   },
   {
     name: "/vendor/sellers/me/onboarding",
     handler: onboarding.GET as never,
-    graph: () => jest.fn(async () => ({ data: [{ id: "sel_bb", name: "S", email: "s@x", products: [{ id: "p" }], stock_locations: [] }] })),
+    graph: () => jest.fn(async () => ({ data: [{ id: "sel_bb", name: "S", email: "s@x", products: [{ id: "p" }], stock_locations: [], payout_account: { id: "pacc_1", status: "active" } }] })),
     check: (b, g) => {
-      expect(b.onboarding).toEqual({ seller_id: "sel_bb", store_information: true, products: true, locations_shipping: false, stripe_connect: false })
+      expect(b.onboarding).toEqual({ seller_id: "sel_bb", store_information: true, products: true, locations_shipping: false, stripe_connect: true })
       expect(g.mock.calls[0][0].filters).toEqual({ id: "sel_bb" })
     },
   },
   {
     name: "/vendor/sellers/me/reviews",
     handler: reviews.GET as never,
-    graph: () => jest.fn(),
-    check: (b) => expect(b).toMatchObject({ reviews: [], count: 0, source: "none" }),
+    // `graph` is the Knex `raw` here (SQL route over the GP review store).
+    graph: () => rawBy([
+      [/to_regclass/, [{ present: true }]],
+      [/COUNT\(DISTINCT/, [{ count: 1 }]],
+      [/FROM review r/, [{ id: "rev_1", rating: 5, reference: "seller" }]],
+    ]),
+    check: (b, g) => {
+      expect(b).toMatchObject({ reviews: [{ id: "rev_1", rating: 5 }], count: 1, source: "review_store" })
+      const list = g.mock.calls.find((c: unknown[]) => /LIMIT/.test(String(c[0])))
+      expect(list[0]).toMatch(/ssrr\.seller_id = \?/)
+      expect(list[1]).toEqual(["sel_bb", 20, 0])
+    },
   },
 ]
 
@@ -218,6 +274,7 @@ describe("Story 10.3 — seven GP /vendor/* panel routes", () => {
   })
 
   it("pagination: invalid limit -> 400 before any read", async () => {
+    expect(parsePagination({ limit: "9999" })).toEqual({ offset: 0, limit: VENDOR_PANEL_MAX_LIMIT })
     expect(parsePagination({ limit: "0" })).toBeNull()
     expect(parsePagination({ offset: "-1" })).toBeNull()
     expect(parsePagination({})).toEqual({ offset: 0, limit: 20 })
@@ -241,5 +298,175 @@ describe("Story 10.3 — seven GP /vendor/* panel routes", () => {
     }
     walk(root)
     for (const r of VENDOR_PANEL_GP_ROUTES) expect(found).toContain(r)
+  })
+
+  // ---- review 10.3, runda fix (R-2, R-4, R-5, R-6, R-7) ----
+
+  it("R-2: the Users screen's real query (limit 9999) answers 200 with the clamped page, not 400", async () => {
+    const graph = jest.fn(async () => ({ data: [{ member: { id: "mem_1" }, role_id: "r" }], metadata: { count: 1 } }))
+    const res = makeRes()
+    await inMarket("bonbeauty", () => members.GET(makeReq(graph, { query: { limit: 9999 } }), res as never))
+    expect(res.statusCode).toBe(200)
+    expect(res.body.limit).toBe(VENDOR_PANEL_MAX_LIMIT)
+    expect((graph.mock.calls as any[])[0][0].pagination).toEqual({ skip: 0, take: VENDOR_PANEL_MAX_LIMIT })
+  })
+
+  it("R-5: a non-empty seller group survives the panel's own `.filter(item => item.customer_group)`", async () => {
+    const raw = rawBy([
+      [/COUNT\(\*\)/, [{ count: 1 }]],
+      [/FROM customer_group/, [{ id: "cg_1", name: "Stali klienci", metadata: { seller_id: "sel_bb" } }]],
+    ])
+    const res = makeRes()
+    await inMarket("bonbeauty", () => customerGroups.GET(makeReq(jest.fn(), { raw }), res as never))
+    // useCustomerGroups (vendor-panel hooks/api/customer-groups.tsx) keeps only items with `customer_group`
+    const shown = (res.body.customer_groups as Array<{ customer_group?: unknown }>).filter((item) => item.customer_group)
+    expect(shown).toHaveLength(1)
+    // default page = whole clamped set (panel sends no paging), paging in SQL
+    const list = raw.mock.calls.find((c: unknown[]) => /LIMIT/.test(String(c[0])))
+    expect(list[1]).toEqual(["sel_bb", VENDOR_PANEL_MAX_LIMIT, 0])
+  })
+
+  it("R-3/R-4: POST /vendor/customer-groups creates a group attributed to the AUTHENTICATED seller", async () => {
+    workflowRun.mockReset()
+    workflowRun.mockResolvedValue({ result: [{ id: "cg_new", name: "VIP" }] })
+    const res = makeRes()
+    await inMarket("bonbeauty", () =>
+      customerGroups.POST(makeReq(jest.fn(), { body: { name: " VIP ", metadata: { seller_id: "sel_tm", note: "x" } } }), res as never),
+    )
+    expect(res.statusCode).toBe(201)
+    expect(res.body.customer_group).toEqual({ id: "cg_new", name: "VIP" })
+    const input = workflowRun.mock.calls[0][0].input.customersData[0]
+    expect(input).toEqual({ name: "VIP", metadata: { note: "x", seller_id: "sel_bb" }, created_by: "mem_1" })
+  })
+
+  it("R-3/R-4: POST /vendor/customer-groups refuses a body without name (400) and a foreign market (409), no write", async () => {
+    workflowRun.mockReset()
+    const bad = makeRes()
+    await inMarket("bonbeauty", () => customerGroups.POST(makeReq(jest.fn(), { body: {} }), bad as never))
+    expect(bad.statusCode).toBe(400)
+    const foreign = makeRes()
+    await inMarket("bonbeauty", () =>
+      customerGroups.POST(makeReq(jest.fn(), { seller: "sel_tm", body: { name: "VIP" } }), foreign as never),
+    )
+    expect(foreign.statusCode).toBe(409)
+    expect(workflowRun).not.toHaveBeenCalled()
+  })
+
+  it("R-4: reviews come from the review store; without the review tables the answer is explicitly empty", async () => {
+    const raw = rawBy([[/to_regclass/, [{ present: false }]]])
+    const res = makeRes()
+    await inMarket("bonbeauty", () => reviews.GET(makeReq(jest.fn(), { raw }), res as never))
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toMatchObject({ reviews: [], count: 0, source: "none" })
+    expect(raw).toHaveBeenCalledTimes(1)
+  })
+
+  it("R-4: stripe_connect follows the payout account (pending -> false, none -> false)", async () => {
+    for (const payout_account of [{ id: "pacc", status: "pending" }, null]) {
+      const graph = jest.fn(async () => ({ data: [{ id: "sel_bb", name: "S", email: "e", products: [], stock_locations: [], payout_account }] }))
+      const res = makeRes()
+      await inMarket("bonbeauty", () => onboarding.GET(makeReq(graph), res as never))
+      expect(res.body.onboarding.stripe_connect).toBe(false)
+      expect((graph.mock.calls as any[])[0][0].fields).toEqual(expect.arrayContaining(["payout_account.status"]))
+    }
+  })
+
+  it("R-6: the panel's CollectionListTable query passes core's validator and reaches the query (q, order, created_at, *products)", async () => {
+    const req: Record<string, any> = {
+      query: {
+        limit: "20", offset: "0", q: "lato", order: "-created_at",
+        created_at: JSON.stringify({ $gte: "2026-01-01" }), fields: "*products",
+      },
+    }
+    req.query.created_at = { $gte: "2026-01-01" }
+    const next = jest.fn()
+    await coreCollectionsListQueryMiddleware()(req as never, {} as never, next)
+    expect(next).toHaveBeenCalledWith()
+    expect(req.filterableFields).toMatchObject({ q: "lato", created_at: { $gte: "2026-01-01" } })
+    expect(req.queryConfig.pagination).toMatchObject({ skip: 0, take: 20, order: { created_at: "DESC" } })
+    expect(req.queryConfig.fields.some((f: string) => f.includes("products"))).toBe(true)
+
+    const graph = jest.fn(async (q: { entity: string }) =>
+      q.entity === "product_seller"
+        ? { data: [{ product: { id: "prod_1", collection_id: "pcol_1" } }, { product: { id: "prod_2", collection_id: "pcol_x" } }] }
+        : { data: [{ id: "pcol_1", title: "Lato" }], metadata: { count: 1, skip: 0, take: 20 } },
+    )
+    const res = makeRes()
+    await inMarket("bonbeauty", () =>
+      collections.GET(makeReq(graph, { extra: { queryConfig: req.queryConfig, filterableFields: req.filterableFields } }), res as never),
+    )
+    expect(res.statusCode).toBe(200)
+    const call = graph.mock.calls.find((c: any[]) => c[0].entity === "product_collection")![0] as any
+    expect(call.filters).toMatchObject({ q: "lato", created_at: { $gte: "2026-01-01" } })
+    expect(call.pagination.order).toEqual({ created_at: "DESC" })
+    expect(call.fields.some((f: string) => f.includes("products"))).toBe(false)
+    const productsCall = graph.mock.calls.find((c: any[]) => c[0].entity === "product_seller")![0] as any
+    expect(productsCall.filters).toEqual({ seller_id: "sel_bb" })
+    expect(res.body.product_collections).toEqual([{ id: "pcol_1", title: "Lato", products: [{ id: "prod_1", collection_id: "pcol_1" }] }])
+  })
+
+  describe("R-7: RBAC policies equal to the core equivalents", () => {
+    it("members carries core's [seller:read, seller_member:read]; me/collections carry none (as in core)", () => {
+      const byKey = new Map(VENDOR_PANEL_ROUTE_POLICIES.map((p) => [`${p.method} ${p.matcher}`, p.policies]))
+      expect(byKey.get("GET /vendor/members")).toEqual([
+        { resource: "seller", operation: "read" },
+        { resource: "seller_member", operation: "read" },
+      ])
+      for (const key of ["GET /vendor/customer-groups", "GET /vendor/notifications", "GET /vendor/sellers/me/onboarding", "POST /vendor/sellers/me/onboarding", "GET /vendor/sellers/me/reviews"]) {
+        expect(byKey.get(key)).toEqual([{ resource: "seller", operation: "read" }])
+      }
+      expect(byKey.get("POST /vendor/customer-groups")).toEqual([{ resource: "seller", operation: "update" }])
+      expect(byKey.has("GET /vendor/me")).toBe(false)
+      expect(byKey.has("GET /vendor/product-collections")).toBe(false)
+      // each row is registered as a middleware entry with `policies`
+      for (const p of VENDOR_PANEL_ROUTE_POLICIES) {
+        const entry = vendorPanelRouteMiddlewares.find((m: any) => m.matcher === p.matcher && m.method?.[0] === p.method) as any
+        expect(entry?.policies).toEqual(p.policies)
+      }
+      // registered as a class module (composed into api/middlewares.ts)
+      expect(CLASS_ROUTE_MODULES).toContain(vendorPanelRoutesModule)
+      expect(vendorPanelRoutesModule.routes).toBe(vendorPanelRouteMiddlewares)
+    })
+
+    const ffEnabled = { isFeatureEnabled: () => true }
+    const scopeWithRoles = (rolePolicies: Record<string, Array<{ resource: string; operation: string }>>) => ({
+      resolve: (key: string) => {
+        if (key === "feature_flag_router" || key === "featureFlagRouter") return ffEnabled
+        if (key === "query") {
+          return {
+            graph: async ({ filters }: { filters: { id: string } }) => ({
+              data: [{ id: filters.id, policies: (rolePolicies[filters.id] ?? []).map((p, i) => ({ id: `pol_${i}`, key: `${p.resource}:${p.operation}`, ...p })) }],
+            }),
+          }
+        }
+        return undefined
+      },
+    })
+
+    it.each([
+      ["no role at all", [] as string[]],
+      ["a seller role without policies (e.g. support)", ["role_support"]],
+    ])("GET /vendor/members with %s -> 403, handler never runs", async (_label, roles) => {
+      const policies = VENDOR_PANEL_ROUTE_POLICIES.find((p) => p.matcher === "/vendor/members")!.policies
+      const handler = jest.fn()
+      const next = jest.fn()
+      const req = { auth_context: { actor_id: "mem_2", app_metadata: { roles } }, scope: scopeWithRoles({ role_support: [] }) }
+      await wrapWithPoliciesCheck(handler as never, policies as never)(req as never, {} as never, next)
+      expect(handler).not.toHaveBeenCalled()
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ type: "forbidden" }))
+    })
+
+    it("GET /vendor/members with the administration role (holds the policies) -> handler runs", async () => {
+      const policies = VENDOR_PANEL_ROUTE_POLICIES.find((p) => p.matcher === "/vendor/members")!.policies
+      const handler = jest.fn()
+      const next = jest.fn()
+      const req = {
+        auth_context: { actor_id: "mem_1", app_metadata: { roles: ["role_admin"] } },
+        scope: scopeWithRoles({ role_admin: [{ resource: "seller", operation: "read" }, { resource: "seller_member", operation: "read" }] }),
+      }
+      await wrapWithPoliciesCheck(handler as never, policies as never)(req as never, {} as never, next)
+      expect(next).not.toHaveBeenCalled()
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
   })
 })

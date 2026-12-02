@@ -1,14 +1,15 @@
 /**
  * GET /vendor/me — GP route (v1.17.0 Story 10.3, DW-15-172, PO D-24/D-25).
  * Authenticated member of the current seller, inside the seller's market.
+ * Transport: `mercur-seller-context` (identity = `req.seller_context`).
  */
-import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import type { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
-import { withVendorPanelMarket } from "../../../lib/vendor-panel-route"
+import { type VendorPanelRequest, withVendorPanelMarket } from "../../../lib/vendor-panel-route"
 
-export const GET = async (req: MedusaRequest, res: MedusaResponse): Promise<void> =>
-  withVendorPanelMarket(req, res, async ({ sellerId, memberId, marketId }) => {
+export const GET = async (req: VendorPanelRequest, res: MedusaResponse): Promise<void> =>
+  withVendorPanelMarket(req, res, req.seller_context, async ({ sellerId, memberId, marketId }) => {
     if (!memberId) {
       res.status(401).json({ code: "UNAUTHORIZED", message: "Member identity not present" })
       return

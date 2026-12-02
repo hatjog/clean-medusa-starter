@@ -8,5 +8,6 @@ import { observationRoutes } from "./observation";
 import { vendorRoutes } from "./vendor";
 import { adminCoreRoutes } from "./admin-core";
 import { closedCoreRoutes } from "./closed-core";
+import { vendorPanelRoutesModule } from "./vendor-panel-routes";
 
-export const CLASS_ROUTE_MODULES: readonly ClassRouteModule[] = [observationRoutes, adminCoreRoutes, vendorRoutes, closedCoreRoutes];
+export const CLASS_ROUTE_MODULES: readonly ClassRouteModule[] = [observationRoutes, adminCoreRoutes, vendorRoutes, vendorPanelRoutesModule, closedCoreRoutes];

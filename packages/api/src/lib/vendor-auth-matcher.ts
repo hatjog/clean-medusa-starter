@@ -71,7 +71,16 @@ export type VendorHmacExemption = {
 export const VENDOR_GP_OWNED_ROUTES: readonly string[] = [
   "/vendor/auth/sessions",
   "/vendor/competitive-insights",
+  // v1.17.0 Story 10.3 (DW-15-172, PO D-24/D-25): siedem tras panelu po
+  // stronie GP — wszystkie zwolnione niżej jako `mercur-seller-context`.
+  "/vendor/customer-groups",
   "/vendor/magic-links/:jti/revoke",
+  "/vendor/me",
+  "/vendor/members",
+  "/vendor/notifications",
+  "/vendor/product-collections",
+  "/vendor/sellers/me/onboarding",
+  "/vendor/sellers/me/reviews",
   "/vendor/training-cert/upload",
   "/vendor/vouchers/:code/lookup",
   "/vendor/vouchers/:code/redeem",
@@ -132,6 +141,65 @@ export const VENDOR_HMAC_EXEMPT_ROUTES: readonly VendorHmacExemption[] = [
       "vendor-panel redemption correction — same browser transport as lookup/redeem; " +
       "the tenant comes from req.seller_context and is enforced in the voucher-code " +
       "state producer (seller_id predicate) inside the correction transaction.",
+  },
+  // v1.17.0 Story 10.3 (DW-15-172, review R-1): trasy panelu po stronie GP.
+  // Podpis S2S jest tu niedostępny z założenia (przeglądarka), więc samo
+  // dopisanie do VENDOR_GP_OWNED_ROUTES dałoby panelowi 401 na każdym żądaniu.
+  {
+    matcher: "/vendor/me",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel authenticated member (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/members",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel seller member list (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/notifications",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel seller notifications (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/customer-groups",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel seller customer groups (list + create) (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/product-collections",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel collections list (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/sellers/me/onboarding",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel seller onboarding progress (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/sellers/me/reviews",
+    transport: "mercur-seller-context",
+    reason:
+      "vendor-panel seller reviews (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
+      "populates req.seller_context after the seller_member check and the route passes it " +
+      "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
   },
 ]
 

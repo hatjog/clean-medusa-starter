@@ -2,13 +2,23 @@
  * GET|POST /vendor/sellers/me/onboarding — GP route (v1.17.0 Story 10.3,
  * DW-15-172, PO D-24/D-25). Onboarding progress of the authenticated seller,
  * computed from the seller and its core links (product-seller,
- * stock-location-seller); POST recomputes (the panel calls it after a step).
- * `stripe_connect` is false: no vendor PSP onboarding in core 2.1.1.
+ * stock-location-seller, seller-payout-account); POST recomputes (the panel
+ * calls it after a step).
+ *
+ * `stripe_connect` comes from the seller's payout account (core 2.1.1
+ * `seller-payout-account-link`): true only when the account is `active`
+ * (review 10.3 R-4 — no longer a constant `false`).
+ *
+ * RBAC `seller:read` (`VENDOR_PANEL_ROUTE_POLICIES`).
+ * Transport: `mercur-seller-context` (identity = `req.seller_context`).
  */
-import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import type { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
-import { withVendorPanelMarket } from "../../../../../lib/vendor-panel-route"
+import { type VendorPanelRequest, withVendorPanelMarket } from "../../../../../lib/vendor-panel-route"
+
+/** `PayoutAccountStatus.ACTIVE` in `@mercurjs/types`. */
+export const PAYOUT_ACCOUNT_ACTIVE = "active"
 
 type SellerRow = {
   id: string
@@ -16,14 +26,15 @@ type SellerRow = {
   email?: string | null
   products?: unknown[] | null
   stock_locations?: unknown[] | null
+  payout_account?: { id?: string; status?: string | null } | null
 }
 
-async function answer(req: MedusaRequest, res: MedusaResponse): Promise<void> {
-  return withVendorPanelMarket(req, res, async ({ sellerId, marketId }) => {
+async function answer(req: VendorPanelRequest, res: MedusaResponse): Promise<void> {
+  return withVendorPanelMarket(req, res, req.seller_context, async ({ sellerId, marketId }) => {
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({
       entity: "seller",
-      fields: ["id", "name", "email", "products.id", "stock_locations.id"],
+      fields: ["id", "name", "email", "products.id", "stock_locations.id", "payout_account.id", "payout_account.status"],
       filters: { id: sellerId },
     })
     const seller = (data as SellerRow[])[0]
@@ -37,7 +48,7 @@ async function answer(req: MedusaRequest, res: MedusaResponse): Promise<void> {
         store_information: Boolean(seller.name && seller.email),
         products: (seller.products?.length ?? 0) > 0,
         locations_shipping: (seller.stock_locations?.length ?? 0) > 0,
-        stripe_connect: false,
+        stripe_connect: seller.payout_account?.status === PAYOUT_ACCOUNT_ACTIVE,
       },
       market_id: marketId,
     })

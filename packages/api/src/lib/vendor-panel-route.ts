@@ -57,7 +57,17 @@ export type VendorPanelScope = {
 
 export type Pagination = { offset: number; limit: number }
 
-/** Parse `offset`/`limit`; `null` = invalid (caller answers 400). */
+/** Upper bound of one page; a larger request is CLAMPED, never refused. */
+export const VENDOR_PANEL_MAX_LIMIT = 1000
+
+/**
+ * Parse `offset`/`limit`; `null` = malformed (caller answers 400).
+ *
+ * A well-formed limit above {@link VENDOR_PANEL_MAX_LIMIT} is clamped to it
+ * (review 10.3 R-2): the panel's user list always asks for `limit: 9999`
+ * ("show everyone") and throws on any error, so refusing it with 400 broke the
+ * Users screen. The effective limit is echoed in the response.
+ */
 export function parsePagination(
   query: Record<string, unknown> | undefined,
   defaults: Pagination = { offset: 0, limit: 20 },
@@ -67,22 +77,61 @@ export function parsePagination(
   const offset = rawOffset === undefined || rawOffset === "" ? defaults.offset : Number(rawOffset)
   const limit = rawLimit === undefined || rawLimit === "" ? defaults.limit : Number(rawLimit)
   if (!Number.isSafeInteger(offset) || offset < 0) return null
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) return null
-  return { offset, limit }
+  if (!Number.isSafeInteger(limit) || limit < 1) return null
+  return { offset, limit: Math.min(limit, VENDOR_PANEL_MAX_LIMIT) }
 }
+
+export type VendorPanelPolicy = { resource: string; operation: string }
+
+/**
+ * RBAC policies of the GP panel routes (review 10.3 R-7), registered as
+ * `policies` entries in `api/middlewares.ts` and enforced by the framework's
+ * `wrapWithPoliciesCheck` (rbac is on by default under `withMercur`) exactly as
+ * core 2.1.1 enforces them on its own vendor routes. Equivalents:
+ *  - `/vendor/members` = core `GET /vendor/sellers/:id/members`
+ *    -> `seller:read` + `seller_member:read`;
+ *  - seller-scoped reads (customer groups, notifications, onboarding, reviews)
+ *    = core `GET /vendor/sellers/:id` -> `seller:read`;
+ *  - creating a seller-attributed customer group -> `seller:update`
+ *    (core `POST /vendor/sellers/:id`).
+ * `/vendor/me` (core `/vendor/members/me`) and `/vendor/product-collections`
+ * (core `/vendor/collections`) carry NO policy in core, so none here either.
+ * Only resources core itself registers (`seller`, `seller_member`) are used:
+ * a policy key that no role can hold would lock out even the administrator.
+ */
+export const VENDOR_PANEL_ROUTE_POLICIES: ReadonlyArray<{
+  method: "GET" | "POST"
+  matcher: string
+  policies: readonly VendorPanelPolicy[]
+}> = Object.freeze([
+  { method: "GET", matcher: "/vendor/members", policies: [{ resource: "seller", operation: "read" }, { resource: "seller_member", operation: "read" }] },
+  { method: "GET", matcher: "/vendor/customer-groups", policies: [{ resource: "seller", operation: "read" }] },
+  { method: "POST", matcher: "/vendor/customer-groups", policies: [{ resource: "seller", operation: "update" }] },
+  { method: "GET", matcher: "/vendor/notifications", policies: [{ resource: "seller", operation: "read" }] },
+  { method: "GET", matcher: "/vendor/sellers/me/onboarding", policies: [{ resource: "seller", operation: "read" }] },
+  { method: "POST", matcher: "/vendor/sellers/me/onboarding", policies: [{ resource: "seller", operation: "read" }] },
+  { method: "GET", matcher: "/vendor/sellers/me/reviews", policies: [{ resource: "seller", operation: "read" }] },
+])
 
 /**
  * Run a panel route handler inside the authenticated seller's market. Answers
  * 401/409 itself; `work` runs only with a verified seller and a matching
  * market context.
+ *
+ * The identity is passed EXPLICITLY by the route as `req.seller_context`
+ * (set by Mercur's `ensureSellerMiddleware` after the membership check): the
+ * route module itself names its transport, which is what
+ * `assert_auth_transport.py` verifies for a `mercur-seller-context` exemption
+ * (review 10.3 R-1).
  */
 export async function withVendorPanelMarket(
   req: MedusaRequest,
   res: MedusaResponse,
+  sellerContext: VendorPanelRequest["seller_context"],
   work: (scope: VendorPanelScope) => Promise<void>,
 ): Promise<void> {
   const request = req as VendorPanelRequest
-  const sellerId = request.seller_context?.seller_id
+  const sellerId = sellerContext?.seller_id
   if (!sellerId) {
     res.status(401).json({ code: "UNAUTHORIZED", message: "Seller context not present" })
     return
@@ -112,5 +161,5 @@ export async function withVendorPanelMarket(
 }
 
 export function badPagination(res: MedusaResponse): void {
-  res.status(400).json({ message: "offset and limit must be valid pagination integers (limit 1..1000)" })
+  res.status(400).json({ message: "offset must be a non-negative integer and limit a positive integer" })
 }
