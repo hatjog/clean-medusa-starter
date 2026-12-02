@@ -20,6 +20,17 @@ jest.mock("@medusajs/core-flows", () => ({
   createCustomerGroupsWorkflow: () => ({ run: (...a: unknown[]) => workflowRun(...a) }),
 }))
 
+jest.mock("../../../workflows/customer-groups/create-vendor-customer-group", () => ({
+  createVendorCustomerGroupWorkflow: () => ({
+    run: async ({ input }: any) => {
+      const { result } = await workflowRun({ input: { customersData: [{
+        name: input.name, metadata: input.metadata, created_by: input.created_by,
+      }] } })
+      return { result: result[0] }
+    },
+  }),
+}))
+
 import { wrapWithPoliciesCheck } from "@medusajs/framework/http"
 
 import { marketContextStorage } from "../../../lib/market-context"
@@ -154,7 +165,7 @@ const CASES: Case[] = [
       ])
       expect(b.count).toBe(1)
       for (const call of g.mock.calls) {
-        expect(call[0]).toMatch(/metadata->>'seller_id' = \?/)
+        expect(call[0]).toMatch(/JOIN gp_seller_customer_group/); expect(call[0]).toMatch(/l.market_id = \?/)
         expect(call[1][0]).toBe("sel_bb")
       }
     },
@@ -323,7 +334,7 @@ describe("Story 10.3 — seven GP /vendor/* panel routes", () => {
     expect(shown).toHaveLength(1)
     // default page = whole clamped set (panel sends no paging), paging in SQL
     const list = raw.mock.calls.find((c: unknown[]) => /LIMIT/.test(String(c[0])))
-    expect(list[1]).toEqual(["sel_bb", VENDOR_PANEL_MAX_LIMIT, 0])
+    expect(list[1]).toEqual(["sel_bb", "bonbeauty", VENDOR_PANEL_MAX_LIMIT, 0])
   })
 
   it("R-3/R-4: POST /vendor/customer-groups creates a group attributed to the AUTHENTICATED seller", async () => {
@@ -336,7 +347,26 @@ describe("Story 10.3 — seven GP /vendor/* panel routes", () => {
     expect(res.statusCode).toBe(201)
     expect(res.body.customer_group).toEqual({ id: "cg_new", name: "VIP" })
     const input = workflowRun.mock.calls[0][0].input.customersData[0]
-    expect(input).toEqual({ name: "VIP", metadata: { note: "x", seller_id: "sel_bb" }, created_by: "mem_1" })
+    expect(input).toEqual({ name: "gp-scg:6:sel_bb:VIP", metadata: { note: "x" }, created_by: "mem_1" })
+  })
+
+  it("r3: two sellers can create the same display name under the global UNIQUE(name)", async () => {
+    const names = new Set<string>()
+    workflowRun.mockReset()
+    workflowRun.mockImplementation(async ({ input }) => {
+      const group = input.customersData[0]
+      if (names.has(group.name)) throw new Error("Customer group name already exists")
+      names.add(group.name)
+      return { result: [{ id: `cg_${names.size}`, ...group }] }
+    })
+    for (const [seller, market] of [["sel_bb", "bonbeauty"], ["sel_tm", "testmarketb"]]) {
+      const res = makeRes()
+      const raw = jest.fn(async () => ({ rows: [] }))
+      await inMarket(market, () => customerGroups.POST(makeReq(jest.fn(), { seller, raw, body: { name: "VIP" } }), res as never))
+      expect(res.statusCode).toBe(201)
+      expect(res.body.customer_group.name).toBe("VIP")
+    }
+    expect(names.size).toBe(2)
   })
 
   it("R-3/R-4: POST /vendor/customer-groups refuses a body without name (400) and a foreign market (409), no write", async () => {

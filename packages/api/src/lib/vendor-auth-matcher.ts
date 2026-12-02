@@ -74,6 +74,8 @@ export const VENDOR_GP_OWNED_ROUTES: readonly string[] = [
   // v1.17.0 Story 10.3 (DW-15-172, PO D-24/D-25): siedem tras panelu po
   // stronie GP — wszystkie zwolnione niżej jako `mercur-seller-context`.
   "/vendor/customer-groups",
+  "/vendor/customer-groups/:id",
+  "/vendor/customer-groups/:id/customers",
   "/vendor/magic-links/:jti/revoke",
   "/vendor/me",
   "/vendor/members",
@@ -176,6 +178,16 @@ export const VENDOR_HMAC_EXEMPT_ROUTES: readonly VendorHmacExemption[] = [
       "vendor-panel seller customer groups (list + create) (Story 10.3) — browser-initiated; Mercur `ensureSellerMiddleware` " +
       "populates req.seller_context after the seller_member check and the route passes it " +
       "explicitly to withVendorPanelMarket (market carrier + seller market must match).",
+  },
+  {
+    matcher: "/vendor/customer-groups/:id",
+    transport: "mercur-seller-context",
+    reason: "Story 10.3 PO 57(a): Mercur seller_member check sets req.seller_context; withVendorPanelMarket verifies market and the GP link authorizes detail/update/delete.",
+  },
+  {
+    matcher: "/vendor/customer-groups/:id/customers",
+    transport: "mercur-seller-context",
+    reason: "Story 10.3 PO 57(a): Mercur seller_member check sets req.seller_context; withVendorPanelMarket verifies market, GP link owns group and seller_customer scopes customer ids.",
   },
   {
     matcher: "/vendor/product-collections",

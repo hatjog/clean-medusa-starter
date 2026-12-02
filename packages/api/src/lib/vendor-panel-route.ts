@@ -100,13 +100,17 @@ export type VendorPanelPolicy = { resource: string; operation: string }
  * a policy key that no role can hold would lock out even the administrator.
  */
 export const VENDOR_PANEL_ROUTE_POLICIES: ReadonlyArray<{
-  method: "GET" | "POST"
+  method: "GET" | "POST" | "DELETE"
   matcher: string
   policies: readonly VendorPanelPolicy[]
 }> = Object.freeze([
   { method: "GET", matcher: "/vendor/members", policies: [{ resource: "seller", operation: "read" }, { resource: "seller_member", operation: "read" }] },
   { method: "GET", matcher: "/vendor/customer-groups", policies: [{ resource: "seller", operation: "read" }] },
   { method: "POST", matcher: "/vendor/customer-groups", policies: [{ resource: "seller", operation: "update" }] },
+  { method: "GET", matcher: "/vendor/customer-groups/:id", policies: [{ resource: "seller", operation: "read" }] },
+  { method: "POST", matcher: "/vendor/customer-groups/:id", policies: [{ resource: "seller", operation: "update" }] },
+  { method: "DELETE", matcher: "/vendor/customer-groups/:id", policies: [{ resource: "seller", operation: "update" }] },
+  { method: "POST", matcher: "/vendor/customer-groups/:id/customers", policies: [{ resource: "seller", operation: "update" }] },
   { method: "GET", matcher: "/vendor/notifications", policies: [{ resource: "seller", operation: "read" }] },
   { method: "GET", matcher: "/vendor/sellers/me/onboarding", policies: [{ resource: "seller", operation: "read" }] },
   { method: "POST", matcher: "/vendor/sellers/me/onboarding", policies: [{ resource: "seller", operation: "read" }] },
