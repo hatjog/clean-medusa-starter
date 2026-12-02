@@ -195,27 +195,24 @@ describe("MarketContextCache", () => {
     jest.useRealTimers();
   });
 
-  it("startup loader primes cache and installs the RLS pool hook", async () => {
+  // Story 3.7: hook installs on boot in ADR-276 F4; F4 primes the cache through ensureLoaded.
+  it("boot prime loads the cache; the dead default loader no longer installs the hook", async () => {
     mockRaw.mockResolvedValue({
       rows: [{ id: "sc_001", market_id: "bonbeauty" }],
     });
 
-    const {
-      default: marketContextCacheLoader,
-      marketContextCache,
-    } = require("../../loaders/market-context-cache");
+    const mod = require("../../loaders/market-context-cache");
+    const { marketContextCache } = mod;
+    expect(mod.default).toBeUndefined();
     const container = createMockContainer();
 
     const originalArgv = process.argv;
     process.argv = [process.execPath, "/repo/node_modules/.bin/medusa", "start"];
     try {
-      await marketContextCacheLoader({ container });
+      await marketContextCache.ensureLoaded(container);
     } finally { process.argv = originalArgv; }
 
-    expect(mockInstallRlsPoolHook).toHaveBeenCalledWith(
-      { raw: mockRaw },
-      container.logger
-    );
+    expect(mockInstallRlsPoolHook).not.toHaveBeenCalled();
     expect(marketContextCache.get("sc_001")).toBe("bonbeauty");
 
     marketContextCache.destroy();

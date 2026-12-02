@@ -9,7 +9,8 @@ jest.mock("@mikro-orm/migrations", () => {
 
 import { GP_MARKET_SESSION_VAR } from "../../lib/rls-pool-hook";
 import { Migration20260609090000VoucherRecipientPiiGpMarketSessionVar } from "../../migrations/Migration20260609090000VoucherRecipientPiiGpMarketSessionVar";
-import marketContextCacheLoader, {
+import * as marketContextCacheModule from "../../loaders/market-context-cache";
+import {
   marketContextCache,
 } from "../../loaders/market-context-cache";
 import fs from "node:fs";
@@ -159,7 +160,9 @@ describe("gp market session-var parity", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("loads gp_market_id from sales_channel metadata and passes that source to the RLS hook", async () => {
+  // Story 3.7: the RLS hook installs on boot (ADR-276 F4, modules/voucher/loaders/install-rls-hook-on-boot.ts);
+  // the boot prime of F4 is marketContextCache.ensureLoaded — the dead default loader is gone.
+  it("loads gp_market_id from sales_channel metadata on the boot prime (hook installs in F4)", async () => {
     mockRaw.mockResolvedValue({
       rows: [{ id: "sc_001", market_id: "3f7a2ca6-b1be-41e8-bddd-9f0d00e7d5b1" }],
     });
@@ -167,7 +170,7 @@ describe("gp market session-var parity", () => {
     const originalArgv = process.argv;
     process.argv = [process.execPath, "/repo/node_modules/.bin/medusa", "start"];
     try {
-      await marketContextCacheLoader({ container: createMockContainer() });
+      await marketContextCache.ensureLoaded(createMockContainer() as never);
     } finally { process.argv = originalArgv; }
 
     expect(mockRaw).toHaveBeenCalledWith(
@@ -179,9 +182,7 @@ describe("gp market session-var parity", () => {
     expect(marketContextCache.get("sc_001")).toBe(
       "3f7a2ca6-b1be-41e8-bddd-9f0d00e7d5b1"
     );
-    expect(mockInstallRlsPoolHook).toHaveBeenCalledWith(
-      { raw: mockRaw },
-      expect.objectContaining({ error: expect.any(Function) })
-    );
+    expect(mockInstallRlsPoolHook).not.toHaveBeenCalled();
+    expect((marketContextCacheModule as { default?: unknown }).default).toBeUndefined();
   });
 });
