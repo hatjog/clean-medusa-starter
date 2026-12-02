@@ -1126,8 +1126,13 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
   })
 
   describe("AC3 — odwrócenie jest osobnym rodzajem wpisu, a licznik SCHODZI", () => {
-    async function redeemThenBuildOperation() {
-      const res = await callRedeemRoute(CODE_A, "panel-action-reversal")
+    // `domain_event_outbox` jest append-only i `beforeEach` go nie czyści, a
+    // klucz idempotencji tranzycji wynika z Idempotency-Key żądania — dwa testy
+    // na tym samym kluczu dają GP_OUTBOX_IDEMPOTENCY_CONFLICT (inna koperta,
+    // inny `occurred_at`). Test spoza historycznej sekwencji AC3 bierze więc
+    // własny klucz, żeby nie zmieniać, który test trafia na wiersz zastany.
+    async function redeemThenBuildOperation(idempotencyKey = "panel-action-reversal") {
+      const res = await callRedeemRoute(CODE_A, idempotencyKey)
       expect(res.statusCode).toBe(200)
       return res.body.envelope.redemption_id as string
     }
@@ -1149,7 +1154,7 @@ runOrSkip("Story 5.7 — voucher_redemption ożywiona na realnym Postgresie", ()
 
     it("Story 5.5 r3 R-7 — lookup aktora wykonuje SQL na schemacie migracji i wyklucza odwróconą realizację", async () => {
       const { runInHttpMarketContext } = require("../../lib/http-market-context")
-      const redemptionId = await redeemThenBuildOperation()
+      const redemptionId = await redeemThenBuildOperation("panel-actor-55-r7")
       const lookup = () => runInHttpMarketContext(MARKET_A, () =>
         service.getCurrentRedemptionActorForSeller(SELLER_A, CODE_A),
       )
