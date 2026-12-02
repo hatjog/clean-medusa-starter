@@ -171,6 +171,11 @@ function createRedemptionFakeDb(opts: {
    * `RedeemNotRedeemableError`, które NIE wynika ze stanu (review-fix cyklu 1).
    */
   entitlementType?: string
+  /**
+   * v1.17.0 Story 5.4 (R-1): INSERT do kanonicznej rzuca naruszenie
+   * `UNIQUE (redemption_id)` — kształt błędu `node-pg` (code 23505 + constraint).
+   */
+  redemptionIdCollision?: boolean
 } = {}) {
   const redemptions = new Map<string, Record<string, unknown>>()
   let state = opts.entitlementState ?? "ACTIVE"
@@ -220,6 +225,12 @@ function createRedemptionFakeDb(opts: {
       return { rows: found ? [found] : [], rowCount: found ? 1 : 0 }
     }
     if (/^INSERT INTO voucher_redemption/i.test(text)) {
+      if (opts.redemptionIdCollision) {
+        throw Object.assign(new Error("duplicate key value violates unique constraint"), {
+          code: "23505",
+          constraint: "voucher_redemption_redemption_id_key",
+        })
+      }
       const key = JSON.stringify([params[0], params[1], params[8]])
       if (redemptions.has(key)) return { rows: [], rowCount: 0 }
       redemptions.set(key, {
@@ -707,7 +718,9 @@ describe("cc-4 F-05 — POST /vendor/vouchers/:code/redeem", () => {
   // Przed poprawką trasa łapała całą klasę `RedeemNotRedeemableError` i przy
   // voucherze `withdrawn` odpowiadała `409 VOUCHER_WITHDRAWN` — odmowa
   // poprawna, powód ZMYŚLONY, wbrew UX-DR9.
-  it("L12 — odmowa nie-stanowa uprawnienia ⇒ 422 REDEMPTION_REFUSED, bez zmyślonego powodu", async () => {
+  // v1.17.0 Story 5.4 (AC5, R-1): typ bez krawędzi realizacji to NAZWANA
+  // odmowa z `reason` — nadal NIE etykieta stanu vouchera (`withdrawn`).
+  it("L12 — odmowa typu bez krawędzi realizacji ⇒ 422 ENTITLEMENT_TYPE_NOT_REDEEMABLE z reason, bez etykiety stanu", async () => {
     const withdrawn = makeVoucher({ status: "withdrawn" })
     const mock = voucherMock(withdrawn)
     const req = makeRequest({
@@ -718,9 +731,27 @@ describe("cc-4 F-05 — POST /vendor/vouchers/:code/redeem", () => {
     await redeemPOST(req as never, res as never)
 
     expect(res.statusCode).toBe(422)
+    const body = res.body as { code: string; reason?: string; entitlement_type?: string }
+    expect(body.code).toBe("ENTITLEMENT_TYPE_NOT_REDEEMABLE")
+    expect(body.reason).toBe("entitlement_type_not_redeemable")
+    expect(body.entitlement_type).toBe("MYSTERY_TYPE")
+  })
+
+  // v1.17.0 Story 5.4 (AC4, R-1): kolizja `redemption_id` na zapisie kanonicznej
+  // ⇒ 409 z nazwanym powodem, nigdy 500 ani cichy replay.
+  it("L12b — kolizja UNIQUE(redemption_id) ⇒ 409 REDEMPTION_ID_COLLISION z reason", async () => {
+    const voucher = makeVoucher()
+    const mock = voucherMock(voucher)
+    const redemptionDb = createRedemptionFakeDb({ redemptionIdCollision: true })
+    const req = makeRequest({ voucherService: mock, redemptionDb })
+    const res = makeRes()
+    await redeemPOST(req as never, res as never)
+
+    expect(res.statusCode).toBe(409)
     const body = res.body as { code: string; reason?: string }
-    expect(body.code).toBe("REDEMPTION_REFUSED")
-    expect(body.reason).toBeUndefined()
+    expect(body.code).toBe("REDEMPTION_ID_COLLISION")
+    expect(body.reason).toBe("redemption_id_collision")
+    expect(redemptionDb.redemptions.size).toBe(0)
   })
 
   // Kontrola DODATNIA do L12: zawężenie nie mogło zabrać tłumaczenia tam, gdzie
