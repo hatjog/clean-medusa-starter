@@ -135,6 +135,10 @@ const config = withMercur({
       resolve: moduleRoot("voucher"),
     },
     {
+      key: "vendor_customer_groups",
+      resolve: moduleRoot("vendor-customer-groups"),
+    },
+    {
       key: "gp_core",
       resolve: moduleRoot("gp-core"),
       options: {
