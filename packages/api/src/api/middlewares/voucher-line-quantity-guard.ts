@@ -18,7 +18,7 @@
  *    suma `quantity` per wariant voucherowy w `items[]` musi wynosić 1;
  *  - wyścig dwóch równoległych `POST line-items` (TOCTOU między odczytem
  *    `existing_quantity` a zapisem linii) zamyka sesyjna blokada doradcza PG
- *    per koszyk, trzymana od odczytu do końca odpowiedzi trasy (`finish`/`close`)
+ *    per koszyk, trzymana od odczytu do zakończenia handlera (try/finally)
  *    na połączeniu z OSOBNEJ małej puli blokad (nie z puli `PG_CONNECTION`).
  *    Drugie dodanie czyta krotność dopiero po zapisie pierwszego.
  *  - reguła „per wariant" (SUM po `variant_id`) zostaje bez zmian — DW-15-330
@@ -36,7 +36,7 @@ import {
 
 type Meta = Record<string, unknown> | null
 
-function readBody(req: MedusaRequest): Record<string, unknown> {
+function readBody(req: MedusaRequest<unknown, object>): Record<string, unknown> {
   const body = (req as unknown as { body?: unknown }).body
   return body && typeof body === "object" && !Array.isArray(body)
     ? (body as Record<string, unknown>)
@@ -50,7 +50,7 @@ function parseJson(value: unknown): Meta {
     : null
 }
 
-function pathSegments(req: MedusaRequest): string[] {
+function pathSegments(req: MedusaRequest<unknown, object>): string[] {
   const raw = (req as unknown as { originalUrl?: string; url?: string; path?: string })
   const p = raw.originalUrl ?? raw.url ?? raw.path ?? ""
   return p.split("?")[0].split("/").filter(Boolean)
@@ -213,20 +213,6 @@ export async function acquireCartLineLock(
   }
 }
 
-type ResponseEvents = { once?: (event: string, cb: () => void) => unknown }
-
-function releaseOnResponseEnd(res: MedusaResponse, lock: CartLineLock): void {
-  const events = res as unknown as ResponseEvents
-  if (typeof events.once !== "function") {
-    // Brak zdarzeń odpowiedzi (atrapa) — zwalniamy od razu, nie wieszamy połączenia.
-    void lock.release()
-    return
-  }
-  const done = () => void lock.release()
-  events.once("finish", done)
-  events.once("close", done)
-}
-
 function rejectCartBusy(res: MedusaResponse): void {
   res.status(409).json({
     type: "conflict",
@@ -262,7 +248,7 @@ async function readVariantVoucherRow(
  * przechodzą bez zmian (linie obsługuje {@link voucherLineQuantityGuardMiddleware}).
  */
 export async function voucherCartCreateQuantityGuardMiddleware(
-  req: MedusaRequest,
+  req: MedusaRequest<unknown, object>,
   res: MedusaResponse,
   next: MedusaNextFunction
 ): Promise<void> {
@@ -334,25 +320,46 @@ export async function voucherCartCreateQuantityGuardMiddleware(
 }
 
 export async function voucherLineQuantityGuardMiddleware(
-  req: MedusaRequest,
+  req: MedusaRequest<unknown, object>,
   res: MedusaResponse,
   next: MedusaNextFunction
 ): Promise<void> {
+  // Express next() does not await the handler. Acquire only in the route.
+  await guardVoucherLineQuantity(req, res, next, false)
+}
+
+/** Hold the lock across the actual handler, including writes after socket close. */
+export async function runVoucherLineQuantityGuardedHandler(
+  req: MedusaRequest<unknown, object>,
+  res: MedusaResponse,
+  handler: () => Promise<void>
+): Promise<void> {
+  await guardVoucherLineQuantity(req, res, handler, true)
+}
+
+async function guardVoucherLineQuantity(
+  req: MedusaRequest<unknown, object>,
+  res: MedusaResponse,
+  next: () => void | Promise<void>,
+  lockMutation: boolean
+): Promise<void> {
   const segs = pathSegments(req)
   const cartsIdx = segs.indexOf("carts")
-  const cartId = cartsIdx >= 0 ? segs[cartsIdx + 1] : undefined
-  if (!cartId || segs[cartsIdx + 2] !== "line-items") {
-    next()
+  // The route must lock the same decoded cart ID as the native handler.
+  // Express also matches case-insensitively; raw URL parsing is insufficient.
+  const cartId = lockMutation ? req.params.id : (cartsIdx >= 0 ? segs[cartsIdx + 1] : undefined)
+  if (!cartId || (!lockMutation && segs[cartsIdx + 2] !== "line-items")) {
+    await next()
     return
   }
-  const lineId = segs[cartsIdx + 3]
+  const lineId = lockMutation ? undefined : segs[cartsIdx + 3]
   const body = readBody(req)
   const requested = body.quantity === undefined ? 1 : body.quantity
   const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as Knex
 
   if (lineId) {
     if (requested === 0) {
-      next()
+      await next()
       return
     }
     const r = await db.raw(
@@ -372,45 +379,41 @@ export async function voucherLineQuantityGuardMiddleware(
       rejectVoucherLineQuantity(res, requested)
       return
     }
-    next()
+    await next()
     return
   }
 
   const variantId = typeof body.variant_id === "string" ? body.variant_id : null
   if (!variantId) {
-    next()
+    await next()
     return
   }
   const row = await readVariantVoucherRow(db, cartId, variantId)
   if (!row || !isVoucherLine(parseJson(body.metadata), parseJson(row.product_metadata))) {
-    next()
+    await next()
     return
   }
 
   // Story 6.3 (DW-15-330 p.2): krotność istniejąca czytana POD blokadą koszyka,
-  // trzymaną do końca odpowiedzi — równoległe dodanie czeka na zapis tego.
-  const lock = await acquireCartLineLock(db, cartId)
+  // trzymaną do końca handlera — równoległe dodanie czeka na zapis tego.
+  const lock = lockMutation ? await acquireCartLineLock(db, cartId) : null
   if (lock === "busy") {
     rejectCartBusy(res)
     return
   }
-  let existingQuantity: unknown = row.existing_quantity
-  if (lock) {
-    try {
+  try {
+    let existingQuantity: unknown = row.existing_quantity
+    if (lock) {
       existingQuantity = (await readVariantVoucherRow(db, cartId, variantId))?.existing_quantity
-    } catch (err) {
-      await lock.release()
-      throw err
     }
-  }
-
-  const existing = Number(existingQuantity ?? 0)
-  const effective = typeof requested === "number" ? existing + requested : requested
-  if (!isSupportedVoucherLineQuantity(effective)) {
+    const existing = Number(existingQuantity ?? 0)
+    const effective = typeof requested === "number" ? existing + requested : requested
+    if (!isSupportedVoucherLineQuantity(effective)) {
+      rejectVoucherLineQuantity(res, effective)
+      return
+    }
+    await next()
+  } finally {
     if (lock) await lock.release()
-    rejectVoucherLineQuantity(res, effective)
-    return
   }
-  if (lock) releaseOnResponseEnd(res, lock)
-  next()
 }

@@ -10,16 +10,21 @@
  * quantity=2 i ten test CZERWIENIEJE.
  *
  * Uruchomienie (WYŁĄCZNIE baza `*_test` stacka gp-test, port 55432):
- *   DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_test \
+ *   DATABASE_URL=postgres://postgres@localhost:55432/gp_mercur_pg_test \
  *     pnpm run test:integration:voucher-line-quantity-race-pg
  * Fixture żyje we własnym schemacie (`search_path`) i jest kasowany w afterAll.
  */
 import { EventEmitter } from "node:events"
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
 
-import { closeCartLineLockPool, voucherLineQuantityGuardMiddleware } from "../voucher-line-quantity-guard"
+jest.mock("@medusajs/framework/utils", () => {
+  const actual = jest.requireActual<any>("@medusajs/framework/utils")
+  return { ...actual, ModulesSdkUtils: { ...actual.ModulesSdkUtils } }
+})
+const { ModulesSdkUtils } = require("@medusajs/framework/utils") as typeof import("@medusajs/framework/utils")
+const { closeCartLineLockPool, runVoucherLineQuantityGuardedHandler } = require("../voucher-line-quantity-guard") as typeof import("../voucher-line-quantity-guard")
 import { VOUCHER_LINE_QUANTITY_CART_REASON } from "../../../lib/payment/voucher-line-quantity"
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -30,52 +35,59 @@ const VARIANT = "variant_01STORY63VOUCHER"
 
 type Outcome = { status?: number; body?: Record<string, unknown>; passed: boolean }
 
-function addLine(db: Knex, handlerDelayMs: number, cart: string = CART): Promise<Outcome> {
-  return new Promise((resolve, reject) => {
-    const outcome: Outcome = { passed: false }
-    const res = Object.assign(new EventEmitter(), {
-      status(code: number) {
-        outcome.status = code
-        return res
-      },
-      json(payload: Record<string, unknown>) {
-        outcome.body = payload
-        resolve(outcome)
-        return res
-      },
-    })
-    const req = {
-      originalUrl: `/store/carts/${cart}/line-items`,
-      path: "/",
-      body: { variant_id: VARIANT, quantity: 1 },
-      scope: { resolve: () => db },
-    }
-    voucherLineQuantityGuardMiddleware(req as never, res as never, () => {
-      outcome.passed = true
-      // „Trasa" Medusy: scalenie z linią istniejącą (quantity rośnie) po opóźnieniu.
-      setTimeout(async () => {
-        try {
-          const updated = await db("cart_line_item")
-            .where({ cart_id: cart, variant_id: VARIANT })
-            .whereNull("deleted_at")
-            .increment("quantity", 1)
-          if (updated === 0) {
-            await db("cart_line_item").insert({ id: `cali_${Date.now()}_${Math.random()}`, cart_id: cart, variant_id: VARIANT, quantity: 1 })
-          }
-          res.emit("finish")
-          resolve(outcome)
-        } catch (err) {
-          reject(err)
-        }
-      }, handlerDelayMs)
-    }).catch(reject)
+type Lifecycle = {
+  onHandler?: (res: EventEmitter & { destroyed: boolean }) => void | Promise<void>
+  beforeRead?: (res: EventEmitter & { destroyed: boolean }, count: number) => void
+  noFinish?: boolean
+}
+
+async function addLine(db: Knex, handlerDelayMs: number, cart: string = CART, lifecycle: Lifecycle = {}): Promise<Outcome> {
+  const outcome: Outcome = { passed: false }
+  const res = Object.assign(new EventEmitter(), {
+    destroyed: false,
+    status(code: number) { outcome.status = code; return res },
+    json(payload: Record<string, unknown>) { outcome.body = payload; return res },
   })
+  let reads = 0
+  const scopedDb = new Proxy(db, {
+    get(target, prop) {
+      if (prop === "raw") return async (sql: string, bindings: Knex.RawBinding[]) => {
+        lifecycle.beforeRead?.(res, ++reads)
+        return target.raw(sql, bindings)
+      }
+      return Reflect.get(target, prop)
+    },
+  })
+  const req = {
+    originalUrl: `/store/carts/${cart}/line-items`, path: "/",
+    params: { id: cart },
+    body: { variant_id: VARIANT, quantity: 1 }, scope: { resolve: () => scopedDb },
+  }
+  await runVoucherLineQuantityGuardedHandler(req as never, res as never, async () => {
+    outcome.passed = true
+    await lifecycle.onHandler?.(res)
+    await new Promise((resolve) => setTimeout(resolve, handlerDelayMs))
+    const updated = await db("cart_line_item")
+      .where({ cart_id: cart, variant_id: VARIANT }).whereNull("deleted_at").increment("quantity", 1)
+    if (updated === 0) {
+      await db("cart_line_item").insert({ id: `cali_${Date.now()}_${Math.random()}`, cart_id: cart, variant_id: VARIANT, quantity: 1 })
+    }
+    if (!lifecycle.noFinish) res.emit("finish")
+  })
+  return outcome
 }
 
 runOrSkip("Story 6.3 AC4 — wyścig dwóch dodań vouchera nie przekracza krotności (realny PG)", () => {
   let db: Knex
+  const pools: Knex[] = []
 
   beforeAll(async () => {
+    const create = ModulesSdkUtils.createPgConnection
+    jest.spyOn(ModulesSdkUtils, "createPgConnection").mockImplementation((...args) => {
+      const pool = create(...args)
+      pools.push(pool as unknown as Knex)
+      return pool
+    })
     if (!/_test(\?|$)/.test(String(DATABASE_URL).split("/").pop() ?? "")) {
       throw new Error("[story-6.3] DATABASE_URL musi wskazywać bazę *_test")
     }
@@ -92,9 +104,25 @@ runOrSkip("Story 6.3 AC4 — wyścig dwóch dodań vouchera nie przekracza krotn
   })
 
   afterAll(async () => {
-    await db.raw(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`)
-    await closeCartLineLockPool(db)
-    await db.destroy()
+    // Cleanup only connections owned by this profile, including the pre-fix leak.
+    try {
+      for (const pool of pools) {
+        for (const entry of [...((pool.client as any).pool?.used ?? [])]) {
+          try {
+            await entry.resource.query("SELECT pg_advisory_unlock_all()")
+          } finally {
+            await pool.client.releaseConnection(entry.resource)
+          }
+        }
+      }
+      await db.raw(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`)
+    } finally {
+      try { await closeCartLineLockPool(db) }
+      finally {
+        try { await db.destroy() }
+        finally { jest.restoreAllMocks() }
+      }
+    }
   })
 
   beforeEach(async () => {
@@ -121,6 +149,67 @@ runOrSkip("Story 6.3 AC4 — wyścig dwóch dodań vouchera nie przekracza krotn
     const second = await addLine(db, 10)
     expect(second.passed).toBe(false)
     expect(second.status).toBe(400)
+  })
+
+  async function lockCount(cart: string): Promise<number> {
+    const result = await db.raw(`SELECT count(*)::int AS n FROM pg_locks
+      WHERE locktype = 'advisory' AND granted AND objsubid = 1
+        AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+        AND classid::bigint = ((hashtextextended(?, 0) >> 32) & 4294967295)
+        AND objid::bigint = (hashtextextended(?, 0) & 4294967295)`,
+    [`gp:voucher-line-quantity:${cart}`, `gp:voucher-line-quantity:${cart}`])
+    return result.rows[0].n
+  }
+
+  it("F-1: close podczas zapisu nie zwalnia pg_locks; drugie dodanie czeka i odmawia, SUM=1", async () => {
+    let started!: () => void
+    const entered = new Promise<void>((resolve) => { started = resolve })
+    let write!: () => void
+    const writeGate = new Promise<void>((resolve) => { write = resolve })
+    const first = addLine(db, 0, CART, {
+      noFinish: true,
+      onHandler: async (res) => { res.destroyed = true; res.emit("close"); started(); await writeGate },
+    })
+    let held = 0
+    let second!: Promise<Outcome>
+    try {
+      await Promise.race([entered, first.then(() => { throw new Error("handler_not_entered") })])
+      held = await lockCount(CART)
+      second = addLine(db, 10)
+    } finally {
+      write()
+    }
+    const [a, b] = await Promise.all([first, second])
+    expect(held).toBe(1)
+    expect(a.passed).toBe(true)
+    expect(b.status).toBe(400)
+    expect((await db("cart_line_item").where({ cart_id: CART }).sum("quantity as n"))[0].n).toBe("1")
+    expect(await lockCount(CART)).toBe(0)
+  })
+
+  it("F-2: close po acquire przed ponownym odczytem bez finish nie zostawia blokady ani zajętego połączenia", async () => {
+    const cart = `${CART}_EARLY_CLOSE`
+    const first = await addLine(db, 10, cart, {
+      noFinish: true,
+      beforeRead: (res, count) => { if (count === 2) { res.destroyed = true; res.emit("close") } },
+    })
+    expect(first.passed).toBe(true)
+    expect(await lockCount(cart)).toBe(0)
+    expect(pools.reduce((n, pool) => n + ((pool.client as any).pool?.numUsed() ?? 0), 0)).toBe(0)
+    const second = await addLine(db, 10, cart)
+    expect(second.status).toBe(400)
+  })
+
+  it("po close i błędzie handlera pg_locks oraz połączenie wracają, następne dodanie przechodzi", async () => {
+    const cart = `${CART}_ERROR`
+    const failure = new Error("write_failed")
+    await expect(addLine(db, 0, cart, {
+      noFinish: true,
+      onHandler: (res) => { res.destroyed = true; res.emit("close"); throw failure },
+    })).rejects.toBe(failure)
+    expect(await lockCount(cart)).toBe(0)
+    expect(pools.reduce((n, pool) => n + ((pool.client as any).pool?.numUsed() ?? 0), 0)).toBe(0)
+    expect((await addLine(db, 0, cart)).passed).toBe(true)
   })
   it("runda fix 2: blokady NIE zajmują puli głównej — 6 równoległych dodań (różne koszyki) przy puli głównej max 2 kończy się bez wyczerpania", async () => {
     // Pula główna celowo mniejsza niż liczba równoległych żądań; „trasa" po
