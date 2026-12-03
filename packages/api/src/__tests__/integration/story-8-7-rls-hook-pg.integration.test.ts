@@ -10,12 +10,15 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals"
 import knexFactory, { type Knex } from "knex"
+import { container as frameworkContainer } from "@medusajs/framework"
+import { asValue } from "@medusajs/framework/awilix"
 
 import { installRlsPoolHook, RlsMarketContextRequiredError } from "../../lib/rls-pool-hook"
 import { marketContextStorage } from "../../lib/market-context"
 import sweep from "../../jobs/voucher-consent-retention-sweep"
 import onOrderPlaced from "../../subscribers/on-order-placed-stripe-retry"
 import handoffSweep from "../../jobs/voucher-delivery-reconciliation-sweep"
+import { declareSystemMarketIntegrationRunner } from "../../lib/system-market-hook-guard"
 
 const DATABASE_URL = process.env.DATABASE_URL ?? ""
 const isTestDb = /\/[A-Za-z0-9_]*_test(\?|$)/.test(DATABASE_URL)
@@ -110,6 +113,8 @@ maybe("Story 8.7 DW-15-374 — powierzchnie asynchroniczne pod zainstalowanym ho
   const denials = () => logs.filter((l) => l.includes("RLS pool hook acquire denied"))
   let grantsBefore: string[] = []
   let schemaUsageBefore = true
+  let previousPgRegistration: typeof frameworkContainer.registrations[string] | undefined
+  let runtimeRegistered = false
 
   beforeAll(async () => {
     admin = knexFactory({ client: "pg", connection: DATABASE_URL, pool: { min: 0, max: 1 } })
@@ -119,9 +124,14 @@ maybe("Story 8.7 DW-15-374 — powierzchnie asynchroniczne pod zainstalowanym ho
     await admin.raw("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO medusa_store")
     knex = knexFactory({ client: "pg", connection: DATABASE_URL, pool: { min: 0, max: 4 }, acquireConnectionTimeout: 5_000 })
     installRlsPoolHook(knex as never, logger)
+    previousPgRegistration = frameworkContainer.registrations.__pg_connection__
+    frameworkContainer.register({ __pg_connection__: asValue(knex) })
+    runtimeRegistered = true
+    declareSystemMarketIntegrationRunner()
   })
 
   afterAll(async () => {
+    if (runtimeRegistered) frameworkContainer.register({ __pg_connection__: previousPgRegistration ?? asValue(undefined) })
     // Idempotentne: ostatni test już przywrócił granty; tu na wypadek przerwania.
     if (admin) await restoreGrants(admin, grantsBefore, schemaUsageBefore)
     await admin?.raw("DELETE FROM mor_policy_dlq_entry WHERE event_id LIKE ?", [`${RUN}%`])
